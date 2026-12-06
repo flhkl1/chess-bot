@@ -76,6 +76,7 @@ jobs:
             /conftest.py
             pyproject.toml
             hardware/so101_long_print
+            docs/LEGACY_NAMES.md
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:

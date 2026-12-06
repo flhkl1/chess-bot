@@ -65,7 +65,7 @@ def block_loads(W, m_carriage, S, Lb, hO):
 
 def loads(d):
     out = []
-    for v in ("long", "extended", "stock"):
+    for v in ("long", "stock"):
         f = Path(d) / f"loads_{v}.json"
         if not f.exists():
             continue

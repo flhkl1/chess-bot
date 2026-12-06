@@ -1,5 +1,7 @@
 # Chess robot on an SO-101
 
+> Chess clocks removed 2026-12-05 at the user's request: the robot presses no clock and the sim has none. Mentions of clocks below are historical (kept as the record of earlier results) unless a section says otherwise.
+
 An SO-101 arm that moves chess pieces from text commands ("Move the king to b3"), and plays chess against you.
 It builds on Kripner's SO-101 chess robot ([blog](https://www.kripner.com/posts/chess-robot),
 [code](https://github.com/Kripner/vla-chess), [real demos](https://huggingface.co/datasets/Kripi/so101-chess-king-moves-real)).
@@ -410,7 +412,6 @@ Triage of every open issue and PR: 2026-11-18, see the issue comments headed "Tr
 | Data harvest from video ([#27](https://github.com/flhkl1/chess-bot/issues/27)) | labelled real frames from online video, label tool | open | `harvest` PR #29, `harvest-scale` PR #42 (`tools/label_ui/README.md`, `src/pieces/harvest/README.md`) | local-only decks, [list](docs/PRESENTATIONS.md) |
 | On-scene metrology ([#90](https://github.com/flhkl1/chess-bot/issues/90)) | the robot measures board and piece sizes (with uncertainty) from its own cameras before it plays, no manual measuring | open | `scene-metrology`, PR #98 ([docs/scene_metrology.md](docs/scene_metrology.md)) | [results/scene_metrology/feh/](results/scene_metrology/feh/) |
 | 57 mm reach + statics/FEA | can a 57 mm board work, and does the base stay put | open | `arm-57mm`, PR #44 | none yet |
-| pi0.5 retrain for the extended arm ([#39](https://github.com/flhkl1/chess-bot/issues/39)) | new-arm sim demos and fine-tune | open | `pi05-extended`, PR #40 | none yet |
 | Subproject | Goal | Status | README |
 |---|---|---|---|
 | Knocked-over piece recovery, FIDE Art. 7.4 ([#83](https://github.com/flhkl1/chess-bot/issues/83)) | restore displaced or toppled pieces on the robot's own time; compare IK with pose estimation against a VLA | skeleton only (PR #84); unowned until [#88](https://github.com/flhkl1/chess-bot/issues/88) and [#90](https://github.com/flhkl1/chess-bot/issues/90) land | [subprojects/knocked-piece-recovery/README.md](subprojects/knocked-piece-recovery/README.md) |

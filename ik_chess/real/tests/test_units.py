@@ -16,10 +16,10 @@ ARMS = ROOT / "src" / "robot" / "arms"
 JN = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"]
 
 
-def test_extended_arm_has_the_same_joint_convention_as_stock():
-    """Kripner's mapping (zero = range midpoint, ranges) is only valid if the extended MJCF keeps axes, ranges and the zero pose."""
+def test_long_arm_has_the_same_joint_convention_as_stock():
+    """Kripner's mapping (zero = range midpoint, ranges) is only valid if the long-arm MJCF keeps axes, ranges and the zero pose."""
     st = mujoco.MjModel.from_xml_path(str(ARMS / "so101_stock.xml"))
-    ex = mujoco.MjModel.from_xml_path(str(ARMS / "so101_extended.xml"))
+    ex = mujoco.MjModel.from_xml_path(str(ARMS / "so101_long.xml"))
     for j in JN:
         a, b = st.joint(j), ex.joint(j)
         assert np.allclose(a.range, b.range, atol=1e-6), (j, a.range, b.range)

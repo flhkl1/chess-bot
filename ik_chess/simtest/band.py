@@ -45,7 +45,7 @@ def evaluate_band(offsets_mm, ok, min_band=4.0, margin=1.0):
 def build_world(pset, arm="long", seed=5):
     from ik_chess.geometry import layout_for
     from ik_chess.world import SimWorld
-    sq = {"long": 0.057, "extended": 0.040, "stock": 0.030}.get(arm, 0.057)
+    sq = {"long": 0.057, "stock": 0.030}.get(arm, 0.057)
     try:
         from ik_chess import piece_sets as ps
         if pset in ps.SPECS:

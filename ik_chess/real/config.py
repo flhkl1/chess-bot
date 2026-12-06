@@ -13,7 +13,7 @@ class Config:
     # --- robot ---
     port: str = "/dev/ttyACM0"
     robot_id: str = "follower"             # lerobot calibration id (lerobot-calibrate)
-    arm: str = "extended"                  # MJCF variant of the twin: stock | extended
+    arm: str = "long"                      # MJCF variant of the twin: stock | long
     robot_color: str = "black"             # explicit: which side the robot plays (rank 8 / rank 1 nearest the arm)
     max_relative_target_deg: float = 6.0   # lerobot's own per-command clamp (second layer under ours)
     gripper_map: str = "raw"               # joint_bridge: "raw" ticks, or "percent" (closed->closed) if the jaw was homed elsewhere
@@ -86,7 +86,6 @@ class Config:
                                            # None = the planner's HOME_Q (folded over the base). Set it to the arm's own rest.
     # --- perception / refinement ---
     wrist_refine: bool = False             # needs the hand-eye calibration
-    clock: bool = True
     # --- recogniser (overhead camera piece reading): {} = local CPU ViT-S; {"remote": "http://127.0.0.1:8765"} = model server;
     #     keys: ckpt, arch, device ("cpu"|"cuda": cuda ONLY through dibs), threads, calib (path of a calib.json), remote
     recogniser: dict = field(default_factory=dict)
@@ -99,7 +98,7 @@ class Config:
 
     def __post_init__(self):
         if self.arm != "stock" and tuple(self.workspace_z_m) == (0.002, 0.30):
-            self.workspace_z_m = (0.002, 0.40)     # the extended/long-arm planner transits at 0.303-0.343 m: a box top of 0.30 refused its own plans. The box is a rig setting (the stock rig sets its own in calib/ik_real.json)
+            self.workspace_z_m = (0.002, 0.40)     # the long-arm planner transits at 0.303-0.343 m: a box top of 0.30 refused its own plans. The box is a rig setting (the stock rig sets its own in calib/ik_real.json)
         if self.arm == "stock" and self.stall_guard_mm == 0.0 and self.pace_mm == 3.0 and self.cross_track_mm == 10.0:
             # real-arm safety defaults (decided on the 33 logged real runs, scripts/nov21_replay_check.py): the stall guard is ON (high-passed deviation > 40 mm, tighter near pieces); the absolute 3 mm pacing bound and 10 mm
             # cross-track abort are OFF: they trip on clean real runs (31-42 mm raw deviation from droop and lag). The per-joint tracking abort stays as the backstop.

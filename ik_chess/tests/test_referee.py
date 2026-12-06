@@ -46,15 +46,15 @@ def test_correction_after_illegal_is_accepted():
     assert r.submit(after(r.board, "e2e4")).kind == "legal"
 
 
-def test_press_without_move_is_illegal_7_5_3():
+def test_an_unchanged_position_is_no_move_yet_and_counts_nothing():
     r = Referee(chess.Board())
     v = r.submit(occupancy(r.board))
-    assert v.kind == "illegal" and v.article == "7.5.3"
+    assert v.kind == "no_move" and r.illegal[True] == 0
 
 
-def test_no_press_means_nothing_completed():
+def test_not_done_means_nothing_completed():
     r = Referee(chess.Board())
-    v = r.submit(occupancy(r.board), pressed=False)
+    v = r.submit(occupancy(r.board), done=False)
     assert v.kind == "no_move" and r.illegal[True] == 0
 
 
@@ -116,10 +116,10 @@ def test_probs_illegal_move_flagged_with_event_and_gesture():
     assert v.kind == "illegal" and v.gesture == "shake_head" and v.event["type"] == "illegal_move" and not v.robot_may_move
 
 
-def test_probs_no_change_is_press_without_move():
+def test_probs_no_change_is_no_move_yet():
     r = Referee(chess.Board())
     v = r.submit_probs(_probs(r.board))
-    assert v.kind == "illegal" and v.article == "7.5.3"
+    assert v.kind == "no_move" and r.illegal[True] == 0
 
 
 def test_probs_noisy_but_legal_still_accepted():

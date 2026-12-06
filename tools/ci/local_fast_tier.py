@@ -22,7 +22,7 @@ from pathlib import Path
 REPO = "flhkl1/chess-bot"
 CONTEXT = "local/fast-tier"
 BASE = Path.home() / ".cache" / "claude-scratch" / "localci"
-SPARSE = ["/ik_chess/", "/src/", "/tests/", "/calib/", "/ci/", "/tools/", "/conftest.py", "/pyproject.toml", "/hardware/so101_long_print/", "/hardware/simul_rail/", "/dataset/tools/", "/docs/act_teleop/", "/results/pieces/reader2/", "/results/structural/"]   # ANCHORED: an unanchored "ik_chess" also matched results/ik_chess (610 MB of the 940 MB checkout)
+SPARSE = ["/ik_chess/", "/src/", "/tests/", "/calib/", "/ci/", "/tools/", "/conftest.py", "/pyproject.toml", "/hardware/so101_long_print/", "/hardware/simul_rail/", "/dataset/tools/", "/docs/act_teleop/", "/docs/LEGACY_NAMES.md", "/results/pieces/reader2/", "/results/structural/"]   # ANCHORED: an unanchored "ik_chess" also matched results/ik_chess (610 MB of the 940 MB checkout)
 HERE = Path(__file__).resolve().parents[2]
 PY = os.environ.get("LOCALCI_PYTHON", "/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python")
 

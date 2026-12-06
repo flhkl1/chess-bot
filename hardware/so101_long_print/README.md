@@ -28,7 +28,7 @@ On the Bambu X1C at Supernode that is about 12 h 14 m and 340 g of PLA for the f
 | `drawings/` | base plate drawing (PNG and SVG) |
 | `ASSEMBLY.md` | order of operations, differences from stock, calibration, software, checklist |
 | `SOURCES.md` | upstream licences, commits, what we derived, **why there is no CAD** |
-| `stl/` | the files to print (oriented, on the bed): `long_arm/` (the long-arm links), `optional/`, `stock_oriented/`, `candidates/` and `superseded_extended_50mm/` (not for printing) |
+| `stl/` | the files to print (oriented, on the bed): `long_arm/` (the long-arm links), `optional/`, `stock_oriented/`, and `candidates/` (not for printing) |
 | `slicer/` | OrcaSlicer 3MF projects for X1C and MK3S+, estimates (JSON) |
 | `upstream/` | untouched upstream files (both Apache-2.0): rabhishek100 STLs, SO-ARM100 STL + STEP |
 | `tools/` | scripts that regenerate `stl/`, `slicer/`, the tables and the renders |

@@ -13,12 +13,12 @@ ik_chess/tests/test_long_arm_lift_limit.py      # 77
 ik_chess/tests/test_put_down.py                 # 32
 # safety layer / executor guards / referee / arbiter
 ik_chess/tests/test_executor_guards.py          # 37
+ik_chess/tests/test_extended_arm_removed.py     # 4   (the removed 50/50 arm fails with one clear message; defaults are long)
 ik_chess/tests/test_arbiter.py                  # 10
 ik_chess/tests/test_referee.py                  # 1
 ik_chess/tests/test_jadoube_gate.py             # 1
 ik_chess/tests/test_slip_limit.py               # 6
 ik_chess/tests/test_thermal.py                  # 14
-ik_chess/tests/test_clock.py                    # 12
 ik_chess/tests/test_scan_policy.py              # 6
 ik_chess/tests/test_scan_finite.py              # 41
 ik_chess/tests/test_vision_mask.py              # 3
@@ -61,6 +61,7 @@ ik_chess/tests/test_clearance_search.py         # 6   (#232 selection logic, run
 ik_chess/tests/test_belief.py                   # 120 (#170 truth vs belief)
 ik_chess/tests/test_perceived.py                # 45 (cb-rix3: the planner's perceived piece poses)
 ik_chess/tests/test_retry_real_state.py         # 110 (#88 retry from the real state, no teleport)
+ik_chess/real/tests/test_camera_plan.py         # 150 (#322 gate: the extended-arm e7e5 with the default camera carries the pawn to e5; strict xfail until #322 is fixed)
 tests/test_carriage_driver.py                   # 2
 ik_chess/tests/test_no_tunnelling.py            # 80
 tests/test_tier_assignment.py                   # 2
@@ -122,3 +123,4 @@ tests/test_collect_all_tiers.py                 # 15   (#384: every fast/slow te
 ik_chess/tests/test_waypoint_count_roundoff.py   # 5
 src/pieces/reader2/test_rig_heldout.py   # 1 (dibs job 9941: 3 passed, 0.05 s, peak RAM 42M)
 ik_chess/tests/test_knight_tilt_margin_bites.py   # 10
+ik_chess/tests/test_lift_floor_spring.py   # 3 (job 10950: 5 tests, 2.7 s, peak RAM 89M)
