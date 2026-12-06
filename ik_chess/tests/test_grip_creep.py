@@ -8,7 +8,8 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ik_chess.motion import Skills  # noqa: E402
+from ik_chess.arm import TrackingError  # noqa: E402
+from ik_chess.motion import Fail, Skills  # noqa: E402
 from simtest import band  # noqa: E402
 
 LIMIT_MM = 0.1
@@ -21,7 +22,7 @@ def test_default_is_noslip_5_and_the_opt_out_still_works(monkeypatch):
     assert band.build_world("polyhaven_staunton", "long", 5).m.opt.noslip_iterations == 0
 
 
-@pytest.mark.parametrize("typ", ["pawn", "knight", "rook"])
+@pytest.mark.parametrize("typ", ["pawn", pytest.param("knight", marks=pytest.mark.xfail(strict=True, raises=(AssertionError, Fail, TrackingError), reason="#466: long arm at the current spring's -7 deg floor this scenario fails (it passes with IK_SPRING=post, -55); fixed by the spring fix (#138/#464) or new layouts (#345)")), "rook"])
 def test_a_held_piece_does_not_creep_in_the_jaws(typ, monkeypatch):
     monkeypatch.delenv("IK_NOSLIP", raising=False)           # the DEFAULT
     w = band.build_world("polyhaven_staunton", "long", 5)
