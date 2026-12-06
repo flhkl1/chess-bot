@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))      # simul_layouts is a sibling script: importable however the file is loaded (CI clears PYTHONPATH)
 import chess  # noqa: E402
 from ik_chess.geometry import layout_for  # noqa: E402
 from simul_layouts import neighbour_statics  # noqa: E402
