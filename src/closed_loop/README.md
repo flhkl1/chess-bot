@@ -4,7 +4,9 @@ The wrist camera measures where the gripper really is over the board, and the ar
 piece and on the way down to its target square. The planner still does the large moves. The loop only translates the
 TCP by a few millimetres at a time.
 
-**Status: tested in simulation only. None of this has run on the real arm.**
+**Status: first real-arm runs on 2026-12-06 (one pawn, 42 mm squares). 4 of 17 attempts were complete pick-and-places; see
+[Real arm, 2026-12-06](#real-arm-2026-12-06) for what failed and what is still open. Everything else here was tested in
+simulation only.**
 
 | File | What it is |
 |---|---|
@@ -12,9 +14,10 @@ TCP by a few millimetres at a time.
 | `perceive.py` | camera pose from the board's inner corners (`src/board/corners`), piece position from PiecePose |
 | `real_world.py` | the long-arm runner (`ik_chess/real`) as the loop's "world", with its own safety limits |
 | `run_real.py` | the command for the real arm: `dry`, `check`, `pick` |
+| `rig/` | the launchers used on the robot PC on 2026-12-06 (`go.sh FROM TO NAME`), a run summary and an offline replay of first looks |
 | `sim_pick.py` and the rest | the simulation benchmark (Blender renders + MuJoCo contact) and its figures |
 
-This branch is `jack/long-arm-bringup` (merged up to 96ea6f04, 12-05 14:16) plus new files only: `src/closed_loop/`, `src/board/corners/`,
+This branch is `jack/long-arm-bringup` (up to 0b493a1d, 12-05 22:53, the runner the real runs of 2026-12-06 used) plus new files only: `src/closed_loop/`, `src/board/corners/`,
 `src/board/lattice.py` and two checksum files. Nothing in `ik_chess/` or `calib/` is changed, so it merges into a newer
 runner without conflicts.
 
@@ -76,12 +79,82 @@ python src/closed_loop/run_real.py pick --config calib/ik_real_long.json --execu
 `--open-deg` and `--close-deg` are the jaw angles of the push grasp for this piece. `--radius-mm` is the piece's radius
 at the grasp height, measured with calipers. Start with a pawn in the middle of the board with no neighbours.
 
+## Real arm, 2026-12-06
+
+One pawn (42 mm tall, grasped 16 mm up) on the 42 mm board, long arm, wrist camera only. 17 attempts in one night, the
+code changing between them. The frames, the per-look records and the runner's recordings of all 17 are kept outside git.
+
+| attempts | what happened |
+|---|---|
+| 4 | complete pick and place: e5 to e4 twice (once with the pawn set 17 mm off its square's centre on purpose), h2 to b7, b7 to e3 |
+| 1 | the grasp held, the place stopped at a step limit of mine |
+| 4 | the jaw closed on nothing (causes 1, 2, 3 below, and once at b7: see open problems) |
+| 7 | stopped at the hover by a limit or a bug of mine (plausibility gates tuned in simulation, a crash in the frame annotation) |
+| 1 | the shoulder stalled over h2 with the spring off (the runner's safety stopped it) |
+
+From the open jaw to the release, h2 to b7 took 29 s. Where the pawn ended, by the loop's own look after the release:
+6, 9, 2 and 17 mm from the square's centre. Nobody measured it independently.
+
+What the real arm needed that the simulation did not (all behind `--decisive` or flags of their own):
+
+1. **One orientation per pick.** Each jog used to read the tilt back from the measured joints and so adopted the last
+   step's error: the tilt went from 3 to 24 deg in nine steps and one pad touched the board. Now the gripper is held
+   vertical for the whole pick where the arm can (`RealWorld.hold_upright`), else turned once to a tilt with the jaw
+   axis tangential (`reorient`).
+2. **The jaw closes without moving the arm's goals** (`RealWorld.jaw_here`). The runner's `set_jaw_here` re-sends the
+   arm joints as measured, which drops the sag feed-forward: the arm sank 8 to 10 mm toward the base while it closed.
+3. **A constant correction of the grasp point**, `--tcp-bias-mm=0,5,-8` (board frame, mm). Seen at the rig: with vision
+   reading 1 mm of error, the gripper stood 5 mm too near the base and the tips touched the board. The hand-eye
+   transform is the nominal one and was never calibrated on this rig. The cause is not known, and the number was
+   observed at e5 only.
+4. **Plans start from the last command**, not from the measured joints (`RealWorld.q_plan`). The arm rests 1 to 3 deg
+   short of its goals; a plan from the measured joints resets the goals and the arm relaxes at every step.
+5. **Fewer looks** (`--decisive`): corrections ride on the next descent instead of a move of their own, and the
+   tolerance is 3 mm across the jaw, 6 mm along it. A pick is 3 or 4 looks.
+6. **The first look predicts the camera with a droop model** (`--seed-gain`, `controller.droop_prior`). FK from the
+   measured joints puts the camera too high, because gears and printed links bend behind the encoders: 7 mm with the
+   shoulder spring on, 24 to 32 mm with it off, growing with the reach squared. On the 43 first-look frames recorded
+   with the spring off, a pose came from 13 with plain FK and from all 43 with the model (in-sample: the model was
+   fitted on these runs, at e5).
+7. **The hover is commanded higher by the expected sag** (`--sag-mm`, at e5's reach, growing with the reach squared),
+   and so are the lift after the grasp and the carry. With the spring off the hover over e5 stood 38 mm lower than
+   commanded and the open jaw's pads were below the pawn's top.
+
+Run it as it ran that night, on the robot PC (the scripts assume my folder `~/Desktop/chess/yuan-closed-loop`, which
+holds a copy of `src/`, and Jack's checkout `~/Desktop/chess/chess-bot-long-arm`; `CL_SRC`, `CL_REPO`, `CL_PY` and
+`CL_CFG` point `cl.sh` elsewhere):
+
+```
+src/closed_loop/rig/go.sh h2 b7 NAME dry          # twin only, 17 s
+SAG=12 SEED=0.35 src/closed_loop/rig/go.sh h2 b7 NAME      # REAL ARM, spring on, someone at the robot
+```
+
+`go.sh` puts one pawn on FROM in the FEN, takes the arm lock, and writes `out/NAME.log` and `out/NAME/`. `CL_CFG` is a
+copy of `calib/ik_real_long.json` without the overhead camera. `rig/replay_first.py RUN_DIR...` runs the recorded first
+looks through perception again, with and without the droop model, with no arm and no camera.
+
+Open problems, by what they cost:
+
+- **The far corners.** a1 was not reachable at the tilt the place inherited. A piece must be gripped at the tilt its
+  destination needs, with the jaw axis tangential at both ends, or it is set down leaning. Not written.
+- **Placement is 6 to 17 mm off.** With `--close-margin-mm 9` the moving jaw pushes the piece up to 9 mm along the jaw
+  to the fixed pad, and the place does not know where it ended.
+- **The jaw's heading at b7.** Twice at b7 the gripper stood turned too far clockwise and ended to the right and near
+  (seen at the rig); once it pushed the pawn aside and closed on nothing.
+- **Without the shoulder spring the far ranks are out of reach.** e4 (0.50 m from the base) worked, h2 (0.60 m) stalled
+  the shoulder. The numbers in 6 and 7 are for the spring off (`SAG=38 SEED=1`); with the spring on use `SAG=12 SEED=0.35`.
+- Only a pawn was tried. The piece detector's classes are unreliable on the wooden set (a pawn read as k, b or r), so
+  a piece of any class is accepted on its square.
+- The twin's ideal perception returns the prediction itself. A dry run checks reach and plumbing, not the loop.
+
 ## What the loop may and may not do
 
 - Every move is refused if it is more than 8 mm sideways from where the TCP is, more than 15 mm from the planner's
-  hover point, or lower than 4 mm above the board (`--max-step-mm`, `--max-total-mm`).
+  hover point, or lower than 4 mm above the board (`--max-step-mm`, `--max-total-mm`; the real runs used 45 and 60).
 - With no board pose before the plunge or before the release, it stops.
 - After any refusal the arm lifts straight up and the runner parks it. If the jaw holds a piece, support it.
+- After a safety stop of the runner's own (a stall, the e-stop) the arm HOLDS where it is with the torque on. Park it
+  with the runner (`ik.sh probe --spots '' ... --execute --slow --no-cameras`) once someone supports it.
 - The runner's own safety layer and e-stop stay in charge of every move (`session.execute`).
 
 Things to know before the first live run:

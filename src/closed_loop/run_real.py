@@ -43,6 +43,29 @@ from perceive import Perception, inv  # noqa: E402
 from real_world import LoopAbort, RealWorld  # noqa: E402
 
 
+def runner_model_name():
+    """`model` is the corner net's module here (src/board/corners/model.py) AND a module of vla-chess that the runner's hardware path
+    imports (arm/so101_kin.py: `import model`, first reached by Units.from_config, i.e. only with the real arm: the first real run
+    died there, before anything connected). Our modules are imported by now and keep their own references: the name goes to the
+    runner's module."""
+    ours = sys.modules.get("model")
+    if ours is None or not hasattr(ours, "CornerNet"):
+        return
+    for d in sys.path:
+        f = os.path.join(d, "model.py")
+        if os.path.isfile(f) and os.path.isdir(os.path.join(d, "arm")):
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("model", f)
+            m = importlib.util.module_from_spec(spec)
+            sys.modules["model"] = m
+            try:
+                spec.loader.exec_module(m)
+            except Exception:
+                sys.modules["model"] = ours
+                raise
+            return
+
+
 class StillCamera:
     """A camera that always returns the same RGB frame (dry runs): the given file, or a grey 1280 x 720 frame."""
 
@@ -92,6 +115,10 @@ def perception(args, K, hinge):
     print(f"models warmed up in {time.time() - t0:.1f} s")
     few = int(getattr(args, "few_corners", 0) or 0)
     per.few, per.few_min = few > 0, max(2, few)
+    # the real rig's limits (perceive.Perception keeps the simulation's as its defaults)
+    per.rms_max = float(getattr(args, "rms_max_px", 3.0))
+    per.fk_gate = float(getattr(args, "fk_gate_mm", 45.0)) / 1000
+    per.any_class_sq = float(getattr(args, "any_class_sq", 0.5))
     return per
 
 
@@ -113,8 +140,193 @@ def grasp_height(ses, typ, override_mm=None):
     sys.exit(f"the runner has no grasp height for the {typ} on this rig: give --grasp-mm")
 
 
+def rot_deg(A, B):
+    return float(np.degrees(np.arccos(np.clip((np.trace(np.asarray(A)[:3, :3] @ np.asarray(B)[:3, :3].T) - 1) / 2, -1, 1))))
+
+
+def look_candidates(per, img, pred, w):
+    """The board poses (robot frame) one look admits when the board model is not trusted: the look is read with the model shifted by
+    up to 2 squares (half-square steps) and turned by up to 8 deg; each reading that passes the usual gates gives one pose. Readings
+    one square apart are told apart later, across looks (board_consensus)."""
+    det = per.corners(img)
+    per.corners = lambda im: det                 # one run of the corner model for all the hypotheses
+    out = []
+    try:
+        for th in (0.0, -4.0, 4.0, -8.0, 8.0):
+            c, sn = np.cos(np.radians(th)), np.sin(np.radians(th))
+            for dx in np.arange(-2.0, 2.01, 0.5):
+                for dy in np.arange(-2.0, 2.01, 0.5):
+                    S = np.eye(4)
+                    S[:2, :2], S[:2, 3] = [[c, -sn], [sn, c]], (dx * w.s, dy * w.s)
+                    b = per.board_pose(img, inv(S) @ pred, trusted=False)
+                    if not b["ok"]:
+                        continue
+                    T = w.T_RB @ pred @ inv(b["T"])
+                    if any(np.linalg.norm(T[:3, 3] - np.array(o["T"])[:3, 3]) < 0.004 and rot_deg(T, o["T"]) < 0.5 for o in out):
+                        continue
+                    out.append({"T": np.round(T, 6).tolist(), "n": int(b["n"]), "rms_px": round(float(b["rms_px"]), 3), "hyp": [float(dx), float(dy), th]})
+    finally:
+        del per.corners
+    return out
+
+
+def board_consensus(rows, tol_m=0.012, tol_deg=2.5):
+    """The board pose most looks agree on: clusters of candidates (one per look) within tol; most looks, then most corners, then the
+    tightest. -> (score, {row index: (distance, candidate)}) list, best first (the runner-up shows how clear the answer is)."""
+    C = [(i, c) for i, r in enumerate(rows) for c in r.get("cands", [])]
+    found = []
+    for i, c in C:
+        mem = {}
+        for j, d in C:
+            e = float(np.linalg.norm(np.array(d["T"])[:3, 3] - np.array(c["T"])[:3, 3]))
+            if e < tol_m and rot_deg(d["T"], c["T"]) < tol_deg and (j not in mem or e < mem[j][0]):
+                mem[j] = (e, d)
+        found.append(((len(mem), sum(m[1]["n"] for m in mem.values()), -sum(m[0] for m in mem.values())), mem))
+    found.sort(key=lambda f: f[0], reverse=True)
+    out = []
+    for f in found:                              # distinct clusters only
+        T = np.array(next(iter(f[1].values()))[1]["T"])
+        if all(np.linalg.norm(T[:3, 3] - np.array(next(iter(o[1].values()))[1]["T"])[:3, 3]) > tol_m for o in out):
+            out.append(f)
+    return out
+
+
+def check(a, ses, w, per, board, hinge, scene_xy, out):
+    """Forward kinematics against vision at the pose the arm holds, or at a hover over each of --squares (with --go-hover; the
+    runner's own hover, which never descends). One line per square. check.json keeps the joints, both camera poses and the frame's
+    name for each: the data for a calibration fit (joint offsets, hand-eye, board pose)."""
+    import chess
+    from real.session import PlanFailed
+    squares = a.squares.split(",") if a.squares else [a.square]
+    heights = [float(v) / 1000 for v in a.heights_mm.split(",")] if a.heights_mm and a.go_hover else [None]
+    ph = lambda p: ses._piece_h(chess.piece_name(p.piece_type)) if a.piece_mm is None else a.piece_mm / 1000      # noqa: E731
+    tall = max((ph(p) for p in board.piece_map().values()), default=0.0)
+    if heights[0] is not None and min(heights) < max(0.05, tall + 0.035):         # asked before anything moves
+        sys.exit(f"--heights-mm: the lowest hover must be {max(0.05, tall + 0.035) * 1000:.0f} mm or more (50 mm, and 35 mm over "
+                 "the tallest piece of --fen)")
+    rows, moved = [], False
+    jobs = [(sq, z, None) for sq in squares for z in heights]
+    if a.looks:                                  # saved looks of the runner's wrist-board: its frames and the joints it measured
+        if ses.driver is not None:
+            sys.exit("--looks reads saved frames: not with --hover")
+        jobs = [(k["square"], float(k["height_m"]), k) for k in json.load(open(os.path.join(a.looks, "wrist_board_looks.json")))]
+    try:
+        if a.go_hover and not a.looks:
+            ses.go_ready(board)
+        for sq, z, look in jobs:
+            pc = board.piece_at(chess.parse_square(sq))
+            h = ph(pc) if pc else 0.0
+            zh = max(0.092, h + 0.035) if z is None else z
+            name = sq if z is None else f"{sq}@{zh * 1000:.0f}"
+            row = {"square": sq, "ok": False}
+            rows.append(row)
+            if look is not None:
+                ses._sim_q[:5] = np.asarray(look["q"], float)[:5]
+                w.cam = ses.rig["wrist"] = StillCamera(os.path.join(a.looks, look["image"]))
+                row.update(hover_mm=round(zh * 1000, 1), source=look["image"])
+            if a.go_hover and look is None:
+                row["hover_mm"] = round(zh * 1000, 1)
+                try:
+                    ses.hover_squares(board, [sq], zh, xy={sq: scene_xy(square_xy(sq, w.s, hinge))}, from_here=moved)
+                except PlanFailed as e:          # no hover for this square: the others still count (an e-stop is not caught here)
+                    row["why"] = f"no hover: {e}"
+                    print(f"{name}: no hover ({e})")
+                    continue
+                moved = True
+                time.sleep(a.settle_s)
+            tag = f"check_{sq}" if z is None else f"check_{sq}_{zh * 1000:.0f}"
+            img = w.frame(tag)
+            q = np.asarray(ses.q_now(), float)
+            pred = w.cam_prior()
+            T_fk = inv(w.T_RB) @ w.T_R_tcp(q[:5])
+            row.update(frame=f"loop_{w.n:03d}_{tag}.jpg", q=np.round(q, 5).tolist(), T_B_cam_fk=np.round(pred, 6).tolist(),
+                       tcp_fk_mm=np.round(T_fk[:3, 3] * 1000, 2).tolist())
+            row["cam_fk"] = {"height_mm": round(float(pred[2, 3]) * 1000, 1), "tilt_deg": round(float(np.degrees(np.arccos(np.clip(-pred[2, 2], -1, 1)))), 2)}
+            if not a.ideal:                      # the camera's height and tilt over the board from the lattice alone: no labelling, no model
+                import cv2
+                _, det, lat = per.corners(img)
+                row["corners"] = int(len(det))
+                if lat.get("ok") and len(lat["ij"]) >= 6:
+                    obj = np.c_[np.asarray(lat["ij"], float) * w.s, np.zeros(len(lat["ij"]))]
+                    _, rvs, tvs, errs = cv2.solvePnPGeneric(obj, np.asarray(lat["pts"], float) * 2, np.asarray(w.K, float), None, flags=cv2.SOLVEPNP_IPPE)
+                    sol = []
+                    for rv, tv, e in zip(rvs, tvs, np.ravel(errs)):
+                        Rm = cv2.Rodrigues(rv)[0]
+                        sol.append({"rms_px": round(float(e), 2), "height_mm": round(float(abs((-Rm.T @ tv.ravel())[2])) * 1000, 1),
+                                    "tilt_deg": round(float(np.degrees(np.arccos(np.clip(abs(Rm[2, 2]), -1, 1)))), 2)})
+                    row["cam_lattice"] = {"n": int(len(obj)), "solutions": sol}
+                    print(f"{name}: camera over the board: FK {row['cam_fk']['height_mm']:.0f} mm at {row['cam_fk']['tilt_deg']:.1f} deg from straight down; "
+                          f"the lattice alone ({len(obj)} of {len(det)} corners): " + " or ".join(f"{k['height_mm']:.0f} mm at {k['tilt_deg']:.1f} deg "
+                          f"({k['rms_px']:.2f} px)" for k in sol))
+                else:
+                    print(f"{name}: {len(det)} corners, no lattice ({lat.get('why', 'too few')}); FK: camera {row['cam_fk']['height_mm']:.0f} mm over the board")
+            if a.register:
+                row["cands"] = look_candidates(per, img, pred, w)
+            bp = per.board_pose(img, pred, trusted=False)
+            if not bp["ok"]:
+                row["why"] = str(bp.get("why"))
+                print(f"{name}: no board pose: {bp.get('why')}" + (f" ({len(row['cands'])} candidate poses)" if a.register else ""))
+                continue
+            T_v = bp["T"] @ w.T_cam_tcp
+            d = (T_v[:3, 3] - T_fk[:3, 3]) * 1000
+            T_RB_v = w.T_RB @ pred @ inv(bp["T"])            # the board in the robot frame as this look sees it (FK and hand-eye taken as true)
+            Rd = T_RB_v[:3, :3] @ w.T_RB[:3, :3].T
+            row.update(board_shift_mm=np.round((T_RB_v[:3, 3] - w.T_RB[:3, 3]) * 1000, 2).tolist(),
+                       board_yaw_deg=round(float(np.degrees(np.arctan2(Rd[1, 0], Rd[0, 0]))), 3),
+                       board_tilt_deg=round(float(np.degrees(np.arccos(np.clip(Rd[2, 2], -1, 1)))), 3), T_RB_vision=np.round(T_RB_v, 6).tolist())
+            row.update(ok=True, n=int(bp["n"]), rms_px=round(float(bp["rms_px"]), 3), T_B_cam_vision=np.round(bp["T"], 6).tolist(),
+                       tcp_vision_mm=np.round(T_v[:3, 3] * 1000, 2).tolist(), d_mm=np.round(d, 2).tolist(),
+                       side_mm=round(float(np.linalg.norm(d[:2])), 2))
+            print(f"{name}: {bp['n']} corners, {bp['rms_px']:.2f} px rms; TCP in the board frame (mm) FK {np.round(T_fk[:3, 3] * 1000, 1).tolist()}, "
+                  f"vision {np.round(T_v[:3, 3] * 1000, 1).tolist()}; vision - FK {np.round(d, 1).tolist()} = {np.linalg.norm(d[:2]):.1f} mm sideways")
+    finally:
+        os.makedirs(out, exist_ok=True)
+        reg = None
+        if a.register and any(r.get("cands") for r in rows):
+            cl = board_consensus(rows)
+            (sc, mem), names = cl[0], [f"{r['square']}@{r.get('hover_mm', 0):.0f}" for r in rows]
+            wt = np.array([m[1]["n"] for m in mem.values()], float)
+            Ts = np.array([m[1]["T"] for m in mem.values()])
+            U, _, Vt = np.linalg.svd(np.einsum("k,kij->ij", wt, Ts[:, :3, :3]))
+            T = np.eye(4)
+            T[:3, :3], T[:3, 3] = U @ np.diag([1, 1, np.linalg.det(U @ Vt)]) @ Vt, (wt[:, None] * Ts[:, :3, 3]).sum(0) / wt.sum()
+            Rd = T[:3, :3] @ w.T_RB[:3, :3].T
+            corners = {k: np.round((T @ np.r_[x * 4 * w.s, y * 4 * w.s, 0.0, 1.0])[:3] * 1000, 2).tolist()
+                       for k, (x, y) in {"a1": (-1, -1), "h1": (1, -1), "h8": (1, 1), "a8": (-1, 1)}.items()}
+            reg = {"T_RB": np.round(T, 6).tolist(), "corners_mm": corners, "looks": {names[j]: {"off_mm": round(m[0] * 1000, 2), "n": m[1]["n"],
+                   "rms_px": m[1]["rms_px"], "hyp": m[1]["hyp"]} for j, m in mem.items()}, "of_looks": len(rows), "corners_total": int(sc[1]),
+                   "shift_mm": np.round((T[:3, 3] - w.T_RB[:3, 3]) * 1000, 2).tolist(),
+                   "yaw_deg": round(float(np.degrees(np.arctan2(Rd[1, 0], Rd[0, 0]))), 3),
+                   "tilt_deg": round(float(np.degrees(np.arccos(np.clip(Rd[2, 2], -1, 1)))), 3),
+                   "runner_up": None if len(cl) < 2 else {"looks": cl[1][0][0], "corners": int(cl[1][0][1]), "centre_off_mm": round(float(
+                       np.linalg.norm(np.array(next(iter(cl[1][1].values()))[1]["T"])[:3, 3] - T[:3, 3]) * 1000), 1)}}
+            print(f"REGISTER: the board from {sc[0]} of {len(rows)} looks ({int(sc[1])} corners): against the model its centre is "
+                  f"{reg['shift_mm']} mm (robot x, y, z), yaw {reg['yaw_deg']:+.2f} deg, tilt {reg['tilt_deg']:.2f} deg")
+            print("  each look against the consensus: " + ", ".join(f"{k} {v['off_mm']:.1f} mm ({v['n']} corners)" for k, v in reg["looks"].items()))
+            print(f"  playing-area corners (robot frame, mm): {corners}")
+            print(f"  runner-up: {reg['runner_up']}")
+        json.dump({"fen": a.fen, "square_m": w.s, "hinge_m": hinge, "K": np.asarray(w.K, float).tolist(),
+                   "T_cam_tcp": np.round(w.T_cam_tcp, 6).tolist(), "T_RB": np.round(w.T_RB, 6).tolist(), "board_from_looks": reg, "rows": rows},
+                  open(os.path.join(out, "check.json"), "w"), indent=1)
+        ok = [r for r in rows if r["ok"]]
+        print(f"{len(ok)} of {len(rows)} hovers with a board pose; frames and check.json in {out}")
+        if ok:
+            D = np.array([r["d_mm"] for r in ok])
+            side = np.linalg.norm(D[:, :2], axis=1)
+            res = np.linalg.norm((D - D.mean(0))[:, :2], axis=1)
+            B = np.array([r["board_shift_mm"] + [r["board_yaw_deg"], r["board_tilt_deg"]] for r in ok])
+            print(f"the board against its model, robot frame (centre x, y, z mm; yaw, tilt deg): median {np.round(np.median(B, 0), 2).tolist()}, "
+                  f"per look {[np.round(b, 1).tolist() for b in B]}")
+            print(f"vision - FK sideways: median {np.median(side):.1f} mm, max {side.max():.1f} mm (pick refuses a first step over "
+                  f"{a.max_step_mm:.0f} mm: --max-step-mm); mean offset {np.round(D.mean(0), 1).tolist()} mm, and without it "
+                  f"max {res.max():.1f} mm")
+    if a.go_hover:
+        ses.finish(board)
+
+
 def main():
     from real.cli import build, common       # the runner's own session builder: config, board model, driver, cameras, recorder
+    runner_model_name()
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("dry", "check", "pick"):
@@ -176,6 +388,36 @@ def main():
                        "sees too few board corners (an edge square)")
         p.add_argument("--go-hover", action="store_true", help="check: first hover over --square with the runner's own hover (as "
                        "hover-test does: never descends), read, then let the runner park the arm. Without it check moves nothing")
+        p.add_argument("--squares", default=None, help="check: several squares, e.g. a1,h1,a8,h8,d4,e5 (with --go-hover the arm hovers "
+                       "over each in turn; they may be empty): one line per square, and check.json keeps the joints and both poses")
+        p.add_argument("--heights-mm", default=None, help="check --go-hover: TCP heights above the board top to hover at, e.g. 80,120 "
+                       "(every square at each; two heights separate the board's height and tilt from the lift and elbow offsets in a "
+                       "calibration fit). Default: 92 mm, or the square's piece + 35 mm if that is more")
+        p.add_argument("--piece-mm", type=float, default=None, help="the height of the piece on --square (a piece set the runner has "
+                       "no profile of; default: the runner's piece set)")
+        p.add_argument("--register", action="store_true", help="check: find the board WITHOUT trusting the board model (a new board, a "
+                       "tape-measure model): every look is read under many shifted and turned models (+-2 squares, +-8 deg), and the "
+                       "board pose that most looks agree on wins (one rigid board; needs --a1 and several looks)")
+        p.add_argument("--looks", default=None, help="check without the arm: a folder of the runner's wrist-board (wrist_board_looks.json "
+                       "and its raw frames): each saved look is read with the joints measured at that look")
+        p.add_argument("--settle-s", type=float, default=0.6, help="check: seconds the arm rests at a hover before its frame is taken")
+        p.add_argument("--look-frames", type=int, default=1, help="frames with a board pose taken per look, the median one is used "
+                       "(the arm stands still: against a flickering detector). 3 on the real arm")
+        p.add_argument("--look-retries", type=int, default=0, help="... and this many more frames when some gave no pose")
+        p.add_argument("--decisive", action="store_true", help="the real arm's way: the piece is read from the hover only, the gripper "
+                       "turns once to level jaws at a tilt it can keep down to the grasp, one level above the piece, fewer looks, "
+                       "looser tolerances, a short carry in the same orientation")
+        p.add_argument("--fk-gate-mm", type=float, default=45.0, help="a first look's pose is refused farther than this from the FK prediction (simulation: 25)")
+        p.add_argument("--rms-max-px", type=float, default=3.0, help="a board labelling is dropped above this reprojection error, half-size px (simulation: 2.5 / 2.0)")
+        p.add_argument("--any-class-sq", type=float, default=0.5, help="a piece of another class is taken as the square's piece within this many squares (simulation: 0.35)")
+        p.add_argument("--sag-mm", type=float, default=0.0, help="how far below its commanded height the gripper really hovers at e5's reach "
+                       "(0.436 m), by vision; grows as the reach squared. The hover, the lift and the carry are commanded that much "
+                       "higher and the loop starts from it (spring off, 2026-12-06: 38; at h2 that is 74)")
+        p.add_argument("--seed-gain", type=float, default=0.0, help="> 0: the first look predicts the camera from FK plus the droop the "
+                       "encoders do not see (controller.droop_prior; 1 = spring off as measured 2026-12-06, 0.35 = spring on)")
+        p.add_argument("--tcp-bias-mm", default="0,0,0", help="x,y,z in the board frame: where the grasp point really ends minus where "
+                       "vision puts it, as seen at the rig (2026-12-06, pawn on e5: 5 mm nearer the base and the tips on the board: 0,5,-8)")
+        p.add_argument("--hinge-mm", type=float, default=None, help="a folding board's gap between ranks 4 and 5 (default: the runner's)")
         p.add_argument("--i-am-at-the-robot", action="store_true")
     a = ap.parse_args()
     if a.cmd == "pick" and not (a.execute and a.i_am_at_the_robot):
@@ -186,8 +428,10 @@ def main():
         sys.exit("dry never touches the hardware")
     if a.cmd == "check" and a.hover and a.go_hover and not a.i_am_at_the_robot:
         sys.exit("check --go-hover moves the real arm (above the board only): add --i-am-at-the-robot (and be there)")
-    if a.ideal and a.cmd != "dry":
-        sys.exit("--ideal is for dry only")
+    if getattr(a, "register", False) and a.a1 not in ("dark", "light"):
+        sys.exit("--register needs --a1 dark|light (the colour of square a1: it tells one-square slips apart)")
+    if a.ideal and (a.cmd == "pick" or a.hover or a.execute):
+        sys.exit("--ideal is for runs without the arm (dry, or check without --hover)")
     if a.cmd == "pick" and (a.open_deg is None or a.close_deg is None):     # asked before anything connects or moves
         sys.exit("pick needs --open-deg and --close-deg (the jaw angles of the push grasp for this piece)")
     if a.cmd != "check" and a.radius_mm is None:
@@ -197,76 +441,87 @@ def main():
     ses = build(a)
     try:
         if ses.driver is None:                  # no hardware (dry, or check without --hover): a still frame is the wrist camera
-            if not a.frame and not a.ideal:
+            if not a.frame and not a.ideal and not getattr(a, "looks", None):
                 sys.exit("without the arm give --frame (a wrist frame to look at)" + (" or --ideal (no vision: the whole flow on "
                          "the twin)" if a.cmd == "dry" else "; with the arm add --hover"))
             ses.rig = {"wrist": StillCamera(a.frame)}
             if ses.wrist_K is None:
-                d = json.load(open(ses.cfg.setup.get("wrist_intrinsics", "calib/camera_intrinsics_wrist.json")))
-                ses.wrist_K = np.array(d["K"], float)
+                # the frames the runner saves are UNDISTORTED (CvCamera with Undistort): their matrix is the undistortion's newK, not
+                # the file's K (fx 439 against 493 on the long arm's wrist camera: with K no labelling of a 42 mm board fitted)
+                from real.cameras import Undistort
+                ses.wrist_K = np.asarray(Undistort(ses.cfg.setup.get("wrist_intrinsics", "calib/camera_intrinsics_wrist.json")).newK, float)
         out = a.out or (str(ses.rec.dir / "closed_loop") if ses.rec is not None else "runs/closed_loop_dry")
-        w = RealWorld(ses, a.board_model or ses.cfg.board_model, out, max_step_mm=a.max_step_mm, max_total_mm=a.max_total_mm)
+        w = RealWorld(ses, a.board_model or ses.cfg.board_model, out, max_step_mm=a.max_step_mm, max_total_mm=a.max_total_mm,
+                      settle_s=0.15 if a.decisive else 0.4, approach_mm=0.0 if a.decisive else 1.5)
         a.square_m = w.s
+        # the run's fixed facts, for working on its frames offline later: the command line, the camera and board geometry in use,
+        # the board model file as it was, the runner's own recording folder (joint log, camera streams)
+        os.makedirs(out, exist_ok=True)
+        import hashlib
+        here = os.path.dirname(os.path.abspath(__file__))
+        bm_path = a.board_model or ses.cfg.board_model
+        json.dump({"argv": sys.argv, "args": {k: v for k, v in vars(a).items() if isinstance(v, (str, int, float, bool, type(None)))},
+                   "time": time.strftime("%Y-%m-%d %H:%M:%S"), "mode": "real" if ses.driver is not None else "twin",
+                   "K": w.K.tolist(), "square_m": w.s, "T_RB": w.T_RB.tolist(), "T_cam_tcp_nominal": w.T_cam_tcp.tolist(),
+                   "board_model_path": str(bm_path), "board_model": json.load(open(bm_path)),
+                   "runner_recording": None if ses.rec is None else str(ses.rec.dir), "config": str(a.config),
+                   "code_md5": {f: hashlib.md5(open(os.path.join(here, f), "rb").read()).hexdigest()
+                                for f in ("run_real.py", "real_world.py", "controller.py", "perceive.py")}},
+                  open(os.path.join(out, "run_meta.json"), "w"), indent=1)
         if a.jaw_mesh:
             w.use_jaw_mesh(a.jaw_mesh)
-        hinge = float(getattr(ses.twin.L, "hinge_gap", 0.0) or 0.0)
-        ideal = a.cmd == "dry" and a.ideal
+        hinge = float(getattr(ses.twin.L, "hinge_gap", 0.0) or 0.0) if a.hinge_mm is None else a.hinge_mm / 1000
+        ideal = a.ideal
         per = IdealPerception(w.K, w.s, hinge) if ideal else perception(a, w.K, hinge)
         board = chess.Board(a.fen)
+        scene_xy = lambda xy: ses.to_scene((w.T_RB @ np.r_[xy, 0.0, 1.0])[:3])[:2]       # noqa: E731  B -> the planner's scene frame
+        if a.cmd == "check":
+            print(f"board frame: square {w.s * 1000:.2f} mm, hinge gap {hinge * 1000:.1f} mm")
+            print("camera -> TCP (mm):", np.round(w.T_cam_tcp[:3, 3] * 1000, 1).tolist())
+            check(a, ses, w, per, board, hinge, scene_xy, out)
+            return
         pc = board.piece_at(chess.parse_square(a.square))
         if pc is None:
             sys.exit(f"no piece on {a.square} in {a.fen}")
         typ, letter = chess.piece_name(pc.piece_type), pc.symbol().upper()
         prior = square_xy(a.square, w.s, hinge) if a.xy_mm is None else np.array([float(v) for v in a.xy_mm.split(",")]) / 1000
-        h = ses._piece_h(typ)
+        h = ses._piece_h(typ) if a.piece_mm is None else a.piece_mm / 1000
         if ideal:
             per.h = h
         z_g = grasp_height(ses, typ, a.grasp_mm)
         print(f"board frame: square {w.s * 1000:.2f} mm, hinge gap {hinge * 1000:.1f} mm; {typ} on {a.square}: height {h * 1000:.1f} mm, "
               f"grasp at {z_g * 1000:.1f} mm")
-        scene_xy = lambda xy: ses.to_scene((w.T_RB @ np.r_[xy, 0.0, 1.0])[:3])[:2]       # noqa: E731  B -> the planner's scene frame
         print("camera -> TCP (mm):", np.round(w.T_cam_tcp[:3, 3] * 1000, 1).tolist())
-        if a.cmd == "check":
-            if a.go_hover:                      # the runner's own hover, as hover-test and pick do it: never descends
-                ses.go_ready(board)
-                ses.hover_squares(board, [a.square], max(0.092, h + 0.035), xy={a.square: scene_xy(prior)})
-                time.sleep(0.5)
-            img = w.frame("check")
-            pred = w.cam_prior()
-            bp = per.board_pose(img, pred, trusted=False)
-            if bp["ok"]:
-                T_fk = inv(w.T_RB) @ w.T_R_tcp(np.asarray(ses.q_now(), float)[:5])
-                T_v = bp["T"] @ w.T_cam_tcp
-                d = (T_v[:3, 3] - T_fk[:3, 3]) * 1000
-                print(f"board pose from {bp['n']} corners, {bp['rms_px']:.2f} px rms; camera FK vs vision "
-                      f"{np.linalg.norm(pred[:3, 3] - bp['T'][:3, 3]) * 1000:.1f} mm")
-                print("TCP in the board frame, FK    (mm):", np.round(T_fk[:3, 3] * 1000, 1).tolist())
-                print("TCP in the board frame, vision(mm):", np.round(T_v[:3, 3] * 1000, 1).tolist())
-                print("vision - FK (mm):", np.round(d, 1).tolist(), f"= {np.linalg.norm(d[:2]):.1f} mm sideways (pick refuses a first "
-                      f"step over {a.max_step_mm:.0f} mm: --max-step-mm)")
-            else:
-                print(f"no board pose: {bp.get('why')} (the frame is in {out})")
-            if a.go_hover:
-                ses.finish(board)
-            return
         ctrl = WristServo(w, per, w.K, LoopConfig(close_margin=a.close_margin_mm / 1000, step_in=a.close_margin_mm < 9.0,
                                                 nadir_look=not a.no_nadir_look, edge_look=not a.no_edge_look,
                                                 view_bias=a.view_bias_mm / 1000, place_upright=a.place_upright,
                                                 release_back=0.0, read_gate=a.read_gate_mm / 1000, gentle_clear=0.0,
-                                                seat_span=a.seat_span_mm / 1000,
+                                                seat_span=a.seat_span_mm / 1000, look_frames=a.look_frames, look_retries=a.look_retries, need_piece=ses.driver is not None,
+                                                decisive=a.decisive, seed_gain=a.seed_gain, tcp_bias=tuple(float(v) / 1000 for v in a.tcp_bias_mm.split(",")), **(dict(tol_mm=3.0, final_tol_mm=3.0, tol_along_mm=6.0, deadband_mm=1.0, z_tol=0.004, gain=1.0) if a.decisive else {}),
                                                 step_narrow=False), RobotState())
         board2 = board.copy()                   # the board as the planner should see it at the end
         ses.go_ready(board)
-        ses.hover_squares(board, [a.square], max(0.092, h + 0.035), xy={a.square: scene_xy(prior)})
+        sag = lambda xy: a.sag_mm / 1000 * (float(np.linalg.norm(np.asarray(xy, float)[:2] - w.base_B[:2])) / 0.436) ** 2   # noqa: E731
+        ctrl.dz0 = sag(prior)
+        if a.sag_mm:
+            print(f"expected sag: {sag(prior) * 1000:.0f} mm over {a.square}" + (f", {sag(square_xy(a.to, w.s, hinge)) * 1000:.0f} mm over {a.to}" if a.to else "")
+                  + "; the hover, the lift and the carry are commanded that much higher")
+        ses.hover_squares(board, [a.square], max(0.092, h + 0.035) + sag(prior), xy={a.square: scene_xy(prior)})
         if a.cmd == "pick":
-            ses.set_jaw_here(a.open_deg)
+            jr = w.jaw_here(a.open_deg)
+            w.record({"tag": "jaw_open", "t": round(time.time(), 3), "deg_cmd": a.open_deg, "deg_read": round(float(np.degrees(ses.q_now()[5])), 2), **(jr or {})})
         w.start()
+        failed = None
         try:
             pk = ctrl.pick(prior, letter, h, z_g, mode="loop", r_g=a.radius_mm / 1000,
                            r_pad=None if a.pad_radius_mm is None else a.pad_radius_mm / 1000)
             print(f"pick: piece at {np.round(pk['piece_est'] * 1000, 1).tolist()} mm, v in the jaw {pk['v_est'] * 1000:+.1f} mm")
             if a.cmd == "pick":
-                ses.set_jaw_here(a.close_deg)
+                jr = w.jaw_here(a.close_deg)
+                w.record({"tag": "jaw_close", "t": round(time.time(), 3), "deg_cmd": a.close_deg, "deg_read": round(float(np.degrees(ses.q_now()[5])), 2),
+                          "q": np.round(np.asarray(ses.q_now(), float), 5).tolist(), **(jr or {})})
+                print(f"jaw closed: commanded {a.close_deg:.1f} deg, reads {np.degrees(ses.q_now()[5]):.1f} deg"
+                      + ("" if jr is None else f"; the arm joints moved {np.abs(jr['arm_moved_deg']).max():.2f} deg while it closed"))
                 if a.jaw_gap_cal:
                     (d0, g0), (d1, g1) = [tuple(float(v) for v in s.split(":")) for s in a.jaw_gap_cal.split(",")]
                     deg = float(np.degrees(ses.q_now()[5]))
@@ -274,32 +529,60 @@ def main():
                     print(f"jaw stopped at {deg:.1f} deg: gap {ctrl.gap_held * 1000:.1f} mm (the piece axis {ctrl.gap_held * 500:.1f} mm from the fixed pad)")
                     d = ctrl.reclose_shift(ctrl.gap_held) if a.close_twice else None
                     if d is not None:                       # close twice (controller.reclose_shift)
-                        ses.set_jaw_here(a.open_deg)
+                        w.jaw_here(a.open_deg)
                         ctrl.shift_gentle(d)
-                        ses.set_jaw_here(a.close_deg)
+                        w.jaw_here(a.close_deg)
                         deg = float(np.degrees(ses.q_now()[5]))
                         ctrl.gap_held = (g0 + (g1 - g0) * (deg - d0) / (d1 - d0)) / 1000
                         print(f"closed twice after a {np.linalg.norm(d) * 1000:.1f} mm step toward the piece: gap {ctrl.gap_held * 1000:.1f} mm")
-            w.move_tcp(ctrl.cmd_xy, pk["z_hover"])
+            w.move_tcp(ctrl.cmd_xy, pk["z_hover"] + ctrl.cmd_dz)      # + the height correction the pick ended with: a true lift
             dest = square_xy(a.to, w.s, hinge)
+            z_c = max(0.092, z_g + 0.07) + max(sag(prior), sag(dest))
             board2.remove_piece_at(chess.parse_square(a.square))
-            ses.hover_squares(board2, [a.to], max(0.092, z_g + 0.07), xy={a.to: scene_xy(dest)}, from_here=True)
-            w.start()
+            if a.decisive and np.linalg.norm(dest - prior) < 0.095:
+                w.carry(dest, z_c)
+            else:
+                ses.hover_squares(board2, [a.to], z_c, xy={a.to: scene_xy(dest)}, from_here=True)
+                w.start()
+                ctrl.reseed()
+            # the runner's hover put ITS TCP over the square; the place's first move brings the grasp point there, one grasp offset
+            # away (as the pick's first move does). Without this a piece wider than the old set's stopped the place: pad radius 10 mm
+            # -> an 11 mm step against the 8 mm limit, with the piece in the jaw (twin, 2026-12-05).
+            w.first_after_offset = True
+            ctrl.dz0 = sag(dest)
             pl = ctrl.place(dest, z_g, pk["v_est"], mode="loop")
             if a.cmd == "pick":
-                ses.set_jaw_here(a.open_deg)
+                w.jaw_here(a.open_deg)
+                w.record({"tag": "jaw_release", "t": round(time.time(), 3), "deg_cmd": a.open_deg, "deg_read": round(float(np.degrees(ses.q_now()[5])), 2)})
             post = ctrl.post_look(dest, pl["z_carry"])
             print("post-release look:", post)
             board2.set_piece_at(chess.parse_square(a.to), pc)
         except LoopAbort as e:
             print(f"loop stopped: {e}; lifting straight up, then the runner parks the arm"
                   + (" (the jaw may hold the piece: support it)" if ctrl.held else ""))
-            w.lift_clear(max(0.092, h + 0.035))
+            w.lift_clear(max(0.092, h + 0.035) + sag(prior))
+            board2 = board
+        except Exception as e:
+            # anything else (a bug of the loop's own: the third real pick died in the frame annotation and left the arm in the air
+            # over e4 with the torque on): lift and let the runner park the arm. NOT after a safety stop of the runner's: the arm holds.
+            import traceback
+            traceback.print_exc()
+            failed = e
+            if type(e).__name__ in ("SafetyAbort", "EStopped", "EStop") or os.path.exists("ESTOP"):
+                raise
+            print(f"loop failed ({type(e).__name__}); lifting straight up, then the runner parks the arm"
+                  + (" (the jaw may hold the piece: support it)" if ctrl.held else ""))
+            try:
+                w.lift_clear(max(0.092, h + 0.035) + sag(prior))
+            except Exception:
+                traceback.print_exc()
             board2 = board
         finally:
             json.dump(ctrl.log, open(os.path.join(out, "loop_log.json"), "w"), indent=1, default=lambda x: x.tolist() if hasattr(x, "tolist") else str(x))
             print(f"{len(ctrl.log)} looks, {ctrl.fails} without a board pose; frames and log in {out}")
         ses.finish(board2)
+        if failed is not None:
+            sys.exit(1)
     finally:
         ses.close()
 

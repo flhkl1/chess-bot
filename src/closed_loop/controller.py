@@ -52,6 +52,16 @@ G_FROM_TCP = np.diag([-1.0, 1.0, -1.0])      # gripper_link axes from the TCP fr
 @dataclass
 class LoopConfig:
     gain: float = 0.8                 # share of the measured error corrected per step
+    look_frames: int = 1              # frames with a board pose taken per look; the median one is used (see steady_look). 1: off
+    look_retries: int = 0             # ... and this many more frames when some gave no pose
+    need_piece: bool = False          # stop before the descent when the hover's looks read no piece on the square
+    decisive: bool = False            # the real arm (user, 2026-12-05: 'too conservative, it tunes for ages and the pose drifts'): read
+                                      # the piece from the hover only, turn the gripper once to an orientation it can keep all the way
+                                      # down with LEVEL jaws (world.reorient), one level above the piece, fewer looks, looser tolerances
+    z_tol: float = 0.002              # a level counts as converged within this height error (m)
+    tol_along_mm: float = 0.0         # > 0: the xy tolerance is ACROSS the jaw axis (the narrow pads) and this one along it (the opening)
+    seed_gain: float = 0.0            # > 0: the first look's prediction is FK moved by droop_prior(gain); other gains are tried when it finds no pose
+    tcp_bias: tuple = (0.0, 0.0, 0.0) # m, board frame: where the grasp point really is minus where vision puts it (seen at the rig)
     deadband_mm: float = 0.5          # per axis: smaller errors are not corrected
     tol_mm: float = 0.8               # a level counts as converged under this xy error
     final_tol_mm: float = 0.5         # the same at the grasp / release height
@@ -185,6 +195,38 @@ class RobotState:
     cal_ok: bool = False                             # this pick's first accepted fit stood the jackknife
 
 
+# What the joint encoders do not see (gears, horn, the printed links bending), measured 2026-12-06 with the shoulder spring OFF at
+# the hover over e5 (camera 0.475 m from the base axis): the camera sits 28 mm lower, 11 mm sideways and 3 mm nearer the base than
+# FK from the measured joints says, pitched 5.25 deg. Between e5 and e4 the drop grew as the reach squared. With the spring on the
+# same numbers are about 0.35 of these.
+SEED_DEFAULT = (0.475, (0.0110, -0.0031, -0.0281), (5.25, -1.2, 1.8))
+
+
+def _rot(rv):
+    th = float(np.linalg.norm(rv))
+    if th < 1e-12:
+        return np.eye(3)
+    k = np.asarray(rv, float) / th
+    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    return np.eye(3) + np.sin(th) * K + (1 - np.cos(th)) * (K @ K)
+
+
+def droop_prior(T_prior, base, r0, off, rot_deg, gain=1.0):
+    """The camera pose FK predicts (T_B_cam), moved by the droop the encoders do not see at this reach: off = (sideways, away from
+    the base, up) in metres and rot_deg about the same three axes, both measured at reach r0; the drop and the sideways shift grow
+    with the reach (squared and linear), the angles linearly. gain scales all of it (0: FK as it is)."""
+    T = np.array(T_prior, float)
+    d = T[:2, 3] - np.asarray(base, float)[:2]
+    r = float(np.linalg.norm(d))
+    if r < 1e-6 or gain == 0.0:
+        return T
+    rad = np.r_[d / r, 0.0]
+    tang, up, k = np.array([-rad[1], rad[0], 0.0]), np.array([0.0, 0.0, 1.0]), r / r0
+    T[:3, :3] = _rot(gain * np.radians(rot_deg[0] * k * tang + rot_deg[1] * rad + rot_deg[2] * up)) @ T[:3, :3]
+    T[:3, 3] += gain * (off[0] * k * tang + off[1] * rad + off[2] * k * k * up)
+    return T
+
+
 class WristServo:
     def __init__(self, world, per, K, cfg: LoopConfig, robot: RobotState = None, log=None):
         self.w, self.per, self.K, self.c = world, per, K, cfg
@@ -193,6 +235,7 @@ class WristServo:
         self.log = log if log is not None else []
         self.fails = 0
         self.cam_fix, self.trusted = np.eye(4), False
+        self.n_fix, self.seed_g, self.dz0 = 0, float(cfg.seed_gain), 0.0   # dz0: the height correction a pick or place starts with
         self.last_T_tcp, self.last_T_cam, self.moved_since_look = None, None, False
         self.piece_locked, self.gripping, self.mode, self.jc_on = False, False, None, False
         self.gap_held = None                 # the jaw's reading with the piece in it (m), after the first lift
@@ -209,6 +252,25 @@ class WristServo:
     def predict_cam(self):
         return self.cam_fix @ self.w.cam_prior()
 
+    def reseed(self):
+        """After a long move: forget the last measured correction (it belongs to the other reach) and predict from the droop model
+        again, at the gain the first look of this run measured."""
+        self.cam_fix, self.trusted, self.n_fix = np.eye(4), False, 0
+
+    def seeded_pose(self, img, pred0):
+        """The first look of a run (or after reseed): FK is off by what the encoders do not see, more than the lattice labelling and
+        the 45 mm gate take at a long reach. Predict with the droop model at the current gain; without a pose, at other gains."""
+        base = self.w.base_B
+        tried = []
+        for g in [self.seed_g] + [v for v in (1.0, 0.35, 1.4, 0.7, 1.8, 0.0, 2.3) if abs(v - self.seed_g) > 0.12]:
+            pred = droop_prior(pred0, base, *SEED_DEFAULT, gain=g)
+            bp = self.per.board_pose(img, pred, trusted=False)
+            tried.append(round(float(g), 2))
+            if bp["ok"]:
+                break
+        bp["seed_tried"] = tried
+        return pred, bp
+
     def go(self, z):
         self.w.move_tcp(self.cmd_xy, z + self.cmd_dz)
 
@@ -218,9 +280,27 @@ class WristServo:
         self.last_read = None
         img = self.w.frame(tag)
         pred = self.predict_cam()
-        bp = self.per.board_pose(img, pred, trusted=self.trusted)
+        seed = self.c.seed_gain > 0 and self.n_fix == 0 and not self.trusted and hasattr(self.w, "base_B")
+        pred0 = pred
+        if seed:
+            pred, bp = self.seeded_pose(img, pred0)
+        else:
+            bp = self.per.board_pose(img, pred, trusted=self.trusted)
+        steady = None
+        if self.c.look_frames > 1 or self.c.look_retries > 0:
+            img, bp, steady = self.steady_look(tag, img, bp, pred, pred0 if seed else None)
+            pred = bp.get("pred_used", pred)
         rec = {"tag": tag, "board": bool(bp["ok"]), "why": bp.get("why"), "n": bp.get("n", 0), "mode": bp.get("mode", "lattice"),
                "trusted": bool(self.trusted), "T_cam_pred": pred.round(6).tolist()}
+        if seed:
+            rec.update(seed_tried=bp.get("seed_tried"), T_cam_fk=pred0.round(6).tolist())
+            if bp["ok"]:                     # the gain this look measured: the next seeded prediction (the place, after a long carry) uses it
+                d1 = droop_prior(pred0, self.w.base_B, *SEED_DEFAULT, gain=1.0)[2, 3] - pred0[2, 3]
+                if abs(d1) > 1e-4:
+                    self.seed_g = float(np.clip((bp["T"][2, 3] - pred0[2, 3]) / d1, 0.0, 2.5))
+                    rec["seed_gain_meas"] = round(self.seed_g, 3)
+        if steady is not None:
+            rec.update(steady)
         if not bp["ok"]:
             self.fails += 1
             self.log.append(rec)
@@ -228,10 +308,14 @@ class WristServo:
                 self.w.on_look(rec, img, bp, None, self)
             return None, None
         self.cam_fix = bp["T"] @ inv(self.w.cam_prior())
+        self.n_fix += 1
         self.trusted = True                  # the next prediction starts from this measurement
         if self.c.jaw_cal and self.mode == "loop" and self.jc_on and hasattr(self.w, "jaw_mesh"):
             self.jaw_cal_step(img, bp["T"], rec)
         T_tcp = bp["T"] @ self.robot.he_fix @ self.w.T_cam_tcp
+        if any(self.c.tcp_bias):
+            T_tcp = T_tcp.copy()
+            T_tcp[:3, 3] += np.asarray(self.c.tcp_bias, float)
         T_raw = T_tcp
         self.last_T_cam = bp["T"]
         if self.c.self_cal:
@@ -276,6 +360,34 @@ class WristServo:
         if hasattr(self.w, "on_look"):
             self.w.on_look(rec, img, bp, T_raw, self)
         return T_tcp, pc
+
+    def steady_look(self, tag, img, bp, pred, pred0=None):
+        """Against a detector that flickers. The arm stands still during a look, so its frames show the same scene: take frames
+        until look_frames of them gave a board pose (at most look_retries more than that), and keep the frame whose camera position
+        is nearest the median of them (a real frame, so the piece read and the log belong to one image). One frame without a pose no
+        longer costs the look, and one odd pose no longer steers the arm. -> (img, bp, what to log: frames tried / with a pose, the
+        largest distance between the poses, the frame kept)."""
+        c = self.c
+        name = lambda: getattr(self.w, "last_frame", None)      # noqa: E731
+        tried = [(img, bp, name())]
+        while sum(b["ok"] for _, b, _ in tried) < c.look_frames and len(tried) < c.look_frames + c.look_retries:
+            im = self.w.frame(f"{tag}_f{len(tried)}")
+            if pred0 is not None:            # a seeded first look: every frame may try the other gains
+                p_used, b = self.seeded_pose(im, pred0)
+                b["pred_used"] = p_used
+            else:
+                b = self.per.board_pose(im, pred, trusted=self.trusted)
+            tried.append((im, b, name()))
+        good = [t for t in tried if t[1]["ok"]]
+        log = {"frames": len(tried), "frames_ok": len(good), "frames_all": [t[2] for t in tried],
+               "frames_why": [t[1].get("why") for t in tried if not t[1]["ok"]]}
+        if not good:
+            return img, bp, log
+        P = np.array([b["T"][:3, 3] for _, b, _ in good])
+        k = int(np.argmin(np.linalg.norm(P - np.median(P, 0), axis=1)))
+        log.update(frame=good[k][2], spread_mm=round(float(np.max(np.linalg.norm(P[:, None] - P[None], axis=2))) * 1000, 2),
+                   cams_mm=(P * 1000).round(2).tolist())
+        return good[k][0], good[k][1], log
 
     def jaw_cal_step(self, img, T_cam, rec):
         """Add the frame to the robot's jaw-outline calibration and, with enough frames at different poses, fit the camera<-gripper
@@ -509,10 +621,23 @@ class WristServo:
         if hasattr(self.w, "on_piece"):
             self.w.on_piece(self.log[-1], self)
 
-    def servo(self, target_fn, z, tag, tol=None, tries=3, piece=False):
-        """Measure, correct xy and height toward target_fn() (B) until within tol or out of tries. Returns the last TCP pose."""
+    def within(self, e, T_tcp, tol):
+        c = self.c
+        if c.tol_along_mm > 0:
+            u = (T_tcp[:3, :3] @ G_FROM_TCP)[:2, 0]
+            u = u / max(np.linalg.norm(u), 1e-9)
+            eu = float(e[:2] @ u)
+            return abs(eu) < c.tol_along_mm / 1000 and np.linalg.norm(e[:2] - eu * u) < tol and abs(e[2]) < c.z_tol
+        return np.linalg.norm(e[:2]) < tol and abs(e[2]) < c.z_tol
+
+    def servo(self, target_fn, z, tag, tol=None, tries=3, piece=False, move=True):
+        """Measure, correct xy and height toward target_fn() (B) until within tol or out of tries. Returns the last TCP pose.
+        move=False: ONE correction, and it is not driven here: it rides on the caller's next move (a move that only corrects costs
+        2-3 s and one more plan boundary on the real arm). Further tries are taken only while a look gave no board pose or, with
+        piece, no piece yet; their corrections replace one another."""
         tol = (self.c.tol_mm if tol is None else tol) / 1000
         T_tcp = None
+        base = (np.array(self.cmd_xy, float).copy(), float(self.cmd_dz))
         for i in range(tries):
             T_tcp, pc = self.look(f"{tag}{i}", piece=piece)
             if pc is not None:
@@ -521,9 +646,14 @@ class WristServo:
                 continue                     # no board pose: nothing moved, take a fresh frame within the same tries
             self.moved_since_look = False    # (a look WITHOUT a pose leaves it set: the last correction is still unmeasured)
             e = np.r_[target_fn() - T_tcp[:2, 3], z - T_tcp[2, 3]]
-            if np.linalg.norm(e[:2]) < tol and abs(e[2]) < 0.002:
+            if move and self.within(e, T_tcp, tol):
                 break
             de = np.where(np.abs(e) > self.c.deadband_mm / 1000, e, 0.0) * self.c.gain
+            if not move:
+                self.cmd_xy, self.cmd_dz = base[0] + de[:2], base[1] + de[2]
+                if not piece or self.piece_obs:
+                    break
+                continue
             self.cmd_xy = self.cmd_xy + de[:2]
             self.cmd_dz = self.cmd_dz + de[2]
             self.go(z)
@@ -820,7 +950,7 @@ class WristServo:
             self.log.append({"tag": "jaw_plan", **{k: (v if v is None or isinstance(v, list) else round(float(v), 4)) for k, v in jp.items()}})
         z_hover = max(c.hover_min, h_est + c.hover_clear)
         self.z_hover = z_hover
-        self.cmd_xy, self.cmd_dz = np.asarray(prior_xy, float).copy(), 0.0
+        self.cmd_xy, self.cmd_dz = np.asarray(prior_xy, float).copy(), float(self.dz0)
         self.go(z_hover)
         return self.descend(mode, z_g, z_hover)
 
@@ -829,19 +959,31 @@ class WristServo:
         c = self.c
         z_pre = z_g + c.pre_above
         T_last = None
+        dec = bool(c.decisive and mode == "loop")
         if mode in ("hover", "loop"):
-            T_last = self.servo(lambda: self.piece_est, z_hover, "hover", tries=2 if mode == "loop" else 1, piece=True)
+            T_last = self.servo(lambda: self.piece_est, z_hover, "hover", tries=(3 if dec else 2) if mode == "loop" else 1, piece=True, move=not dec)
             if T_last is None and mode == "loop" and c.edge_look:
                 self.inward_look(lambda: self.piece_est, z_hover, "hover")
             if mode == "loop" and c.nadir_look:
                 self.nadir_look(z_hover)
+            if c.need_piece and not self.piece_obs and hasattr(self.w, "no_measurement"):
+                # the square may be empty or the piece elsewhere (a person set it): never close on a square nothing was seen on
+                self.w.no_measurement("pick: no piece seen on the square from the hover")
+            if c.decisive and mode == "loop":
+                # the piece is known now (read with the camera as the runner's hover holds it, the view PiecePose works in): lock it,
+                # turn the gripper to the orientation of the grasp, and from here on only the board pose steers
+                self.piece_locked = True
+                if hasattr(self.w, "hold_upright") and self.w.hold_upright(self.piece_est, z_g + self.cmd_dz, z_hover + self.cmd_dz):
+                    self.trusted = False               # the gripper had to turn, the camera with it: the next look builds its lattice again
+                    self.go(z_hover)
+                    T_last = self.servo(lambda: self.piece_est, z_hover, "hoverT", tries=2, move=False)
             if mode == "loop" and c.nb_read and self.trusted:
                 self.replan_jaw(z_g, z_hover)
         if mode == "hover":
             self.go(z_g)                           # one look, one correction (servo applied it), then blind
             T_last = None
         elif mode == "loop":
-            for z in c.levels:
+            for z in (c.levels if not c.decisive else ()):      # decisive: straight to the pre-grasp height, the hover's correction rides along
                 if z > z_pre + 0.006:
                     self.go(z)
                     self.servo(lambda: self.piece_est, z, f"d{int(z * 1000)}_", tries=1,
@@ -852,7 +994,7 @@ class WristServo:
                 z_pre = z_g + c.pre_above
             tight = self.tight("pick", None if self.jaw_plan is None else self.jaw_plan.get("clear"))
             self.go(z_pre)
-            self.servo(lambda: self.piece_est, z_pre, "pre", tries=3)
+            self.servo(lambda: self.piece_est, z_pre, "pre", tries=2 if c.decisive else 3, move=not dec)
             if self.last_T_tcp is None and hasattr(self.w, "no_measurement"):
                 self.tight_end(tight)
                 self.w.no_measurement("pick: no board pose before the plunge")    # the real arm stops here (the sim goes on blind)
@@ -1172,13 +1314,13 @@ class WristServo:
         tight = False
         if mode == "loop":
             self.plan_place_roll(centre, z_g, z_carry, z_place + c.place_pre_above)
-        self.cmd_xy, self.cmd_dz = centre.copy(), 0.0
+        self.cmd_xy, self.cmd_dz = centre.copy(), float(self.dz0)
         self.go(z_carry)
-        self.cmd_xy, self.cmd_dz = tcp_target(), 0.0
+        self.cmd_xy, self.cmd_dz = tcp_target(), float(self.dz0)
         self.go(z_carry)
         if mode in ("hover", "loop"):
             self.nb_want = True
-            T_tcp = self.servo(tcp_target, z_carry, "phover", tries=2 if mode == "loop" else 1)
+            T_tcp = self.servo(tcp_target, z_carry, "phover", tries=2 if mode == "loop" else 1, move=not (c.decisive and mode == "loop"))
             if T_tcp is None and mode == "loop" and c.edge_look:
                 T_tcp = self.inward_look(tcp_target, z_carry, "phover")
             self.last_T_tcp = T_tcp
@@ -1199,7 +1341,7 @@ class WristServo:
                     T_tcp = self.servo(tcp_target, z_carry, "phover_r", tries=2)
                     self.last_T_tcp = T_tcp if T_tcp is not None else self.last_T_tcp
         if mode == "loop":
-            for z in c.levels:
+            for z in (() if c.decisive else c.levels):
                 if z > z_place + 0.01:
                     self.go(z)
                     T_tcp = self.servo(tcp_target, z, f"pd{int(z * 1000)}_", tries=1)
@@ -1209,7 +1351,7 @@ class WristServo:
                 aim[:] = centre + self.place_off
             tight = self.tight("place", self.place_clear(aim, z_g))
             self.go(z_place + c.place_pre_above)
-            T_tcp = self.servo(tcp_target, z_place + c.place_pre_above, "ppre", tries=3)
+            T_tcp = self.servo(tcp_target, z_place + c.place_pre_above, "ppre", tries=2 if c.decisive else 3, move=not c.decisive)
             self.last_T_tcp = T_tcp if T_tcp is not None else self.last_T_tcp
             if self.last_T_tcp is None and hasattr(self.w, "no_measurement"):
                 self.tight_end(tight)
@@ -1217,7 +1359,7 @@ class WristServo:
         self.nb_want = False
         self.go(z_place)
         if mode == "loop" and c.final_servo:
-            self.servo(tcp_target, z_place, "pfinal", tries=2 + (c.gentle_tries if tight else 0), tol=c.final_tol_mm)
+            self.servo(tcp_target, z_place, "pfinal", tries=(1 if c.decisive else 2) + (c.gentle_tries if tight else 0), tol=c.final_tol_mm)
         self.tight_end(tight)
         if hasattr(self.w, "jaw_open"):
             rel = self.release_extra_now if mode == "loop" else c.release_extra

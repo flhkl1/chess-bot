@@ -90,6 +90,10 @@ class Perception:
         self.colour_veto = colour_veto       # first look: refuse a pose whose dark/light squares contradict the image (a whole-square slip)
         self.phase = phase                   # first look: lattice-free labelling (phase_pose) when the lattice cannot be built or is ambiguous
         self.parity = parity                 # first look: drop labellings whose dark/light squares contradict the image
+        # Three limits the real rig needed wider (run_real.perception sets them; the values here are the simulation's, as tested):
+        self.rms_max = None                  # px at half size; None: a labelling is dropped above 2.5 (lattice) and 2.0 (shifts)
+        self.fk_gate = 0.025                 # m: a first look's pose is refused farther than this from the FK prediction
+        self.any_class_sq = 0.35             # squares: a piece of ANOTHER class is taken as the square's piece within this
         self.hinge = float(hinge_m)          # folding board: extra gap between ranks 4 and 5 (the long rig's board: 2.1 mm)
         self.K = np.asarray(K_full, float)
         self.Kh = self.K.copy()
@@ -277,13 +281,15 @@ class Perception:
                     out.update(T=Tf, rms_px=float(np.sqrt(np.mean(np.sum((rp - ip) ** 2, 1)))), fit_mm=((c - T[:3, 3]) * 1000).round(2).tolist())
         return out
 
-    @staticmethod
-    def sane(T, T_pred, trusted):
+    def sane(self, T, T_pred, trusted):
         """A pose is kept only if it is finite, the camera is above the board, and it lies near the prediction (8 mm after a measured
         frame, 25 mm from FK): PnP on a degenerate set can return NaN or a mirrored pose."""
         if T is None or not np.isfinite(T).all() or T[2, 3] <= 0.01:
             return False
-        return float(np.linalg.norm(T[:3, 3] - T_pred[:3, 3])) < (0.008 if trusted else 0.025)
+        # from FK: fk_gate (25 mm in simulation; 45 on the rig: 2026-12-06 the team took the shoulder spring off, the arm hovered
+        # 16 mm lower than its joints' model says and the true pose, 26 mm from the prediction, was refused three runs in a row.
+        # A one-square slip (42 mm) is the colour test's to refuse, a diagonal one (59 mm) stays outside 45).
+        return float(np.linalg.norm(T[:3, 3] - T_pred[:3, 3])) < (0.008 if trusted else self.fk_gate)
 
     def board_pose(self, img, T_B_cam_pred, min_pts=6, trusted=False):
         r = self._board_pose(img, T_B_cam_pred, min_pts, trusted)
@@ -376,7 +382,7 @@ class Perception:
                     continue
                 rp, _ = project(T, self.Kh, obj)
                 rms = float(np.sqrt(np.mean(np.sum((rp - uv[k]) ** 2, 1))))
-                if rms > 2.5:
+                if rms > (2.5 if self.rms_max is None else max(2.5, self.rms_max)):
                     continue
                 dp = float(np.linalg.norm(T[:3, 3] - T_B_cam_pred[:3, 3])) * 1000
                 cc = np.clip((np.trace(T[:3, :3].T @ T_B_cam_pred[:3, :3]) - 1) / 2, -1, 1)
@@ -520,7 +526,10 @@ class Perception:
                         continue
                     rp, _ = project(T, self.Kh, obj)
                     rms = float(np.sqrt(np.mean(np.sum((rp - pts[keep]) ** 2, 1))))
-                    if rms > 2.0:
+                    # a sanity guard, not the selector: the whole-square shifts of one lattice fit equally well (real 42 mm wooden
+                    # board, first real pick: the right labelling had 2.06 px and was dropped at 2.0, a one-square slip with
+                    # fewer corners then won and the colour test refused the look)
+                    if rms > (2.0 if self.rms_max is None else self.rms_max):
                         continue
                     dp = float(np.linalg.norm(T[:3, 3] - T_B_cam_pred[:3, 3])) * 1000
                     c = np.clip((np.trace(T[:3, :3].T @ T_B_cam_pred[:3, :3]) - 1) / 2, -1, 1)
@@ -587,7 +596,9 @@ class Perception:
         d = np.linalg.norm(xy - np.asarray(xy_pred)[None], axis=1) / self.s
         d[lam <= 0] = 9
         same = np.array([names[c] == letter for c in cls])
-        for pool, lim in ((same, 0.5), (np.ones_like(same), 0.35)):
+        # another class: within any_class_sq (0.35 in simulation; 0.5 on the rig: on the real wooden set the classes are unreliable (a
+        # pawn read as k, b, r) and a pawn the user set 17 mm off the centre of its square on purpose was refused, 2026-12-06)
+        for pool, lim in ((same, 0.5), (np.ones_like(same), self.any_class_sq)):
             if (pool & (d < lim)).any():
                 i = int(np.argmin(np.where(pool, d, 9)))
                 return {"ok": True, "xy": xy[i], "cls": names[cls[i]], "conf": float(cf[i]), "base_px": kp[i, 0], "top_px": kp[i, 1],
