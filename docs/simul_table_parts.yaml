@@ -1,16 +1,16 @@
-# Parts spec for the 4 x 8 ft table + option D rail. DRAFT. NO PRICES (user rule): a separate agent reads the real Home Depot listings.
+# Parts spec for the 4 x 8 ft table + option D rail. DRAFT. No prices of mine (user rule); the "listing" fields are the shopper's real Emeryville listings of 12-05 (shopper/shopping_list.md).
 # source: homedepot = Home Depot Emeryville in store; online = not sold at Home Depot; owned = the user has it; print = printed.
 # cut: done on the store saw (plywood rips and crosscuts, 2x4 crosscuts only, tolerance +-1/8 in is fine).
-design: {table: "48 x 96 in top (one 4 x 8 ft sheet, uncut), 2x4 frame, top at 30 in", rail: "option D (docs/SIMUL_RAIL_OPTION_D.md revision 2): 2 x 3/4 in EMT cut to 96 in, 7 printed saddles per rail at 383 mm pitch starting 70 mm from the tube end", status: DRAFT}
+design: {table: "the user's nailed 4 x 8 plan (92-1/4 x 47-3/4 in 2x4 frame, 7/16 OSB, top 29-15/16 in) merged with the rail: whole sheet (10 ft flatbed), 2 stringer lines, 4 legs, 4 knee braces", rail: "option D (docs/SIMUL_RAIL_OPTION_D.md revision 2): 2 x 3/4 in EMT cut to 92 in, 7 printed saddles per rail at x = 70, 420, 768, 1170, 1575, 1950, 2272 mm from the tube end", drawing: docs/simul_table_merged.png, status: DRAFT}
 homedepot:
-  - {id: H01, item: "OSB sheet 7/16 in, 4 x 8 ft (or 15/32 in plywood sheathing; take the lower listed price; whichever the store has FLAT, no cup)", qty: 1, cut: none, purpose: "table top (boards, saddles, rail clearances)"}
-  - {id: H02, item: "2x4x96 in (8 ft, NOT the 92-5/8 in precut stud) SPF, kiln dried, hand-picked straightest", qty: 9, cut: "see cuts", purpose: "frame, legs, stringers, braces"}
+  - {id: H01, item: "OSB sheet 7/16 in, 4 x 8 ft, flat (cull cart is fine if flat)", qty: 1, cut: none, listing: "#386081", purpose: "table top, one piece"}
+  - {id: H02, item: "2x4 x 92-1/4 in #2 fir (the 8 ft #441317 is the alternative), hand-picked straight", qty: 8, cut: "see cuts_homedepot (18 crosscuts)", listing: "#00418", purpose: "2 rails, 4 joists (2 boards), 6 stringer pieces (2 boards), 4 corner legs + 4 knee braces (2 boards); +1 board (4 more braces) if the racking test fails"}
   - {id: H03, item: "plywood project panel 23/32 in (3/4 in) sanded, 2 x 2 ft (or 2 x 4 ft)", qty: 1, cut: "1 piece 17-3/4 x 6 in (450 x 150 mm); keep the rest", purpose: "platform plank under the arm"}
-  - {id: H04, item: "EMT conduit 3/4 in x 10 ft, steel, galvanised, NO couplings", qty: 2, cut: "no store cut: cut to 96 in with H05 (ask the electrical desk first whether they will cut conduit)", purpose: "the two rails"}
+  - {id: H04, item: "EMT conduit 3/4 in x 10 ft, steel, NO couplings", qty: 2, cut: "no store cut: cut to 92 in at home with H05 (ask the electrical desk first)", purpose: "the two rails"}
   - {id: H05, item: "tubing/conduit cutter for 3/4 in EMT (rolling cutter, 1/8 to 1-1/8 in)", qty: 1, cut: none, purpose: "cut the 2 tubes to 96 in each"}
-  - {id: H06, item: "wood screw #8 x 3 in, exterior/deck type, star or Phillips drive", qty: 80, purpose: "frame joints (butt joints into end grain, 2 per joint), knee braces"}
-  - {id: H07, item: "wood screw #8 x 1-1/2 in, flat or pan head", qty: 130, purpose: "sheet to frame every 8 in (90), saddles to the table (28 + 4 spare), spare 8"}
-  - {id: H08, item: "wood glue (PVA), 8 oz", qty: 1, purpose: "frame joints (a bead on each butt joint before screwing)"}
+  - {id: H06, item: "10d (3 in) vinyl-coated common nails, 1 lb box (about 60 nails)", qty: 2, listing: "#10CTDC1", purpose: "frame and top: 88 nails (8 + 12 joists, 16 legs, 24 stringers, 16 braces, 12 top)"}
+  - {id: H07, item: "wood screw #8 x 1-1/2 in, star drive, flat head, exterior", qty: 32, listing: "#117334 (203 pc box)", purpose: "saddles to the table (14 x 2 = 28) + 4 spare"}
+  - {id: H08, item: "wood glue (PVA), 8 oz", qty: 1, listing: "#5063 Titebond Original", purpose: "OPTIONAL: a bead on frame and stringer joints"}
   - {id: H09, item: "2-part epoxy, syringe type, 25 mL, 5 to 30 min", qty: 1, purpose: "bond each tube to its 7 saddles"}
   - {id: H10, item: "spade bit 1-1/2 in (38 mm)", qty: 1, purpose: "drill the 4 tower slots in the plank (3 overlapping holes each)"}
   - {id: H11, item: "level or aluminium straightedge, at least 4 ft", qty: 1, purpose: "check the two rail strips are flat to 1 mm and the tubes straight"}
@@ -38,18 +38,15 @@ print:
   - {file: "hardware/simul_rail/stl_d/end_stop.stl", qty: 2}
   - {file: "hardware/simul_rail/stl_d/pulley60_hub.stl", qty: 1}
   - {file: "shim, 1 to 2.5 mm, ring 20 x 5 mm (print to fit)", qty: 8}
-cuts_homedepot:
-  sheet_H01: "none (uncut 4 x 8)"
-  plywood_H03: "1 x (17-3/4 x 6 in)"
-  studs_H02:   # one line per 96 in stud; crosscuts only
-    - {stud: 1, cut: "none, 96 in: long apron"}
-    - {stud: 2, cut: "none, 96 in: long apron"}
-    - {stud: 3, cut: "93 in (take 3 in off): stringer"}
-    - {stud: 4, cut: "93 in (take 3 in off): stringer"}
-    - {stud: 5, cut: "45 in + 45 in: the two end rails (6 in scrap)"}
-    - {stud: 6, cut: "4 x 20-1/8 in: cross rails"}
-    - {stud: 7, cut: "2 x 20-1/8 in (cross rails, total 6) + 1 x 29-1/2 in (leg)"}
-    - {stud: 8, cut: "3 x 29-1/2 in: legs (total 4)"}
-    - {stud: 9, cut: "4 x 16 in: knee braces"}
-  cut_count: {plywood: 1, studs: 18}
-item_count: {homedepot_lines: 19, online_lines: 4, online_alternative_lines: 1, owned_lines: 3, printed_files: 5, studs: 9, store_cuts: 19}
+cuts_homedepot:                      # all straight crosscuts; measure from a factory end; kerf 1/8 in allowed for
+  sheet_H01: "none"
+  plywood_H03: "17-3/4 in off the 24 in side, then the 6 in rip (under many stores' 12 in minimum: ask or cut that one at home)"
+  boards_H02:
+    - {boards: "1, 2", cut: "none: rails 92-1/4 in"}
+    - {boards: "3, 4", cut: "44-3/4 in, then 44-3/4 in again (2 cuts each): 4 joists"}
+    - {boards: "5, 6", cut: "28 in, 30-1/4 in, 28 in (3 cuts each): stringer pieces"}
+    - {board: 7, cut: "29-1/2 in x 3 (3 cuts): legs"}
+    - {board: 8, cut: "29-1/2 in x 1 and 15 in x 4 (5 cuts): 1 leg + 4 knee braces"}
+    - {board: "9 (only if the racking test fails)", cut: "15 in x 4 (4 cuts): the along-the-rail braces"}
+  cut_count: {studs: 18, plywood: "1 to 2", osb: 0}
+item_count: {homedepot_lines: 19, online_lines: 4, online_alternative_lines: 1, owned_lines: 3, printed_files: 5, boards: 8, store_cuts: 18}
