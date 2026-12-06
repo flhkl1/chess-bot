@@ -1,0 +1,20 @@
+{
+ "name": "act_grasp_v1",
+ "title": "ACT grasp, round 1 of PROTOCOL.md (120 demos, every piece and colour)",
+ "repo_id": "local/act_grasp_v1",
+ "schedule": "docs/act_teleop/episode_schedule.csv",
+ "round": 1,
+ "order": "half-first",
+ "episode_s": 20.0,
+ "judge": {"lift_mm": 25.0, "still_s": 1.0, "min_s": 3.0},
+ "factors": {
+  "pieces": ["pawn", "rook", "bishop", "queen", "king", "knight"],
+  "colors": ["white", "black"],
+  "squares": ["b7", "g7", "d4", "e5", "b3", "g2"],
+  "offsets": ["center", "toward arm", "away from arm", "left", "right"],
+  "neighbors": ["left+right", "none"],
+  "knight_faces": ["toward arm", "away from arm", "left", "right"],
+  "repeats": 1
+ },
+ "seed": 180
+}

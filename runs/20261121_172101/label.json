@@ -1,0 +1,64 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "20261121_172101",
+ "kind": "session",
+ "started": "2026-11-21 17:21:01",
+ "source": "chess-bot-act-grasp-nov21/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "session": {
+  "mode": "full",
+  "speed_scale": 0.25,
+  "robot_color": "black"
+ },
+ "duration_s": 95.8,
+ "activity": "act_demos",
+ "plans": [
+  {
+   "t": 77.787,
+   "name": "onto the parking pose",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 79.928,
+   "name": "leave home",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 86.64,
+   "name": "hover g2",
+   "ok": true,
+   "why": ""
+  }
+ ],
+ "aborts": [],
+ "outcome": "completed",
+ "act": {
+  "hover_squares": [
+   "g2"
+  ]
+ },
+ "files": {
+  "diagonal.mp4": {
+   "bytes": 41680940,
+   "readable": "no: the recording process was killed, so the mp4 index (moov) was never written; repairable with untrunc against a finished video from the same camera"
+  },
+  "events.jsonl": {
+   "bytes": 473
+  },
+  "joints.jsonl": {
+   "bytes": 42563
+  },
+  "overhead.mp4": {
+   "bytes": 53739564,
+   "readable": "no: the recording process was killed, so the mp4 index (moov) was never written; repairable with untrunc against a finished video from the same camera"
+  },
+  "wrist.mp4": {
+   "bytes": 103022636,
+   "readable": "no: the recording process was killed, so the mp4 index (moov) was never written; repairable with untrunc against a finished video from the same camera"
+  }
+ },
+ "video_asset": "runs-act-grasp-nov21-20261121-part1.tar",
+ "notes": []
+}

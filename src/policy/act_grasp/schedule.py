@@ -116,11 +116,38 @@ def select(rows, rounds=None):
     return [r for r in rows if rounds is None or r["round"] in rounds]
 
 
-def subset(rows, per_block):
-    """The first `per_block` episodes of every block of 10, as dataset episode indices (the data-scaling check)."""
+def subset(rows, per_block, labels=None):
+    """The first `per_block` episodes of every block of 10, as dataset episode indices (the data-scaling check).
+    `labels` ({schedule episode: dataset episode}, see recorded()) maps them for data not recorded in CSV order; rows not
+    recorded yet are left out."""
     out = []
     for i in range(0, len(rows), BLOCK):
-        out += [dataset_index(r) for r in rows[i:i + BLOCK][:per_block]]
+        for r in rows[i:i + BLOCK][:per_block]:
+            if labels is None:
+                out.append(dataset_index(r))
+            elif r["episode"] in labels:
+                out.append(labels[r["episode"]])
+    return sorted(out)
+
+
+def recorded(labels_path):
+    """{schedule episode: dataset episode} from a dataset's meta/episode_labels.csv ({} if it has none yet)."""
+    p = Path(labels_path)
+    if not p.exists():
+        return {}
+    with open(p, newline="") as f:
+        return {int(r["schedule_episode"]): int(r["episode_index"]) for r in csv.DictReader(f)}
+
+
+def half_first(rows):
+    """Recording order that covers every piece and colour early: the first half of every block of 10, then the
+    second halves, round by round. A session cut short still has every piece type; the first 60 of a round are the
+    data-scaling subset."""
+    out = []
+    for rnd in sorted({r["round"] for r in rows}):
+        rr = [r for r in rows if r["round"] == rnd]
+        bl = [rr[i:i + BLOCK] for i in range(0, len(rr), BLOCK)]
+        out += [r for b in bl for r in b[:BLOCK // 2]] + [r for b in bl for r in b[BLOCK // 2:]]
     return out
 
 
@@ -149,6 +176,7 @@ def main(argv=None):
     s = sub.add_parser("subset")
     s.add_argument("--round", default="1")
     s.add_argument("--per-block", type=int, default=5)
+    s.add_argument("--labels", help="the dataset's meta/episode_labels.csv: map rows to the episodes actually recorded")
     a = ap.parse_args(argv)
     if a.cmd == "generate":
         write_csv(generate(), SCHEDULE, FIELDS)
@@ -165,7 +193,7 @@ def main(argv=None):
         for (fa, fb), (cov, tot, lo, hi) in coverage(sel).items():
             print(f"  {fa} x {fb}: {cov}/{tot} pairs, min {lo}, max {hi}")
     elif a.cmd == "subset":
-        idx = subset(select(rows, _rounds(a.round)), a.per_block)
+        idx = subset(select(rows, _rounds(a.round)), a.per_block, recorded(a.labels) if a.labels else None)
         print("[" + ",".join(map(str, idx)) + "]")
 
 

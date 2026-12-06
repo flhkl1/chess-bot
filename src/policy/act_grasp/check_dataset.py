@@ -156,7 +156,10 @@ def main(argv=None):
     info, eps = load_dataset(root)
     fps = float(info["fps"])
     names = joint_names(info)
-    rows = None if a.no_schedule else {S.dataset_index(r): r for r in S.load()}
+    labels = S.recorded(root / "meta" / "episode_labels.csv")     # recorded order may not be CSV order
+    by_csv = {r["episode"]: r for r in S.load()}
+    rows = None if a.no_schedule else ({i: by_csv[e] for e, i in labels.items()} if labels
+                                       else {S.dataset_index(r): r for r in by_csv.values()})
     print(f"{root}: {len(eps)} episodes at {fps:g} fps, state = {names}")
     if rows is not None:
         done = sum(1 for i in eps if i in rows)

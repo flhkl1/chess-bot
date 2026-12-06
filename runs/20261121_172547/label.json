@@ -1,0 +1,200 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "20261121_172547",
+ "kind": "session",
+ "started": "2026-11-21 17:25:47",
+ "source": "chess-bot-act-grasp-nov21/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "session": {
+  "mode": "full",
+  "speed_scale": 0.25,
+  "robot_color": "black"
+ },
+ "duration_s": 1058.9,
+ "activity": "act_demos",
+ "plans": [
+  {
+   "t": 106.584,
+   "name": "onto the parking pose",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 108.966,
+   "name": "leave home",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 115.658,
+   "name": "hover g2",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 274.683,
+   "name": "onto the parking pose",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 277.449,
+   "name": "leave home",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 283.991,
+   "name": "hover b7",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 337.55,
+   "name": "onto the parking pose",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 339.899,
+   "name": "leave home",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 346.447,
+   "name": "hover b7",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 400.186,
+   "name": "to ready pose",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 428.235,
+   "name": "hover b7",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 550.281,
+   "name": "to ready pose",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 578.356,
+   "name": "hover d4",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 756.432,
+   "name": "to ready pose",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 784.74,
+   "name": "hover d4",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 859.415,
+   "name": "to ready pose",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 887.563,
+   "name": "hover d4",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 955.776,
+   "name": "to ready pose",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 983.827,
+   "name": "hover g7",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 1048.848,
+   "name": "onto the parking pose",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 1052.011,
+   "name": "leave home",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 1058.924,
+   "name": "hover b2",
+   "ok": true,
+   "why": ""
+  }
+ ],
+ "aborts": [],
+ "outcome": "completed",
+ "act": {
+  "hover_squares": [
+   "g2",
+   "b7",
+   "b7",
+   "b7",
+   "d4",
+   "d4",
+   "d4",
+   "g7"
+  ]
+ },
+ "files": {
+  "diagonal.mp4": {
+   "bytes": 357235063,
+   "frames": 15890,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "events.jsonl": {
+   "bytes": 3230
+  },
+  "joints.jsonl": {
+   "bytes": 439082
+  },
+  "overhead.mp4": {
+   "bytes": 440869192,
+   "frames": 15890,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "wrist.mp4": {
+   "bytes": 941403469,
+   "frames": 15890,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  }
+ },
+ "video_asset": "runs-act-grasp-nov21-20261121-part2.tar",
+ "notes": []
+}

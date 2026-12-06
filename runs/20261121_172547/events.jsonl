@@ -1,0 +1,31 @@
+{"t": 1.132, "event": "session", "mode": "full", "scale": 0.25, "color": "black"}
+{"t": 106.584, "event": "plan", "name": "onto the parking pose", "ok": true, "ticks": 27, "why": ""}
+{"t": 108.966, "event": "plan", "name": "leave home", "ok": true, "ticks": 79, "why": ""}
+{"t": 115.658, "event": "plan", "name": "hover g2", "ok": true, "ticks": 116, "why": ""}
+{"t": 124.943, "event": "hover_piece", "square": "g2", "xy0": [-0.0869, 0.322], "xy": [-0.0869, 0.322], "looks": 0}
+{"t": 274.683, "event": "plan", "name": "onto the parking pose", "ok": true, "ticks": 32, "why": ""}
+{"t": 277.449, "event": "plan", "name": "leave home", "ok": true, "ticks": 79, "why": ""}
+{"t": 283.991, "event": "plan", "name": "hover b7", "ok": true, "ticks": 54, "why": ""}
+{"t": 288.316, "event": "hover_piece", "square": "b7", "xy0": [0.056299999999999996, 0.1904], "xy": [0.056299999999999996, 0.1904], "looks": 0}
+{"t": 337.55, "event": "plan", "name": "onto the parking pose", "ok": true, "ticks": 27, "why": ""}
+{"t": 339.899, "event": "plan", "name": "leave home", "ok": true, "ticks": 79, "why": ""}
+{"t": 346.447, "event": "plan", "name": "hover b7", "ok": true, "ticks": 54, "why": ""}
+{"t": 350.771, "event": "hover_piece", "square": "b7", "xy0": [0.05874315036386603, 0.18449076453810148], "xy": [0.05874315036386603, 0.18449076453810148], "looks": 0}
+{"t": 400.186, "event": "plan", "name": "to ready pose", "ok": true, "ticks": 349, "why": ""}
+{"t": 428.235, "event": "plan", "name": "hover b7", "ok": true, "ticks": 52, "why": ""}
+{"t": 432.399, "event": "hover_piece", "square": "b7", "xy0": [0.05874315036386603, 0.18449076453810148], "xy": [0.05874315036386603, 0.18449076453810148], "looks": 0}
+{"t": 550.281, "event": "plan", "name": "to ready pose", "ok": true, "ticks": 349, "why": ""}
+{"t": 578.356, "event": "plan", "name": "hover d4", "ok": true, "ticks": 61, "why": ""}
+{"t": 583.24, "event": "hover_piece", "square": "d4", "xy0": [-0.0022, 0.2709], "xy": [-0.0022, 0.2709], "looks": 0}
+{"t": 756.432, "event": "plan", "name": "to ready pose", "ok": true, "ticks": 352, "why": ""}
+{"t": 784.74, "event": "plan", "name": "hover d4", "ok": true, "ticks": 61, "why": ""}
+{"t": 789.625, "event": "hover_piece", "square": "d4", "xy0": [-0.0018, 0.2706], "xy": [-0.0018, 0.2706], "looks": 0}
+{"t": 859.415, "event": "plan", "name": "to ready pose", "ok": true, "ticks": 350, "why": ""}
+{"t": 887.563, "event": "plan", "name": "hover d4", "ok": true, "ticks": 61, "why": ""}
+{"t": 892.447, "event": "hover_piece", "square": "d4", "xy0": [-0.0022, 0.2709], "xy": [-0.0022, 0.2709], "looks": 0}
+{"t": 955.776, "event": "plan", "name": "to ready pose", "ok": true, "ticks": 349, "why": ""}
+{"t": 983.827, "event": "plan", "name": "hover g7", "ok": true, "ticks": 53, "why": ""}
+{"t": 988.071, "event": "hover_piece", "square": "g7", "xy0": [-0.07739138486660099, 0.17888266168733852], "xy": [-0.07739138486660099, 0.17888266168733852], "looks": 0}
+{"t": 1048.848, "event": "plan", "name": "onto the parking pose", "ok": true, "ticks": 37, "why": ""}
+{"t": 1052.011, "event": "plan", "name": "leave home", "ok": true, "ticks": 79, "why": ""}
+{"t": 1058.924, "event": "plan", "name": "hover b2", "ok": true, "ticks": 290, "why": ""}

@@ -283,7 +283,7 @@ def test_hover_follows_the_runner_config_unless_forced():
         def __init__(self, wrist_refine):
             self.cfg = types.SimpleNamespace(wrist_refine=wrist_refine)
 
-        def hover_piece(self, board, sq, xy, piece, height=None, wrist=True):
+        def hover_piece(self, board, sq, xy, piece, height=None, wrist=True, ready=True):
             calls.append(wrist)
             return xy, {"looks": []}
 
@@ -518,7 +518,7 @@ def test_refused_hover_is_retried_lower_but_an_estop_is_not():
         def __init__(self, error):
             self.error = error
 
-        def hover_piece(self, board, sq, xy, piece, height=None, wrist=True):
+        def hover_piece(self, board, sq, xy, piece, height=None, wrist=True, ready=True):
             tried.append(height)
             if height is None:
                 raise self.error
@@ -558,3 +558,247 @@ def test_saved_episode_appends_its_label_row_after_the_existing_ones(tmp_path):
     (tmp_path / "new" / "meta").mkdir(parents=True)
     R.label_episode(tmp_path / "new", 0, row, 30, 30, "r")      # a new file gets the header
     assert (tmp_path / "new" / "meta" / "episode_labels.csv").read_text().startswith("episode_index,schedule_episode")
+
+
+# ---------------------------------------------------------------- the collection app: judge, queue, dataset specs
+def _demo(grip_open=20.0, grip_end=4.0, lift_mm=50.0, still=True, seconds=8.0, fps=30):
+    """States of a grasp demo: closed jaw at the hover (z 92 mm), open, descend to 20 mm, close, lift, hold."""
+    n = int(seconds * fps)
+    t = np.linspace(0, 1, n)
+    z = np.where(t < 0.4, 92 - (72 * t / 0.4), np.where(t < 0.55, 20.0, 20.0 + lift_mm * np.clip((t - 0.55) / 0.2, 0, 1)))
+    g = np.where(t < 0.1, 1.0, np.where(t < 0.45, grip_open, grip_end))
+    out = []
+    for k in range(n):
+        st = {name: 0.0 for name in NAMES}
+        st["gripper.pos"] = float(g[k])
+        st["shoulder_lift.pos"] = float(z[k]) + (0 if still or t[k] < 0.8 else 3 * np.sin(k))
+        out.append(st)
+    return out, fps
+
+
+def _judge(states, fps):
+    from collect_app import DemoJudge
+
+    j = DemoJudge(fps, tcp_z=lambda st: st["shoulder_lift.pos"])        # z read straight from a joint, in mm
+    for st in states:
+        j.update(st)
+    return j
+
+
+def test_judge_keeps_a_held_lifted_still_grasp_and_stops_it_by_itself():
+    j = _judge(*_demo())
+    assert j.verdict() == (True, []) and j.done
+
+
+def test_judge_rejects_a_miss_no_lift_and_a_shaky_end():
+    assert "the jaw closed on nothing" in _judge(*_demo(grip_end=1.2)).verdict()[1]
+    assert any("not lifted" in r for r in _judge(*_demo(lift_mm=10)).verdict()[1])
+    assert "not still at the end" in _judge(*_demo(still=False)).verdict()[1]
+    assert "the jaw never opened" in _judge(*_demo(grip_open=3.0, grip_end=1.0)).verdict()[1]
+    assert not _judge(*_demo(lift_mm=10)).done
+
+
+def test_queue_skips_recorded_rows_and_goes_half_first(tmp_path):
+    import collect_app as C
+
+    rows = [r for r in S.load() if r["round"] == 1]
+    labels = tmp_path / "episode_labels.csv"
+    labels.write_text("episode_index,schedule_episode\n0,1\n1,2\n")
+    q = C.queue_rows(rows, labels)
+    assert [r["episode"] for r in q[:6]] == [3, 4, 5, 11, 12, 13] and len(q) == 118
+    assert len({(r["piece"], r["color"]) for r in q[:58]}) == 12             # every piece and colour in the first half
+
+
+def test_dataset_spec_design_is_balanced_and_validated():
+    import dataset_specs as D
+
+    spec, rows = D.create_spec("knights_far", "t", {"pieces": ["knight"], "colors": ["white", "black"],
+                                                     "squares": ["b3", "g2"], "offsets": ["center", "left"],
+                                                     "neighbors": ["none", "left+right"], "repeats": 2}, write=False)
+    assert len(rows) == 16 and spec["repo_id"] == "local/knights_far"
+    assert collections.Counter(r["square"] for r in rows) == {"b3": 8, "g2": 8}
+    assert all(r["knight_faces"] for r in rows)
+    for bad in ({"pieces": []}, {"pieces": ["dragon"]}):
+        with pytest.raises(ValueError):
+            D.create_spec("x", "t", {"colors": ["white"], "squares": ["b3"], "offsets": ["center"],
+                                     "neighbors": ["none"], **bad}, write=False)
+    with pytest.raises(ValueError):
+        D.create_spec("Bad Name!", "t", {}, write=False)
+    act = D.load_spec("act_grasp_v1")
+    assert len(D.spec_rows(act)) == 120 and act["repo_id"] == "local/act_grasp_v1"
+
+
+# ---------------------------------------------------------------- free mode: teleop starts once the leader matches
+def test_free_mode_shows_the_gaps_until_the_operator_confirms_the_arms_are_aligned():
+    import collect_app as C
+
+    arm = {k: 10.0 for k in NAMES}
+    answers, shown = iter([None, None, None, "next"]), []
+    assert C.wait_aligned(lambda: {**arm, "elbow_flex.pos": 40.0}, lambda: arm, lambda: next(answers), 1000.0,
+                          shown.append)
+    assert len(shown) == 3 and shown[0]["elbow_flex.pos"] == 30.0          # signed: leader - follower, never gated
+    assert not C.wait_aligned(lambda: arm, lambda: arm, lambda: "end", 1000.0)
+
+
+def test_free_mode_teleops_from_where_the_arms_are_after_space_then_goes_to_ready(monkeypatch):
+    import argparse
+    import threading
+    import time
+    import types
+
+    import collect_app as C
+
+    C.B._ik_path()
+    calls = []
+    monkeypatch.setattr(C.B, "to_ready", lambda s: calls.append("ready"))
+
+    def teleop(s, f, leader, fps, seconds, dataset=None, max_speed=None, stop=None, **_):
+        calls.append(("teleop", dataset))
+        while not stop():
+            time.sleep(0.005)
+        return 0, 0.0
+
+    monkeypatch.setattr(C.R, "teleop", teleop)
+    arm = {k: 0.0 for k in NAMES}
+    follower = types.SimpleNamespace(read=lambda: dict(arm), hold=lambda: calls.append("hold"))
+    estop = types.SimpleNamespace(check=lambda: None, tripped=lambda: False, reset=lambda: None)
+    session = types.SimpleNamespace(estop=estop, twin=None, driver=types.SimpleNamespace(units=None))
+    leader = FakeLeader({**arm, "shoulder_pan.pos": 40.0})               # far off: lelab-style, nothing gates it
+    leader.bus.torque = True
+    app = C.App()
+    app.countdown = lambda *a, **k: True
+    a = argparse.Namespace(tol_deg=6.0, tol_grip=15.0, fps=500.0, max_speed_deg_s=None)
+    eng = C.Engine(app, a, session, follower, leader)
+    t = threading.Thread(target=eng.free, daemon=True)
+    t.start()
+
+    def wait_for(step):
+        for _ in range(400):
+            if app.snapshot()["step"] == step:
+                return True
+            time.sleep(0.005)
+
+    assert wait_for("free_align") and not leader.bus.torque                 # limp; the align prompt, no arm motion
+    assert app.snapshot()["gaps"]["shoulder_pan"] == 40.0 and calls in ([], ["hold"])
+    time.sleep(0.05)
+    assert app.snapshot()["step"] == "free_align"                          # waits for SPACE
+    assert app.command("next") and wait_for("free") and app.snapshot()["free"]
+    assert app.command("done")
+    t.join(2.0)
+    assert not t.is_alive()
+    assert [c for c in calls if c != "hold"] == [("teleop", None), "ready"]  # nothing recorded; ready only at the end
+    assert not app.snapshot()["free"] and app.snapshot()["gaps"] is None
+
+
+def test_jaw_ramps_hold_the_arm_where_it_is_after_an_ik_move():
+    import types
+
+    import ikbridge as B
+
+    sent = []
+    pose = {k: 0.0 for k in NAMES}
+    robot = types.SimpleNamespace(bus=types.SimpleNamespace(sync_read=lambda reg, **_: {k[:-4]: v for k, v in pose.items()}),
+                                  send_action=lambda a: sent.append(dict(a)))
+    f = B.Follower.__new__(B.Follower)
+    f.robot, f.max_step = robot, 1.5
+    f.last = {**pose, "shoulder_lift.pos": 58.8, "elbow_flex.pos": -50.5}   # the last teleop command, near the board
+    pose.update({"shoulder_lift.pos": 20.0, "elbow_flex.pos": -10.0})       # then IK lifted the arm (not via send)
+    f.open_jaw(by=6.0, fps=1000.0)
+    assert sent and all(a["shoulder_lift.pos"] == 20.0 and a["elbow_flex.pos"] == -10.0 for a in sent)
+    assert sent[-1]["gripper.pos"] == 6.0
+
+
+def test_side_camera_miss_falls_back_to_the_overhead_camera_alone():
+    import types
+
+    import ikbridge as B
+
+    where = {"pawn-box": (np.array([-84.6, 319.1]), 2.7), "cable": (np.array([24.9, 324.0]), 2.9)}
+    pf = types.SimpleNamespace(
+        prof={"pawn": {}, "king": {}},
+        _ground_xy=lambda v, b: np.zeros(2),
+        fit=lambda boxes, t, seed: where[boxes["overhead"][6]],
+        L=types.SimpleNamespace(square_of_xy=lambda xy: "g2" if xy[0] < 0 else "c2",
+                                square_xy=lambda sq: np.array([-0.0831, 0.3172]) if sq == "g2" else np.array([0.0259, 0.3216])))
+    boxes = [(0, 0, 1, 1, "p", 0.91, "pawn-box"), (0, 0, 1, 1, "k", 0.17, "cable")]
+    p = B.overhead_only(pf, boxes, "g2", "pawn")
+    assert p["colour"] == "black" and p["offset_mm"] == [-1.5, 1.9] and p["views"] == ["overhead"]
+    assert B.overhead_only(pf, boxes, "c2", "king") is None              # a weak box (an arm cable) is not a piece
+    assert B.overhead_only(pf, boxes, "e5", "pawn") is None
+
+
+# ---------------------------------------------------------------- a dropped USB link or any error never ends the session
+class FlakyBus:
+    """A bus whose USB adapter dropped: reads fail (and the port stays 'in use') until the port is opened again twice."""
+
+    def __init__(self, broken=True, opens_needed=2):
+        self.broken, bus = broken, self
+        self.port_handler = types_ns(is_using=broken, opens=0)
+
+        def open_port():
+            self.port_handler.opens += 1
+            if self.port_handler.opens >= opens_needed:
+                bus.broken = False
+            return not bus.broken
+
+        self.port_handler.openPort = open_port
+        self.port_handler.closePort = lambda: None
+
+    def sync_read(self, reg, **_):
+        if self.broken or self.port_handler.is_using:
+            raise ConnectionError("Port is in use!")
+        return {m: 0.0 for m in ("shoulder_pan", "gripper")}
+
+
+def types_ns(**kw):
+    import types
+
+    return types.SimpleNamespace(**kw)
+
+
+def test_a_dropped_usb_link_is_reopened_and_the_stuck_port_flag_cleared():
+    import ikbridge as B
+
+    bus = FlakyBus()
+    assert not B.port_ok(bus)
+    assert B.reopen(bus, wait_s=5.0) and B.port_ok(bus) and bus.port_handler.opens == 2
+    assert not B.reopen(FlakyBus(opens_needed=99), wait_s=0.6)
+
+
+def test_an_error_in_a_demo_stops_the_row_reconnects_and_carries_on():
+    import argparse
+    import threading
+    import time
+
+    import collect_app as C
+
+    C.B._ik_path()
+    follower_bus, calls = FlakyBus(), []
+    estop = types_ns(check=lambda: None, tripped=lambda: False, reset=lambda: calls.append("estop reset"))
+    session = types_ns(estop=estop, twin=None, driver=types_ns(units=None))
+    f = types_ns(robot=types_ns(bus=follower_bus), hold=lambda: calls.append("hold"))
+    leader = types_ns(bus=FlakyBus(broken=False))
+    ds = types_ns(clear_episode_buffer=lambda: calls.append("clear"))
+    app = C.App()
+    eng = C.Engine(app, argparse.Namespace(), session, f, leader, ds, None, {"repo_id": "local/x"})
+    results = iter([OSError(5, "Input/output error"), True])
+
+    def demo(row):
+        r = next(results)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    eng.demo = demo
+    t = threading.Thread(target=eng.run, args=([{"episode": 12}],), daemon=True)
+    t.start()
+    for _ in range(400):
+        if app.snapshot()["step"] == "stopped":
+            break
+        time.sleep(0.01)
+    s = app.snapshot()
+    assert s["step"] == "stopped" and "Input/output error" in s["msg"] and "follower's USB link dropped and is reconnected" in s["msg"]
+    assert "clear" in calls and "hold" in calls and not follower_bus.broken
+    app.command("next")
+    t.join(2.0)
+    assert not t.is_alive() and app.snapshot()["step"] == "finished"   # the same row again, then done

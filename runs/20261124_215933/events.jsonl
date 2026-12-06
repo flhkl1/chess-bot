@@ -1,0 +1,13 @@
+{"t": 1.185, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 82.237, "event": "plan", "name": "to ready pose", "ok": true, "ticks": 350, "why": ""}
+{"t": 89.444, "event": "plan", "name": "hover b3", "ok": true, "ticks": 77, "why": ""}
+{"t": 94.118, "event": "hover_piece", "square": "b3", "xy0": [0.056, 0.29819999999999997], "xy": [0.056, 0.29819999999999997], "looks": 0}
+{"t": 110.388, "event": "demo_judged", "dataset": "local/act_grasp_v1", "schedule_episode": 5, "keep": true, "reasons": [], "frames": 362, "seconds": 12.05}
+{"t": 121.535, "event": "episode_saved", "dataset": "local/act_grasp_v1", "episode_index": 4, "schedule_episode": 5, "piece": "pawn", "color": "white", "square": "b3"}
+{"t": 122.261, "event": "plan", "name": "jog", "ok": true, "ticks": 151, "why": ""}
+{"t": 125.439, "event": "plan", "name": "to ready pose", "ok": true, "ticks": 82, "why": ""}
+{"t": 191.844, "event": "plan", "name": "hover e5", "ok": true, "ticks": 48, "why": ""}
+{"t": 193.844, "event": "hover_piece", "square": "e5", "xy0": [-0.0247, 0.2369], "xy": [-0.0247, 0.2369], "looks": 0}
+{"t": 215.248, "event": "demo_judged", "dataset": "local/act_grasp_v1", "schedule_episode": 11, "keep": true, "reasons": [], "frames": 407, "seconds": 13.54}
+{"t": 226.851, "event": "episode_saved", "dataset": "local/act_grasp_v1", "episode_index": 5, "schedule_episode": 11, "piece": "pawn", "color": "black", "square": "e5"}
+{"t": 227.482, "event": "plan", "name": "to ready pose", "ok": true, "ticks": 48, "why": ""}

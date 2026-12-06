@@ -154,25 +154,30 @@ def auto_reset(session, follower, leader, fps, step_deg, mirror=True, ask=input,
     teleop(session, follower, leader, fps, 600, prompt="  hold the leader and lift the arm clear by hand, then Enter ")
 
 
-def teleop(session, follower, leader, fps, seconds, dataset=None, prompt="", features=None, max_speed=None):
+def teleop(session, follower, leader, fps, seconds, dataset=None, prompt="", features=None, max_speed=None, stop=None,
+           on_frame=None):
     """Mirror leader -> follower until Enter (or `seconds`) the way LeRobot's / lelab's own teleop does: as fast as the bus
     allows, the leader's reading sent as it is (no rate limit, LeRobot's relative clamp off). `max_speed` (deg/s, None =
     no limit) puts a per-joint speed limit back. With a dataset, a frame is recorded every 1/fps s: the follower state and
-    cameras, then the command sent on that tick. Returns (recorded frames, seconds)."""
+    cameras, then the command sent on that tick; `on_frame(state)` sees each recorded state. `stop` (a callable) ends it
+    instead of Enter (the web app). Returns (recorded frames, seconds)."""
     from lerobot.utils.feature_utils import build_dataset_frame
 
     cfg = follower.robot.config
     rel, cfg.max_relative_target = cfg.max_relative_target, None
-    keys = B.KeyWaiter(prompt)
+    stop = stop or B.KeyWaiter(prompt).pressed
     t0 = last = nxt = time.perf_counter()
     n = 0
     try:
-        while not keys.pressed() and time.perf_counter() - t0 < seconds:
+        while not stop() and time.perf_counter() - t0 < seconds:
             session.estop.check()       # Ctrl-C: the arm holds where it is
             now = time.perf_counter()
             rec = dataset is not None and now >= nxt
             if rec:
-                obs = {**follower.read(), **B.frames(session)}
+                state = follower.read()
+                obs = {**state, **B.frames(session)}
+                if on_frame is not None:
+                    on_frame(state)
                 nxt = max(nxt + 1.0 / fps, now)          # no burst of frames after a slow tick
             step = math.inf if max_speed is None else max_speed * (now - last)
             last = now

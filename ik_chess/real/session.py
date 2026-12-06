@@ -137,8 +137,9 @@ class Session:
             self.execute(self.twin.plan_go_home(q, board), lock=q[5] if self.mode == HOVER else None)
 
     # ---- verbs -----------------------------------------------------------------------------------
-    def hover_squares(self, board, squares, height=None, empty=False, xy=None):
-        self.go_ready(board)         # no-op unless parked at HOME_Q
+    def hover_squares(self, board, squares, height=None, empty=False, xy=None, ready=True):
+        if ready:                    # ready=False: straight from where the arm is (a redo from just above the piece)
+            self.go_ready(board)     # no-op unless parked at HOME_Q
         q = self.q_now()
         plan = self.twin.plan_hover(board, squares, q, height, empty, xy=xy)
         h = height or self.cfg.hover_height_m
@@ -146,7 +147,7 @@ class Session:
         floor = self.twin.L.board_top + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
         self.execute(plan, floor=floor, lock=q[5])
 
-    def hover_piece(self, board, sq, xy, piece_type, height=None, wrist=True, max_looks=2, settle_mm=1.0):
+    def hover_piece(self, board, sq, xy, piece_type, height=None, wrist=True, max_looks=2, settle_mm=1.0, ready=True):
         """Hover the closed jaw over a piece standing at `xy` (m, robot frame; e.g. from yolo_pieces), then re-centre on
         it with the wrist camera (refine.locate_piece, up to `max_looks` looks, stopping once a look moves < settle_mm).
         The arm is left HOLDING over the piece: the start pose of the learned grasp (src/policy/act_grasp).
@@ -154,7 +155,7 @@ class Session:
         from . import refine as R
         xy = np.asarray(xy, float)
         info = {"square": sq, "xy0": xy.tolist(), "looks": []}
-        self.hover_squares(board, [sq], height, xy={sq: xy})
+        self.hover_squares(board, [sq], height, xy={sq: xy}, ready=ready)
         cam = self.rig.get("wrist")
         K = self.wrist_K if self.wrist_K is not None else getattr(getattr(cam, "undistort", None), "newK", None)
         if wrist and self.mode == FULL and (cam is None or self.mount is None or K is None):

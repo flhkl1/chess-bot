@@ -79,7 +79,8 @@ else
     echo "unknown --policy $POLICY (act or smolvla)" >&2; exit 2
   fi
   if [[ $HALF == 1 ]]; then
-    EPS=$(python "$HERE/schedule.py" subset --round 1 --per-block 5)
+    LABELS="${HF_LEROBOT_HOME:-$ROOT/data/lerobot}/$DATASET/meta/episode_labels.csv"   # recorded order may not be CSV order
+    EPS=$(python "$HERE/schedule.py" subset --round 1 --per-block 5 $([[ -f $LABELS ]] && echo --labels "$LABELS"))
     CMD+=(--dataset.episodes="$EPS")
   fi
 fi

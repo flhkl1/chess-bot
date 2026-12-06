@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeleopPlatform</title>
+<style>
+:root { --bg:#f5f5f3; --panel:#fff; --ink:#1d1d1f; --mute:#6b6b70; --line:#dcdcd8; --accent:#2557d6; --ok:#1f8a4c;
+        --bad:#c4361f; --warn:#b7791f; --sq-l:#eeeed2; --sq-d:#769656; --hi:#f6d34a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#141416; --panel:#1e1e22; --ink:#ececf0;
+        --mute:#9a9aa2; --line:#34343a; --accent:#6b93ff; --ok:#3fbf75; --bad:#ff6a52; --warn:#e5a94a; } }
+:root[data-theme="dark"] { --bg:#141416; --panel:#1e1e22; --ink:#ececf0; --mute:#9a9aa2; --line:#34343a;
+        --accent:#6b93ff; --ok:#3fbf75; --bad:#ff6a52; --warn:#e5a94a; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.4 system-ui, -apple-system, sans-serif; }
+header { display:flex; gap:12px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line);
+         background:var(--panel); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
+header h1 { font-size:17px; margin:0 8px 0 0; }
+.badge { padding:3px 10px; border-radius:99px; font-weight:600; font-size:13px; background:var(--line); }
+.badge.recording { background:var(--bad); color:#fff; } .badge.moving { background:var(--warn); color:#fff; }
+.badge.setup, .badge.hovered, .badge.review { background:var(--accent); color:#fff; }
+.badge.stopped { background:var(--bad); color:#fff; }
+.badge.free, .badge.free_match { background:var(--ok); color:#fff; } .badge.free_moving { background:var(--warn); color:#fff; }
+.gap { display:grid; grid-template-columns: 110px 1fr 64px; gap:8px; align-items:center; margin:6px 0; font-size:14px; }
+.gbar { position:relative; height:16px; background:var(--line); border-radius:4px; overflow:hidden; }
+.gbar::after { content:""; position:absolute; left:50%; top:0; bottom:0; width:1px; background:var(--mute); }
+.gtol { position:absolute; top:0; bottom:0; background:color-mix(in srgb, var(--ok) 28%, transparent); }
+.gval { position:absolute; top:3px; bottom:3px; background:var(--bad); border-radius:3px; }
+.gval.ok { background:var(--ok); }
+.gap .v { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; color:var(--bad); }
+.gap .v.ok { color:var(--ok); }
+.grow { flex:1; }
+button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--panel);
+         color:var(--ink); cursor:pointer; }
+button.primary { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600; }
+button.stop { background:var(--bad); color:#fff; border-color:var(--bad); font-weight:700; }
+button:disabled { opacity:.45; cursor:default; }
+main { padding:16px; max-width:1500px; margin:0 auto; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; }
+.grid { display:grid; gap:14px; grid-template-columns: minmax(300px, 420px) 1fr; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+.msg { font-size:22px; font-weight:650; line-height:1.3; }
+.sub { color:var(--mute); font-size:13px; }
+.row-title { font-size:20px; font-weight:700; margin:6px 0 2px; }
+.cams { display:grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: auto auto; gap:8px; }
+.cams figure { margin:0; position:relative; background:#000; border-radius:8px; overflow:hidden; min-height:120px; }
+.cams figure.big { grid-row: span 2; }
+.cams img { width:100%; height:100%; object-fit:contain; display:block; }
+.cams figcaption { position:absolute; left:8px; top:6px; color:#fff; font-size:12px; text-shadow:0 0 4px #000; }
+.controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.verdict { margin-top:12px; padding:10px 12px; border-radius:10px; border:2px solid var(--line); }
+.verdict.keep { border-color:var(--ok); } .verdict.reject { border-color:var(--bad); }
+.countdown { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:20;
+             background:rgba(0,0,0,.45); color:#fff; font-size:88px; font-weight:800; flex-direction:column; }
+.countdown small { font-size:20px; font-weight:500; }
+.log { font:12px/1.45 ui-monospace, monospace; color:var(--mute); max-height:170px; overflow:auto; white-space:pre-wrap; }
+.cards { display:grid; gap:12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.bar { height:8px; background:var(--line); border-radius:99px; overflow:hidden; margin:8px 0; }
+.bar > div { height:100%; background:var(--ok); }
+fieldset { border:1px solid var(--line); border-radius:10px; margin:0 0 10px; padding:8px 12px; }
+legend { color:var(--mute); font-size:13px; padding:0 4px; }
+label.chk { display:inline-flex; gap:5px; align-items:center; margin:3px 12px 3px 0; }
+input[type=text], input[type=number] { font:inherit; padding:6px 8px; border-radius:6px; border:1px solid var(--line);
+         background:var(--bg); color:var(--ink); width:100%; }
+.form-grid { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+@media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } }
+.mic { display:inline-flex; align-items:center; gap:6px; font-size:13px; }
+.dot { width:10px; height:10px; border-radius:50%; background:var(--mute); }
+.dot.on { background:var(--ok); } .dot.heard { background:var(--warn); }
+kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; font-size:12px; }
+.err { color:var(--bad); }
+svg text { font-family: system-ui, sans-serif; }
+</style></head>
+<body>
+<header>
+  <h1>TeleopPlatform</h1>
+  <span id="badge" class="badge">starting</span>
+  <span id="dsname" class="sub"></span>
+  <span class="grow"></span>
+  <span class="mic" style="display:none"><span id="micdot" class="dot"></span><span id="micstate">voice off</span></span>
+  <button id="micbtn" style="display:none">Enable voice</button>
+</header>
+
+<main>
+<!-- ============ dataset picker / creator ============ -->
+<section id="view-pick" style="display:none">
+  <div class="panel" style="margin-bottom:14px">
+    <div class="msg">Datasets</div>
+    <div class="sub">Each dataset is a spec in docs/act_teleop/datasets/. Collecting resumes where it left off: rows
+      already in the dataset's labels are skipped.</div>
+  </div>
+  <div style="margin-bottom:14px"><button class="primary" id="b-free-pick">Free mode</button></div>
+  <div id="cards" class="cards"></div>
+
+  <div class="panel" style="margin-top:16px">
+    <div class="msg" style="font-size:19px">Define a new dataset</div>
+    <div class="sub" style="margin-bottom:10px">Every piece × colour × offset × neighbours combination is recorded
+      <em>repeats</em> times, squares spread evenly, knights cycling their facings. The same keep/reject check runs on
+      every demo.</div>
+    <div class="form-grid">
+      <div>
+        <fieldset><legend>Name and description</legend>
+          <input id="f-name" type="text" placeholder="e.g. knights_far (lower case, digits, - _)">
+          <input id="f-title" type="text" placeholder="one line: what this dataset is for" style="margin-top:6px">
+        </fieldset>
+        <fieldset id="f-pieces"><legend>Pieces</legend></fieldset>
+        <fieldset id="f-colors"><legend>Colours</legend></fieldset>
+        <fieldset id="f-offsets"><legend>Offset inside the square (about 5 mm)</legend></fieldset>
+        <fieldset id="f-neighbors"><legend>Neighbours</legend></fieldset>
+        <fieldset id="f-knight_faces"><legend>Knight facing (knights only)</legend></fieldset>
+      </div>
+      <div>
+        <fieldset><legend>Squares (click to toggle; the arm is at the top)</legend>
+          <svg id="sqpick" viewBox="0 0 340 340" style="width:100%;max-width:340px"></svg>
+        </fieldset>
+        <fieldset><legend>Size and checks</legend>
+          <div class="form-grid">
+            <label>Repeats of each combination<input id="f-repeats" type="number" min="1" max="10" value="1"></label>
+            <label>Demo time cap (s)<input id="f-cap" type="number" min="5" max="60" value="20"></label>
+            <label>Keep only if lifted at least (mm)<input id="f-lift" type="number" min="5" max="80" value="25"></label>
+            <label>…and held still for (s)<input id="f-still" type="number" min="0.3" max="3" step="0.1" value="1"></label>
+            <label>Shortest demo kept (s)<input id="f-min" type="number" min="1" max="20" step="0.5" value="3"></label>
+          </div>
+        </fieldset>
+        <div class="controls">
+          <button id="f-preview">Preview</button>
+          <button id="f-create" class="primary">Create dataset</button>
+        </div>
+        <div id="f-out" class="sub" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ collecting ============ -->
+<section id="view-collect" style="display:none">
+  <div class="grid">
+    <div>
+      <div class="panel" id="freepanel" style="display:none">
+        <div class="row-title">FREE MODE</div>
+        <div class="sub">Teleop as in lelab, nothing recorded. When it starts, the follower goes straight to the leader's
+          pose, so align the two arms first: each bar shows how far the follower will jump on that joint (green band =
+          within a few degrees).</div>
+        <div id="gaps" style="margin-top:12px"></div>
+        <div class="controls" id="alignctl" style="display:none">
+          <button class="primary" id="b-go" title="Space">Arms aligned: start teleop</button>
+        </div>
+      </div>
+      <div class="panel" id="rowpanel">
+        <div class="sub" id="progress"></div>
+        <div class="bar"><div id="progbar" style="width:0%"></div></div>
+        <div class="row-title" id="rowtitle"></div>
+        <div class="sub" id="rowsub"></div>
+        <svg id="board" viewBox="0 0 340 360" style="width:100%;margin-top:8px"></svg>
+        <div class="sub">Left / right as seen by the setter standing at White's side, facing the arm.</div>
+      </div>
+      <div class="panel" style="margin-top:14px">
+        <div class="sub">Log</div>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="msg" id="msg">…</div>
+        <div class="sub" id="timer"></div>
+        <div id="verdict" class="verdict" style="display:none"></div>
+        <div class="controls">
+          <button class="primary" id="b-next" title="Space or N">Next</button>
+          <button id="b-done" title="D">Done</button>
+          <button id="b-keep" title="K">Keep</button>
+          <button id="b-reject" title="R">Reject</button>
+          <button id="b-cancel" title="C">Cancel</button>
+          <button id="b-centre" title="Hover over the square centre">Centre</button>
+          <span class="grow"></span>
+          <button id="b-free" title="Teleop, nothing recorded; back to this row afterwards">Free mode</button>
+          <button id="b-leave" title="Back to where free mode was started">Leave free mode</button>
+          <button id="b-end" title="Back to the dataset list">End dataset</button>
+        </div>
+        <div class="sub" style="margin-top:8px">Keys: <kbd>Space</kbd> next (pieces placed / leader in hand) ·
+          <kbd>D</kbd> done · <kbd>K</kbd> keep · <kbd>R</kbd> reject · <kbd>C</kbd> cancel / pause ·
+          <kbd>Esc</kbd> holds the arm. Demos end by themselves once the piece is held, lifted and still; the reset runs after
+          its countdown.</div>
+      </div>
+      <div class="panel cams" style="margin-top:14px">
+        <figure class="big"><img id="cam-wrist" alt="wrist camera"><figcaption>wrist (rotated 180°)</figcaption></figure>
+        <figure><img id="cam-overhead" alt="overhead camera"><figcaption>overhead</figcaption></figure>
+        <figure><img id="cam-diagonal" alt="side camera"><figcaption>side (rotated 90°)</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="countdown" id="countdown"><div id="cdnum">2</div><small id="cdhint">arm moves — press C to stop it</small></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const GLYPH = { white: {pawn:"♙", rook:"♖", bishop:"♗", queen:"♕", king:"♔", knight:"♘"},
+                black: {pawn:"♟", rook:"♜", bishop:"♝", queen:"♛", king:"♚", knight:"♞"} };
+const FILES = "abcdefgh";
+let state = {}, lastSay = 0, camsOn = false, choices = null;
+
+async function post(path, body) {
+  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  return [r.ok, await r.json().catch(() => ({}))];
+}
+const cmd = (c, extra = {}) => post("/cmd", {cmd: c, ...extra});
+
+// ---------------- board drawing (the arm at the top = rank 8; files a..h left to right from White's side)
+function drawBoard(svg, opts) {
+  const S = 40, X0 = 10, Y0 = opts.armBar ? 30 : 10;
+  let h = "";
+  if (opts.armBar) h += `<rect x="${X0}" y="2" width="${8*S}" height="20" rx="5" fill="var(--line)"/>` +
+                        `<text x="${X0+4*S}" y="16" text-anchor="middle" font-size="12" fill="var(--mute)">ROBOT ARM SIDE (rank 8)</text>`;
+  for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++) {
+    const x = X0 + f*S, y = Y0 + (8-r)*S, sq = FILES[f] + r, dark = (f + r) % 2 === 1;
+    const sel = opts.selected && opts.selected.has(sq);
+    h += `<rect data-sq="${sq}" x="${x}" y="${y}" width="${S}" height="${S}" fill="${sel ? "var(--hi)" : dark ? "var(--sq-d)" : "var(--sq-l)"}"` +
+         ` stroke="${sel ? "#b8860b" : "none"}" stroke-width="2" ${opts.onclick ? 'style="cursor:pointer"' : ""}/>`;
+    if (f === 0) h += `<text x="${X0-6}" y="${y+S/2+4}" text-anchor="end" font-size="10" fill="var(--mute)">${r}</text>`;
+    if (r === 1) h += `<text x="${x+S/2}" y="${Y0+8*S+12}" text-anchor="middle" font-size="10" fill="var(--mute)">${FILES[f]}</text>`;
+  }
+  if (opts.row) {
+    const row = opts.row, f = FILES.indexOf(row.square[0]), r = +row.square[1];
+    const cx = X0 + f*S + S/2, cy = Y0 + (8-r)*S + S/2, d = S/5;
+    const off = {"toward arm": [0,-d], "away from arm": [0,d], left: [-d,0], right: [d,0]}[row.offset_5mm] || [0,0];
+    h += `<rect x="${X0+f*S+1}" y="${Y0+(8-r)*S+1}" width="${S-2}" height="${S-2}" fill="none" stroke="var(--bad)" stroke-width="3"/>`;
+    h += `<circle cx="${cx}" cy="${cy}" r="2.5" fill="var(--bad)"/>`;
+    if (row.neighbors === "left+right") for (const df of [-1, 1]) {
+      const nf = f + df; if (nf < 0 || nf > 7) continue;
+      h += `<text x="${X0+nf*S+S/2}" y="${cy+10}" text-anchor="middle" font-size="28" fill="#555">${GLYPH[row.color].pawn}</text>`;
+    }
+    h += `<text x="${cx+off[0]}" y="${cy+off[1]+11}" text-anchor="middle" font-size="32" fill="${row.color === "white" ? "#fff" : "#111"}"` +
+         ` stroke="${row.color === "white" ? "#111" : "#fff"}" stroke-width="0.8">${GLYPH[row.color][row.piece]}</text>`;
+    if (row.piece === "knight" && row.knight_faces) {
+      const v = {"toward arm": [0,-1], "away from arm": [0,1], left: [-1,0], right: [1,0]}[row.knight_faces];
+      if (v) h += `<line x1="${cx}" y1="${cy}" x2="${cx+v[0]*30}" y2="${cy+v[1]*30}" stroke="var(--accent)" stroke-width="3" marker-end="url(#ah)"/>`;
+    }
+  }
+  svg.innerHTML = `<defs><marker id="ah" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">` +
+                  `<path d="M0,0 L6,3 L0,6 z" fill="var(--accent)"/></marker></defs>` + h;
+  if (opts.onclick) svg.querySelectorAll("rect[data-sq]").forEach(el => el.onclick = () => opts.onclick(el.dataset.sq));
+}
+
+function rowText(row) {
+  const nb = row.neighbors === "left+right" ? `pawns on ${neighbourSquares(row).join(" and ")}` : "no neighbours";
+  const off = row.offset_5mm === "center" ? "centred" : `shifted ~5 mm ${row.offset_5mm}`;
+  const kn = row.piece === "knight" && row.knight_faces ? ` · knight faces ${row.knight_faces}` : "";
+  return [`${row.color} ${row.piece} on ${row.square}`.toUpperCase(), `${off} · ${nb}${kn} · schedule row ${row.episode}`];
+}
+function neighbourSquares(row) {
+  const f = FILES.indexOf(row.square[0]);
+  return [f-1, f+1].filter(x => x >= 0 && x < 8).map(x => FILES[x] + row.square[1]);
+}
+
+// ---------------- dataset picker / creator
+let picked = new Set(["b7", "g7", "d4", "e5", "b3", "g2"]);
+async function loadDatasets() {
+  const r = await fetch("/datasets").then(r => r.json());
+  choices = r.choices;
+  $("cards").innerHTML = r.datasets.map(d => {
+    const pct = d.total ? Math.round(100 * d.recorded / d.total) : 0, f = d.factors || {};
+    return `<div class="panel"><div style="font-weight:700">${d.name}</div><div class="sub">${d.title}</div>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+      <div class="sub">${d.recorded} of ${d.total} recorded · ${d.left} to go (~${Math.round(d.left*1.75)} min) · ${d.repo_id}</div>
+      <div class="sub">${(f.pieces||[]).join(", ")} · ${(f.squares||[]).join(" ")} · keep if lifted ≥ ${d.judge.lift_mm} mm, still ${d.judge.still_s} s</div>
+      <div class="controls"><button class="primary" ${d.left ? "" : "disabled"} onclick="startDs('${d.name}')">${d.recorded ? "Resume" : "Start"} collecting</button></div></div>`;
+  }).join("");
+  if (!$("f-pieces").querySelector("input")) for (const k of ["pieces", "colors", "offsets", "neighbors", "knight_faces"])
+    $("f-" + k).insertAdjacentHTML("beforeend", choices[k].map(v =>
+      `<label class="chk"><input type="checkbox" data-k="${k}" value="${v}" checked>${v}</label>`).join(""));
+  drawPicker();
+}
+function drawPicker() { drawBoard($("sqpick"), {armBar: false, selected: picked, onclick: sq => {
+  picked.has(sq) ? picked.delete(sq) : picked.add(sq); drawPicker(); }}); }
+window.startDs = name => cmd("start", {name});
+function formBody() {
+  const f = {squares: [...picked], repeats: +$("f-repeats").value};
+  for (const k of ["pieces", "colors", "offsets", "neighbors", "knight_faces"])
+    f[k] = [...document.querySelectorAll(`input[data-k="${k}"]:checked`)].map(e => e.value);
+  return {name: $("f-name").value.trim(), title: $("f-title").value.trim(), factors: f, episode_s: +$("f-cap").value,
+          judge: {lift_mm: +$("f-lift").value, still_s: +$("f-still").value, min_s: +$("f-min").value}};
+}
+async function preview(create) {
+  const [ok, r] = await post(create ? "/datasets" : "/datasets/preview", formBody());
+  if (!ok) { $("f-out").innerHTML = `<span class="err">${r.error}</span>`; return; }
+  $("f-out").innerHTML = `<b>${r.rows} demos</b> in ${r.blocks} piece/colour blocks · about ${r.minutes} min at the rig` +
+    (create ? ` · <b>created</b> (docs/act_teleop/datasets/${r.spec.name}.json)` : "") +
+    `<br>first rows: ` + r.sample.map(x => `${x.color[0]}${x.piece} ${x.square} ${x.offset_5mm}`).join(" · ");
+  if (create) loadDatasets();
+}
+$("f-preview").onclick = () => preview(false);
+$("f-create").onclick = () => preview(true);
+
+// ---------------- collecting view
+const ENABLED = { setup: ["next", "centre", "end", "free"], moving: [], hovered: ["next", "end"],
+  recording: ["done"], review: ["next", "keep", "reject", "end"], stopped: ["next", "end", "leave"], manual: ["next"],
+  finished: ["end"], pick: [], starting: [], free_moving: [], free_align: ["next", "leave"], free: ["done"] };
+const STEP_NAME = { free: "free teleop", free_align: "free: align the arms", free_moving: "free mode" };
+function renderGaps(s) {
+  $("alignctl").style.display = s.step === "free_align" ? "" : "none";
+  if (!s.gaps || s.step !== "free_align") {
+    $("gaps").innerHTML = s.step === "free" ? `<div class="msg" style="color:var(--ok)">teleop on · ${s.secs.toFixed(0)} s</div>` : "";
+    return;
+  }
+  const R = 40;                                  // the bar spans ±40 (deg, or gripper units)
+  $("gaps").innerHTML = Object.entries(s.gaps).map(([j, g]) => {
+    const tol = j === "gripper" ? s.tol.grip : s.tol.deg, ok = Math.abs(g) <= tol;
+    const w = Math.min(50, 50 * Math.abs(g) / R), left = g < 0 ? 50 - w : 50, tw = Math.min(100, 100 * tol / R);
+    return `<div class="gap"><span>${j.replace("_", " ")}</span><div class="gbar">` +
+      `<div class="gtol" style="left:${50 - tw / 2}%;width:${tw}%"></div>` +
+      `<div class="gval ${ok ? "ok" : ""}" style="left:${left}%;width:${Math.max(w, 0.8)}%"></div></div>` +
+      `<span class="v ${ok ? "ok" : ""}">${g > 0 ? "+" : ""}${g.toFixed(1)}${j === "gripper" ? "" : "°"}</span></div>`;
+  }).join("") + `<div class="sub" style="margin-top:8px">bar right of centre = the leader reads higher than the` +
+    ` follower. Nothing stops a big jump: that is your call, as in lelab.</div>`;
+}
+function render(s) {
+  const pick = s.step === "pick";
+  $("view-pick").style.display = pick ? "" : "none";
+  $("view-collect").style.display = pick ? "none" : "";
+  $("badge").textContent = STEP_NAME[s.step] || s.step; $("badge").className = "badge " + s.step;
+  $("badge").style.display = pick ? "none" : "";
+  $("freepanel").style.display = s.free ? "" : "none";
+  $("rowpanel").style.display = s.free ? "none" : "";
+  if (s.free) renderGaps(s);
+  $("b-free").style.display = s.free || !s.dataset ? "none" : "";
+  $("b-leave").style.display = s.free ? "" : "none";
+  $("b-end").style.display = s.free ? "none" : "";
+  $("dsname").textContent = s.dataset ? `dataset: ${s.dataset}` : "";
+  if (!pick && !camsOn && s.step !== "starting") {
+    camsOn = true;
+    for (const c of ["wrist", "overhead", "diagonal"]) $("cam-" + c).src = "/cam/" + c;
+  }
+  $("msg").textContent = s.msg || "";
+  $("progress").textContent = s.total ? `${s.kept} kept this session · ${s.left} of ${s.total} rows to go` : "";
+  $("progbar").style.width = s.total ? `${100 * (s.total - s.left) / s.total}%` : "0%";
+  if (s.row) { const [t, sub] = rowText(s.row); $("rowtitle").textContent = t; $("rowsub").textContent = sub;
+               drawBoard($("board"), {armBar: true, row: s.row}); }
+  $("timer").textContent = s.step === "recording" ? `recording ${s.secs.toFixed(1)} s` :
+                           s.step === "free" ? `teleop ${s.secs.toFixed(1)} s (nothing recorded)` : "";
+  const v = s.verdict;
+  $("verdict").style.display = v && s.step === "review" ? "" : "none";
+  if (v) { $("verdict").className = "verdict " + (v.keep ? "keep" : "reject");
+    $("verdict").innerHTML = `<b>${v.keep ? "KEEP" : "REJECT"}</b>${v.override ? " (your override)" : ""} · ${v.frames} frames,` +
+      ` ${v.secs} s at ${v.fps} fps` + (v.reasons && v.reasons.length ? `<br><span class="sub">${v.reasons.join(" · ")}</span>` : ""); }
+  const en = ENABLED[s.step] || [];
+  for (const b of ["next", "done", "keep", "reject", "centre", "end", "free", "leave"]) $("b-" + b).disabled = !en.includes(b);
+  $("b-cancel").disabled = !(s.countdown > 0);
+  if (s.step === "review") { $("b-keep").disabled = false; $("b-reject").disabled = false; }
+  $("countdown").style.display = s.countdown > 0 ? "flex" : "none";
+  $("cdnum").textContent = Math.ceil(s.countdown || 0);
+  $("cdhint").textContent = s.cdhint || (s.step === "review" ? "reset: hold the piece — the jaw opens. C pauses, K / R flips the verdict"
+                                                             : "arm moves — press C to stop it");
+  $("log").textContent = (s.log || []).slice().reverse().join("\n");
+  if (s.say && s.say.n !== lastSay) { lastSay = s.say.n; if (micWanted) speak(s.say.text); else beep(s.step); }
+  if (pick && !choices) loadDatasets();
+  if (!pick) choices = null;
+}
+async function poll() {
+  try { state = await fetch("/state").then(r => r.json()); render(state); } catch (e) { $("msg").textContent = "app not reachable"; }
+  setTimeout(poll, 250);
+}
+for (const b of ["next", "done", "keep", "reject", "cancel", "centre", "end", "free"]) $("b-" + b).onclick = () => cmd(b);
+$("b-leave").onclick = () => cmd("end");
+$("b-free-pick").onclick = () => cmd("free");
+$("b-go").onclick = () => cmd("next");
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  const k = {" ": "next", n: "next", d: "done", k: "keep", r: "reject", c: "cancel", Escape: "halt"}[e.key];
+  if (k) { e.preventDefault(); cmd(k); }
+});
+
+// ---------------- speech out (prompts) and in (commands)
+let rec = null, micWanted = false, speakingUntil = 0, actx = null;
+function beep(step) {            // short cue per step: no voice needed
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = {recording: 880, review: 660, hovered: 520, setup: 440, stopped: 220, free: 880, free_align: 520}[step] || 500;
+    g.gain.setValueAtTime(0.15, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.25);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.25);
+  } catch (e) {}
+}
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 1.1;
+  speakingUntil = Date.now() + 60000;
+  u.onend = u.onerror = () => { speakingUntil = Date.now() + 900; };   // ignore what the mic hears of our own voice
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+const WORDS = [[/\b(halt|freeze|emergency)\b/, "halt"], [/\b(done|finished|stop)\b/, "done"], [/\b(cancel|wait|hold on)\b/, "cancel"],
+               [/\b(keep|keeper|accept)\b/, "keep"], [/\b(reject|redo|bad)\b/, "reject"], [/\b(cent(er|re))\b/, "centre"],
+               [/\b(end dataset|end session)\b/, "end"], [/\b(next|go|ready)\b/, "next"]];
+function startMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $("micstate").textContent = "voice not supported here: use Google Chrome"; return; }
+  rec = new SR(); rec.continuous = true; rec.interimResults = false; rec.lang = "en-US";
+  rec.onresult = e => {
+    const t = e.results[e.results.length - 1][0].transcript.toLowerCase().trim();
+    if (Date.now() < speakingUntil) return;
+    const hit = WORDS.find(([re]) => re.test(t));
+    $("micstate").textContent = `heard “${t}”` + (hit ? ` → ${hit[1]}` : "");
+    $("micdot").className = "dot heard"; setTimeout(() => $("micdot").className = "dot on", 600);
+    if (hit) cmd(hit[1]);
+  };
+  rec.onerror = e => { $("micstate").textContent = "voice: " + e.error; };
+  rec.onend = () => { if (micWanted) try { rec.start(); } catch (e) {} };
+  rec.start(); $("micdot").className = "dot on"; $("micstate").textContent = "listening";
+}
+$("micbtn").onclick = () => {
+  micWanted = !micWanted;
+  $("micbtn").textContent = micWanted ? "Disable voice" : "Enable voice";
+  if (micWanted) startMic(); else { rec && rec.stop(); $("micdot").className = "dot"; $("micstate").textContent = "voice off"; }
+};
+poll();
+</script>
+</body></html>

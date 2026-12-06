@@ -1,0 +1,7 @@
+{"t": 1.175, "event": "session", "mode": "full", "scale": 0.5, "color": "black"}
+{"t": 87.89, "event": "plan", "name": "to ready pose", "ok": true, "ticks": 352, "why": ""}
+{"t": 102.217, "event": "plan", "name": "hover b3", "ok": true, "ticks": 92, "why": ""}
+{"t": 107.676, "event": "hover_piece", "square": "b3", "xy0": [0.0519, 0.3004], "xy": [0.0519, 0.3004], "looks": 0}
+{"t": 140.264, "event": "plan", "name": "jog", "ok": true, "ticks": 50, "why": ""}
+{"t": 142.431, "event": "plan", "name": "to ready pose", "ok": true, "ticks": 86, "why": ""}
+{"t": 150.167, "event": "plan", "name": "hover b3", "ok": true, "ticks": 273, "why": ""}

@@ -1,0 +1,5 @@
+{"t": 1.218, "event": "session", "mode": "full", "scale": 0.25, "color": "black"}
+{"t": 77.787, "event": "plan", "name": "onto the parking pose", "ok": true, "ticks": 24, "why": ""}
+{"t": 79.928, "event": "plan", "name": "leave home", "ok": true, "ticks": 79, "why": ""}
+{"t": 86.64, "event": "plan", "name": "hover g2", "ok": true, "ticks": 115, "why": ""}
+{"t": 95.845, "event": "hover_piece", "square": "g2", "xy0": [-0.0872, 0.322], "xy": [-0.0872, 0.322], "looks": 0}

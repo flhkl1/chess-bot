@@ -41,7 +41,13 @@ def joint_gaps(leader, follower, joints=None):
 
 
 def matched(gaps, tol_deg=6.0, tol_grip=15.0):
-    return all(g <= (tol_grip if k.startswith("gripper") else tol_deg) for k, g in gaps.items())
+    return all(abs(g) <= (tol_grip if k.startswith("gripper") else tol_deg) for k, g in gaps.items())
+
+
+def signed_gaps(leader, follower, joints=None):
+    """leader - follower per joint (which way the leader is off), for the free-mode start."""
+    joints = joints or [f"{m}.pos" for m in MOTORS]
+    return {k: float(leader[k]) - float(follower[k]) for k in joints}
 
 
 def features():
@@ -131,7 +137,7 @@ def find_piece(session, square, piece=None, log=print):
     from real.yolo_pieces import PieceFinder
 
     pf = PieceFinder(session.cfg)
-    pieces, _ = pf.find(grab_bgr(session))
+    pieces, dets = pf.find(grab_bgr(session))
     on = [p for p in pieces if p["square"] == square]
     if on:
         p = dict(on[0])
@@ -141,9 +147,40 @@ def find_piece(session, square, piece=None, log=print):
         log(f"  found {p['colour']} {p['piece']} on {square}, {abs(p['offset_mm'][0]):.1f} / "
             f"{abs(p['offset_mm'][1]):.1f} mm off the square centre")
         return p
+    p = overhead_only(pf, dets.get("overhead", []), square, piece)
+    if p is not None:
+        log(f"  the side camera missed it: {p['colour']} {p['piece']} on {square} from the overhead camera alone, "
+            f"{abs(p['offset_mm'][0]):.1f} / {abs(p['offset_mm'][1]):.1f} mm off the square centre "
+            f"(box fit {p['box_fit_rms_mm']} mm)")
+        return p
     c = pf.L.square_xy(square) * 1000.0
     log(f"  WARNING: the cameras found nothing on {square}: hovering over the square centre")
     return {"square": square, "piece": piece or "pawn", "colour": "white", "centre_mm": [float(c[0]), float(c[1])]}
+
+
+def overhead_only(pf, boxes, square, piece=None, max_rms_mm=6.0, min_conf=0.5):
+    """The piece on `square` from the overhead camera's YOLO boxes alone, when no side-camera box pairs with it: in dim
+    light the side camera misses dark pieces at the board's far corner (2026-11-24, black pawns on f2 g2 h2; overhead
+    alone put the g2 pawn 1.5 / 1.9 mm off centre, box fit 2.7 mm). The type is the schedule's (`piece`), else the best
+    fitting measured one. With one camera only, a box needs YOLO's confidence too: an arm cable (0.17) fitted a king's
+    shape to 2.9 mm, the real pawns scored 0.79-0.91. None if no such box lands on that square."""
+    best = None
+    for b in boxes:
+        if b[5] < min_conf:
+            continue
+        seed = pf._ground_xy("overhead", b)
+        for t in ([piece] if piece in pf.prof else list(pf.prof)):
+            xy, rms = pf.fit({"overhead": b}, t, seed)
+            if rms <= max_rms_mm and pf.L.square_of_xy(xy / 1000.0) == square and (best is None or b[5] > best[0][5]):
+                best = (b, t, xy, rms)
+    if best is None:
+        return None
+    b, t, xy, rms = best
+    off = xy - pf.L.square_xy(square) * 1000.0
+    return {"square": square, "piece": t, "colour": "black" if b[4].islower() else "white",
+            "centre_mm": [round(float(xy[0]), 1), round(float(xy[1]), 1)],
+            "offset_mm": [round(float(off[0]), 1), round(float(off[1]), 1)], "box_fit_rms_mm": round(rms, 2),
+            "views": ["overhead"]}
 
 
 def nothing_moved(e):
@@ -155,7 +192,7 @@ def nothing_moved(e):
     return isinstance(e, PlanFailed) or (isinstance(e, SafetyAbort) and str(e).startswith("trajectory rejected"))
 
 
-def hover_over(session, p, height=None, wrist=None, log=print, fallback=HOVER_FALLBACK_M):
+def hover_over(session, p, height=None, wrist=None, log=print, fallback=HOVER_FALLBACK_M, ready=True):
     """Closed jaw over the piece (its YOLO position) at the hover height; the arm then HOLDS there. wrist=None follows
     the config's wrist_refine (the runner's own switch); True / False forces the wrist re-centring on / off. A hover
     the runner refuses (nothing moved) is tried again at each `fallback` height: the far squares sit at the edge of the
@@ -171,7 +208,7 @@ def hover_over(session, p, height=None, wrist=None, log=print, fallback=HOVER_FA
     for k, h in enumerate(heights):
         try:
             xy, info = session.hover_piece(board, p["square"], np.array(p["centre_mm"], float) / 1000.0, p["piece"],
-                                           height=h, wrist=wrist)
+                                           height=h, wrist=wrist, ready=ready)
             break
         except Exception as e:                     # noqa: BLE001
             if k == len(heights) - 1 or not nothing_moved(e):
@@ -184,6 +221,38 @@ def hover_over(session, p, height=None, wrist=None, log=print, fallback=HOVER_FA
     return xy, info
 
 
+def port_ok(bus):
+    """True if every servo on the bus answers a position read."""
+    try:
+        bus.sync_read("Present_Position", num_retry=1)
+        return True
+    except Exception:                          # noqa: BLE001
+        return False
+
+
+def reopen(bus, wait_s=10.0):
+    """Reopen a bus whose USB adapter dropped and came back (the follower's, 2026-11-24 21:32 and 22:08: back within a
+    second each time; the servos keep power, torque and goal meanwhile, so the arm holds). The port is the by-id path,
+    which follows the new ttyACM. scservo leaves is_using set when a packet dies half-sent ("Port is in use!" on every
+    later call), so it is cleared here. True once every servo answers again."""
+    ph = bus.port_handler
+    t_end = time.time() + wait_s
+    while True:
+        try:
+            ph.closePort()
+        except Exception:                      # noqa: BLE001  (the old file descriptor is already dead)
+            pass
+        ph.is_using = False
+        try:
+            if ph.openPort() and port_ok(bus):
+                return True
+        except Exception:                      # noqa: BLE001  (not back yet)
+            pass
+        if time.time() > t_end:
+            return False
+        time.sleep(0.5)
+
+
 class Follower:
     """The follower through the runner's LeRobot driver: LeRobot joint readings in, rate-limited commands out."""
 
@@ -194,7 +263,7 @@ class Follower:
         self.last = self.read()
 
     def read(self):
-        p = self.robot.bus.sync_read("Present_Position")
+        p = self.robot.bus.sync_read("Present_Position", num_retry=2)   # one lost status packet must not end a run
         return {f"{m}.pos": float(v) for m, v in p.items()}
 
     def send(self, action, max_step=None):
@@ -222,17 +291,36 @@ class Follower:
         self._grip_to(min(100.0, self.read()["gripper.pos"] + by), fps)
 
     def _grip_to(self, value, fps):
+        # the arm joints hold where they ARE: IK moves the arm through the driver, not send(), so self.last can be the
+        # pose before an IK move (2026-11-24: a redo's close_jaw after the straight lift drove the arm back down)
+        self.last = self.read()
         while abs(self.last["gripper.pos"] - value) > 1e-6:
             self.send({**self.last, "gripper.pos": value})
             time.sleep(1.0 / fps)
 
 
 def clear_board(session, height=None):
-    """After a grasp: lift the jaw straight up to the hover height (a Cartesian line, so the fingers cannot sweep into the
-    neighbouring pieces, which the twin does not know about), then to the runner's ready pose, out of the fixed cameras'
-    view for the next find. Raises real.session.PlanFailed (nothing moved) if a plan fails."""
+    """After a grasp: lift_clear(), then to the runner's ready pose, out of the fixed cameras' view for the next find.
+    Raises real.session.PlanFailed (nothing moved) if a plan fails."""
     import chess
 
+    lift_clear(session, height)
+    session.go_ready(chess.Board(None))
+
+
+def to_ready(session):
+    """From wherever the arm is to the runner's ready pose: straight up first (lift_clear) unless it is parked, so the
+    jaw cannot sweep through the pieces. Raises real.session.PlanFailed (nothing moved) if a plan fails."""
+    import chess
+
+    if not session.at_home():
+        lift_clear(session)
+    session.go_ready(chess.Board(None))
+
+
+def lift_clear(session, height=None):
+    """Lift the jaw straight up to the hover height (a Cartesian line, so the fingers cannot sweep into the neighbouring
+    pieces, which the twin does not know about); nothing if it is already that high."""
     q = session.q_now()
     twin = session.twin
     p, _, _ = twin.kin.tilt_yaw(q[:5])
@@ -240,7 +328,6 @@ def clear_board(session, height=None):
     if p[2] < z - 0.003:
         tilt, _ = twin.kin.tilt_yaw_deg(q[:5])
         session.execute(twin.plan_tcp_jog(q, np.array([p[0], p[1], z]), tilt=tilt))
-    session.go_ready(chess.Board(None))
 
 
 def frames(session):
