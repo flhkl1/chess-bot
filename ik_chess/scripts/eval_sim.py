@@ -1,6 +1,6 @@
 """Measure the IK player in sim. Each trial: a random legal position (rare move types oversampled), a fresh world with a
-sampled configuration (piece set, board style/size/border, clock size), pieces with random offsets and yaw, one move played
-(victim removal, castling, en passant, promotion, clock press, return home), scored against ground truth.
+sampled configuration (piece set, board style/size/border), pieces with random offsets and yaw, one move played
+(victim removal, castling, en passant, promotion, return home), scored against ground truth.
 One JSON line per trial -> --out.
   python scripts/eval_sim.py --out r.jsonl --trials 20 --mode wrist --seed 1
 modes: oracle (ground-truth piece poses, FLAGGED upper bound), nowrist (square centre), wrist (wrist-camera refinement)
@@ -40,9 +40,11 @@ def pick_move(b, rng, bias):
 
 def sample_config(rng, a):
     sq = a.square or float(rng.choice({'stock': [0.026, 0.028, 0.030], 'extended': [0.0309, 0.035, 0.040]}.get(arm_name(a.arm), [0.046, 0.050, 0.057])))
-    return dict(square=sq, piece_set=str(rng.choice(list(PIECE_SETS))), style=str(rng.choice(list(STYLES))),
-                border=float(rng.choice([0.010, 0.015, 0.022])),
-                clock=(float(rng.uniform(0.085, 0.11)), float(rng.uniform(0.032, 0.040)), float(rng.uniform(0.03, 0.04))))
+    cfg = dict(square=sq, piece_set=str(rng.choice(list(PIECE_SETS))), style=str(rng.choice(list(STYLES))),
+               border=float(rng.choice([0.010, 0.015, 0.022])))
+    for lo, hi in ((0.085, 0.11), (0.032, 0.040), (0.03, 0.04)):
+        rng.uniform(lo, hi)                      # chess clocks were removed 2026-12-05; the three draws are consumed so every seed keeps its sampled configurations
+    return cfg
 
 
 def main():
@@ -58,7 +60,7 @@ def main():
     ap.add_argument("--adjust", action="store_true")
     ap.add_argument("--rot", type=float, default=0.0)
     ap.add_argument("--trans", type=float, default=0.0)
-    ap.add_argument("--fixed", action="store_true", help="no diversity: default set/style/clock")
+    ap.add_argument("--fixed", action="store_true", help="no diversity: default set/style")
     ap.add_argument("--retries", type=int, default=0, help="retry a failed move up to N times from the restored pre-move state (other grasp headings, narrower jaw)")
     ap.add_argument("--tag", default="")
     a = ap.parse_args()
@@ -69,10 +71,9 @@ def main():
         if b.is_game_over() or not list(b.legal_moves):
             continue
         mv = pick_move(b, rng, a.rare)
-        cfg = dict(square=a.square or default_square(a.arm), piece_set="kripner", style="walnut", border=0.015, clock=(0.1, 0.04, 0.035)) \
+        cfg = dict(square=a.square or default_square(a.arm), piece_set="kripner", style="walnut", border=0.015) \
             if a.fixed else sample_config(rng, a)
-        L = layout_for(cfg["square"], a.arm, robot_white=b.turn, border=cfg["border"], piece_set=cfg["piece_set"],
-                       clock_size=cfg["clock"])
+        L = layout_for(cfg["square"], a.arm, robot_white=b.turn, border=cfg["border"], piece_set=cfg["piece_set"])
         try:
             w = SimWorld(L, seed=int(rng.integers(1 << 30)), offset_frac=a.offset, arm=a.arm, style=cfg["style"])
             w.reset_arms()

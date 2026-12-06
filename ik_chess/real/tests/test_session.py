@@ -16,7 +16,7 @@ from pathlib import Path
 # the 17.5 mm collar grasp of the 28 mm pawn ejects the pawn once the contact is rigid (IK_NOSLIP=5): see real/tests/test_pad_friction.py (#260)
 RIG_JAW_MU = float(json.loads((Path(__file__).resolve().parents[3] / "calib" / "ik_real.json").read_text())["setup"]["jaw_mu"])
 TEAM_SET = {"piece_profiles": "piece_profiles.json", "jaw_mu": RIG_JAW_MU}     # the team board is 27.25 mm: its pieces are the measured set, never a library set rescaled to it (#146)
-CFG = Config(arm="extended", clock=False, setup=TEAM_SET)
+CFG = Config(arm="extended", setup=TEAM_SET)
 BM = make_model("black", cx=0, cy=242.4, yaw_files=180.0, z=23.5)
 AFTER_E4 = chess.Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
 NOSLEEP = lambda s: None  # noqa: E731
@@ -169,7 +169,7 @@ def test_abort_never_releases_torque_and_finish_asks_first():
 @pytest.mark.parametrize("arm", ["extended"])
 def test_session_can_start_from_the_folded_rest_pose(arm):
     from arm import mapping as J
-    cfg = Config(arm=arm, clock=False, setup=TEAM_SET)
+    cfg = Config(arm=arm, setup=TEAM_SET)
     home = np.append(J.HOME_Q, J.grip_qpos_for_gap(J.HOME_GAP))
     d = MockDriver(home, lag=1.0)
     s = Session(cfg, BM, FULL, driver=d, out=lambda *a: None, sleep=NOSLEEP, estop=EStop(use_keyboard=False, use_signal=False))
@@ -198,7 +198,7 @@ def test_wrist_refinement_is_wired_and_falls_back_when_rejected():
     s0 = sess(DRY)
     d = MockDriver(s0.ready, lag=1.0, piece_jaw=0.15)   # between the plan's open jaw (17 deg) and the grip
     K = np.array([[826.0, 0, 640], [0, 826.0, 360], [0, 0, 1]])
-    cfg = Config(arm="extended", clock=False, wrist_refine=True, setup=TEAM_SET)
+    cfg = Config(arm="extended", wrist_refine=True, setup=TEAM_SET)
     holder = {}
     cam = make_wrist_cam(lambda: holder["s"], d, true_mount(), K, piece_xy_offset=(0.003, -0.004))
     msgs = []

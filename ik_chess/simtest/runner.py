@@ -58,8 +58,7 @@ def build(case: Case):
         from ik_chess.geometry import register_piece_profiles
         pset = register_piece_profiles(str(Path(__file__).resolve().parents[2] / "calib" / "piece_profiles.json"))
     kw = {k: x[k] for k in ("near_gap",) if k in x}
-    L = layout_for(case.square, case.arm, two_robots=bool(x.get("two_robots", False)), robot_white=b.turn, border=case.border, piece_set=pset,
-                   clock_size=case.clock, **kw)
+    L = layout_for(case.square, case.arm, two_robots=bool(x.get("two_robots", False)), robot_white=b.turn, border=case.border, piece_set=pset, **kw)
     if x.get("measured_housing"):                # the team's measured wrist camera housing + bracket on the stock arm (real/wrist_housing.py, calib/ik_real.json)
         import json as _json
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))

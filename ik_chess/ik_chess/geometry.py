@@ -158,15 +158,6 @@ class Layout:
     wrist_geoms: tuple = ()            # extra collision solids on the gripper body, gripper frame (m): ("box", pos, quat,
                                        # half) / ("capsule", fromto, r); the real wrist camera's housing (real/wrist_housing.py)
     wrist_mass: tuple = ()             # (mass kg, (x, y, z) m in the gripper frame): the real wrist camera + bracket + housing as a point mass (ESTIMATE, real/wrist_housing.py); () = none (the sim default)
-    has_clock: bool = False            # 2026-12-05: chess clocks are being removed (user order); False = no clock body, no buttons, no press. The clock fields below are inert until PR 2 deletes them
-    # clock (world): body centre, long axis along `clock_yaw_deg`
-    clock_center: tuple = (0.200, 0.080)
-    clock_yaw_deg: float = 90.0         # long axis along world Y: parallel to the board's side edge, robot end to opponent end
-    clock_size: tuple = (0.100, 0.040, 0.035)   # long, short, height
-    button_dx: float = 0.026           # buttons at +-button_dx along the long axis (white at -)
-    button_travel: float = 0.006
-    button_protrude: float = 0.010
-    button_half: float = 0.011
     rail_axis: tuple = ()              # simul rail (#220): (ax, ay, lo, hi): robot 0's base sits on a carriage that slides along the world xy direction (ax, ay) between lo and hi metres from its layout position; () = fixed base
     graveyard_slots: tuple = ()        # simul rail, SLIDING graveyard (user 2026-11-25): ((x, y, carriage_x), ...) world metres, slot 0 = the robot's spare queen, 1 = the other colour's; () = the classic trays beside the board
     graveyard_pads: tuple = ()         # raised pads (cx, cy, hx, hy) the slots stand on (top flush with the board top), one per slot grid
@@ -176,7 +167,7 @@ class Layout:
     rail_v_max: float = 0.07           # m/s, the STS3215 + 60T GT2 loaded speed (doc 3g: 60-70 mm/s)
     rail_a_max: float = 0.4            # m/s2, the servo's acceleration limit (the driver's CarriageConfig.accel_mm_s2)
     rail_force_max: float = 154.0      # N, the servo's peak (2.94 N.m at the 38.2 mm pulley)
-    extra_statics: tuple = ()          # extra fixed obstacles (simul rail: neighbour boards' pieces and clocks, strut bars): ('box'|'cyl', cx, cy, z0, hx, hy, hz) world metres; cylinders use hx as radius
+    extra_statics: tuple = ()          # extra fixed obstacles (simul rail: neighbour boards' pieces, strut bars): ('box'|'cyl', cx, cy, z0, hx, hy, hz) world metres; cylinders use hx as radius
 
     @property
     def board_top(self) -> float:
@@ -311,25 +302,6 @@ class Layout:
                 out.append((c[0], c[1], h[0], h[1]))
         return out
 
-    # ---- clock -------------------------------------------------------------------------------
-    def button_xy(self, color_white: bool) -> np.ndarray:
-        """Button pressed by the player who just moved. The clock's long axis runs from robot 0's end (local -x) to the
-        opponent's end (local +x); each colour's button sits at the end of the robot that plays that colour (robot 0's
-        colour: near end)."""
-        near = color_white == self.robot_white[0]
-        dx = -self.button_dx if near else self.button_dx
-        return np.asarray(self.clock_center, float) + _rot2(self.clock_yaw_deg) @ np.array([dx, 0.0])
-
-    def clock_half_extents(self):
-        """(hx, hy) world half sizes of the (axis-aligned) clock body."""
-        a = abs(np.sin(np.deg2rad(self.clock_yaw_deg)))
-        l, s = self.clock_size[0] / 2, self.clock_size[1] / 2
-        return (l * (1 - a) + s * a, s * (1 - a) + l * a)
-
-    @property
-    def button_top(self) -> float:
-        return self.clock_size[2] + self.button_protrude
-
     # ---- board_model.json (issue #35 schema, frame robot_base, mm) ------------------------------
     def to_board_model(self, k: int = 0) -> dict:
         """The board model a calibration would produce, generated from the scene (SIM ONLY). Frame: robot k's base, with
@@ -399,7 +371,6 @@ def layout_for(square: float, arm="short", near_gap: float | None = None, two_ro
                robot_white: bool = False, border: float = 0.015, **kw) -> Layout:
     """Board of `square` metres with the pieces of `piece_set` at THEIR OWN absolute size (never scaled to the board: #146; a set that does not fit the square is refused). The pan axis is 38.8 mm ahead of the arm origin and the board's
     near playing-area edge `near_gap` beyond it (centre y = 0.0388 + near_gap + 4 s). Trays sit beside the board; the
-    clock sits between the two tray blocks on the +X side at the board's mid line, reachable from both sides.
     `robot_white`: colour of robot 0 (board yaw 180 when True so that rank 1 is nearest). two_robots: robot 1 opposite."""
     from .scene import arm_name
     an = arm_name(arm)
@@ -413,18 +384,13 @@ def layout_for(square: float, arm="short", near_gap: float | None = None, two_ro
     cy = 0.0388 + near_gap + 4 * square
     pitch = square * 1.1
     cols = 3
-    xin = 4 * square + border + 0.02
     robots = ((0.0, 0.0, 0.0),)
     rw = (robot_white,)
     if two_robots:
         robots = ((0.0, 0.0, 0.0), (0.0, 2 * cy, 180.0))
         rw = (robot_white, not robot_white)
-    gap = 8 * square - 4 * pitch - 0.02                  # free length along Y between the two tray blocks (2 rows each, 5 mm margins)
-    cl = float(min(0.100, gap - 0.004))
-    cs = (cl, 0.040, 0.035)
-    cc = (xin + cols * pitch / 2, cy)
     lay = DEFAULT.with_(square=square, center=(0.0, cy), tray_pitch=pitch, tray_cols=cols, tray_rows=2,
-                        border=border, robots=robots, robot_white=rw, clock_center=cc, clock_size=cs, button_dx=cl / 2 - 0.022, clock_yaw_deg=90.0,
+                        border=border, robots=robots, robot_white=rw,
                         yaw_deg=180.0 if robot_white else 0.0)
     lay = lay.with_(**kw) if kw else lay
     if "piece_scale" not in kw:                # the set's own absolute size (an explicit piece_scale keyword is an expert override: the superseded "@57" sets)

@@ -37,8 +37,7 @@ def r_layout(station=0, arm="long", white=True, raise_mm=103.3, rail=False, neig
     def board(dxb):
         return layout_for(0.057, arm, border=0.025, robot_white=white, piece_set=piece_set).with_(center=(0.3852 + dxb, 0.488), yaw_deg=(180.0 if white else 0.0), board_thick=0.020)
 
-    L = board(dx).with_(robots=((sx, sy - 0.0388, 0.0),), arm_raise=raise_mm * 1e-3, tray_gap=0.6, clock_center=(0.6632 + dx, 0.3275), clock_yaw_deg=90.0, clock_size=(0.155, 0.060, 0.0833),
-                        button_dx=0.0455, button_protrude=0.005, **layout_kw)
+    L = board(dx).with_(robots=((sx, sy - 0.0388, 0.0),), arm_raise=raise_mm * 1e-3, tray_gap=0.6, **layout_kw)
     if rail:
         r = J["rails"]
         L = L.with_(rail_axis=(1.0, 0.0, (r["x0"] - stops[station]["x"]) * mm, (r["x1"] - stops[station]["x"]) * mm))
