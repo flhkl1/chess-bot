@@ -17,6 +17,7 @@ import numpy as np
 from .arm import HI, HOME_Q, LO, Servo, SimOverflow, TorqueInfeasible, TrackingError, band_violation
 from .hooks import add_weak_hook, weak_check
 from . import carry as _carry
+from . import in_jaw_slip as _in_jaw_slip
 from .geometry import PIECE_SETS
 from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
@@ -399,6 +400,7 @@ class Motion:
         self._gap_tab()
         self.held = None
         self.rel = None
+        self.slip_applied_z = 0.0
         self.piece_lost_events = []
         self.piece_lost_mode = _os_mod.environ.get("IK_PIECE_LOST", "0")      # 0 (default): off; log: only warn; correct: stop the carry and re-grasp. OFF by default: the jaw angle cannot tell a held pawn from an empty gripper (a neck grip), so this detector does not fire; the shared predicate of #309 (GripWatch: actuator force / Present_Load) is meant to replace it
         self.q_open = None
@@ -2142,6 +2144,8 @@ class Skills(Motion):
             except Exception:
                 pass
         self.rel = np.linalg.inv(T) @ Tp
+        self.slip_applied_z = 0.0
+        self.set_in_jaw_slip_z(_in_jaw_slip.expected_slip_z(self.w.typ[name], getattr(self.w, 'pad_model', _in_jaw_slip.DEFAULT_PAD)))          # #261: the believed pose includes the expected slip (table empty: no change)
         self.held = name
         self.grasp_plan = dict(plan, g_hold=g_hold)
         w.where[name] = ("hand",)
@@ -2239,6 +2243,13 @@ class Skills(Motion):
         return hold
 
     # ---- place -----------------------------------------------------------------------------------
+    def set_in_jaw_slip_z(self, dz):
+        """#261: set the in-jaw z slip (m, actual minus believed along the gripper frame's z) the believed held pose includes; replaces the previous value (the table's, or an earlier measurement).
+        The hook for a value measured at grasp time (wrist camera, real servo load); also used with the table value right after the close."""
+        self.rel = np.array(self.rel, float)
+        self.rel[2, 3] += float(dz) - float(self.slip_applied_z)
+        self.slip_applied_z = float(dz)
+
     def _off(self, q5):
         """World vector (piece base centre - TCP) for the held piece at arm pose q5."""
         p, R = self.kin.fk(q5)
