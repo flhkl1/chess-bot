@@ -1,6 +1,7 @@
 """A held piece must not creep in the jaws (IK_NOSLIP default, bead cb-soue). With MuJoCo's default noslip_iterations 0 a pad contact slowly slides under a steady load (a known solver artifact, not real friction physics): a grasped pawn crept
 1.65 mm, a knight 2.9 mm and a rook 0.8 mm in 7 s of holding still (dibs 5194), and board-surface's ridge f2f4 seed 4 pawn slid out of the jaws on the carry. With noslip_iterations 5 the same holds move 0.001-0.006 mm (dibs 5195). The sim default is now 5;
 IK_NOSLIP=0 stays as an opt-out. Limit: drift of the piece relative to the gripper over 7 s of holding still under 0.1 mm. One world per piece (about 1 GB): run through dibs. From ik_chess/: python -m pytest tests/test_grip_creep.py -q"""
+import os
 import sys
 from pathlib import Path
 
@@ -22,7 +23,7 @@ def test_default_is_noslip_5_and_the_opt_out_still_works(monkeypatch):
     assert band.build_world("polyhaven_staunton", "long", 5).m.opt.noslip_iterations == 0
 
 
-@pytest.mark.parametrize("typ", ["pawn", pytest.param("knight", marks=pytest.mark.xfail(strict=True, raises=(AssertionError, Fail, TrackingError), reason="#466: long arm at the current spring's -7 deg floor this scenario fails (it passes with IK_SPRING=post, -55); fixed by the spring fix (#138/#464) or new layouts (#345)")), "rook"])
+@pytest.mark.parametrize("typ", ["pawn", pytest.param("knight", marks=pytest.mark.xfail(condition=os.environ.get("GITHUB_ACTIONS") != "true", strict=True, raises=(AssertionError, Fail, TrackingError), reason="#466 (passes on GitHub runners, platform-dependent: local 6.6 mm tracking error vs 4.4 mm limit; ci/README.md Parity): long arm at the current spring's -7 deg floor this scenario fails (it passes with IK_SPRING=post, -55); fixed by the spring fix (#138/#464) or new layouts (#345)")), "rook"])
 def test_a_held_piece_does_not_creep_in_the_jaws(typ, monkeypatch):
     monkeypatch.delenv("IK_NOSLIP", raising=False)           # the DEFAULT
     w = band.build_world("polyhaven_staunton", "long", 5)
