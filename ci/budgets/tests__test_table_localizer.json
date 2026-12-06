@@ -1,0 +1,5 @@
+{
+ "file": "tests/test_table_localizer.py",
+ "mem": "1G",
+ "est": "2m"
+}
