@@ -14,7 +14,7 @@ rank 8 ~263 mm out, C920 overhead + Sonix side + global-shutter wrist camera. Co
 |---|---|---|
 | Wrist-board check corrects the board model | runs 203735, 204318 (`run.py wrist-board`, six hovers) | correction (-4.3, -9.6 mm, -0.1 deg); afterwards every square reads within ~5 mm (DEC3 evening) |
 | Fixed cameras re-posed by PnP on the board's inner corners | `scripts/long_arm/pose_fixed_cams.py`, `calib/extrinsics_long.json` (no run id: a calibration artefact) | side 1.11 px over 49 corners (colours 36/36); overhead 0.88 px over 32 corners |
-| Long-arm kinematics fitted to a wrist-camera lattice sweep + the teleop touches | commit 16099204, `runs/20261203_231154/fit_kinematics.json` | camera chain reprojection 10.7 -> 2.6 px (commit message). The touch error "~12 -> ~5 mm" was relayed by main; its source was not found in the log, so treat it as UNCONFIRMED |
+| Long-arm kinematics fitted to a wrist-camera lattice sweep + the teleop touches | commit 16099204, `runs/20261203_231154/fit_kinematics.json` | commit body: "reprojection 10.7 -> 2.6 px rms (held-out looks 11.0 -> 2.7), touches median ~12 -> ~5 mm (their own noise ~4-8 mm)". The touch figure is therefore at the touches' own noise floor |
 | Touch-off probe: the real jaws end higher than the model | `run.py probe`, spots b6, g5, e6, d4 (night 12-03/04; run id not stated in DEC3) | jaw met the board at TCP +1.75 mm (-0.4 .. +4.1) over the board model; the model's fingertips are 6.3 mm below its TCP, so the real jaws end ~4.5 mm higher (`setup.jaw_shift` 0.0045) |
 | The real gripper holds a queen at another angle than the twin | run 215327 | real +6.7 deg vs twin -5.2 deg (+11.9 deg); gripped 3.7 mm above the plan |
 | Exposure re-lock | 12-05 (no run id) | overhead gain 127 -> 55; every square the arm did not hide then read correctly |
@@ -81,4 +81,4 @@ Each of these was changed after a failure above; DEC3 and the log do not say whe
 - Whether anything in section 4 improved the next run.
 - Landing error on ranks 1-3 and 7-8; the far ranks' wrist looks.
 - Whether the wrist-aim success (8 of 8) holds in a crowded position (the log says it registers on neighbours there).
-- The calibration touch error after the fit (the "~5 mm" figure) is unconfirmed.
+- Whether the touch error after the fit is below its own noise (~4-8 mm): the ~5 mm figure is inside that noise.
