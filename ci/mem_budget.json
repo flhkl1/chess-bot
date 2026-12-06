@@ -730,5 +730,13 @@
  "ik_chess/tests/test_sim_overflow.py": {
   "mem": "1500M",
   "est": "3m"
+ },
+ "ik_chess/tests/test_wrist_default.py": {
+  "mem": "2G",
+  "est": "5m"
+ },
+ "ik_chess/real/tests/test_camera_plan.py": {
+  "mem": "2G",
+  "est": "4m"
  }
 }

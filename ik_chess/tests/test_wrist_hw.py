@@ -1,4 +1,4 @@
-"""Wrist-camera hardware in the sim (src/robot/wrist_hw.py): flag OFF changes nothing; ON puts the official hex-nut mount + camera module (visual, collision, mass)
+"""Wrist-camera hardware in the sim (src/robot/wrist_hw.py): flag OFF = Jack's measured housing (the default); ON replaces it with the official hex-nut mount + camera module (visual, collision, mass)
 on EVERY gripper (both robots, stock and long arm, slim tips), the `wrist` camera sits at the module's lens face, the planner's Clearance and the touch metric include the
 housing, and the folded poses do not jam it into another link. Run from ik_chess/: python -m pytest tests/test_wrist_hw.py -q"""
 import sys
@@ -32,9 +32,10 @@ def _hw_geoms(m):
 def test_flag_off_adds_nothing(monkeypatch):
     m0, _ = _build(monkeypatch, False, "short")
     m1, _ = _build(monkeypatch, True, "short")
-    assert not _hw_geoms(m0) and m1.ngeom == m0.ngeom + 22 and m1.nbody == m0.nbody + 4     # 11 geoms + 2 mass bodies per robot
-    # off: the wrist camera is the old fitted pose
-    assert np.allclose(m0.cam_pos[m0.camera("r0_wrist").id], wristcam.W.mount_pose("kripner_fit")[:3, 3], atol=1e-6)
+    # the official mount REPLACES Jack's measured housing (box + bracket capsule + mass body per robot) instead of stacking on it
+    assert not _hw_geoms(m0) and m1.ngeom == m0.ngeom + 22 - 4 and m1.nbody == m0.nbody + 4 - 2     # +11 geoms +2 mass bodies per robot, -2 housing geoms -1 mass body per robot
+    # off: the wrist camera is Jack's hand-eye pose (the default); on: the official lens face
+    assert np.allclose(m0.cam_pos[m0.camera("r0_wrist").id], wristcam.mount_pose("handeye")[:3, 3], atol=1e-6)
 
 
 @pytest.mark.parametrize("arm,slim", [("short", False), ("long", False), ("long", True)])

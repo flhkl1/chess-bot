@@ -280,8 +280,8 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
         wristcam.wrist_hw.add(spec)
     grip = next(b for b in spec.bodies if b.name == "gripper")
     wc = grip.add_camera(name="wrist")
-    wc.pos = list(wristcam.W.mount_pose(wristcam.mount())[:3, 3])
-    Rm = wristcam.W.mount_pose(wristcam.mount())[:3, :3] * np.array([1, -1, -1])
+    wc.pos = list(wristcam.mount_pose()[:3, 3])
+    Rm = wristcam.mount_pose()[:3, :3] * np.array([1, -1, -1])
     qq = np.zeros(4)
     mujoco.mju_mat2Quat(qq, Rm.flatten())
     wc.quat = list(qq)
@@ -289,13 +289,15 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
     # solids that stick out of the gripper (the real wrist camera's housing and bracket), names r<k>_wristmount_<i>: no
     # contacts in the twin's PHYSICS (the box pushed the queen held in the jaws out of place, so every queen move failed
     # verify_target) and no mass; motion.Clearance checks them like gripper geoms (pieces, board, the arm itself)
-    for i, g in enumerate(getattr(layout, "wrist_geoms", ()) or ()):
-        kw = dict(name=f"wristmount_{i}", contype=0, conaffinity=0, density=0, rgba=[0.95, 0.95, 0.92, 1], group=1)
+    official = wristcam.wrist_hw.enabled()       # IK_WRIST_HW=1 swaps Jack's housing for the official hex-nut mount (comparison runs): never both
+    for i, g in enumerate(() if official else (getattr(layout, "wrist_geoms", ()) or ())):
+        _ph = int(os.environ.get("IK_HOUSING_PHYSICS") == "1")      # demo/diagnosis only: the camera box takes part in contacts (it pushes pieces); default 0 = planner-checked solid with no contacts
+        kw = dict(name=f"wristmount_{i}", contype=_ph, conaffinity=_ph, density=0, rgba=[0.95, 0.95, 0.92, 1], group=1)
         if g[0] == "box":
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
         elif g[0] == "capsule":
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=list(g[1]), size=[g[2], 0, 0], **kw)
-    wm = getattr(layout, "wrist_mass", ()) or ()
+    wm = () if official else (getattr(layout, "wrist_mass", ()) or ())
     if wm:           # the housing solids above carry no mass and the gripper has an explicit <inertial>: the camera + bracket + housing is a geom-less child body (as wrist_hw does for the official mount)
         c = grip.add_body(name="wristmount_mass", pos=[float(v) for v in wm[1]])
         c.mass, c.inertia = float(wm[0]), [1e-5, 1e-5, 1e-5]

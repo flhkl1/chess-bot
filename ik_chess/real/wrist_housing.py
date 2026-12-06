@@ -1,5 +1,12 @@
 """The wrist camera's housing and bracket as collision solids on the twin's gripper (gripper frame, metres).
 
+What it physically is (phone clips "hover test over the board" / "low hover test, top-down", the CS180 demo playlist, 2026-11-23): a bare global-shutter camera board (PCB, four
+corner screws, black lens barrel) on a thin flat white square plate, about 38 x 43 mm seen from above, carried on a short flat white tab that leaves the gripper servo sideways
+beside the fixed jaw; the lens looks down the fingers. "Housing" below = the box around plate + lens barrel + tab, and "bracket" = the tab. The box is a CONSERVATIVE envelope:
+from the overhead frame the measured outline is x -13..32, y -30..22 mm in camera axes (plate + tab), and the box is that +3 mm (52 x 58 mm), so it fully contains the measured camera
+(do not trim it below that outline). Depth along the lens axis is z -17..+6 mm: the lens front (+6) back to the plate back, about 20 mm of plate + lens barrel (edge-on photo: plate 3-4 mm,
+lens barrel ~12 mm; estimate +-5 mm) + 3 mm pad; it was -26 until 2026-11-24 (no planned move changed: Ruy + game 1 re-plans, max 0.01 mm). The lens faces the board, so pieces and the board meet the front face. It is a sim/planner envelope, not a CAD model; tightening it changes the real twin's clearance margin.
+
 Jack's wrist camera is NOT the official hex-nut mount (src/robot/wrist_hw.py on nov21): the hand-eye calibration
 (calib/wrist_hand_eye.json, 15:01) puts the camera centre at (3, 49, -68) mm in the gripper frame, 52 mm from the
 official lens position and 14 deg off its axis. It sits in a white housing on an L-bracket off the side of the jaw,
