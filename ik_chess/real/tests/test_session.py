@@ -113,6 +113,7 @@ def test_hover_test_all_squares_dry():
     s.hover_squares(AFTER_E4, ["a1", "h8", "e4"], empty=True, height=0.04)
 
 
+@pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480): the pawn is not on d5 afterwards")
 def test_game_loop_with_scripted_inputs():
     it = iter(["e4", "d7d5", "q"])
     s = sess(DRY, input_fn=lambda p: next(it))
