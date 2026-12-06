@@ -96,3 +96,35 @@ def test_scale_check_flags_a_misprinted_scale():
     d = float(np.linalg.norm(tm.corner_world("N1a", 0) - tm.corner_world("N3b", 9)))
     rows, mean = scale_check(tm, [("N1a", 0, "N3b", 9, d), ("N1a", 0, "N3b", 9, d * 1.004)])
     assert abs(rows[0][2] - 1) < 1e-9 and abs(mean - 1.002) < 1e-9
+
+
+def wrist_cam(w=1280, h=720, hfov=80.0):
+    f = (w / 2) / math.tan(math.radians(hfov / 2))
+    return Cam(np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1.0]]), np.eye(4)), (w, h)
+
+
+@pytest.mark.parametrize("name,eye,target", [
+    ("over gap N2", (1219.0, 900.0, 320.0), (1219.0, 960.0, 0.0)),
+    ("over side table, slot field", (2800.0, 640.0, 300.0), (2790.0, 700.0, 0.0)),
+    ("side table, tilted", (2760.0, 520.0, 260.0), (2830.0, 640.0, 0.0)),
+])
+def test_wrist_pose_over_table_and_side_table_tiles(name, eye, target):
+    tm = NOM.with_side_table(2800.0, 610.0, spacing_mm=300.0)
+    cam, size = wrist_cam()
+    T = look_at(eye, target, up=(0, 1, 0.0) if abs(eye[0] - target[0]) + abs(eye[1] - target[1]) < 1 else (0, 0, 1.0))
+    img = render(tm, cam, T, size=size, seed=2)
+    Tw, cov = TableLocalizer(tm, {}).wrist_pose(img, cam)
+    dt = np.linalg.norm(Tw[:3, 3] - T[:3, 3])
+    ang = math.degrees(math.acos(np.clip((np.trace(Tw[:3, :3].T @ T[:3, :3]) - 1) / 2, -1, 1)))
+    assert dt < 1.0 and ang < 0.3, (name, dt, ang)
+    # the same with an FK-style prior 20 mm / 3 degrees off
+    Tp = T.copy(); Tp[:3, 3] += 20; Tp[:3, :3] = rz(math.radians(3)) @ Tp[:3, :3]
+    Tw2, _ = TableLocalizer(tm, {}).wrist_pose(img, cam, prior=Tp)
+    assert np.linalg.norm(Tw2[:3, 3] - T[:3, 3]) < 1.0
+
+
+def test_wrist_sees_nothing_over_bare_table():
+    cam, size = wrist_cam()
+    img = render(NOM, cam, look_at((1219.0, 640.0, 300.0), (1219.0, 640.0, 0.0), up=(0, 1, 0)), size=size)
+    with pytest.raises(LocalizationError):
+        TableLocalizer(NOM, {}).wrist_pose(img, cam)

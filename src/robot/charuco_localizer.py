@@ -110,6 +110,17 @@ class TileMap:
         Path(path).write_text(json.dumps(dict(tiles={k: v.tolist() for k, v in self.tiles.items()},
                                               boards={k: v.tolist() for k, v in self.boards.items()}), indent=1))
 
+    def with_side_table(self, x_mm, y_mid_mm, spacing_mm=300.0, z=0.0):
+        """Add T1, T2 (two panels of two tiles, vertical, spacing_mm apart centre to centre, centred on (x_mm, y_mid)).
+        Use only as the starting layout: the real positions come from build_map once the tiles are seen."""
+        tiles = dict(self.tiles)
+        for i, nm in enumerate(("T1", "T2")):
+            xc = x_mm + (i - 0.5) * spacing_mm
+            for k, s in enumerate("ab"):
+                y0 = y_mid_mm - (2 * ct.TILE_L + 5) / 2 + k * (ct.TILE_L + 5)
+                tiles[f"{nm}{s}"] = tile_T(xc - ct.TILE_W / 2, y0 + ct.TILE_L, z, 0.0)
+        return TileMap(tiles, self.boards)
+
     @staticmethod
     def load(path):
         d = json.loads(Path(path).read_text()); return TileMap(d["tiles"], d["boards"])
@@ -225,6 +236,34 @@ class CharucoTableLocalizer:
 
     def board_pose(self, board_id):
         return self.map.boards[board_id].copy()
+
+    def wrist_pose(self, frame, cam: Cam, prior=None):
+        """Full 6-DOF pose of a free camera (the wrist camera) from any table tiles in view, including the side-table
+        tiles T1/T2 once they are in the map. -> (T_table_cam 4x4, cov 6x6 over (rotvec, t) of the camera pose, mm and rad).
+        prior: optional T_table_cam guess (arm FK) used as the starting point. Raises LocalizationError below MIN_CORNERS."""
+        dets = detect_corners(frame, cam)
+        blocks = [(t, ids, uv) for t, (ids, uv) in dets.items() if t in self.map.tiles]
+        n = sum(len(b[1]) for b in blocks)
+        if n < MIN_CORNERS: raise LocalizationError(f"wrist camera sees only {n} table corners (need {MIN_CORNERS})")
+        X = np.vstack([(self.map.tiles[t] @ np.vstack([tile_obj_mm(t, ids).T, np.ones(len(ids))]))[:3].T for t, ids, _ in blocks])
+        uv = np.vstack([b[2] for b in blocks])
+        if prior is not None:
+            Tc = inv(prior); rv0 = cv2.Rodrigues(Tc[:3, :3])[0]; tv0 = Tc[:3, 3:4]
+            ok, rv, tv = cv2.solvePnP(X, uv, cam.K, None, rv0, tv0, True, cv2.SOLVEPNP_ITERATIVE)
+        else:
+            ok, rv, tv = cv2.solvePnP(X, uv, cam.K, None, flags=cv2.SOLVEPNP_SQPNP)
+        if not ok: raise LocalizationError("wrist PnP failed")
+        T0 = inv(se3(cv2.Rodrigues(rv)[0], tv.ravel()))
+        p0 = np.concatenate([cv2.Rodrigues(T0[:3, :3])[0].ravel(), T0[:3, 3]])
+
+        def res(p):
+            return (_project(cam.K, se3(cv2.Rodrigues(p[:3])[0], p[3:]), X) - uv).ravel()
+        sol = least_squares(res, p0, loss="huber", f_scale=1.0, x_scale=[0.01] * 3 + [10] * 3)
+        rms = max(math.sqrt(np.mean(sol.fun ** 2)), self.sigma_px)
+        cov = rms ** 2 * np.linalg.pinv(sol.jac.T @ sol.jac)
+        cov[3:, 3:] += np.eye(3) * self.map_sigma_mm ** 2
+        self.last_rms_px = rms
+        return se3(cv2.Rodrigues(sol.x[:3])[0], sol.x[3:]), cov
 
 
 # ----------------------------------------------------------------------------------------------- mapping

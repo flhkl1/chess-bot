@@ -123,4 +123,4 @@ ik_chess/tests/test_waypoint_count_roundoff.py   # 5
 src/pieces/reader2/test_rig_heldout.py   # 1 (dibs job 9941: 3 passed, 0.05 s, peak RAM 42M)
 ik_chess/tests/test_knight_tilt_margin_bites.py   # 10
 ik_chess/tests/test_lift_floor_spring.py   # 3 (job 10950: 5 tests, 2.7 s, peak RAM 89M)
-tests/test_charuco_localizer.py              # 60 (job 11731: 6 tests, 59 s, peak RAM 178M)
+tests/test_charuco_localizer.py              # 60 (job 11731: 6 tests, 59 s, peak RAM 178M; +4 wrist tests 2 s)
