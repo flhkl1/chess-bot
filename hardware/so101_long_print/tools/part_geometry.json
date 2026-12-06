@@ -1,0 +1,191 @@
+{
+ "Wrist_Roll_Pitch_SO101": {
+  "ext": [
+   35.7,
+   77.8,
+   62.3
+  ],
+  "overhang_mm2": 1490,
+  "vol_cm3": 32.3
+ },
+ "Wrist_Roll_Follower_SO101": {
+  "ext": [
+   105.4,
+   52.0,
+   65.2
+  ],
+  "overhang_mm2": 1005,
+  "vol_cm3": 56.6
+ },
+ "Upper_arm_SO101": {
+  "ext": [
+   142.1,
+   67.3,
+   24.5
+  ],
+  "overhang_mm2": 1042,
+  "vol_cm3": 117.3
+ },
+ "Motor_holder_SO101_Base": {
+  "ext": [
+   38.1,
+   55.1,
+   28.0
+  ],
+  "overhang_mm2": 135,
+  "vol_cm3": 13.3
+ },
+ "Motor_holder_SO101_Wrist": {
+  "ext": [
+   36.9,
+   56.6,
+   28.0
+  ],
+  "overhang_mm2": 114,
+  "vol_cm3": 13.9
+ },
+ "Moving_Jaw_SO101": {
+  "ext": [
+   92.3,
+   48.2,
+   22.3
+  ],
+  "overhang_mm2": 1207,
+  "vol_cm3": 20.8
+ },
+ "Under_arm_SO101": {
+  "ext": [
+   130.7,
+   64.4,
+   24.0
+  ],
+  "overhang_mm2": 952,
+  "vol_cm3": 92.9
+ },
+ "Rotation_Pitch_SO101": {
+  "ext": [
+   84.2,
+   59.8,
+   46.0
+  ],
+  "overhang_mm2": 2044,
+  "vol_cm3": 68.8
+ },
+ "Base_motor_holder_SO101": {
+  "ext": [
+   80.2,
+   47.6,
+   31.4
+  ],
+  "overhang_mm2": 157,
+  "vol_cm3": 23.7
+ },
+ "Base_SO101": {
+  "ext": [
+   110.9,
+   72.0,
+   87.0
+  ],
+  "overhang_mm2": 261,
+  "vol_cm3": 122.7
+ },
+ "WaveShare_Mounting_Plate_SO101": {
+  "ext": [
+   7.6,
+   51.0,
+   42.0
+  ],
+  "overhang_mm2": 95,
+  "vol_cm3": 9.1
+ },
+ "Handle_SO101": {
+  "ext": [
+   60.1,
+   25.0,
+   88.1
+  ],
+  "overhang_mm2": 178,
+  "vol_cm3": 69.6
+ },
+ "Wrist_Roll_SO101": {
+  "ext": [
+   42.9,
+   52.0,
+   65.2
+  ],
+  "overhang_mm2": 275,
+  "vol_cm3": 39.8
+ },
+ "Trigger_SO101": {
+  "ext": [
+   65.0,
+   29.0,
+   32.0
+  ],
+  "overhang_mm2": 631,
+  "vol_cm3": 11.2
+ },
+ "overhead_uvc32_arm_base": {
+  "ext": [
+   159.0,
+   89.6,
+   7.2
+  ],
+  "overhang_mm2": 83,
+  "vol_cm3": 59.3
+ },
+ "overhead_uvc32_cam_mount_bottom": {
+  "ext": [
+   230.9,
+   93.0,
+   37.4
+  ],
+  "overhang_mm2": 8030,
+  "vol_cm3": 224.1
+ },
+ "overhead_uvc32_cam_mount_middle": {
+  "ext": [
+   162.9,
+   36.6,
+   25.4
+  ],
+  "overhang_mm2": 275,
+  "vol_cm3": 143.5
+ },
+ "overhead_uvc32_cam_mount_top": {
+  "ext": [
+   182.3,
+   58.0,
+   36.6
+  ],
+  "overhang_mm2": 331,
+  "vol_cm3": 156.2
+ },
+ "overhead_webcam_arm_base": {
+  "ext": [
+   159.0,
+   89.6,
+   7.2
+  ],
+  "overhang_mm2": 83,
+  "vol_cm3": 59.3
+ },
+ "overhead_webcam_cam_mount_bottom": {
+  "ext": [
+   230.9,
+   93.0,
+   37.4
+  ],
+  "overhang_mm2": 8030,
+  "vol_cm3": 224.1
+ },
+ "overhead_webcam_cam_mount_top": {
+  "ext": [
+   242.5,
+   36.6,
+   25.4
+  ],
+  "overhang_mm2": 589,
+  "vol_cm3": 206.4
+ }
+}

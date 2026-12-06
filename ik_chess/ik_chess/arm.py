@@ -208,6 +208,18 @@ class TrackingError(Exception):
     """An arm joint lags its commanded trajectory by more than the limit: the executor froze the arm where it is."""
 
 
+class SimOverflow(Exception):
+    """MuJoCo aborted a step with a FatalError (arena / stack overflow with too many simultaneous contacts, #432). The run cannot continue; the harness reports a failed move (phase "sim_overflow"), never a crash."""
+
+
+def checked_step(m, d):
+    """mujoco.mj_step that turns MuJoCo's FatalError (a stack / arena overflow) into SimOverflow with the contact count that caused it."""
+    try:
+        mujoco.mj_step(m, d)
+    except mujoco.FatalError as e:
+        raise SimOverflow(f"MuJoCo aborted the step ({str(e).splitlines()[0]}; ncon {d.ncon}, nefc {d.nefc}): raise the arena (scene.ARENA_BYTES / IK_MJ_MEMORY) or reduce the contacts") from e
+
+
 class TorqueInfeasible(Exception):
     """No retiming within the allowed stretch keeps the trajectory inside the torque limit (gravity + spring + acceleration): refuse to execute it."""
 
@@ -254,6 +266,11 @@ class Servo:
             self.SERVO_KP = float(_env.get("IK_SERVO_KP", "20.0"))
         if type(self).SERVO_KV is None:
             self.SERVO_KV = float(_env.get("IK_SERVO_KV", "1.5"))
+        from . import calib_error, realservo
+        self.calib_off = calib_error.joint_offsets()       # #478: IK_CALIB_ERR=<seed> injects a joint calibration residual the planner cannot see (zeros = off)
+        from .scene import arm_name as _arm_name
+        _an = _arm_name(self.meta.get("arm", "short"))
+        self._rs = realservo.RealServo(_an) if (realservo.enabled(_an) and not self.SERVO_FF) else None     # #478: the real servo's standing + dynamic lag between the plan and the actuator (IK_REAL_SERVO=0 restores the ideal servo)
         _tl = __import__("os").environ.get("IK_TRACKLOG")           # data for the tracking thresholds: per-tick (joint lag, TCP deviation, planned clearance), saved at exit
         self.track_log = [] if _tl else None
         if _tl:
@@ -273,14 +290,16 @@ class Servo:
         return self.clock.t
 
     def q(self):
-        return np.array([self.d.qpos[a] for a in self.rb["qadr"]])
+        return np.array([self.d.qpos[a] for a in self.rb["qadr"]]) - self.calib_off
 
     def set_pose(self, q6):
-        for a, v in zip(self.rb["qadr"], q6):
-            self.d.qpos[a] = v
+        for a, v, o in zip(self.rb["qadr"], q6, self.calib_off):
+            self.d.qpos[a] = v + o
         self.q_cmd = np.array(q6, float)
+        if self._rs is not None:
+            self._rs.reset(q6)
         for i, v in zip(self.rb["act"], q6):
-            self.d.ctrl[i] = v
+            self.d.ctrl[i] = v + self.calib_off[list(self.rb["act"]).index(i)]
         mujoco.mj_forward(self.m, self.d)
 
     import os as _os
@@ -315,6 +334,8 @@ class Servo:
         (TRACK_LIMIT) is only a backstop. Freeze every joint where it is and fail loudly; never keep commanding the others."""
         qm = self.q()[:5]
         qp = np.asarray(q6)[:5]
+        if self._rs is not None:
+            qp = qp - self._rs.lag          # lag-referenced guard (#414, #454 row 9): the model's own predictable lag is not a fault
         err = float(np.abs(qm - qp).max())          # measured angle vs the PLANNED trajectory row (not the feed-forward-augmented ctrl: a runaway ctrl must not define its own reference)
         dev = float(np.linalg.norm(self._fk_tcp(qm) - self._fk_tcp(qp)))
         cap = self.TCP_DEV_MAX if clear is None else max(self.TCP_DEV_FLOOR, min(self.TCP_DEV_MAX, float(clear) - self.TCP_CLEAR_MARGIN))
@@ -327,7 +348,7 @@ class Servo:
             qn = self.q().copy()
             self.q_cmd = qn
             for i, v in zip(self.rb["act"], qn):
-                self.d.ctrl[i] = v
+                self.d.ctrl[i] = v + self.calib_off[list(self.rb["act"]).index(i)]
             self._lag_n = 0
             raise TrackingError(f"the tool tip is {dev * 1000:.1f} mm off the planned path (limit {cap * 1000:.1f} mm; joint lag {err:.3f} rad, backstop {self.TRACK_LIMIT}) for {self.TRACK_TICKS} ticks: arm frozen at the current pose")
 
@@ -352,11 +373,16 @@ class Servo:
             ff = (q6 - prev) / self.dt * self.KV_OVER_KP
             ff[5] = 0.0
         self.q_cmd = q6
+        if self._rs is not None:
+            tm_ = self._torque_model()
+            tau_h = tm_.tau(q6[:5], np.zeros(5), np.zeros(5)) if tm_ is not None else np.zeros(5)
+            q6 = q6.copy()
+            q6[:5] = self._rs.target(q6[:5], tau_h, self.dt)      # the actuator is sent where the REAL servo would be (plan minus its lag); self.q_cmd keeps the plan
         bias = None if getattr(self, "ctrl_bias_fn", None) is None else np.asarray(self.ctrl_bias_fn(q6), float)       # validation only: a systematic servo offset (the real arm's residual sag)
         for k_, (i, v, f) in enumerate(zip(self.rb["act"], q6, ff)):
-            self.d.ctrl[i] = v + f + (0.0 if bias is None or k_ >= len(bias) else bias[k_])
+            self.d.ctrl[i] = v + f + self.calib_off[k_] + (0.0 if bias is None or k_ >= len(bias) else bias[k_])
         for _ in range(self.sub):
-            mujoco.mj_step(self.m, self.d)
+            checked_step(self.m, self.d)
         self.clock.t += self.dt
         for h in self.hooks:
             h(self)
@@ -501,7 +527,7 @@ class Servo:
                 bf = ((cl_e < cl_p - 0.0007) & (cl_e < 0.005)) | ((cl_e < -0.0006) & (cl_p >= -0.0006))      # worse than the plan, or newly in contact where the plan was not (a plan that starts in contact, e.g. leaving the pressed button, is its own business)
                 return cl_e, bf
             if float(cl_p[0]) < -0.0006:
-                raise TorqueInfeasible(f"the path starts {float(cl_p[0]) * 1000:.1f} mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused")
+                raise TorqueInfeasible(f"the path starts {float(cl_p[0]) * 1000:.1f} mm inside a piece/tray (planned clearance below -0.6 mm at the first sample): refused")
             cl_e, badf = _bad(sp)
             if badf.any():
                 # the smoother cut a corner of a tight path (castling: king and rook side by side): the shape-preserving interpolant follows the waypoints, i.e. the planned clearance
@@ -519,7 +545,7 @@ class Servo:
                         self.last_spline_fallback = True
                         break
             if badf.any():
-                raise TorqueInfeasible(f"executed (smoothed) path is {float(cl_e.min()) * 1000:.1f} mm from a piece/clock/tray where the waypoint path had {float(cl_p[badf].min()) * 1000:.1f} mm: refused"
+                raise TorqueInfeasible(f"executed (smoothed) path is {float(cl_e.min()) * 1000:.1f} mm from a piece/tray where the waypoint path had {float(cl_p[badf].min()) * 1000:.1f} mm: refused"
                                        f" (worst at {float(np.argmax(badf * (cl_p - cl_e))) / len(cl_e):.2f} of the path, {int(badf.sum())} of {len(cl_e)} samples, plan {float(cl_p[np.argmax(badf * (cl_p - cl_e))]) * 1000:.1f} vs executed {float(cl_e[np.argmax(badf * (cl_p - cl_e))]) * 1000:.1f} mm)")
         tm = self._torque_model()
         T_nom = (0.30 + 1.05 * np.sqrt(max(L, 1e-4))) * t_scale

@@ -1,6 +1,6 @@
 """#322: a plan whose piece ends more than PLACE_TOL_MM from the square centre (measured on the twin after the release) is re-planned with another put-down heading, deterministically, and the best plan is kept.
 
-No simulator: a stub twin whose `_plan_move_impl` returns the error that each excluded-heading set produces (e7e5 extended arm with the camera box: 5.2 mm at the 120 deg heading, 0.7 mm at 240 deg)."""
+No simulator: a stub twin whose `_plan_move_impl` returns the error that each excluded-heading set produces (e7e5 on the former +50/+50 arm with the camera box: 5.2 mm at the 120 deg heading, 0.7 mm at 240 deg)."""
 from types import SimpleNamespace
 
 import numpy as np
@@ -19,7 +19,7 @@ class _Tw:
     def _restore(self, ck):
         self.restored = ck
 
-    def _plan_move_impl(self, board, mv, q_start, offsets, clock):
+    def _plan_move_impl(self, board, mv, q_start, offsets):
         self.calls.append(tuple(self.mo.avoid_place_yaws))
         order = [120.0, 130.0, 240.0, 250.0]                       # the planner's ranking, best first; excluded headings are skipped
         yaw = next((y for y in order if not any(abs(np.deg2rad(y) - a) < 1e-6 for a in self.mo.avoid_place_yaws)), None)

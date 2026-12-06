@@ -46,14 +46,23 @@ def hardware_check(bus, cfg):
 
 
 def calibration_files(cfg):
-    from .yolo_pieces import WEIGHTS
+    from .vision_remote import WEIGHTS                    # the same path as yolo_pieces.WEIGHTS, without importing the YOLO stack
     need = {"board model": cfg.board_model, "overhead extrinsics": cfg.extrinsics_overhead, "wrist hand-eye": cfg.hand_eye,
             "joint residual": cfg.joint_residual, "overhead intrinsics": str(Path(cfg.intrinsics_dir) / "camera_intrinsics_overhead.json"),
-            "wrist intrinsics": str(Path(cfg.intrinsics_dir) / "camera_intrinsics_wrist.json"), "YOLO weights": str(WEIGHTS)}
+            "wrist intrinsics": str(Path(cfg.intrinsics_dir) / "camera_intrinsics_wrist.json")}
+    remote = getattr(cfg, "vision_remote", None)
+    if not remote:
+        need["YOLO weights"] = str(WEIGHTS)              # with vision_remote the weights live on the vision server instead (#431)
     pp = (cfg.setup or {}).get("piece_profiles")
     if pp:
         need["piece profiles"] = pp
     problems, lines = [], []
+    if remote:
+        from .vision_remote import health
+        ok, why = health(remote)
+        lines.append(f"  {'ok     ' if ok else 'MISSING'} vision server: {remote}{'' if ok else ' (' + why + ')'}")
+        if not ok:
+            problems.append(f"vision server {remote} not reachable: {why}")
     for k, p in need.items():
         ok = Path(p).exists()
         lines.append(f"  {'ok     ' if ok else 'MISSING'} {k}: {p}")
