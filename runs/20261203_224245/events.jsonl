@@ -1,0 +1,19 @@
+{"t": 8.421, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.681, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 10.049, "event": "open_jaw_here", "from_deg": -1.8, "to_deg": 12.0}
+{"t": 13.15, "event": "plan", "name": "go home", "ok": true, "ticks": 164, "why": ""}
+{"t": 13.15, "event": "clearance", "move": "go home", "min_mm": 25.25, "worst_path": "move", "by_path": {"move": 25.25}, "target_mm": 5.0, "searched": []}
+{"t": 29.592, "event": "plan", "name": "leave home", "ok": true, "ticks": 100, "why": ""}
+{"t": 29.592, "event": "clearance", "move": "leave home", "min_mm": 25.25, "worst_path": "move", "by_path": {"move": 25.25}, "target_mm": 5.0, "searched": []}
+{"t": 39.452, "event": "plan", "name": "hover table", "ok": true, "ticks": 69, "why": ""}
+{"t": 39.452, "event": "clearance", "move": "hover table", "min_mm": 25.25, "worst_path": "move", "by_path": {"move": 25.25}, "target_mm": 5.0, "searched": []}
+{"t": 47.024, "event": "plan", "name": "hover table", "ok": true, "ticks": 55, "why": ""}
+{"t": 47.024, "event": "clearance", "move": "hover table", "min_mm": 25.25, "worst_path": "move", "by_path": {"move": 25.25}, "target_mm": 5.0, "searched": []}
+{"t": 51.029, "event": "plan", "name": "hover table", "ok": true, "ticks": 54, "why": ""}
+{"t": 51.029, "event": "clearance", "move": "hover table", "min_mm": 25.25, "worst_path": "move", "by_path": {"move": 25.25}, "target_mm": 5.0, "searched": []}
+{"t": 53.967, "event": "hover_piece", "square": "table", "xy0": [0.24819999999999998, 0.2699], "xy": [0.2402980416810295, 0.2894615007168053], "looks": 3}
+{"t": 63.291, "event": "plan", "name": "table B -> c1", "ok": false, "ticks": 172, "why": "carry: no clear transport path"}
+{"t": 63.291, "event": "clearance", "move": "table B -> c1", "min_mm": 10.3, "worst_path": "approach", "by_path": {"move": 25.25, "approach": 10.3}, "target_mm": 5.0, "searched": []}
+{"t": 63.291, "event": "setup_piece", "piece": "R13", "letter": "B", "square": "c1", "ok": false, "why": "PlanFailed: carry: no clear transport path"}
+{"t": 67.502, "event": "plan", "name": "go home", "ok": true, "ticks": 120, "why": ""}
+{"t": 67.502, "event": "clearance", "move": "go home", "min_mm": 10.3, "worst_path": "approach", "by_path": {"move": 25.25, "approach": 10.3}, "target_mm": 5.0, "searched": []}

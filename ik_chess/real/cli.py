@@ -11,6 +11,7 @@ Commands (default is ALWAYS a dry run: plan only, no hardware is opened):
   relocate        find the piece with the cameras, move it to a square   --to a2 [--from d5] [--piece queen|Q|q] [--execute]
   game            play a whole game against a human                      [--hover | --execute] [--engine stockfish]
   read-board      cameras only, the arm is never connected: the overhead camera read against the expected position
+  replay          replay a recorded game, the robot playing both sides   --game N [--from-ply K] [--max-plies M] [--execute]
   play            you play White on the board, the robot Black (Stockfish); Enter hands the turn over,
                   the overhead camera reads your move            [--execute] [--elo 1500] [--fen F]
   touch           touch-verify and refine board_model.json               [--execute]
@@ -28,6 +29,7 @@ import contextlib
 
 import numpy as np
 import json
+import time
 import os
 import sys
 from pathlib import Path
@@ -155,8 +157,14 @@ def build(args, need_arm=False) -> Session:
             recog = PieceRecogniser.from_config(cfg)
         except Exception as e:      # missing checkpoint / torch: fall back to image differencing + keyboard
             print(f"piece recogniser unavailable ({e}); using image differencing + keyboard confirmation")
-    return Session(cfg, bm, mode, args.slow, driver, rig, rec, hw_limits=hw, overhead_cam_model=cam_model, wrist_mount=mount,
-                   recogniser=recog)
+    s = Session(cfg, bm, mode, args.slow, driver, rig, rec, hw_limits=hw, overhead_cam_model=cam_model, wrist_mount=mount,
+                recogniser=recog)
+    if ext.exists() and isinstance(json.loads(ext.read_text()), list):     # every other posed fixed camera checks the moves too (Session.verify)
+        from board_geometry import Camera
+        for c in json.loads(ext.read_text()):
+            if c.get("name") not in (None, "overhead"):
+                s.add_view(c["name"], Camera.from_dict(c), bm)
+    return s
 
 
 def cmd_selfcheck(args):
@@ -248,6 +256,146 @@ def cmd_move(args):
         after = board.copy()
         after.push(mv)
         s.finish(after)
+    finally:
+        s.close()
+
+
+def cmd_table_place(args):
+    """2026-12-03: set the board up from the table: pick --piece standing on the table at --xy (mm, arm frame) and put it on --to."""
+    import chess
+    import numpy as np
+    s = build(args)
+    try:
+        board = chess.Board(args.fen)
+        xy = np.array([float(v) for v in args.xy.split(",")]) / 1000.0
+        table = []
+        if args.table:
+            for lt, x, y in json.loads(Path(args.table).read_text()):
+                table.append((lt, (float(x) / 1000.0, float(y) / 1000.0)))
+        plan = s.place_from_table(board, args.piece, xy, args.to, table)
+        print("result:", "planned" if plan.ok else f"FAILED: {plan.why}", f"({plan.summary()})")
+        if plan.ok:
+            board.set_piece_at(chess.parse_square(args.to), chess.Piece.from_symbol(args.piece))
+            print("board now:", board.fen())
+        s.finish(board)
+    finally:
+        s.close()
+
+
+def cmd_setup_board(args):
+    """2026-12-03: set the starting position up from the pieces on the table (setup_board.py); the inventory file is rewritten after each piece."""
+    from . import setup_board as SB
+    s = build(args)
+    try:
+        only = args.only.split(",") if args.only else None
+        inv = SB.run(s, args.inventory, args.max, survey=args.survey, only=only)
+        print("inventory:", args.inventory, "| placed:", sum(1 for e in inv.values() if e.get("done")), "of", len(inv))
+        s.finish(SB.board_of(inv))
+    finally:
+        s.close()
+
+
+def cmd_lift(args):
+    """2026-12-03: lift the TCP straight up --mm from where the arm stands, the jaw locked as it is, and stay there (a test of what the jaw
+    holds after a grasp check; the wrist frame is saved in the run folder). Never goes home: run `move`/`setup-board` or finish later."""
+    import cv2
+    import numpy as np
+    s = build(args)
+    try:
+        q = s.q_now()
+        up = s.twin.plan_tcp_jog(q, np.asarray(s.twin.tcp_of(q[:5]), float) + np.array([0.0, 0.0, args.mm / 1000.0]))
+        s.execute(up, lock=q[5])
+        import time
+        time.sleep(0.8)
+        for v in ("wrist", "diagonal", "overhead"):
+            if v in s.rig and s.rec is not None:
+                cv2.imwrite(str(s.rec.dir / f"after_lift_{v}.jpg"), cv2.cvtColor(s.rig[v].latest(), cv2.COLOR_RGB2BGR))
+        print("lifted", args.mm, "mm; jaw", round(float(np.degrees(s.q_now()[5])), 1), "deg; frames in", s.rec.dir if s.rec else "-")
+    finally:
+        s.close()
+
+
+def cmd_probe(args):
+    """2026-12-03: touch-off with the closed jaw (1 mm steps, Session.probe_surface) at board squares and table spots: where the real surfaces
+    stand in the arm frame (the twin carried the table along the board plane's 1.4 deg tilt; one place stalled 6 mm above its plan).
+    --spots "e6,d4,-100:250,0:250" = squares, or x:y (mm, arm frame) on the table. Results: probes.json + `probe` events in the run folder."""
+    import chess
+    import numpy as np
+    s = build(args)
+    out = []
+    try:
+        board = chess.Board(args.fen)
+        tw = s.twin
+        if not s.at_home():
+            s.open_jaw_here()
+        s.snap_home(board)
+        s.go_ready(board)
+        s.set_jaw_here(args.jaw_deg)
+        first = True
+        for spot in [v.strip() for v in args.spots.split(",") if v.strip()]:
+            if ":" in spot:
+                xy = np.array([float(v) for v in spot.split(":")]) / 1000.0
+                z_t, z_f = s.table_z(xy), float(tw.L.table_top)     # the table along the board plane's tilt (the twin) / level in the arm frame
+                z_hi, z_lo = max(z_t, z_f), min(z_t, z_f)
+            else:
+                xy = np.asarray(tw.L.square_xy(spot), float)
+                z_hi = z_lo = float(tw.from_scene(np.r_[xy, tw.L.top_at(xy)])[2])
+            # the TCP meets a surface at about surface + 6.3 mm if the twin's fingers are right, about surface - 4.6 mm if the kinematic fit's tool
+            # length is (2026-12-04: the first probe met e6 with the TCP 2 mm under the board model): the probe covers both
+            z_hi, z_lo = z_hi + 0.0063, z_lo - 0.0046
+            try:
+                r = s.probe_surface(board, xy, z_hi, z_lo, first=first)
+            except Exception as ex:                                  # noqa: BLE001  (a refused plan: the next spot)
+                if "abort" in type(ex).__name__.lower():
+                    raise
+                r = {"xy_mm": [round(float(v) * 1000, 1) for v in xy], "z_tcp": None, "why": f"{type(ex).__name__}: {ex}"}
+                s.out(f"  probe {spot}: {r['why']}")
+            first = False
+            r["spot"] = spot
+            out.append(r)
+            if s.rec is not None:
+                (s.rec.dir / "probes.json").write_text(json.dumps(out, indent=1))
+        s.finish(board)
+    finally:
+        s.close()
+
+
+def cmd_board_look(args):
+    """2026-12-04: look at the piece on --square from two heights with the wrist camera (Session.board_look) and say where it stands; the arm
+    goes home after. Frames and the difference image are kept in the run folder."""
+    import chess
+    s = build(args)
+    try:
+        board = chess.Board(args.fen)
+        pc = board.piece_at(chess.parse_square(args.square))
+        if pc is None:
+            sys.exit(f"no piece on {args.square} in {args.fen}")
+        s.go_ready(board)
+        xy, info = s.board_look(board, args.square, chess.piece_name(pc.piece_type))
+        print("board look:", args.square, xy, {k: v for k, v in info.items() if k != "square"})
+        s.finish(board)
+    finally:
+        s.close()
+
+
+def cmd_to_table(args):
+    """2026-12-03: pick the piece on --from and set it on the table at --xy (mm, arm frame): a capture or a staging place."""
+    import chess
+    import numpy as np
+    s = build(args)
+    try:
+        board = chess.Board(args.fen)
+        xy = np.array([float(v) for v in args.xy.split(",")]) / 1000.0
+        table = []
+        if args.table:
+            for lt, x, y in json.loads(Path(args.table).read_text()):
+                table.append((lt, (float(x) / 1000.0, float(y) / 1000.0)))
+        plan = s.place_on_table(board, args.frm, xy, table)
+        print("result:", "planned" if plan.ok else f"FAILED: {plan.why}", f"({plan.summary()})")
+        if plan.ok:
+            board.remove_piece_at(chess.parse_square(args.frm))
+            print("board now:", board.fen())
+        s.finish(board)
     finally:
         s.close()
 
@@ -361,6 +509,36 @@ def cmd_hover(args):
         s.close()
 
 
+def cmd_wrist_board(args):
+    """Hover over squares (EMPTY board) and measure with the wrist camera where the board lattice really is (wrist_board.py)."""
+    import chess
+    from .wrist_board import apply_rigid, fit_rigid, run
+    args.hover = args.execute                      # like hover-test: --execute = the real arm, hover mode (never descends)
+    args.execute = False
+    s = build(args)
+    try:
+        hs = [float(v) for v in args.heights.split(",")] if getattr(args, "heights", None) else None
+        offs, rep = run(s, args.squares.split(","), args.height, out_dir=(s.rec.dir if s.rec is not None else None), heights=hs)
+        print(json.dumps(rep, indent=1))
+        if len(offs) >= 3:
+            fit = fit_rigid(offs)
+            print(f"rigid correction from {fit['n']} lattice corners: dx {fit['dx_mm']:+.1f} mm, dy {fit['dy_mm']:+.1f} mm, yaw {fit['yaw_deg']:+.2f} deg, "
+                  f"residual {fit['rms_mm']:.1f} mm rms")
+            if args.write:
+                p = Path(args.board_model or s.cfg.board_model)
+                d = json.loads(p.read_text())
+                p.with_suffix(".json.bak").write_text(json.dumps(d, indent=1) + "\n")
+                new = apply_rigid(d, fit)
+                new.setdefault("notes", {})
+                if isinstance(new["notes"], dict):
+                    new["notes"]["wrist_board"] = {k: (round(v, 2) if isinstance(v, float) else v) for k, v in fit.items() if k != "R"}
+                p.write_text(json.dumps(new, indent=1) + "\n")
+                print("saved", p, "(the old one is", p.with_suffix(".json.bak"), ")")
+        s.finish(chess.Board(None))
+    finally:
+        s.close()
+
+
 def cmd_game(args):
     import chess
     import chess.engine
@@ -381,11 +559,184 @@ def cmd_game(args):
         s.close()
 
 
+# where the gripper feels for a piece it missed (mm from the square centre, nearest first): a hand-placed piece stands a few mm off its square,
+# and the board grasp tolerates ~2 mm (2026-12-04: the g1 knight was missed three times at the square centre, at 17.5 and at 8 mm)
+PROBE_MM = [(5, 0), (-5, 0), (0, 5), (0, -5), (5, 5), (-5, -5), (5, -5), (-5, 5), (9, 0), (-9, 0), (0, 9), (0, -9)]
+
+
+def _move_probing(s, board, mv):
+    """robot_move; when the jaw closes on nothing at the pick of a plain move (no capture, castling or promotion: the board is as before the
+    move then), open the jaw, lift clear and try again with the pick shifted by each PROBE_MM offset in turn. -> the MoveReport."""
+    import chess
+    import numpy as np
+    from .safety import SafetyAbort
+    from .session import PlanFailed
+    plain = not (board.is_capture(mv) or board.is_castling(mv) or mv.promotion)
+    sq = chess.square_name(mv.from_square)
+    c = np.asarray(s.twin.L.square_xy(sq), float)
+    for k, d in enumerate([None] + (PROBE_MM if plain and s.mode == "full" else [])):
+        offs = None if d is None else {sq: tuple(c + np.asarray(d, float) / 1000.0)}
+        try:
+            rep = s.robot_move(board, mv, offsets=offs)
+            if d is not None:
+                s.out(f"  found the piece on {sq} {d} mm from the square centre")
+                s.event("probe_found", square=sq, offset_mm=list(d), tries=k)
+            return rep
+        except PlanFailed as ex:
+            if d is None or k == len(PROBE_MM):
+                raise
+            s.out(f"  no plan for the pick at {d} mm ({ex}): the next spot")      # an offset towards a neighbour: nothing moved
+            continue
+        except SafetyAbort as ex:
+            if "closed on nothing" not in str(ex) or s.estop.tripped() or not plain or k == len(PROBE_MM):
+                raise
+            nxt = PROBE_MM[k]
+            s.out(f"  missed the piece on {sq}{'' if d is None else f' at {d} mm'}: opening, lifting, feeling at {nxt} mm next")
+            s.event("probe_miss", square=sq, offset_mm=None if d is None else list(d))
+            s.open_jaw_here()
+            s.snap_home(board)
+
+
+def cmd_replay(args):
+    """2026-12-04: replay a recorded game on the board, the robot playing BOTH sides (ik_chess/games/world_championships.jsonl: 1041 World
+    Championship games, `uci` move lists): one robot_move per ply (captures go to the table, castling, en passant), checked by the cameras.
+    Stops at the first ply that fails or that the cameras do not confirm: fix the board by hand and go on with --from-ply. Every ply is a
+    `replay_ply` event and replay_progress.json in the run folder (the game, the ply, the FEN before it)."""
+    import chess
+    games = [json.loads(line) for line in Path(args.games).read_text().splitlines() if line.strip()]
+    g = next((x for x in games if x.get("id") == args.game), None) if not str(args.game).isdigit() else games[int(args.game)]
+    if g is None:
+        sys.exit(f"no game {args.game!r} in {args.games}")
+    board = chess.Board()
+    taken = []                                                       # the robot's tray, in the order it filled it: (white, 'P'|'N'|...) per capture
+
+    def took(b, m, into=None):
+        if b.is_capture(m):
+            pc = b.piece_at(m.to_square) if not b.is_en_passant(m) else b.piece_at(chess.square(chess.square_file(m.to_square), chess.square_rank(m.from_square)))
+            (taken if into is None else into).append((pc.color == chess.WHITE, pc.symbol().upper()))
+    for u in g["uci"][:args.from_ply]:
+        took(board, chess.Move.from_uci(u))
+        board.push_uci(u)
+    s = build(args)
+    done, status = 0, "ok"
+    plans = {}
+    try:
+        s.out(f"replay {g['id']}: {g['white']} - {g['black']} {g['result']} ({len(g['uci'])} plies), from ply {args.from_ply}")
+        if args.fast:
+            # the game is known: every fast plan is made before the first move, each from where the previous one ends (the ready pose after
+            # a ply the fast path cannot plan: the slow planner ends that one parked, and fast_move leaves the parking pose for the ready pose)
+            from . import fastmove as FM
+            import numpy as np
+            FM.PLAN_BUDGET_S = args.fast_budget
+            t0 = time.time()
+            # where the arm stands when a fast move begins from the parking pose: the end of the leave-home path (it keeps the parked wrist roll;
+            # the stored ready pose does not: the first prepared plan started 46 deg off it)
+            lh = s.twin.plan_leave_home(np.asarray(s.home, float), board)
+            q_ready = np.asarray(lh.traj[-1] if lh.ok and len(lh.traj) else s.twin.ready_q(), float)
+            b2, tk2, q = board.copy(), list(taken), q_ready.copy()
+            for ply in range(args.from_ply, len(g["uci"])):
+                mv = chess.Move.from_uci(g["uci"][ply])
+                s.twin.w.capture_order = list(tk2)
+                try:
+                    plans[ply] = FM.plan(s.twin, b2, mv, q, s.cfg, cap_plan_time=False)
+                    q = plans[ply].traj[-1]
+                except FM.FastPlanError as fe:
+                    plans[ply] = fe
+                    q = q_ready.copy()
+                took(b2, mv, tk2)
+                b2.push(mv)
+            okp = [p_ for p_ in plans.values() if not isinstance(p_, Exception)]
+            s.out(f"fast plans: {len(okp)} of {len(plans)} plies in {time.time() - t0:.0f} s; motion per ply median {np.median([p_.duration_s for p_ in okp]):.1f} s, "
+                  f"max {max(p_.duration_s for p_ in okp):.1f} s; not plannable: {[k for k, p_ in plans.items() if isinstance(p_, Exception)]}")
+            s.event("fast_plans", ok=len(okp), n=len(plans), seconds=round(time.time() - t0, 1), missing=[k for k, p_ in plans.items() if isinstance(p_, Exception)])
+        for ply in range(args.from_ply, len(g["uci"])):
+            if args.max_plies is not None and done >= args.max_plies:
+                status = "max plies"
+                break
+            mv = chess.Move.from_uci(g["uci"][ply])
+            san, fen = board.san(mv), board.fen()
+            s.out(f"=== ply {ply} ({(ply // 2) + 1}{'.' if ply % 2 == 0 else '...'} {san}) {mv.uci()}")
+            s.twin.w.capture_order = list(taken)                     # the twin's tray as it really stands (World.setup), both colours: no human keeps any
+            try:
+                if args.fast:
+                    from .fastmove import FastPlanError
+                    try:
+                        pre = plans.get(ply)
+                        if isinstance(pre, Exception):
+                            raise pre
+                        rep = s.fast_move(board, mv, plan=pre)
+                    except FastPlanError as fe:         # not plannable inside the 10 s cap: the slow planner moves it (logged as over the cap)
+                        s.out(f"  OVER THE CAP: no fast plan ({str(fe)[:200]}): the slow planner moves it")
+                        s.event("over_cap", game=g["id"], ply=ply, uci=mv.uci(), why=str(fe)[:2000])
+                        rep = _move_probing(s, board, mv)
+                else:
+                    rep = _move_probing(s, board, mv)
+            except Exception as ex:                                  # noqa: BLE001  (a refused plan or an abort ends the replay here)
+                s.event("replay_ply", game=g["id"], ply=ply, uci=mv.uci(), san=san, fen=fen, ok=False, why=f"{type(ex).__name__}: {ex}")
+                status = f"ply {ply} {san}: {type(ex).__name__}: {ex}"
+                raise
+            finally:
+                if s.rec is not None:
+                    (s.rec.dir / "replay_progress.json").write_text(json.dumps({"game": g["id"], "ply": ply, "fen_before": fen, "status": status}, indent=1))
+            ok = rep.verified is not False
+            s.event("replay_ply", game=g["id"], ply=ply, uci=mv.uci(), san=san, fen=fen, ok=ok, verified=rep.verified, note=rep.note)
+            if not ok:
+                status = f"ply {ply} {san}: the cameras do not confirm the move ({rep.note})"
+                s.out(f"STOP: {status}. Fix the board by hand, then go on with --from-ply {ply + 1}")
+                break
+            took(board, mv)
+            board.push(mv)
+            done += 1
+        s.out(f"replay {g['id']}: {done} plies played; {status}; board {board.fen()}")
+        if s.rec is not None:
+            (s.rec.dir / "replay_progress.json").write_text(json.dumps({"game": g["id"], "ply": args.from_ply + done, "fen": board.fen(), "status": status}, indent=1))
+        s.finish(board)
+    finally:
+        s.close()
+
+
 def cmd_play(args):
     from .play import play
     s = build(args)
     try:
         play(s, args)
+    finally:
+        s.close()
+
+
+def cmd_match(args):
+    """2026-12-05: a game against a human with the fast mover (real/match/: the loop against four roles; see real/match/run.py)."""
+    from .match.run import run_match
+    s = build(args)
+    try:
+        run_match(s, args)
+    finally:
+        s.close()
+
+
+def cmd_tour(args):
+    """2026-12-05: the pawn tour (real/match/tour.py): one pawn carried to every square, the overhead camera measures each landing."""
+    import chess
+    from .match.eyes import CameraEyes
+    from .match.hands import FastHands
+    from .match.landing import Landing, landing_path
+    from .match.tour import run_tour
+    s = build(args)
+    try:
+        log_dir = s.rec.dir if s.rec else Path("runs") / f"tour_{time.strftime('%Y%m%d_%H%M%S')}"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        hands = FastHands(s, landing=Landing.load(landing_path(s.cfg), s.twin.L) if args.check else None, wrist_look=False)
+        eyes = CameraEyes.overhead(s, log_dir / "reads")
+        if args.teach:
+            from .match.tour import teach
+            teach(s, hands, args.teach, others=eyes.read() if hands.at_rest() else None)
+            return
+        if args.start is None:
+            hands.rest(chess.Board(None))
+        from .match.tour import serpentine
+        run_tour(s, hands, eyes, check=args.check, log_dir=log_dir, taught=args.start,
+                 squares=serpentine(args.start)[:args.hops] if (args.start and args.hops) else None,
+                 first_aim=None if args.check else Landing.load(landing_path(s.cfg), s.twin.L))
     finally:
         s.close()
 
@@ -403,7 +754,8 @@ def cmd_touch(args):
                 p.rename(p.with_suffix(".json.bak"))
             new.save(p)
             print("saved", p)
-        s.finish()
+        import chess
+        s.finish(chess.Board(None))                # the touch board is empty (see touch.touch_verify)
     finally:
         s.close()
 
@@ -708,14 +1060,47 @@ def main(argv=None):
     p.add_argument("--no-wrist", dest="no_wrist", action="store_true",
                    help="skip the wrist-camera look that recentres the grasp on the piece (real runs only)")
     p.set_defaults(f=cmd_relocate)
+    p = sub.add_parser("table-place"); common(p)
+    p.add_argument("--piece", required=True, help="FEN letter of the piece on the table: P white pawn, p black pawn, ...")
+    p.add_argument("--xy", required=True, help="x,y (mm, arm frame) of the piece's centre on the table")
+    p.add_argument("--to", required=True, help="the empty square to put it on")
+    p.add_argument("--fen", default="8/8/8/8/8/8/8/8 w - - 0 1", help="the board now (default: empty)")
+    p.add_argument("--table", default=None, help="JSON [[letter, x_mm, y_mm], ...]: the other pieces on the table (obstacles)")
+    p.set_defaults(f=cmd_table_place)
+    p = sub.add_parser("setup-board"); common(p)
+    p.add_argument("--inventory", required=True, help="JSON {id: {letter, xy_mm, square, done, fails}}: the pieces on the table (rewritten as they are placed)")
+    p.add_argument("--max", type=int, default=None, help="place at most this many pieces in this run")
+    p.add_argument("--only", default=None, help="comma-separated inventory ids to place (in this order)")
+    p.add_argument("--survey", action="store_true", help="hover over each piece and keep a wrist photo; no grasp")
+    p.set_defaults(f=cmd_setup_board)
+    p = sub.add_parser("lift"); common(p); p.add_argument("--mm", type=float, default=30.0); p.set_defaults(f=cmd_lift)
+    p = sub.add_parser("board-look"); common(p); p.add_argument("--fen", required=True); p.add_argument("--square", required=True); p.set_defaults(f=cmd_board_look)
+    p = sub.add_parser("probe"); common(p); p.add_argument("--spots", default="e6,d4,-100:250,0:250,-100:600,100:600")
+    p.add_argument("--fen", default="8/8/8/8/8/8/5B2/8"); p.add_argument("--jaw-deg", type=float, default=-6.0); p.set_defaults(f=cmd_probe)
+    p = sub.add_parser("to-table"); common(p)
+    p.add_argument("--fen", required=True, help="the board now"); p.add_argument("--from", dest="frm", required=True)
+    p.add_argument("--xy", required=True, help="x,y (mm, arm frame) on the table"); p.add_argument("--table", default=None, help="JSON [[letter, x_mm, y_mm], ...] table obstacles")
+    p.set_defaults(f=cmd_to_table)
     p = sub.add_parser("hover-test"); common(p); p.add_argument("--squares", default="all")
     p.add_argument("--height", type=float, default=None, help="TCP height above the board, m (default 0.092 clears a king)")
     p.add_argument("--empty-board", action="store_true", help="plan against an empty board (allows low heights)")
     p.add_argument("--serpentine", action="store_true"); p.set_defaults(f=cmd_hover)
+    p = sub.add_parser("wrist-board"); common(p); p.add_argument("--squares", default="e4,a1,h1,h8,a8")
+    p.add_argument("--height", type=float, default=None, help="TCP height above the board, m (default the hover height)")
+    p.add_argument("--heights", default=None, help="several hover heights (m, comma-separated): each square at each (a sweep for fit_kinematics.py)")
+    p.add_argument("--write", action="store_true", help="apply the fitted rigid correction to the board model (keeps a .bak)"); p.set_defaults(f=cmd_wrist_board)
     p = sub.add_parser("game"); common(p); p.add_argument("--fen", default=None)
     p.add_argument("--engine", default="keyboard", help="'keyboard' or a UCI engine (stockfish)"); p.set_defaults(f=cmd_game)
     p = sub.add_parser("read-board"); common(p); p.add_argument("--fen", default="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", help="the position the board should be in (default: the start)")
     p.add_argument("--save", default=None, help="save the frames it judged here"); p.set_defaults(f=cmd_read_board)
+    p = sub.add_parser("replay"); common(p)
+    p.add_argument("--fast", action="store_true", help="the fast path (fastmove.py): IK waypoints, smooth splines, no trip home or camera check between moves, 10 s cap per move")
+    p.add_argument("--fast-budget", type=float, default=12.0, help="seconds of search per pick-and-place when the fast plans are made before the game")
+    p.add_argument("--games", default=str(Path(__file__).resolve().parents[1] / "games" / "world_championships.jsonl"))
+    p.add_argument("--game", default="0", help="index in the file, or the game id (PCAChamp1993#1)")
+    p.add_argument("--from-ply", type=int, default=0, help="the board already shows the position after this many plies")
+    p.add_argument("--max-plies", type=int, default=None)
+    p.set_defaults(f=cmd_replay)
     p = sub.add_parser("play"); common(p)
     p.add_argument("--elo", type=int, default=1500, help="Stockfish strength, UCI_Elo 1320..3190 (0 = full strength)")
     p.add_argument("--think", type=float, default=1.0, help="Stockfish time per move, s")
@@ -723,6 +1108,20 @@ def main(argv=None):
     p.add_argument("--fen", default=None, help="start (or go on) from this position")
     p.add_argument("--no-read", action="store_true", help="do not read the board with the camera: type every move")
     p.set_defaults(f=cmd_play)
+    p = sub.add_parser("match"); common(p)
+    p.add_argument("--elo", type=int, default=1500, help="Stockfish strength, UCI_Elo 1320..3190 (0 = full strength)")
+    p.add_argument("--think", type=float, default=0.5, help="Stockfish time per move, s (it counts in the 10 s a robot move may take)")
+    p.add_argument("--engine", default=None, help="a UCI engine (default: stockfish on PATH or in chess-bot/third_party)")
+    p.add_argument("--fen", default=None, help="start (or go on) from this position")
+    p.add_argument("--script-game", default=None, help="a recorded game (index or id in ik_chess/games/world_championships.jsonl): both sides' moves come from it")
+    p.add_argument("--max-plies", type=int, default=400)
+    p.set_defaults(f=cmd_match)
+    p = sub.add_parser("tour"); common(p)
+    p.add_argument("--check", action="store_true", help="with the saved aim on: measure what is left")
+    p.add_argument("--teach", default=None, metavar="SQ", help="lower the open jaws to SQ's pawn grasp and stop there (set the pawn between them)")
+    p.add_argument("--start", default=None, metavar="SQ", help="the pawn was taught on SQ (--teach): back out of it, pick it there first")
+    p.add_argument("--hops", type=int, default=None, help="with --start: only this many hops (a short speed test); the aim is saved only for a full tour")
+    p.set_defaults(f=cmd_tour)
     p = sub.add_parser("touch"); common(p); p.add_argument("--corners", default="a1,h8,h1")
     p.add_argument("--hover-mm", type=float, default=1.5); p.set_defaults(f=cmd_touch)
     p = sub.add_parser("fk"); common(p); p.add_argument("--out", default="calib/touches.csv"); p.set_defaults(f=cmd_fk)

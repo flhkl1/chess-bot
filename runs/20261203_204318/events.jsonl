@@ -1,0 +1,18 @@
+{"t": 8.144, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.393, "event": "session", "mode": "hover", "scale": 1.0, "color": "black"}
+{"t": 9.796, "event": "plan", "name": "leave home", "ok": true, "ticks": 100, "why": ""}
+{"t": 9.796, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 19.39, "event": "plan", "name": "hover e4", "ok": true, "ticks": 58, "why": ""}
+{"t": 19.39, "event": "clearance", "move": "hover e4", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 23.788, "event": "plan", "name": "hover h8", "ok": true, "ticks": 57, "why": ""}
+{"t": 23.788, "event": "clearance", "move": "hover h8", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 29.624, "event": "plan", "name": "hover a8", "ok": true, "ticks": 61, "why": ""}
+{"t": 29.624, "event": "clearance", "move": "hover a8", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 37.794, "event": "plan", "name": "hover h1", "ok": true, "ticks": 107, "why": ""}
+{"t": 37.794, "event": "clearance", "move": "hover h1", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 47.772, "event": "plan", "name": "hover a1", "ok": true, "ticks": 60, "why": ""}
+{"t": 47.772, "event": "clearance", "move": "hover a1", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 52.482, "event": "plan", "name": "hover d5", "ok": true, "ticks": 62, "why": ""}
+{"t": 52.482, "event": "clearance", "move": "hover d5", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 62.372, "event": "plan", "name": "go home", "ok": true, "ticks": 117, "why": ""}
+{"t": 62.372, "event": "clearance", "move": "go home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}

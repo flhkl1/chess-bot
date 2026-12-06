@@ -58,3 +58,6 @@ outputs/
 
 # MuJoCo writes this log into the current directory when a model loads; never track it (a stray copy sat in src/robot/analysis/structural/)
 MUJOCO_LOG.TXT
+
+# the fast mover's grasp IK for this board (scripts/long_arm/fast_warm.py regenerates it, ~60 MB)
+calib/fast_ik_memo_*.pkl

@@ -1,0 +1,6 @@
+{
+ "game": "PCAChamp1993#1",
+ "ply": 0,
+ "fen_before": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+ "status": "ply 0 e4: PlanFailed: torque: [move] commanded trajectory leaves the joint range by up to 0.06 rad (joint 3); waypoint 0 of 14 is 0.06 rad outside on joint 3 (value -1.71, range -1.66..1.66): refused"
+}

@@ -1,0 +1,7 @@
+{"t": 8.167, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.188, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 19.155, "event": "plan", "name": "onto the parking pose", "ok": true, "ticks": 20, "why": ""}
+{"t": 19.155, "event": "clearance", "move": "onto the parking pose", "min_mm": NaN, "worst_path": null, "by_path": {}, "target_mm": 5.0, "searched": []}
+{"t": 19.562, "event": "plan", "name": "move f2f1", "ok": true, "ticks": 735, "why": ""}
+{"t": 19.562, "event": "clearance", "move": "move f2f1", "min_mm": 30.6, "worst_path": "retreat", "by_path": {"approach": 30.81, "carry": 32.12, "retreat": 30.6}, "target_mm": 5.0, "searched": []}
+{"t": 19.584, "event": "abort", "move": "f2f1"}

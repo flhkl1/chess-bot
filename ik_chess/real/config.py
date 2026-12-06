@@ -16,7 +16,9 @@ class Config:
     arm: str = "extended"                  # MJCF variant of the twin: stock | extended
     robot_color: str = "black"             # explicit: which side the robot plays (rank 8 / rank 1 nearest the arm)
     max_relative_target_deg: float = 6.0   # lerobot's own per-command clamp (second layer under ours)
+    servo_gains: dict = None               # {joint: [P, D]} written at every connect, read back (driver._apply_gains); None: LeRobot's 16 / 32. Long arm: P 32 / D 64 on lift + elbow (12-03 run 200940: at P 16 the 6 deg goal cap gives ~32 % torque, the elbow needs ~37 % to hold the forearm out; a limp connect writes 16 / 32 back, 2026-12-04 power cut)
     gripper_map: str = "raw"               # joint_bridge: "raw" ticks, or "percent" (closed->closed) if the jaw was homed elsewhere
+    gripper_offset_deg: float = 0.0        # model jaw angle = real reading - this (a real gripper that reads more open than the model at the same width)
     # --- cameras (index or path); the diagonal camera is optional ---
     cam_overhead: str | None = "0"
     cam_diagonal: str | None = None
@@ -40,6 +42,11 @@ class Config:
                                            # for the wrist camera housing (real/wrist_housing.py); None = the model's range
     shoulder_lift_max_deg: float | None = None  # upper shoulder_lift limit for planner AND safety (planner frame, deg): +75 on the LONG follower (#300, the folded corner touches the spring-pin hardware at 90);
                                            # None = the model's range
+    shoulder_lift_min_deg: float | None = None  # lower shoulder_lift limit for planner AND safety (planner frame, deg): -17 on Jack's long follower (2026-12-03: the 70 mm spring bows and pops below
+                                           # about -20 deg, far above the -55 floor the planner assumes); None = the model's range
+    max_roll_range_deg: float = 0.0        # refuse a plan whose wrist roll travels more than this (peak to peak) in one move: the wrist camera's USB cable rides on the gripper and a 230 deg swing wraps or pulls it (#407). 0 = off; a LONG arm defaults to 180
+    control_hz: float = 0.0                # replay command rate: 0 = one command per plan tick (the period stretches when the run is slowed: x0.2 = 10 Hz steps);
+                                           # e.g. 60 = a fixed 60 Hz, the schedule interpolated between the plan's ticks (smoother on the slowed long arm)
     max_step_deg: float = 3.0              # max joint change per 20 ms tick
     max_speed_rad_s: float = 1.6           # max commanded joint speed at time_scale 1
     workspace_xy_m: tuple = (-0.30, 0.30, 0.02, 0.42)     # x_min, x_max, y_min, y_max of the TCP
@@ -69,10 +76,15 @@ class Config:
     pace_min_rate: float = 0.1             # the schedule never runs slower than this fraction of the plan
     pace_giveup_s: float = 3.0             # still over the bound after this long at the minimum rate: abort (the arm is blocked, not slow)
     hold_correction_deg: float = 4.0       # replay: max droop correction per joint while the plan holds a pose in FREE SPACE (0 = off); guarded (contact, load, 3 mm downward cap)
+    grasp_trim: bool = False               # replay: the droop trim also runs in the pre-close hold at the grasp and is held through the close (long arm: the arm stood 5-9 mm short of table grasps)
+    place_trim: bool = False               # replay: hold at the last place tick before the jaw opens until the trim has the arm on the planned place pose (long arm: every place stood 4-6 mm above its plan, the piece dropped); contact freezes it
     hold_load_margin_pct: float = 15.0     # the integral freezes when Present_Load exceeds the gravity-predicted load by this much (contact)
     hold_down_cap_mm: float = 3.0          # the correction never moves the TCP more than this far DOWN
     load_pct_per_nm: float = 40.0          # Present_Load % per N m of gravity torque (elbow: 0.36 N m = 14.4 %)
     grip_squeeze_deg: float = 1.0          # replay: once the jaw meets a piece, hold it this far past contact (gentle)
+    grip_contact_max_deg: float = 0.0      # replay: a contact wider than the plan's hold + this is not the piece (a lagging jaw: long arm 2026-12-03); 0 = no bound
+    grip_stall_ticks: int = 0              # replay: > 0 = contact is a sustained stall over this many ticks and holding = stalled > 2 deg short of the deepest close (long arm)
+    temp_stop_c: float = 45.0              # long sessions (setup-board, games) stop between moves when any servo reads this hot (#439: the elbow is the endurance limit, PLA gate)
     confirm_real: bool = True              # real modes ask for a typed confirmation, and at the end whether to release torque
     segment_timeout_s: float = 90.0
     move_timeout_s: float = 600.0
@@ -81,6 +93,14 @@ class Config:
     hover_height_m: float = 0.092          # TCP height above the board for --hover (clears a king)
     adopt_rest_deg: float = 8.0            # a resting arm this close to home_q_deg parks where it is for the run (no snap into the stops)
     wrist_look_height_m: float = 0.092     # TCP height of the hover the wrist camera looks at a piece from (relocate)
+    table_group_m: float = 0.15            # table pieces within this of a wrist-looked piece take its correction (Session.place_from_table)
+    table_look_clear_m: float = 0.025      # table picks: the wrist look hovers the TCP this far over the tallest piece within 45 mm (near the grasp pose)
+    table_grip_margin_m: float = 0.005     # table picks: fixed pad stand-off before the slide (the planner's default 2.8 mm assumes a wrist-refined square)
+    table_open_extra_m: float = 0.015      # table picks: jaw opening beyond the piece (default 9 mm): grasp tolerance (open - 2 margin) / 2 = 2.5 mm
+    table_push_grasp: bool = False         # table picks: no fixed-pad slide; the moving jaw pushes the piece onto the fixed pad (tolerates errors up to the stand-off / the opening)
+    preclose_look: bool = False            # table picks: at the bottom of the descent the wrist camera measures the piece and the grasp trim moves the jaws onto it (Session._preclose_look)
+    preclose_max_mm: float = 15.0          # a pre-close correction larger than this is not trusted (the look saw something else)
+    table_roll_window_deg: float = 0.0     # table picks: only jaw headings whose wrist roll stays within +-this of 0 (the wrist camera cable; 0 = any)
     ready_deg: list | None = None          # optional ready pose in calibrated degrees (6)
     home_q_deg: list | None = None         # parking pose (planner model degrees, 6) where every run starts and ends;
                                            # None = the planner's HOME_Q (folded over the base). Set it to the arm's own rest.
@@ -89,7 +109,8 @@ class Config:
     clock: bool = True
     # --- recogniser (overhead camera piece reading): {} = local CPU ViT-S; {"remote": "http://127.0.0.1:8765"} = model server;
     #     keys: ckpt, arch, device ("cpu"|"cuda": cuda ONLY through dibs), threads, calib (path of a calib.json), remote
-    recogniser: dict = field(default_factory=dict)
+    recogniser: dict = field(default_factory=dict)          # {"kind": "piecepose"} = PiecePose instead (piecepose.py; keys weights, device, imgsz, half, frames, grab, warmup)
+    board_reader: str = "yolo_colour"      # play.py's board reader: "yolo_colour" (occupancy + brightness, 2026-11-21) or "piecepose" (type, colour, pose: piecepose.py)
     use_recogniser: bool = True            # overhead piece recogniser (needs the overhead extrinsics + checkpoint); else image-diff + keyboard
     uncertain_thr: float = 0.85            # a square whose probability of the expected content is below this triggers a wrist look
     max_wrist_looks: int = 6
@@ -100,6 +121,8 @@ class Config:
     def __post_init__(self):
         if self.arm != "stock" and tuple(self.workspace_z_m) == (0.002, 0.30):
             self.workspace_z_m = (0.002, 0.40)     # the extended/long-arm planner transits at 0.303-0.343 m: a box top of 0.30 refused its own plans. The box is a rig setting (the stock rig sets its own in calib/ik_real.json)
+        if self.max_roll_range_deg == 0.0 and self.arm.startswith("ext:") and sum(float(x) for x in self.arm[4:].split(",")) >= 250:
+            self.max_roll_range_deg = 180.0      # the long arm (+140/+150): the roll the planner picks on the way to a pick can swing 230 deg (white e2e4, #407)
         if self.arm == "stock" and self.stall_guard_mm == 0.0 and self.pace_mm == 3.0 and self.cross_track_mm == 10.0:
             # real-arm safety defaults (decided on the 33 logged real runs, scripts/nov21_replay_check.py): the stall guard is ON (high-passed deviation > 40 mm, tighter near pieces); the absolute 3 mm pacing bound and 10 mm
             # cross-track abort are OFF: they trip on clean real runs (31-42 mm raw deviation from droop and lag). The per-joint tracking abort stays as the backstop.

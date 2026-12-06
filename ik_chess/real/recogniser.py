@@ -113,6 +113,9 @@ class PieceRecogniser:
     @classmethod
     def from_config(cls, cfg):
         r = dict(getattr(cfg, "recogniser", None) or {})
+        if r.get("kind") == "piecepose":
+            from .piecepose import PiecePoseRecogniser
+            return PiecePoseRecogniser.from_config(cfg)
         net = RemoteNet(r["remote"]) if r.get("remote") else LocalNet(r.get("ckpt"), r.get("arch", "dinos-ft-upright"),
                                                                       r.get("device", "cpu"), r.get("threads"))
         return cls(net, load_calibration(r["calib"]) if r.get("calib") else None)

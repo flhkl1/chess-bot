@@ -5,6 +5,7 @@ ik_chess/real/tests/test_play.py slow
 ik_chess/real/tests/test_play_sim.py slow
 ik_chess/real/tests/test_preflight_checks.py slow
 ik_chess/real/tests/test_recogniser.py slow
+ik_chess/real/tests/test_piecepose_rig.py slow
 ik_chess/real/tests/test_servo_fit.py slow
 ik_chess/real/tests/test_timing.py slow
 ik_chess/real/tests/test_transit_height.py slow
@@ -86,6 +87,8 @@ ik_chess/tests/test_player_never_restores.py slow
 ik_chess/tests/test_knight_carry_arm_margin.py slow
 ik_chess/tests/test_servo_env.py slow
 ik_chess/tests/test_soft_servo_gate.py slow
+ik_chess/real/tests/test_long_arm_plan_limits.py slow
+ik_chess/tests/test_verify_identity.py slow
 ik_chess/tests/test_yaw_order_roll.py slow
 ik_chess/real/tests/test_sag_spring.py slow
 ik_chess/tests/test_press_clock_body.py slow

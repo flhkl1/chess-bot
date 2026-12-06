@@ -1,0 +1,21 @@
+{"t": 8.201, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.455, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 9.832, "event": "open_jaw_here", "from_deg": -9.7, "to_deg": 12.0}
+{"t": 13.217, "event": "plan", "name": "go home", "ok": true, "ticks": 153, "why": ""}
+{"t": 13.217, "event": "clearance", "move": "go home", "min_mm": 11.86, "worst_path": "move", "by_path": {"move": 11.86}, "target_mm": 5.0, "searched": []}
+{"t": 25.17, "event": "plan", "name": "leave home", "ok": true, "ticks": 100, "why": ""}
+{"t": 25.17, "event": "clearance", "move": "leave home", "min_mm": 11.86, "worst_path": "move", "by_path": {"move": 11.86}, "target_mm": 5.0, "searched": []}
+{"t": 35.003, "event": "plan", "name": "hover table", "ok": true, "ticks": 69, "why": ""}
+{"t": 35.003, "event": "clearance", "move": "hover table", "min_mm": 11.86, "worst_path": "move", "by_path": {"move": 11.86}, "target_mm": 5.0, "searched": []}
+{"t": 42.609, "event": "plan", "name": "hover table", "ok": true, "ticks": 54, "why": ""}
+{"t": 42.609, "event": "clearance", "move": "hover table", "min_mm": 11.86, "worst_path": "move", "by_path": {"move": 11.86}, "target_mm": 5.0, "searched": []}
+{"t": 46.125, "event": "plan", "name": "hover table", "ok": true, "ticks": 54, "why": ""}
+{"t": 46.125, "event": "clearance", "move": "hover table", "min_mm": 11.86, "worst_path": "move", "by_path": {"move": 11.86}, "target_mm": 5.0, "searched": []}
+{"t": 49.276, "event": "plan", "name": "hover table", "ok": true, "ticks": 54, "why": ""}
+{"t": 49.276, "event": "clearance", "move": "hover table", "min_mm": 11.86, "worst_path": "move", "by_path": {"move": 11.86}, "target_mm": 5.0, "searched": []}
+{"t": 51.983, "event": "hover_piece", "square": "table", "xy0": [0.24819999999999998, 0.2699], "xy": [0.24575071016932298, 0.2804383419384699], "looks": 3}
+{"t": 54.931, "event": "plan", "name": "table B -> c1", "ok": true, "ticks": 311, "why": ""}
+{"t": 54.931, "event": "clearance", "move": "table B -> c1", "min_mm": 11.86, "worst_path": "move", "by_path": {"move": 11.86, "approach": 14.57, "carry": 15.95, "retreat": 31.44}, "target_mm": 5.0, "searched": []}
+{"t": 72.667, "event": "grip_close", "verdict": "nothing", "stall": null, "cmd": -0.1485, "lead": 0.0089, "t_close": 16.73}
+{"t": 74.548, "event": "abort", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 74.548, "event": "abort", "move": "table B c1"}

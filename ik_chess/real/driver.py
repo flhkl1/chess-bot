@@ -21,10 +21,13 @@ JOINT_NAMES = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wri
 
 class Units:
     def __init__(self, ours_calib: dict | None = None, theirs_calib: dict | None = None, residual: dict | None = None,
-                 gripper_map: str = "raw"):
+                 gripper_map: str = "raw", gripper_offset_deg: float = 0.0):
         from arm import mapping as J          # Kripner's (model, so101_follower_calib.json)
         from joint_bridge import JointBridge
         self.J = J
+        # model jaw angle = the real reading - this: the same physical jaw width reads this much more open on the real gripper than in the model
+        # (2026-12-03, long arm: the bishop pinched at -1.3 deg three times with the twin at -5.1, the queen at -1.4 with the twin at -5.3)
+        self.gripper_offset = np.radians(float(gripper_offset_deg))
         if theirs_calib is None:
             theirs_calib = json.loads(Path(J.CALIB_PATH).read_text())
         self.bridge = JointBridge(ours_calib if ours_calib is not None else theirs_calib, theirs_calib, residual, gripper_map)
@@ -38,8 +41,16 @@ class Units:
         if not ours.exists():
             raise FileNotFoundError(f"{ours} is missing: run lerobot-calibrate for the follower first")
         res = Path(cfg.joint_residual)
+        if "long" in str(cfg.robot_id).lower():      # #407: the default file is the STOCK rig's fit (lift +7.3, elbow +5.9, wrist_flex -6.5 deg): on the long arm it would shift every pose by that much
+            from .paths import ROOT
+            if res.resolve() == (ROOT / "calib" / "joint_residual_deg.json").resolve():
+                raise ValueError(f"robot_id {cfg.robot_id!r} is a LONG follower but joint_residual is the stock rig's default file {res}: set config.joint_residual to the long arm's own file "
+                                 f"(from the hover check #8; a file of zeros if you really mean none)")
+            if not res.exists():
+                raise FileNotFoundError(f"joint_residual {res} (long follower) does not exist: write the long arm's own file (zeros if none)")
         load = lambda p: {k: v for k, v in json.loads(Path(p).read_text()).items() if not k.startswith("_")}  # noqa: E731
-        return cls(load(ours), load(theirs), json.loads(res.read_text()) if res.exists() else None, cfg.gripper_map)
+        return cls(load(ours), load(theirs), json.loads(res.read_text()) if res.exists() else None, cfg.gripper_map,
+                   float(getattr(cfg, "gripper_offset_deg", 0.0)))
 
     def joint_limits_rad(self):
         """(lo5, hi5) in model radians of the arm's own LeRobot calibration range (what the servos can reach)."""
@@ -53,12 +64,18 @@ class Units:
         return np.minimum(lo, hi), np.maximum(lo, hi)
 
     def to_lerobot(self, q6) -> dict:
-        wire = np.array(self.J.qpos_to_wire(np.asarray(q6, float)))
+        q6 = np.array(q6, float)
+        if len(q6) > 5:
+            q6[5] += getattr(self, "gripper_offset", 0.0)
+        wire = np.array(self.J.qpos_to_wire(q6))
         return self.bridge.lerobot_from_array(self.bridge.from_kripner(wire))
 
     def from_lerobot(self, obs: dict) -> np.ndarray:
         wire = self.bridge.to_kripner(self.bridge.array_from_lerobot(obs))
-        return np.asarray(self.J.wire_to_qpos(wire), float)
+        q = np.asarray(self.J.wire_to_qpos(wire), float)
+        if len(q) > 5:
+            q[5] -= getattr(self, "gripper_offset", 0.0)
+        return q
 
 
 class MockDriver:
@@ -121,7 +138,31 @@ class LeRobotDriver:
         self.robot = SO101Follower(SO101FollowerConfig(port=cfg.port, id=cfg.robot_id, use_degrees=True,
                                                        max_relative_target=cfg.max_relative_target_deg, cameras={},
                                                        disable_torque_on_disconnect=False))   # default True would DROP the arm on every exit
+        self.gains = {j: (int(p), int(d)) for j, (p, d) in (getattr(cfg, "servo_gains", None) or {}).items()}
         self.connected = False
+
+    def _apply_gains(self, limp):
+        """cfg.servo_gains {joint: [P, D]} on those servos, read back (2026-12-04: a power cut left the long arm's servos limp; the limp connect's
+        configure() wrote LeRobot's P 16 / D 32 back and the elbow could not hold the forearm out on the way to the ready pose: tracking abort,
+        as on 12-03 run 200940). Limp: written with the torque off (it was off a moment ago). Holding: the EEPROM unlocked, written, locked again,
+        the torque never off. -> {joint: (P, D) read back}."""
+        b, out = self.robot.bus, {}
+        for j, (p, d) in self.gains.items():
+            now = (int(b.read("P_Coefficient", j, normalize=False, num_retry=3)), int(b.read("D_Coefficient", j, normalize=False, num_retry=3)))
+            if now != (p, d):
+                if limp:
+                    with b.torque_disabled([j]):
+                        b.write("P_Coefficient", j, p, normalize=False, num_retry=3)
+                        b.write("D_Coefficient", j, d, normalize=False, num_retry=3)
+                else:
+                    b.write("Lock", j, 0, num_retry=3)
+                    b.write("P_Coefficient", j, p, normalize=False, num_retry=3)
+                    b.write("D_Coefficient", j, d, normalize=False, num_retry=3)
+                    b.write("Lock", j, 1, num_retry=3)
+                now = (int(b.read("P_Coefficient", j, normalize=False, num_retry=3)), int(b.read("D_Coefficient", j, normalize=False, num_retry=3)))
+                print(f"  servo gains {j}: P {now[0]} D {now[1]} (wanted {p} / {d}){'' if now == (p, d) else '  MISMATCH: the write did not take'}")
+            out[j] = now
+        return out
 
     def connect(self):
         """LeRobot's connect() turns torque OFF on every servo while it rewrites their settings ("we assume the arm is
@@ -141,6 +182,7 @@ class LeRobotDriver:
             off = [m for m, v in on.items() if not v]
             if off:
                 r.bus.enable_torque(off, num_retry=3)
+            self.gains_now = self._apply_gains(limp=False)
         else:
             # the arm is limp, so LeRobot's torque-off/rewrite/torque-on is harmless; its writes are not retried and
             # single packets get lost on this bus (2026-11-21: "no status packet" from the shoulder once), so retry
@@ -152,6 +194,8 @@ class LeRobotDriver:
                     if attempt == 2:
                         raise
                     time.sleep(0.2)
+            self.hold()
+            self.gains_now = self._apply_gains(limp=True)
             self.hold()
 
     def _present(self):
@@ -178,10 +222,19 @@ class LeRobotDriver:
         return {reg: {m: int(v) for m, v in b.sync_read(reg, normalize=False, num_retry=3).items()} for reg in ("Status", "Torque_Limit")}
 
     def read_telemetry(self):
-        """Read-only: per joint (JOINT_NAMES order) Present_Load (%), Torque_Enable and Status, for the run log (a fault could only be inferred before)."""
+        """Read-only: per joint (JOINT_NAMES order) Present_Load (%), Torque_Enable and Status, for the run log (a fault could only be inferred before);
+        every 10th call also Present_Temperature (deg C; the elbow is the endurance limit on the long arm: #439, 2026-12-03), kept in last_temp."""
         b = self.robot.bus
         g = lambda reg: [int(b.sync_read(reg, normalize=False, num_retry=1)[m]) for m in JOINT_NAMES]
-        return {"load": [round(v / 10.0, 1) for v in g("Present_Load")], "torque": g("Torque_Enable"), "status": g("Status")}
+        out = {"load": [round(v / 10.0, 1) for v in g("Present_Load")], "torque": g("Torque_Enable"), "status": g("Status")}
+        self._tel_n = getattr(self, "_tel_n", 0) + 1
+        if self._tel_n % 10 == 1:
+            try:
+                self.last_temp = g("Present_Temperature")
+                out["temp"] = self.last_temp
+            except Exception:                   # noqa: BLE001  (a missing register must not cost the rest)
+                pass
+        return out
 
     def torque_off(self):
         """Free-drive for hand-guided calibration, or the final release. The arm goes limp: support it."""

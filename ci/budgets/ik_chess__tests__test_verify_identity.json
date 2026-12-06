@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/tests/test_verify_identity.py",
+ "mem": "2G",
+ "est": "4m"
+}

@@ -1,0 +1,21 @@
+{
+ "game": "WorldChamp2012#8",
+ "next_ply": 1,
+ "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+ "tray": [],
+ "plies": [
+  {
+   "ply": 0,
+   "san": "d4",
+   "uci": "d2d4",
+   "done": true,
+   "tries": 2,
+   "move_s": 17.59,
+   "plan_s": 2.16,
+   "motion_s": 15.07,
+   "why": "",
+   "read_s": 0.39,
+   "board_ok": false
+  }
+ ]
+}
