@@ -26,7 +26,7 @@ sys.path.insert(0, str(HERE))
 import build_variants as BV  # noqa: E402
 
 # name: (upper extension mm, forearm extension mm) beyond the stock links
-PRESETS = {"short": (0.0, 0.0), "extended": (50.0, 50.0), "long125": (125.0, 125.0), "long": (140.0, 150.0), "long150": (150.0, 150.0)}
+PRESETS = {"short": (0.0, 0.0), "long125": (125.0, 125.0), "long": (140.0, 150.0), "long150": (150.0, 150.0)}
 
 
 def build(upper_ext: float, fore_ext: float, name: str | None = None, out_dir: Path | None = None, dynamics_only: bool = False):

@@ -6,7 +6,7 @@ from ik_chess.motion import *
 from ik_chess.player import Player
 from ik_chess.geometry import layout_for
 fen,frm,to=sys.argv[1:4]
-b=chess.Board(fen); L=layout_for(0.04,'extended',robot_white=b.turn); w=SimWorld(L,seed=3,arm='extended'); w.reset_arms(); mo=Skills(w); p=Player(w,mo); p.reset(b)
+b=chess.Board(fen); L=layout_for(0.057,'long',robot_white=b.turn); w=SimWorld(L,seed=3,arm='long'); w.reset_arms(); mo=Skills(w); p=Player(w,mo); p.reset(b)
 n=p.sq2name[frm]; mo.pick(n,w.pos(n)[:2]); mo.flush()
 tgt=L.square_xy(to); name=mo.held
 typ,gh,rg,hh=mo.spec(name); g_hold=mo.grasp_plan['g_hold']; g_open=mo.g_for_gap(2*rg+OPEN_EXTRA)

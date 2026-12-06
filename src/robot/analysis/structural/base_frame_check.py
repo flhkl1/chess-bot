@@ -11,7 +11,7 @@ shear on the 5 mm floor; wall: horizontal bearing.  ASA allowables: in-plane str
 import json, pathlib, sys
 import numpy as np
 REPO = pathlib.Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(REPO / "hardware/so101_extended_print/tools")); sys.argv = sys.argv[:1]
+sys.path.insert(0, str(REPO / "hardware/so101_long_print/tools")); sys.argv = sys.argv[:1]
 import build_base_frame as B
 base, O, pocket, ring, lip, body = B.build()
 pts = []

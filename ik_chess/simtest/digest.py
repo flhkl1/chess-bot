@@ -1,5 +1,5 @@
 """Play a short game (a list of UCI moves) in a fresh world and print a JSON line: sha256 of the commanded joint stream, the per-ply results.
-    python -m simtest.digest [--arm extended] [--seed 5] [--moves e2e4,e7e5]
+    python -m simtest.digest [--arm long] [--seed 5] [--moves e2e4,e7e5]
 Used by tests/test_determinism.py in two interpreters with different PYTHONHASHSEED values: the lines must be identical."""
 import argparse
 import json
@@ -16,8 +16,8 @@ from simtest.runner import build  # noqa: E402
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--arm", default="extended")
-    ap.add_argument("--square", type=float, default=0.040)
+    ap.add_argument("--arm", default="long")
+    ap.add_argument("--square", type=float, default=0.057)
     ap.add_argument("--seed", type=int, default=5)
     ap.add_argument("--moves", default="e2e4,e7e5")
     a = ap.parse_args(argv)

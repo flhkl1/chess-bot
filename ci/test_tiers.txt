@@ -24,6 +24,7 @@ ik_chess/tests/test_piece_independence.py slow
 ik_chess/tests/test_pla_masses_scene.py slow
 ik_chess/tests/test_recovery_no_knock.py slow
 ik_chess/tests/test_release_slide.py slow
+ik_chess/tests/test_arm_cache_race.py slow
 ik_chess/tests/test_tmp_leak.py slow
 ik_chess/tests/test_world_put.py slow
 ik_chess/tests/test_wrist_glare.py slow

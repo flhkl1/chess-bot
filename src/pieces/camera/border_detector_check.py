@@ -21,7 +21,7 @@ from infer import board_probs  # noqa: E402,F401
 from infer import fit_board, letterbox, to_input  # noqa: E402
 from models import BoardNet  # noqa: E402
 
-bm = default_board_model(geom.CELL, geom.BORDER_MM, arm="extended")
+bm = default_board_model(geom.CELL, geom.BORDER_MM, arm="long")
 pose = overhead_pose(bm, arm=None)
 RO.render(pose, geom.KING_MM, sys.argv[2])
 img = cv2.resize(cv2.imread(sys.argv[2]), (1280, 720), interpolation=cv2.INTER_CUBIC)

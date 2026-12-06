@@ -325,7 +325,7 @@ def test_stock_arm_default_speed_is_not_the_long_arm_default_and_a_92_deg_s_wris
     """The first full-speed run asked the stock wrist for 92 deg/s (the long arm's 1.6 rad/s): overload, torque OFF. A stock config caps every joint at 0.8 rad/s; retime slows such a plan, validate refuses it."""
     from real.safety import retime
     cfg = Config(arm="stock")
-    assert cfg.max_speed_rad_s == 0.8 and Config(arm="extended").max_speed_rad_s == 1.6
+    assert cfg.max_speed_rad_s == 0.8 and Config(arm="long").max_speed_rad_s == 1.6
     l = Limits.from_config(cfg, LO5, HI5)
     traj = np.zeros((40, 6))
     traj[:, 3] = np.linspace(0, np.radians(92.0) * 39 * DT, 40)           # wrist flex at 92 deg/s
@@ -528,7 +528,7 @@ def test_real_arm_safety_defaults_stall_guard_on_absolute_pacing_and_cross_track
     """Decided on the 33 logged real runs: on a stock arm the stall guard (40 mm high-passed) is ON; the 3 mm pacing bound and the 10 mm absolute cross-track abort are OFF (they trip on clean real runs). Other arms keep the old defaults."""
     c = Config(arm="stock")
     assert c.stall_guard_mm == 40.0 and c.pace_mm == 0.0 and c.cross_track_mm == 0.0
-    e = Config(arm="extended")
+    e = Config(arm="long")
     assert e.stall_guard_mm == 0.0 and e.pace_mm == 3.0 and e.cross_track_mm == 10.0
     rig = Config.load(None)
     assert rig.stall_guard_mm == 40.0 and rig.pace_mm == 0.0 and rig.cross_track_mm == 0.0
@@ -557,7 +557,7 @@ def test_drift_warning_is_log_only_silent_on_a_model_following_arm_and_fires_on_
 
 
 def test_drift_warning_defaults_to_off_for_the_long_arm_and_12_mm_for_the_stock_arm():
-    assert Config(arm="extended").drift_warn_mm == 0.0
+    assert Config(arm="long").drift_warn_mm == 0.0
     c = Config(arm="stock")
     assert c.drift_warn_mm == 12.0 and c.drift_warn_s == 0.5 and c.stall_guard_mm == 40.0
 

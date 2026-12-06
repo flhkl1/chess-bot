@@ -449,7 +449,7 @@ def cmd_teach(args):
 
 
 def cmd_fk(args):
-    """Free-drive: move the arm by hand, Enter appends the tip position (mm, robot frame, the EXTENDED twin's FK) to a CSV.
+    """Free-drive: move the arm by hand, Enter appends the tip position (mm, robot frame, the long-arm twin's FK) to a CSV.
     Needs no board model: used for the extrinsics touches (REAL_ROBOT 4.3)."""
     from .driver import LeRobotDriver, Units
     from .twin import Twin

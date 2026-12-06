@@ -1,7 +1,7 @@
 {
  "port": "/dev/ttyACM0",
  "robot_id": "follower",
- "arm": "extended",
+ "arm": "long",
  "robot_color": "black",
  "max_relative_target_deg": 6.0,
  "cam_overhead": "0",

@@ -11,7 +11,7 @@ from real.tests.test_boardlayout import make_model
 
 @pytest.fixture(scope="module")
 def twin():
-    cfg = Config(arm="extended")
+    cfg = Config(arm="long")
     bm = make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000)
     return Twin(cfg, bm)
 
@@ -76,7 +76,7 @@ _PRISTINE = (_A.HOME_Q.copy(), _A.LO.copy(), _A.HI.copy())      # the planner's 
 def _build_twin():
     """A Twin built from the PRISTINE planner globals: Twin() narrows ik_chess.arm.LO/HI in place and the conftest restores them per MODULE only, so a twin built after another one in the same process planned differently (offset +2 mm: passes alone, press-range refusal after other tests; bisect 2026-11-25, issue filed)."""
     _A.HOME_Q[:], _A.LO[:], _A.HI[:] = _PRISTINE
-    cfg = Config(arm="extended")
+    cfg = Config(arm="long")
     bm = make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000)
     return Twin(cfg, bm)
 
