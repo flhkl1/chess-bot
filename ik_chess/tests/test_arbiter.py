@@ -1,9 +1,10 @@
-"""Arbiter tests: synthetic event logs (compliant and violating).
+"""Arbiter tests: synthetic event logs (compliant and violating) + the committed AlphaZero demo trace.
 Run: python -m pytest ik_chess/tests/test_arbiter.py -q   (from ik_chess/)"""
 import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess import arbiter as A  # noqa: E402
@@ -152,6 +153,18 @@ def test_log_castle_without_identity_is_unverifiable_warning():
     r = dict(ply=1, kind="castle", ok=True, timeline=[("released", 5)])
     v = A.audit_log([r])
     assert v and v[0].severity == "warning" and v[0].rule == "CASTLE_ORDER"
+
+# ---- the committed AlphaZero demo trace (8 ordinary plies) --------------------------------------------------------
+DEMO = Path(__file__).resolve().parents[1] / "demos" / "alphazero_stockfish8.trace.npz"
+
+
+@pytest.mark.xfail(strict=True, reason="#487: the committed trace holds qpos of the old scene model with the chess clock; regenerate it for the clock-less model")
+@pytest.mark.skipif(not DEMO.exists(), reason="demo trace not present")
+def test_alphazero_partial_trace_is_clean():
+    V, info = A.audit_trace(str(DEMO))
+    assert info["plies"] == 8
+    assert [v for v in V if v.severity == "violation"] == []
+
 
 
 def test_displaced_without_announce_fails_and_with_announce_passes():
