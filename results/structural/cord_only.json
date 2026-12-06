@@ -1,0 +1,139 @@
+{
+ "c=0.0": {
+  "pull_starts_at_pin_mm": 73.8,
+  "pull_starts_at_lift_deg": -12.5,
+  "lowest_lift_the_cord_absorbs_deg": -12.5,
+  "forces_N": {
+   "+57": 27.1,
+   "+75": 31.8,
+   "+100 stop": 36.4
+  },
+  "board_pose_peak_Nm": 0.9330582272377197,
+  "far_static_Nm": 1.3501400029420532,
+  "grid_worst_Nm": 1.3669139633044913,
+  "worst_Nm": 1.3669139633044913,
+  "SF_stall": 2.15,
+  "SF_overload80": 1.72,
+  "shoulder_pct_stall": 46.5
+ },
+ "c=10.0": {
+  "pull_starts_at_pin_mm": 83.8,
+  "pull_starts_at_lift_deg": -2.8,
+  "lowest_lift_the_cord_absorbs_deg": -23.7,
+  "forces_N": {
+   "+57": 23.8,
+   "+75": 28.5,
+   "+100 stop": 33.1
+  },
+  "board_pose_peak_Nm": 1.0979222804807567,
+  "far_static_Nm": 1.4856625680712345,
+  "grid_worst_Nm": 1.5029277626636937,
+  "worst_Nm": 1.5029277626636937,
+  "SF_stall": 1.96,
+  "SF_overload80": 1.57,
+  "shoulder_pct_stall": 51.1
+ },
+ "c=17.8": {
+  "pull_starts_at_pin_mm": 91.6,
+  "pull_starts_at_lift_deg": 4.4,
+  "lowest_lift_the_cord_absorbs_deg": -57.0,
+  "forces_N": {
+   "+57": 21.2,
+   "+75": 25.9,
+   "+100 stop": 30.5
+  },
+  "board_pose_peak_Nm": 1.2265162420103253,
+  "far_static_Nm": 1.5913701688719961,
+  "grid_worst_Nm": 1.6090185261638712,
+  "worst_Nm": 1.6090185261638712,
+  "SF_stall": 1.83,
+  "SF_overload80": 1.46,
+  "shoulder_pct_stall": 54.7
+ },
+ "rigid_spring_clearance": [
+  {
+   "lift": -57,
+   "pin_mm": 56.1,
+   "overshoot_beyond_arm_pin_mm": 17.7,
+   "coil_clear_to_bracket_mm": 1.3,
+   "coil_clear_to_arm_mm": -3.7,
+   "end_point_xyz": [
+    22.1,
+    -18.3,
+    117.9
+   ]
+  },
+  {
+   "lift": -50,
+   "pin_mm": 54.1,
+   "overshoot_beyond_arm_pin_mm": 19.7,
+   "coil_clear_to_bracket_mm": 1.8,
+   "coil_clear_to_arm_mm": -3.7,
+   "end_point_xyz": [
+    26.7,
+    -18.3,
+    126.8
+   ]
+  },
+  {
+   "lift": -40,
+   "pin_mm": 54.8,
+   "overshoot_beyond_arm_pin_mm": 19.0,
+   "coil_clear_to_bracket_mm": 3.1,
+   "coil_clear_to_arm_mm": -4.6,
+   "end_point_xyz": [
+    31.3,
+    -18.3,
+    140.9
+   ]
+  },
+  {
+   "lift": -30,
+   "pin_mm": 59.4,
+   "overshoot_beyond_arm_pin_mm": 14.4,
+   "coil_clear_to_bracket_mm": 3.8,
+   "coil_clear_to_arm_mm": -5.2,
+   "end_point_xyz": [
+    32.9,
+    -18.3,
+    153.8
+   ]
+  },
+  {
+   "lift": -20,
+   "pin_mm": 66.9,
+   "overshoot_beyond_arm_pin_mm": 6.9,
+   "coil_clear_to_bracket_mm": 3.7,
+   "coil_clear_to_arm_mm": -3.7,
+   "end_point_xyz": [
+    32.7,
+    -18.3,
+    163.2
+   ]
+  },
+  {
+   "lift": -10,
+   "pin_mm": 76.4,
+   "overshoot_beyond_arm_pin_mm": 0.0,
+   "coil_clear_to_bracket_mm": 2.8,
+   "coil_clear_to_arm_mm": -3.7,
+   "end_point_xyz": [
+    34.5,
+    -18.3,
+    169.4
+   ]
+  },
+  {
+   "lift": -7,
+   "pin_mm": 79.5,
+   "overshoot_beyond_arm_pin_mm": 0.0,
+   "coil_clear_to_bracket_mm": 3.4,
+   "coil_clear_to_arm_mm": -3.7,
+   "end_point_xyz": [
+    37.3,
+    -18.3,
+    171.1
+   ]
+  }
+ ]
+}

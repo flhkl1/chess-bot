@@ -14,7 +14,6 @@ from dataclasses import dataclass, field
 import mujoco
 import numpy as np
 
-from .reach import SEEDS
 from .arm import HI, HOME_Q, LO, Servo, TorqueInfeasible, TrackingError, band_violation
 from .hooks import add_weak_hook, weak_check
 from . import carry as _carry
@@ -1719,8 +1718,9 @@ class Skills(Motion):
         if self.held is not None:
             raise Fail("rail", f"the carriage is at x = {self.kin.rail_x:+.3f} m but the board's station is x = {x_s:+.3f} m and a piece is in hand: the carriage never moves during a move")
         self.flush()
-        self._rail_hop(x_s)
-        self.log(f"rail: parked at the board's station x = {x_s:+.3f} m before the move")
+        if self.held is not None:
+            self._lift_held(x_t)                    # the piece must clear its neighbours before the carriage moves
+        self._rail_hop(x_t)
 
     def _lift_held(self, x_t):
         """Raise the held piece (gripper closed) until its BASE clears every piece the hop would sweep it over, then the carriage can hop. Only the pieces within reach of the hop segment count (not the
@@ -2168,7 +2168,7 @@ class Skills(Motion):
             plan, self.gh_bump = {k: v for k, v in keep[0].items() if k != "blocked"}, keep[1]      # relaxed second tier
             bump = keep[1]
         if plan is None:
-            raise Fail("plan_grasp", "IK infeasible for every yaw/tilt" + (" | " + self.station_note(np.asarray(c_xy, float)) if self.rb.get("rail") and self.RAIL_MODE != "follow" else ""))
+            raise Fail("plan_grasp", "IK infeasible for every yaw/tilt")
         blocked0 = bool(plan.get("blocked"))
         if blocked0 and self.refiner is None:
             raise Fail("plan_grasp", f"no collision-free gripper yaw (best clearance {plan['clear']*1000:.1f} mm)")
@@ -2673,7 +2673,7 @@ class Skills(Motion):
         if plan is not None and plan.get("blocked") and plan["clear"] >= RELAXED_CLEAR:
             plan = {k: v for k, v in plan.items() if k != "blocked"}               # relaxed second tier
         if plan is None:
-            raise Fail("plan_place", "IK infeasible for every yaw/tilt" + (" | " + self.station_note(np.asarray(target_xy, float)) if self.rb.get("rail") and self.RAIL_MODE != "follow" else ""))
+            raise Fail("plan_place", "IK infeasible for every yaw/tilt")
         if plan.get("blocked"):
             raise Fail("plan_place", f"no collision-free approach (best {plan['clear']*1000:.1f} mm)")
         g_hold = self.grasp_plan["g_hold"]

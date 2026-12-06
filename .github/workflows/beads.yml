@@ -14,7 +14,7 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
         run: |
           printf '%s' "$BODY" | grep -Eq '#[0-9]+' || { echo "::error::PR body must reference a GitHub issue (Closes #N / Refs #N)"; exit 1; }
-          printf '%s' "$BODY" | grep -Eqi '\bcb-[0-9]+\b' || { echo "::error::PR body must reference its bead (cb-N)"; exit 1; }
+          printf '%s' "$BODY" | grep -Eqi '\bcb-[0-9a-z]+\b' || { echo "::error::PR body must reference its bead (cb-N or a bd hash id like cb-wti0)"; exit 1; }
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
