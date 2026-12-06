@@ -9,6 +9,11 @@ import numpy as np
 from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_trajectory
 
 
+PRE_RELEASE_DEG = 0.25    # the pre-release hold ends once the arm is this close to the place pose...
+PRE_RELEASE_TICKS = 30    # ...or after this many ticks (was 75: up to 1.5 s at every place, 12-05 tour: place phases 1.5-2.9 s)
+GRASP_CHECK_S = 0.25      # the jaw's settle before the grasp check reads it (was 0.4 s)
+
+
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
@@ -216,7 +221,7 @@ class Replayer:
                 if rel_state == 1:
                     rel_hold += 1
                     err_ = float(np.abs(q[:5] - qm[:5]).max()) if qm is not None else 1.0
-                    if rel_hold > 2 and (err_ < np.radians(0.25) or rel_hold > 75):
+                    if rel_hold > 2 and (err_ < np.radians(PRE_RELEASE_DEG) or rel_hold > PRE_RELEASE_TICKS):
                         self.trim_log.append({"tick": i, "event": "pre_release", "hold_ticks": rel_hold, "err_deg": round(float(np.degrees(err_)), 2),
                                               "corr_deg": [round(float(v), 2) for v in np.degrees(corr[:5])]})
                         rel_state = 2
@@ -373,7 +378,7 @@ class Replayer:
                 bad_since = None
             if pending and s >= pending[0]:
                 _, hold, label = ck[pending.pop(0)]
-                self.sleep(0.4)
+                self.sleep(GRASP_CHECK_S)
                 jaw = float(self.d.read_q()[5])
                 # holding = the jaw stopped MORE THAN 2 deg SHORT of the closing command. Real data (game 1, 2026-11-21): every miss ended at -9.25 deg with the command at -9.74; every hold ended between -1.9 and -4.9. The older
                 # midpoint-between-stall-and-command rule called a round knight a miss, and the twin's own stall angle is no reference (the real jaw held the queen 0.8 deg PAST it, pads and percent gripper mapping).
