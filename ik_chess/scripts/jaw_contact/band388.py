@@ -108,7 +108,7 @@ def build_world(pset, arm="long", seed=5, near_gap=None, mu=None, contact=None):
     if contact == "stiff":          # the candidate pad contact of #364 (pair it with mu 0.8); never the default
         from ik_chess.scene import STIFF_PAD_CONTACT
         jc = STIFF_PAD_CONTACT
-    w = SimWorld(L, seed=seed, arm=arm, offset_frac=0.10, knight_tidy=True, jaw_mu=mu, jaw_contact=jc)
+    w = SimWorld(L, seed=seed, arm=arm, offset_frac=0.10, knight_tidy=True, jaw_mu=mu, **({} if jc is None else dict(jaw_contact=jc)))   # trees from before #368 have no such argument
     w.setup(chess.Board())
     w.reset_arms()
     return w
