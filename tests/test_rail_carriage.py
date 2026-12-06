@@ -133,3 +133,15 @@ def test_platform_pose_accepts_the_optional_plat_z_and_prior_arguments():
     car, loc = rig(0)
     p = loc.platform_pose(None, plat_z=0.12, prior=(car.table_x_mm, 0.0, 0.0))
     assert abs(p.x_mm - car.table_x_mm) < 3.0
+
+
+def test_loop_rail_axis_is_a_railaxis_drop_in_and_the_twin_follows_the_true_position():
+    from rail_carriage import LoopRailAxis
+    car, loc = rig(3, sigma_x_mm=1.2)
+    ax = LoopRailAxis(car, loc, origin_mm=1000.0)
+    seen = []
+    x0 = ax.refresh()
+    got = ax.goto(x0 + 0.35, on_tick=seen.append)
+    assert abs(got - (x0 + 0.35)) < 0.003 and abs((car.table_x_mm - 1000.0) / 1000.0 - (x0 + 0.35)) < 0.004
+    assert seen and abs(seen[-1] - (car.table_x_mm - 1000.0) / 1000.0) < 1e-9 and ax.moves[-1].converged
+    assert car.on_tick is None                                     # restored

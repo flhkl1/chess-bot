@@ -252,3 +252,41 @@ def _fail(res, why, raise_it, car, t0):
     if raise_it:
         raise MoveFailed(why, res)
     return res
+
+
+# ---- the planner's view of the carriage: closed loop on the localiser ---------------------------------------------------------------------------------------------------------------
+class LoopRailAxis:
+    """Drop-in for carriage_driver.RailAxis (what Skills.rail_driver talks to), but every goto is a closed-loop move on the localiser. Planner rail coordinate x_m (metres) maps to the table frame by
+    `table_mm = origin_mm + 1000 * x_m` (origin_mm = the table x of the layout's rail coordinate 0; set it per board). `x_m` reports the LAST LOCALISED position (the real system has no better truth);
+    `on_tick(x_m)` is called every control period with the position the twin should follow (the platform's true position in the simulator)."""
+
+    def __init__(self, car: SimCarriage, loc: TableLocalizer, origin_mm: float = 0.0, **move_kw):
+        self.car, self.loc, self.origin_mm, self.move_kw = car, loc, float(origin_mm), move_kw
+        self.last_mm = math.nan
+        self.moves: list[MoveResult] = []
+
+    @property
+    def tick_s(self):
+        return self.car.car.cfg.tick_s
+
+    @property
+    def x_m(self) -> float:
+        if not math.isfinite(self.last_mm):
+            self.refresh()
+        return (self.last_mm - self.origin_mm) / 1000.0
+
+    def refresh(self) -> float:
+        self.last_mm = self.loc.platform_pose().x_mm
+        return self.x_m
+
+    def goto(self, x_m: float, on_tick=None) -> float:
+        prev = self.car.on_tick
+        if on_tick is not None:
+            self.car.on_tick = lambda _true: on_tick((self.car.table_x_mm - self.origin_mm) / 1000.0)
+        try:
+            r = closed_loop_move_to(self.car, self.loc, self.origin_mm + 1000.0 * x_m, **self.move_kw)
+        finally:
+            self.car.on_tick = prev
+        self.moves.append(r)
+        self.last_mm = r.measured_mm
+        return (r.measured_mm - self.origin_mm) / 1000.0
