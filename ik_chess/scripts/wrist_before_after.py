@@ -40,7 +40,7 @@ def build(fen, name):
     if variant in ("ghost", "ghostphys"):      # housing solids present (measured by the trace) but the planner is blind to them, no mass: the before-run with an honest housing clearance
         os.environ["IK_GHOST_HOUSING"] = "1"; L = L.with_(wrist_mass=())
     if variant == "before":
-        L = L.with_(wrist_geoms=(), wrist_mass=())
+        L = L.with_(wrist_geoms=(), wrist_mass=(), wrist_contacts=())
     return L, b, kw
 
 rows = []

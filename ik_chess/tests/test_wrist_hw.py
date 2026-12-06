@@ -33,7 +33,7 @@ def test_flag_off_adds_nothing(monkeypatch):
     m0, _ = _build(monkeypatch, False, "short")
     m1, _ = _build(monkeypatch, True, "short")
     # the official mount REPLACES Jack's measured housing (box + bracket capsule + mass body per robot) instead of stacking on it
-    assert not _hw_geoms(m0) and m1.ngeom == m0.ngeom + 22 - 4 and m1.nbody == m0.nbody + 4 - 2     # +11 geoms +2 mass bodies per robot, -2 housing geoms -1 mass body per robot
+    assert not _hw_geoms(m0) and m1.ngeom == m0.ngeom + 22 - 8 and m1.nbody == m0.nbody + 4 - 2     # +11 geoms +2 mass bodies per robot, -2 envelope geoms -2 plate/lens contact geoms -1 mass body per robot
     # off: the wrist camera is Jack's hand-eye pose (the default); on: the official lens face
     assert np.allclose(m0.cam_pos[m0.camera("r0_wrist").id], wristcam.mount_pose("handeye")[:3, 3], atol=1e-6)
 

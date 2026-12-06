@@ -162,6 +162,7 @@ class Layout:
                                        # those are not in the robot's tray (its slots hold only what it captured)
     wrist_geoms: tuple = field(default_factory=lambda: _rig().geoms())   # extra collision solids on the gripper body, gripper frame (m): ("box", pos, quat,
                                        # half) / ("capsule", fromto, r); the real wrist camera's housing (real/wrist_housing.py)
+    wrist_contacts: tuple = field(default_factory=lambda: _rig().contacts())   # the real camera (plate + lens barrel) as solids WITH contacts in the physics (truth world); () = none. The envelope above stays planner-only
     wrist_mass: tuple = field(default_factory=lambda: _rig().mass())   # (mass kg, (x, y, z) m in the gripper frame): the real wrist camera + bracket + housing as a point mass (ESTIMATE, real/wrist_housing.py); DEFAULT = Jack's measured camera (wristrig.py, calib/); () = none, an explicit A/B opt-out
     rail_axis: tuple = ()              # simul rail (#220): (ax, ay, lo, hi): robot 0's base sits on a carriage that slides along the world xy direction (ax, ay) between lo and hi metres from its layout position; () = fixed base
     graveyard_slots: tuple = ()        # simul rail, SLIDING graveyard (user 2026-11-25): ((x, y, carriage_x), ...) world metres, slot 0 = the robot's spare queen, 1 = the other colour's; () = the classic trays beside the board
