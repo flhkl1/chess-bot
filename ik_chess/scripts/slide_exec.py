@@ -1,5 +1,5 @@
 """#345 slides: EXECUTED hops with the carriage free to slide (the user's far-corner exception extended to every square that needs it). Layout as station_corners.py (one B-wood board, long arm, soft servo loop when IK_SERVO=ff).
-Each hop spec SRC>DST@A,B (dx mm of the carriage from the board centre; the carriage STARTS at the default station -170 mm):
+Each hop spec SRC:DST@A,B (dx mm of the carriage from the board centre; the carriage STARTS at the default station -170 mm):
    slide empty to A (arm at rest) -> pick the pawn on SRC at A -> if B != A: carry pose over the plate (carry_to_plate), slide with the pawn in the jaws to B -> place on DST at B -> go_home -> slide back to -170.
 A hop is CLEAN when no Fail, the pawn stands upright (< 3 deg) and within 5 mm of DST after the arm has left, and the pawn did not shift in the jaws during the slide (< 8 mm, as graveyard_leg). Times are sim seconds.
 Usage: python slide_exec.py BOARD DY [--b0mm 57] SPEC [SPEC ...]    -> SE json line per hop"""
@@ -40,7 +40,7 @@ def make():
 
 
 def run(spec):
-    mv, ab = spec.split("@"); src, dst = mv.split(">"); A, Bx = [float(v) / 1000.0 for v in ab.split(",")]
+    mv, ab = spec.split("@"); src, dst = mv.split(":"); A, Bx = [float(v) / 1000.0 for v in ab.split(",")]
     b = chess.Board(None); b.set_piece_at(chess.parse_square(src), chess.Piece(chess.PAWN, chess.WHITE))
     w, L, bd = make()
     w.setup(b); w.reset_arms(); w.set_rail(0, ST)
