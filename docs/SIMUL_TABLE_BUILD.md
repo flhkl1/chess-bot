@@ -126,7 +126,7 @@ Skin 18.3 mm plywood top with a 50 mm gap, deck 2x4s 84 mm apart under it, 3/4 i
 | | flush (now) | overhang 150 mm | overhang 300 mm | 10 ft table |
 |---|---|---|---|---|
 | Board 1 squares at -7 deg (#345) | 52/64 | 60/64 | 64/64 | 64/64 (353 mm extra) |
-| Board 1 at -55 deg | 64 from 150 mm: 52+ at 0 | 64/64 | 64/64 | 64/64 |
+| Board 1 at -55 deg | below 64 (64 from 150 mm) | 64/64 | 64/64 | 64/64 |
 | Board 4 (arm faces +x, station -170) | already has 245 mm of slide room past its station | 395 mm | 545 mm | 600 mm; no #345 scan yet |
 | Extra purchases | none (tube cutter $34.98 is in the base list) | 2 boards 2x4x8 #441317 $3.75 = **$7.50** + 8 carriage bolts 3/8 in x 4-1/2 with nuts and washers (not listed) | same $7.50 + bolts (not listed) | 7 more boards 2x4x8 #441317 = $26.25, 1 sheet OSB #386081 $13.63 (Aisle 22 Bay EC1), 1 box 10d nails #10CTDC1 $7.37: **$47.25**, minus the tube cutter not needed ($34.98): **net +$12.27**; 10 ft studs: not listed |
 | Printed | 2 saddles per tube + short-foot saddles | 4 more + short-foot saddles | 4 more | 4 more |
