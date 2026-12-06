@@ -19,6 +19,11 @@ from .contracts import Played, Read, Stop
 from .referee import WEAK
 
 LOOK_SETTLE_S = 0.3             # still at the hover before the wrist frame is taken (the frame must show where the arm IS)
+NEIGHBOUR_M = 0.045             # pieces this near the one to pick make it a crowd: the look registers on them, and never grasps blind
+
+
+class LookRefused(RuntimeError):
+    """The wrist look could not confirm the piece among its neighbours (or it lies on its side): the arm does not descend."""
 OFFSET_MIN_M = 0.0005           # a measured offset below this is noise: the piece is planned at its square centre
 OFFSET_MAX_FRAC = 0.45          # beyond this fraction of a square a read is not an offset (a hand, a bad fit)
 AT_REST_RAD = 0.03
@@ -119,7 +124,7 @@ class FastHands:
                 if "E-STOP" in str(e) or self.s.estop.tripped():
                     raise Stop(f"e-stop during {mv.uci()}: the arm holds where it stopped")
                 return Played(False, stuck=True, plan_s=t1 - t0, motion_s=time.monotonic() - t1, why=f"on the way to the wrist look: {e}")
-            except FM.FastPlanError as e:
+            except (FM.FastPlanError, LookRefused) as e:
                 self.s.event("fast_plan", uci=mv.uci(), ok=False, why=f"after the wrist look: {str(e)[:2000]}")
                 self.out(f"  no fast plan for {mv.uci()} from the wrist look: {str(e)[:400]}")
                 try:
@@ -157,11 +162,19 @@ class FastHands:
         if i_h is None:
             return plan, where
         self.s.execute(FM.transit(self.tw, board, self.q_now(), plan.traj[i_h], where, ignore=[sq]))
-        time.sleep(LOOK_SETTLE_S)
-        img, q = self.s.rig["wrist"].latest(), self.q_now()
         p = board.piece_at(chess.parse_square(sq))
         xy0 = np.asarray(where.get(sq, self.tw.L.square_xy(sq)), float)
-        xy, info = self.look.locate(img, q[:5], xy0, p.symbol() if p else None)
+        every = {chess.square_name(t): np.asarray(where.get(chess.square_name(t), self.tw.L.square_xy(chess.square_name(t))), float)
+                 for t in board.piece_map()}
+        crowd = sum(np.linalg.norm(v - xy0) < NEIGHBOUR_M for k, v in every.items() if k != sq)
+        expected = [(v, board.piece_at(chess.parse_square(k)).symbol()) for k, v in every.items()] if crowd >= 2 else None
+        for _ in range(2):                                  # a second frame when the first look finds nothing
+            time.sleep(LOOK_SETTLE_S)
+            img, q = self.s.rig["wrist"].latest(), self.q_now()
+            xy, info = self.look.locate(img, q[:5], xy0, p.symbol() if p else None, expected=expected)
+            if xy is not None or info.get("lying"):
+                break
+        info["crowd"] = crowd
         rec = getattr(self.s, "rec", None)
         if rec is not None:
             from .wrist_aim import save_look
@@ -170,10 +183,16 @@ class FastHands:
         self.s.event("wrist_aim", uci=mv.uci(), square=sq, found=xy is not None, **info)
         where = dict(where)
         if xy is not None:
-            where[sq] = (float(xy[0]), float(xy[1]))
+            # the look measures the arm's own error here: its neighbours stand off by the same amount in the arm's frame (game 1, d2: the pawn
+            # alone moved 11.6 mm put the planned grasp into the king; every piece moved keeps the clearances the board really has)
+            dxy = np.asarray(xy, float) - xy0
+            every = {chess.square_name(t): where.get(chess.square_name(t), self.tw.L.square_xy(chess.square_name(t))) for t in board.piece_map()}
+            where = {k: (float(v[0] + dxy[0]), float(v[1] + dxy[1])) for k, v in every.items()}
             self.out(f"  wrist aim: the {p.symbol() if p else '?'} on {sq} stands {info['shift_mm']} mm from the plan "
                      f"(read {info['letter']} {info['conf']}, {info['ms']:.0f} ms)")
         else:
+            if crowd >= 2 or info.get("lying"):              # no blind grasp among neighbours (game 1, d2: it knocked the white side over)
+                raise LookRefused(f"the wrist look could not confirm the {p.symbol() if p else 'piece'} on {sq}: {info.get('why')}")
             self.out(f"  wrist aim on {sq}: {info.get('why')}; aiming where it was planned")
         return FM.plan(self.tw, board, mv, self.q_now(), self.s.cfg, where=where, aim=aim, q_end=self.rest_q, cap_s=self.cap_s), where
 

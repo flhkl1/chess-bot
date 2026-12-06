@@ -110,7 +110,46 @@ class WristAim:
         xy[s <= 0] = np.nan
         return xy
 
-    def locate(self, rgb, q5, xy_plan, letter=None, max_mm=MAX_MM):
+    def locate(self, rgb, q5, xy_plan, letter=None, max_mm=MAX_MM, expected=None):
+        """As locate_one, but with the board's other pieces (expected: [(xy, letter)], the target among them): the offset that puts the
+        detections on them is the arm's error here (game 1, d2: in a row of pawns no single pawn was 'the only one near', the look found
+        nothing, the blind grasp knocked the white side over). -> (xy (2,) or None, info)."""
+        if not expected:
+            return self.locate_one(rgb, q5, xy_plan, letter, max_mm)
+        t0 = time.monotonic()
+        base, top, names, cf = self.detect(rgb)
+        T = self.cam_pose(q5)
+        z = float(self.tw.L.top_at(np.asarray(xy_plan, float)))
+        xy = self.on_plane(T, base, z) if len(names) else np.zeros((0, 2))
+        if len(names) and np.any(self.bias):
+            j = self.jaw_dir(q5)
+            xy = xy - (self.bias[0] * j + self.bias[1] * np.array([-j[1], j[0]]))[None]
+        off, nm = self.register(xy, names, cf, expected)
+        info = {"n": len(names), "ms": round((time.monotonic() - t0) * 1000.0, 1), "z_mm": round(z * 1000.0, 1), "reg_matches": nm,
+                "reg_shift_mm": None if off is None else [round(float(v) * 1000.0, 1) for v in off]}
+        if off is None or nm < 2:
+            info["why"] = f"the pieces seen do not fit the board here ({nm} matched of {len(names)} seen)"
+            return None, info
+        pred = np.asarray(xy_plan, float) + off
+        d = np.linalg.norm(xy - pred[None], axis=1) if len(names) else np.zeros(0)
+        cand = [i for i in range(len(names)) if d[i] <= 0.008 and (letter is None or names[i].isupper() == letter.isupper())]
+        if cand:
+            i = min(cand, key=lambda k: d[k])
+            miss, high = self.stand(T, base[i], top[i], z)
+            sq = float(self.tw.L.square)
+            info.update(letter=names[i], conf=round(float(cf[i]), 2), matched="registered", stand_miss_mm=round(miss * 1000.0, 1),
+                        stand_h_mm=round(high * 1000.0, 1), shift_mm=[round(float(v) * 1000.0, 1) for v in xy[i] - np.asarray(xy_plan, float)])
+            if miss > STAND_MISS * sq or high < STAND_LOW * sq:
+                info["why"] = f"the {names[i]} lies on its side"
+                info["lying"] = True
+                return None, info
+            return xy[i].copy(), info
+        # the target itself unseen: no aim from the neighbours alone (game 4, d2: 3 matched neighbours put the pawn 11.5 mm off, the grasp
+        # closed on nothing and the retry was blocked on the way down)
+        info["why"] = f"the {letter or 'piece'} is not where the {nm} matched neighbours put it"
+        return None, info
+
+    def locate_one(self, rgb, q5, xy_plan, letter=None, max_mm=MAX_MM):
         """The piece expected near xy_plan (m, scene frame), seen in the undistorted wrist frame `rgb` taken at joints q5.
         letter: its PiecePose letter (P..K white, p..k black); a detection of the right colour and type wins over a nearer other one.
         -> (xy (2,) or None, info)."""
@@ -150,6 +189,41 @@ class WristAim:
             info["why"] = f"read {names[i]} {cf[i]:.2f} where a {letter} should stand: not trusted"
             return None, info
         return xy[i].copy(), info
+
+    def register(self, xy, names, cf, expected, max_shift=0.02, tol=0.006):
+        """The one offset that puts the detections (n, 2) on the pieces the board says stand in view (expected: [(xy, letter)]): every
+        detection-to-piece pairing within max_shift proposes one, the one that matches the most detections within tol (colour agreeing)
+        wins, refined by the median of its matches. 2 cm cannot reach the next square (27 mm), so a row of pawns cannot slip by one.
+        -> (offset (2,), matches) or (None, 0)."""
+        E = np.array([e[0] for e in expected], float) if expected else np.zeros((0, 2))
+        el = [e[1] for e in expected] if expected else []
+        ok = [i for i in range(len(names)) if np.isfinite(xy[i]).all() and cf[i] >= self.conf]
+        if len(E) == 0 or not ok:
+            return None, 0
+        best = (0, None)
+        for i in ok:
+            for k in range(len(E)):
+                d = xy[i] - E[k]
+                if np.linalg.norm(d) > max_shift or names[i].isupper() != el[k].isupper():
+                    continue
+                m = self._matches(xy, names, ok, E, el, d, tol)
+                if len(m) > best[0] or (len(m) == best[0] and best[1] is not None and np.linalg.norm(d) < np.linalg.norm(best[1])):
+                    best = (len(m), d)
+        if best[1] is None:
+            return None, 0
+        m = self._matches(xy, names, ok, E, el, best[1], tol)
+        return np.median(np.array([xy[i] - E[k] for i, k in m]), axis=0), len(m)
+
+    @staticmethod
+    def _matches(xy, names, ok, E, el, d, tol):
+        out, used = [], set()
+        for i in ok:
+            r = np.linalg.norm(E + d - xy[i], axis=1)
+            k = int(np.argmin(r))
+            if r[k] <= tol and names[i].isupper() == el[k].isupper() and k not in used:
+                out.append((i, k))
+                used.add(k)
+        return out
 
     def stand(self, T, base_px, top_px, z):
         """(miss, height) m: how far the ray through the top point passes from the vertical through the base on the board, and how
