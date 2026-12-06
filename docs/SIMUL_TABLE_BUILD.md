@@ -136,6 +136,15 @@ Skin 18.3 mm plywood top with a 50 mm gap, deck 2x4s 84 mm apart under it, 3/4 i
 
 **Superseded by section 7 (user chose the 10 ft table, 12-05): the 10 ft cost in the table above is the first estimate; section 7 has the final list and totals.**
 
+**Row 1 (board 0 of the layout, 57 mm board, kinematic carriage scans, 12-05 22:14; both rows now measured).** Squares of 64 that board 1 reaches at the king grasp height, by the arm mount offset m (pan axis minus platform centre; today +48) and the extra travel e per end, dy -5 (dy +10 within 1-2 squares of it):
+
+| floor | m = +50, e = 0 | m = 0, e = 0 | m = 0, e = 150 | m = 0, e = 300 | m = -150, e = 0 | m = -150, e = 150 |
+|---|---|---|---|---|---|---|
+| -7 deg | 49 | 54 | 61 | 64 | 61 | 64 |
+| -55 deg | 51 | 58 | 64 | 64 | 64 | 64 |
+
+So at today's mount board 1 of row 1 reaches only 49-52/64 with no extra travel (the same as row 2's 52 at m = 0); 150 mm of extra travel with m = 0 gives 61/64 at -7 (row 2: 60/64), 300 mm gives 64/64. The 10 ft table (353 mm) therefore reaches all 64 on both rows at -7 and -55 for every mount offset in the scanned range. Moving the arm 150 mm toward the board's near end on the platform (m = -150) is the cheapest alternative: 61/64 at -7 with no extra travel, 64/64 with the 150 mm overhang. Raw lines: dibs job 11876 (peak 317 MB); table script `ik_chess/scripts/offset_overhang_table.py` (PR #513). Board 4 never binds (#345).
+
 **Not done / unknown:** the 300 mm figure assumes the outrigger bolts hold (estimate; a bench test with 400 N on a prototype end is the check, add to #400); the arm-mount offset (+48 mm?) is not measured; board-4 reach numbers are not on #345; prices of 10 ft studs, carriage bolts and a second OSB sheet's cut (the shopper's browser is needed: Home Depot blocks plain fetches here); the 10 ft sway and sag were scaled, not re-run through `table_model.py`.
 
 ## 7. DECIDED: the 10 ft table, one store trip (user, 12-05 "yes 10ft table"; no shoulder change)
