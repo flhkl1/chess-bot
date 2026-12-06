@@ -1,6 +1,7 @@
 """#239: a piece must not sink into the board under the jaws' squeeze. At MuJoCo's default board contact (solref 0.02, priority-1 slab) a polyhaven pawn was pressed up to 3.9 mm into a FLAT board during a grasp and carry (knight 0.8,
 rook 0.6), and rested 0.1 mm low after release: a soft-contact artifact, not board compliance. The board, lips and trays now take one named constant, scene.BOARD_CONTACT. Limits (never loosened to pass): peak press depth while held
 under 1.0 mm, at rest after release under 0.2 mm. One world (about 1 GB): run through dibs. From ik_chess/: python -m pytest tests/test_board_penetration.py -q"""
+import os
 import sys
 from pathlib import Path
 
@@ -27,7 +28,7 @@ def test_the_board_geoms_take_the_named_contact_constant():
             assert np.allclose(w.m.geom_solimp[g], scene.BOARD_CONTACT["solimp"]), n
 
 
-@pytest.mark.parametrize("typ", ["pawn", pytest.param("knight", marks=pytest.mark.xfail(strict=True, raises=(AssertionError, Fail, TrackingError), reason="#466: long arm at the current spring's -7 deg floor this scenario fails (it passes with IK_SPRING=post, -55); fixed by the spring fix (#138/#464) or new layouts (#345)")), "rook"])
+@pytest.mark.parametrize("typ", ["pawn", pytest.param("knight", marks=pytest.mark.xfail(condition=os.environ.get("GITHUB_ACTIONS") != "true", strict=True, raises=(AssertionError, Fail, TrackingError), reason="#466 (passes on GitHub runners, platform-dependent: local 6.6 mm tracking error vs 4.4 mm limit; ci/README.md Parity): long arm at the current spring's -7 deg floor this scenario fails (it passes with IK_SPRING=post, -55); fixed by the spring fix (#138/#464) or new layouts (#345)")), "rook"])
 def test_a_grasp_and_place_does_not_press_the_piece_into_the_board(typ):
     w = band.build_world("polyhaven_staunton", "long", 5)
     L = w.L
