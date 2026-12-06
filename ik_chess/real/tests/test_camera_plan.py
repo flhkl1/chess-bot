@@ -1,4 +1,4 @@
-"""#322 acceptance gate, narrow and fast: with Jack's wrist camera in the plan by DEFAULT (the sim default since #234), the EXTENDED arm carries the e7 pawn to e5 and leaves it upright on the square.
+"""#322 acceptance gate, narrow and fast: with Jack's wrist camera in the plan by DEFAULT (the sim default since #234), the long arm carries the e7 pawn to e5 and leaves it upright on the square.
 The full-session tests (test_session, test_retry_real_state, test_cli) fail on this today; bisect: the camera BOX in the planner's clearance model is the trigger (no camera, or the mass without the box, passes):
 the box confines the wrist roll to -55..0 deg, the plan is 320 ticks instead of 472, and pawn b_P_3 ends within 2 mm of e7 although the bookkeeping says e5. Strict xfail naming #322: it must turn green
 when that is fixed (and then the xfail marker goes). Run from ik_chess/: python -m pytest real/tests/test_camera_plan.py -q"""
@@ -13,8 +13,8 @@ from real.driver import MockDriver
 import real.tests.test_session as T
 
 
-@pytest.mark.xfail(strict=True, reason="#322: the default camera box steers the extended-arm e7e5 (team set) to a roll window where the pawn is not carried")
-def test_extended_arm_e7e5_with_the_default_camera_delivers_the_pawn_upright_to_e5():
+@pytest.mark.xfail(strict=True, reason="#322: the default camera box steers the long-arm e7e5 (team set) to a roll window where the pawn is not carried")
+def test_long_arm_e7e5_with_the_default_camera_delivers_the_pawn_upright_to_e5():
     s0 = T.sess(T.DRY)
     s = T.sess(T.FULL, MockDriver(s0.ready, lag=1.0, piece_jaw=0.15), input_fn=lambda p: "y")
     board, mv = T.AFTER_E4, chess.Move.from_uci("e7e5")

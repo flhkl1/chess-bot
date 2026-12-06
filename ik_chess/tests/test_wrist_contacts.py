@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess import scene, wristrig  # noqa: E402
 from ik_chess.geometry import Layout, layout_for  # noqa: E402
 
-ARMS = ["short", "extended", "long"]
+ARMS = ["short", "long"]
 
 
 @pytest.fixture(autouse=True)

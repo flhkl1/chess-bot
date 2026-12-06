@@ -35,7 +35,7 @@ def test_the_world_builds_at_soft_jaw_pads_without_a_stack_overflow(monkeypatch)
 
 def test_the_scene_asks_mujoco_for_an_explicit_arena():
     from ik_chess import scene
-    w = SimWorld(layout_for(0.040, "extended", two_robots=True), seed=1, arm="extended")
+    w = SimWorld(layout_for(0.040, "long", two_robots=True), seed=1, arm="long")
     assert w.m.narena == scene.ARENA_BYTES, w.m.narena            # the arena MuJoCo was given, not its automatic estimate
 
 

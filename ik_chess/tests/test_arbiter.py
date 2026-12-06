@@ -177,7 +177,7 @@ def test_displaced_without_announce_fails_and_with_announce_passes():
 # ---- illegal move of the opponent: the robot waits, the head shake touches nothing --------------------------------------
 def _F(contacts):
     n = len(contacts)
-    return A.Frames(contacts=[set(c) for c in contacts], btn=[set() for _ in range(n)], depth=np.zeros((n, 2), np.float32),
+    return A.Frames(contacts=[set(c) for c in contacts], depth=np.zeros((n, 2), np.float32),
                     tcp=np.zeros((n, 2, 3), np.float32))
 
 
@@ -211,7 +211,7 @@ NAMES = ["w_P_0", "w_P_1", "b_P_0"]
 
 
 def _TF(n, rot_deg=None, contacts=None):
-    F = A.Frames(names=NAMES, contacts=[set(c) for c in (contacts or [[]] * n)], btn=[set() for _ in range(n)], pp=[set() for _ in range(n)],
+    F = A.Frames(names=NAMES, contacts=[set(c) for c in (contacts or [[]] * n)], pp=[set() for _ in range(n)],
                  depth=np.zeros((n, 2), np.float32), tcp=np.zeros((n, 2, 3), np.float32), up=np.ones((n, 3), np.float32),
                  pos=np.zeros((n, 3, 3), np.float32) + np.array([[0, 0, 0], [0.1, 0, 0], [0.2, 0, 0]], np.float32),
                  rot=np.tile(np.eye(3, dtype=np.float32).reshape(1, 1, 9), (n, 3, 1)), armq=np.zeros((n, 2, 6), np.float32))

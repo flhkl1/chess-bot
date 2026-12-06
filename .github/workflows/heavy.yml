@@ -49,7 +49,6 @@ jobs:
             /tools/
             /conftest.py
             /pyproject.toml
-            /hardware/so101_extended_print/
             /hardware/so101_long_print/
             /docs/LEGACY_NAMES.md
             /hardware/simul_rail/
@@ -97,7 +96,6 @@ jobs:
             /tools/
             /conftest.py
             /pyproject.toml
-            /hardware/so101_extended_print/
             /hardware/so101_long_print/
             /docs/LEGACY_NAMES.md
             /hardware/simul_rail/

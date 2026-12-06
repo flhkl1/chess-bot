@@ -20,7 +20,7 @@ from real.wrist_housing import housing_geoms, housing_mass  # noqa: E402
 CALIB = Path(__file__).resolve().parents[2] / "calib"
 HE = CALIB / "wrist_hand_eye.json"
 SPEC = json.loads((CALIB / "ik_real.json").read_text())["setup"]["wrist_housing"]
-ARMS = ["short", "extended", "long"]       # short = the stock SO-101
+ARMS = ["short", "long"]       # short = the stock SO-101
 
 
 @pytest.fixture(autouse=True)
