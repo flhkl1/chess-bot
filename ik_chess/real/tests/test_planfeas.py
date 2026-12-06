@@ -23,7 +23,7 @@ def mine():
     return ids[k::n]
 
 
-BOARD_MM = os.environ.get("PF_BOARD_MM", "").strip()          # e.g. 42: the same twin on a nominal board of that square size (PF_NEAR_MM: near playing edge from the pan axis, default 210)
+BOARD_MM = os.environ.get("PF_BOARD_MM", "").strip() or ("42live" if os.environ.get("PF_BOARD_FILE") else "")          # e.g. 42: the same twin on a nominal board of that square size (PF_NEAR_MM: near playing edge from the pan axis, default 210)
 
 
 def out_file(mode):
@@ -72,7 +72,7 @@ def scaled_board(path, mm, near_mm):
 def session(robot_color=None):
     os.chdir(ROOT)
     from real import cli
-    bm = scaled_board(ROOT / "calib" / "board_model_long.json", float(BOARD_MM), float(os.environ.get("PF_NEAR_MM", "210"))) if BOARD_MM else None
+    bm = os.environ.get("PF_BOARD_FILE") or scaled_board(ROOT / "calib" / "board_model_long.json", float(BOARD_MM), float(os.environ.get("PF_NEAR_MM", "210"))) if (BOARD_MM or os.environ.get("PF_BOARD_FILE")) else None
     args = SimpleNamespace(config="calib/ik_real_long.json", board_model=bm, robot_color=robot_color, port=None, record=None, slow=False, execute=False, hover=False,
                            allow_nominal_board=False, no_cameras=True, cameras_only=False, no_recogniser=True)
     return cli.build(args)
