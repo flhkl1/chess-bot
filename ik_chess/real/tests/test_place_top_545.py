@@ -26,9 +26,13 @@ RIG = dict(arm="long", stall_guard_mm=40.0, pace_mm=0.0, cross_track_mm=0.0, joi
 SETUP = {"piece_profiles": str(ROOT / "calib" / "piece_profiles.json"), "grasp_h_pref": {"queen": 0.6, "pawn": 0.7}, "jaw_mu": 0.8, "hinge_gap": 0.0, "arm_raise": 0.0, "jaw_shift": 0.0045}
 
 
+def make_twin():
+    return Session(Config(**RIG, setup=SETUP), load_model(str(DATA / "board_model_rig42_ruler.json")), DRY, out=lambda *a, **kw: None).twin     # top 57.5 mm over the arm's base plane
+
+
 @pytest.fixture(scope="module")
 def tw():
-    return Session(Config(**RIG, setup=SETUP), load_model(str(DATA / "board_model_rig42_ruler.json")), DRY, out=lambda *a, **kw: None).twin     # top 57.5 mm over the arm's base plane
+    return make_twin()
 
 
 def test_place_column_top_is_z_top_over_the_board(tw):
@@ -50,3 +54,13 @@ def test_e7e5_plans_and_places_on_the_corrected_board(tw):
     # test_place_top_rig.py (Jack's agent, rig config) asserts the placed pawn within 4 mm once that file is on main.
     assert "infeasible" not in p.why, p.why
     assert [k for k, _ in p.result.timeline] == ["pick_start", "grasped", "released", "home"], (p.why, p.result.timeline)
+
+
+def test_e7e5_fails_without_the_relative_top_on_the_corrected_board():
+    """What the flag fixes, on the same board: with place_top_rel off the column is z_top - 57.5 mm < place_column's 35 mm minimum and the place has no IK solution."""
+    t = make_twin()
+    t.mo.place_top_rel = False
+    lh = t.plan_leave_home(np.array(t.w.home_q[0], float), chess.Board(None))
+    assert lh.ok, lh.why
+    p = t.plan_move(chess.Board("8/4p3/8/8/8/8/8/8 b - - 0 1"), chess.Move.from_uci("e7e5"), np.asarray(lh.traj[-1], float), None)
+    assert not p.ok and "plan_place: IK infeasible for every yaw/tilt" in p.why, p.why
