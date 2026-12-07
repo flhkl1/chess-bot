@@ -61,11 +61,15 @@ CORR_GAIN, CORR_MAX = 0.05, math.radians(4.0)
 HOLD_RELEASE = math.radians(3.0)               # a stop keeps the last command unless the arm lags it by more (then goal := present, to stop a push)
 BODY_CLEAR = 0.001                             # the lowest point of the hand (jaws, wrist housing, camera) stays this far above the board top   # steady-state correction: per tick, while the command is still; bound
 CONTACT_RAD = math.radians(6.0)               # the jaw this far behind its close command AND not moving for 3 ticks = it met something
-# The wrist camera's night view: manual 1 s exposure at full gain, about 1 picture a second. In the dark room (2026-12-06) it shows
-# the board at a mean of ~40/255; the overhead and side cameras stay black even at their longest exposure.
-NIGHT = {"auto": 1.0, "exp": 10000.0, "gain": 255.0}
-# The wrist camera's own settings while the night view is on. It is not in camera_color.json, so nothing else re-locks it: a run
-# that dies in the night view leaves this file, and the next run puts the settings back (/run/user is cleared at reboot, like the camera).
+# The night view (dark room, 2026-12-06, night_probe.py). Wrist: manual 1 s exposure at full gain, about 1 picture a second, the
+# board at a mean of ~40/255. Overhead (C920): its longest exposure (0.2 s) at full gain; it drops to 4 frames a second by itself and
+# a frame sits at ~4/255, pure noise alone, but ~16 averaged show the squares and cables. The side camera (N60) is left out: it
+# keeps 30 frames a second whatever the exposure (at most 1/30 s of light) and saw ~0.4/255.
+NIGHT = {"wrist": {"auto": 1.0, "exp": 10000.0, "gain": 255.0}, "overhead": {"auto": 1.0, "exp": 2047.0, "gain": 255.0}}
+NIGHT_STACK = 16                               # the overhead's night picture: running mean of its last 16 frames (4 s)
+# The night cameras' own settings while the night view is on, per camera. The wrist is not in camera_color.json, so nothing else
+# re-locks it: a run that dies in the night view leaves this file, and the next run puts the settings back (/run/user is cleared
+# at reboot, like the cameras).
 NIGHT_SAVED = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "teleop_wrist_night.json"
 
 
@@ -77,6 +81,18 @@ def night_look(rgb):
     f *= np.clip(m.mean() / m, 0.5, 3.0)
     f *= min(235.0 / max(float(np.percentile(f[::4, ::4], 99.5)), 1.0), 8.0)
     return np.clip(f, 0, 255).astype(np.uint8)
+
+
+def night_gray(rgb):
+    """The overhead's night picture: grey (colour at ~4/255 is only noise), stretched from the darkest 1 % to the brightest 0.3 %.
+    A lit room (the brightest part above 200) passes through as it is: overexposed, but not stretched into black."""
+    f = rgb.astype(np.float32)
+    g = f.mean(2)
+    lo, hi = np.percentile(g[::4, ::4], (1.0, 99.7))
+    if hi > 200.0:
+        return np.clip(f, 0, 255).astype(np.uint8)
+    g = np.clip((g - lo) / max(hi - lo, 2.0), 0.0, 1.0) ** 0.6 * 235.0
+    return np.repeat(g.astype(np.uint8)[..., None], 3, axis=2)
 
 _out_mu = threading.Lock()
 
@@ -139,7 +155,7 @@ class Teleop:
         self.estopped, self.frozen_why, self.lost_at = False, None, None
         self.main_cam, self.quality = "overhead", 1
         self.night_req = self.night_on = False
-        self._night_acc, self._night_q = None, None
+        self._night_acc, self._night_q = {}, {}     # per night camera: (running picture, frames in it); the command at the last one
         self.stop = threading.Event()
         self.loop_ms, self.load, self.temp = 0.0, None, None
         self.state, self.why = "starting", ""
@@ -467,7 +483,7 @@ class Teleop:
                 if now - last[name] < 1.0 / fps:
                     continue
                 last[name] = now
-                night = self.night_on and name == "wrist"
+                night = self.night_on and name in NIGHT
                 try:
                     f = cam.latest(raw=True, max_age=2.5 if night else 1.0)
                     t_cap = cam._t
@@ -480,13 +496,8 @@ class Teleop:
                 h = int(round(w * f.shape[0] / f.shape[1]))
                 small = cv2.resize(f, (w, h), interpolation=cv2.INTER_AREA)
                 self.light[name] = round(float(small[::8, ::8].mean()), 1)
-                if night:                # averaged while the arm holds still: one 1 s picture is grainy, a few are clean
-                    qc, fl = self.q_cmd.copy(), small.astype(np.float32)
-                    still = self._night_q is not None and float(np.abs(qc - self._night_q).max()) < math.radians(0.3)
-                    if still and self._night_acc is not None and self._night_acc.shape == fl.shape:
-                        fl = 0.6 * self._night_acc + 0.4 * fl
-                    self._night_acc, self._night_q = fl, qc
-                    small = night_look(fl)
+                if night:
+                    small = self._night_picture(name, small)
                 bgr = cv2.cvtColor(small, cv2.COLOR_RGB2BGR)
                 qual = 72 if main else 60
                 ok, jpg = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, qual])
@@ -497,36 +508,66 @@ class Teleop:
                     emit(b"J", struct.pack(">BdHHHH", i, t_cap, w, h, f.shape[1], f.shape[0]) + jpg.tobytes())
             time.sleep(0.01)
 
+    def _night_picture(self, name, small):
+        fl = small.astype(np.float32)
+        acc, n = self._night_acc.get(name, (None, 0))
+        if acc is not None and acc.shape != fl.shape:            # the view changed size (main view switched)
+            acc, n = None, 0
+        if name == "wrist":      # averaged while the arm holds still: one 1 s picture is grainy, a few are clean
+            qc, q0 = self.q_cmd.copy(), self._night_q.get(name)
+            if acc is not None and q0 is not None and float(np.abs(qc - q0).max()) < math.radians(0.3):
+                fl = 0.6 * acc + 0.4 * fl
+            self._night_acc[name], self._night_q[name] = (fl, 1), qc
+            return night_look(fl)
+        # the overhead: the board stands still while the arm moves, so a running mean with no reset (the moving arm smears)
+        n = min(n + 1, NIGHT_STACK)
+        fl = fl if acc is None else acc + (fl - acc) / n
+        self._night_acc[name] = (fl, n)
+        return night_gray(fl)
+
     def _set_night(self, on):
-        """The wrist camera's night view on or off (in the camera thread). Off puts the camera's own settings back."""
+        """The night view on or off for the cameras in NIGHT (in the camera thread). Off puts each camera's own settings back."""
         import cv2
         self.night_on = on
-        cam = self.rig.get("wrist")
-        if cam is None:
-            return
         try:
             if on:
                 props = (("auto", cv2.CAP_PROP_AUTO_EXPOSURE), ("exp", cv2.CAP_PROP_EXPOSURE), ("gain", cv2.CAP_PROP_GAIN))
-                if not NIGHT_SAVED.exists():
-                    NIGHT_SAVED.write_text(json.dumps({k: cam.cap.get(p) for k, p in props}))
-                for k, p in props:
-                    cam.cap.set(p, NIGHT[k])
-                log("teleop: wrist night view on (1 s exposure, full gain)")
+                cams = {n: self.rig[n] for n in NIGHT if n in self.rig}
+                saved = json.loads(NIGHT_SAVED.read_text()) if NIGHT_SAVED.exists() else {}
+                for n, cam in cams.items():
+                    saved.setdefault(n, {k: cam.cap.get(p) for k, p in props})
+                NIGHT_SAVED.write_text(json.dumps(saved))
+                self._night_acc.clear()
+                for n, cam in cams.items():
+                    for k, p in props:
+                        cam.cap.set(p, NIGHT[n][k])
+                log(f"teleop: night view on: {', '.join(sorted(cams))} at their longest exposure, full gain")
             else:
-                self._restore_wrist(cam)
+                self._restore_night()
         except Exception as e:                   # noqa: BLE001  (a camera control failing must not stop the video)
-            log(f"teleop: wrist night view: {e}")
+            log(f"teleop: night view: {e}")
 
-    def _restore_wrist(self, cam):
+    def _restore_night(self):
+        """The saved cameras back on their own settings. A camera that is not open stays in the file for a later run."""
         import cv2
         if not NIGHT_SAVED.exists():
             return
-        s = json.loads(NIGHT_SAVED.read_text())
-        cam.cap.set(cv2.CAP_PROP_GAIN, s["gain"])
-        cam.cap.set(cv2.CAP_PROP_EXPOSURE, s["exp"])
-        cam.cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, s["auto"])
-        NIGHT_SAVED.unlink()
-        log(f"teleop: wrist camera back on its own settings {s}")
+        saved = json.loads(NIGHT_SAVED.read_text())
+        if "auto" in saved:                      # an older run's file: the wrist camera only
+            saved = {"wrist": saved}
+        for n, s in list(saved.items()):
+            cam = self.rig.get(n)
+            if cam is None:
+                continue
+            cam.cap.set(cv2.CAP_PROP_GAIN, s["gain"])
+            cam.cap.set(cv2.CAP_PROP_EXPOSURE, s["exp"])
+            cam.cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, s["auto"])
+            del saved[n]
+            log(f"teleop: {n} camera back on its own settings {s}")
+        if saved:
+            NIGHT_SAVED.write_text(json.dumps(saved))
+        else:
+            NIGHT_SAVED.unlink()
 
     # ---------------------------------------------------------------- control
     def hold_here(self, why, release=False):
@@ -708,7 +749,7 @@ class Teleop:
               "floor_mm": round(1000 * (self.floor - self.top), 1), "robot_color": self.cfg.robot_color,
               "pan_xy": np.asarray(self.kin.pan_xy, float).round(4).tolist(), "hz": HZ,
               "speeds": {"fast_mm_s": 1000 * FAST["v"], "slow_mm_s": 1000 * SLOW["v"]}, "board": self._board_map(),
-              "pieces_mm": self._piece_heights()})
+              "pieces_mm": self._piece_heights(), "night_cams": [n for n in CAMS if n in NIGHT and n in self.rig]})
 
     def _piece_heights(self):
         out = {}
@@ -739,9 +780,9 @@ class Teleop:
             log(f"teleop: cameras failed to open: {e}")
             self.rig = {}
         log(f"teleop: cameras {sorted(self.rig)}")
-        if NIGHT_SAVED.exists() and "wrist" in self.rig:
+        if NIGHT_SAVED.exists():
             log("teleop: an earlier run ended in the night view")
-            self._restore_wrist(self.rig["wrist"])
+            self._restore_night()
         self._adopt_measured()
         self.q_sim = np.append(self.q_cmd, self.g_cmd)
         self.state = "ok" if self.workable else "needs_ready"
@@ -807,12 +848,12 @@ class Teleop:
             self.stop.set()
             # no goal := present here: the servos keep the last command (hold_here already stopped any motion)
             cam_th.join(timeout=3.0)
-            if "wrist" in self.rig and NIGHT_SAVED.exists():
+            if NIGHT_SAVED.exists():
                 try:
-                    self._restore_wrist(self.rig["wrist"])
+                    self._restore_night()
                     time.sleep(1.2)              # the last 1 s exposure ends before the camera closes (close() waits only 1 s for its reader)
                 except Exception as e:           # noqa: BLE001
-                    log(f"teleop: could not restore the wrist camera: {e}")
+                    log(f"teleop: could not restore the night cameras: {e}")
             for cam in self.rig.values():
                 try:
                     cam.close()

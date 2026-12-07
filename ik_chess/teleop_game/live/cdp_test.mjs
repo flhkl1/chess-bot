@@ -49,6 +49,9 @@ await key('keyDown', 'KeyC', 'c'); await key('keyUp', 'KeyC', 'c'); await sleep(
 await key('keyDown', 'KeyC', 'c'); await key('keyUp', 'KeyC', 'c'); await sleep(1500); await snap('4_next'); console.log('views:', await ev('JSON.stringify({main: LIVE.st && LIVE.st.main})'));
 await key('keyDown', 'KeyL', 'l'); await key('keyUp', 'KeyL', 'l'); await sleep(7000); await snap('5_night');
 console.log('night on:', await ev(`JSON.stringify({night: LIVE.st && LIVE.st.night, main: LIVE.st && LIVE.st.main, banner: document.getElementById('banner').textContent, button: document.getElementById('bNight').textContent})`));
+console.log('night cams:', await ev(`JSON.stringify({night_cams: LIVE.hello && LIVE.hello.night_cams, light: LIVE.st && LIVE.st.light})`));
+await key('keyDown', 'KeyC', 'c'); await key('keyUp', 'KeyC', 'c'); await sleep(800); await key('keyDown', 'KeyC', 'c'); await key('keyUp', 'KeyC', 'c'); await sleep(5000); await snap('5b_night_overhead');
+console.log('night, overhead view:', await ev(`JSON.stringify({main: LIVE.st && LIVE.st.main, banner: document.getElementById('banner').textContent})`));
 await key('keyDown', 'KeyL', 'l'); await key('keyUp', 'KeyL', 'l'); await sleep(2500);
 console.log('night off:', await ev(`JSON.stringify({night: LIVE.st && LIVE.st.night, button: document.getElementById('bNight').textContent})`));
 console.log('console:', logs.slice(-15).join('\n'));

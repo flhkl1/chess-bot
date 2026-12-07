@@ -50,17 +50,24 @@ print("status before:", json.dumps({k: st0[k] for k in ("state", "why", "workabl
 mv = [float(x) for x in a.mv.split(",")]
 if a.night:
     out = Path(a.save); out.mkdir(parents=True, exist_ok=True)
-    (out / "day_wrist.jpg").write_bytes(last_jpg.get(2, b""))
-    n0 = frames.get(2, [0])[0]
+    NC = {0: "overhead", 2: "wrist"}
+    def counts():
+        return {i: frames.get(i, [0])[0] for i in NC}
+    for i, nm in NC.items():
+        (out / f"day_{nm}.jpg").write_bytes(last_jpg.get(i, b""))
+    c0 = counts()
     send({"t": "night", "on": True}); time.sleep(a.night)
     m_ = [m for _, m in msgs if m.get("t") == "st"][-1]
-    (out / "night_wrist.jpg").write_bytes(last_jpg.get(2, b""))
-    print(f"night on {a.night:.0f} s: status night={m_.get('night')} light={m_.get('light')}; wrist frames {frames.get(2, [0])[0] - n0} "
-          f"({(frames.get(2, [0])[0] - n0) / a.night:.1f}/s), last age {frames.get(2, [0, 0, 0])[2]:.2f} s; saved {out}")
-    n1 = frames.get(2, [0])[0]
+    c1 = counts()
+    for i, nm in NC.items():
+        (out / f"night_{nm}.jpg").write_bytes(last_jpg.get(i, b""))
+    print(f"night on {a.night:.0f} s: status night={m_.get('night')} light={m_.get('light')}; saved {out}")
+    for i, nm in NC.items():
+        print(f"  {nm}: {c1[i] - c0[i]} frames ({(c1[i] - c0[i]) / a.night:.1f}/s), last age {frames.get(i, [0, 0, 0])[2]:.2f} s")
     send({"t": "night", "on": False}); time.sleep(4.0)
     m_ = [m for _, m in msgs if m.get("t") == "st"][-1]
-    print(f"night off: status night={m_.get('night')} light={m_.get('light')}; wrist frames in 4 s: {frames.get(2, [0])[0] - n1}")
+    c2 = counts()
+    print(f"night off: status night={m_.get('night')} light={m_.get('light')}; frames in 4 s: " + ", ".join(f"{nm} {c2[i] - c1[i]}" for i, nm in NC.items()))
 n = int(a.secs * 30)
 grip0 = st0["grip"]["closed"]
 send({"t": "in", "mv": [0, 0, 0], "grip": grip0, "sync": True})

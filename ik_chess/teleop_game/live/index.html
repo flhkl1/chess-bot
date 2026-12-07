@@ -93,7 +93,7 @@
       <tr><td><kbd>Space</kbd> · A (✕)</td><td>close / open the jaws</td></tr>
       <tr><td>hold <kbd>Shift</kbd> · hold LB (L1)</td><td>precision (slow)</td></tr>
       <tr><td><kbd>C</kbd> · RB (R1)</td><td>switch the big view (3 cameras, board map)</td></tr>
-      <tr><td><kbd>L</kbd></td><td>night view: the wrist camera at a 1 s exposure, about 1 picture a second (hold still to look)</td></tr>
+      <tr><td><kbd>L</kbd></td><td>night view for a dark room (wrist and overhead cameras): hold still to look</td></tr>
       <tr><td><kbd>Esc</kbd> · Back (Share)</td><td><b>E-STOP</b>: freeze the arm</td></tr>
       <tr><td><kbd>R</kbd> · Start (Options)</td><td>resume after a stop</td></tr>
       <tr><td><kbd>H</kbd> · B (○)</td><td>go to the ready pose</td></tr>
@@ -154,14 +154,18 @@ function onStatus(m){
   if (!synced){ grip = !!m.grip.closed; synced = true; }
   const S = { ok: ['Ready to drive', 'ok'], estop: ['E-STOPPED', 'bad'], frozen: ['Frozen', 'warn'], needs_ready: ['Press H: ready pose', 'warn'], auto: ['Autopilot', 'on'], starting: ['Starting', 'warn'] }[m.state] || [m.state, ''];
   $('cState').textContent = S[0]; $('cState').className = 'chip ' + S[1];
-  const lit = Object.entries(m.light || {}).filter(([k]) => !(m.night && k === 'wrist')), dark = lit.length && lit.every(([, v]) => v < 18);   // the night view's own brightness is not the room's
+  const nightCams = (hello && hello.night_cams) || ['wrist'], nightLit = m.night && nightCams.some(k => (m.light || {})[k] > 100);
+  const lit = Object.entries(m.light || {}).filter(([k]) => !(m.night && nightCams.includes(k))), dark = lit.length && lit.every(([, v]) => v < 18);   // the night view's own brightness is not the room's
   $('bNight').textContent = m.night ? 'Night view: on (L)' : 'Night view (L)'; $('bNight').className = m.night ? 'on' : '';
   if (dark && !autoMapped){ autoMapped = true; if (mainCam !== 'map') setMain('map'); }
   if (m.state === 'estop') banner('estop', m.why || 'E-STOP'); else if (m.state === 'frozen') banner('frozen', m.why); else if (m.state === 'needs_ready' || m.state === 'auto') banner('info', m.why);
   else if (!m.reach) banner('info', "Can't go further that way, even leaning the gripper: back off, or press H for the ready pose");
-  else if (dark && mainCam === 'map') banner('info', 'Dark room at the robot: driving by the board map (W = away from the robot). L: wrist night view');
+  else if (nightLit) banner('info', 'The room at the robot looks lit now: L turns the night view off');
+  else if (dark && mainCam === 'map') banner('info', 'Dark room at the robot: driving by the board map (W = away from the robot).' + (m.night ? '' : ' L: night view'));
   else if (m.night && mainCam === 'wrist') banner('info', 'Night view: the wrist camera at a 1 s exposure, about 1 picture a second. Hold still to look; L turns it off');
-  else if (dark) banner('frozen', 'The room at the robot is dark: the cameras see almost nothing. C: board map, L: wrist night view, or have someone switch a light on.');
+  else if (m.night && mainCam === 'overhead') banner('info', 'Night view: the overhead picture is the average of its last 4 s (a moving arm smears). Hold still to look; L turns it off');
+  else if (m.night && dark) banner('frozen', "The side camera can't see in the dark: C for the wrist or overhead night view, or the board map");
+  else if (dark) banner('frozen', 'The room at the robot is dark: the cameras see almost nothing. C: board map, L: night view (wrist and overhead cameras), or have someone switch a light on.');
   else banner('', '');
   $('cReach').style.display = m.reach ? 'none' : '';
   const g = $('cGrip'); g.textContent = m.grip.contact ? 'Gripping something' : (m.grip.closed ? 'Jaws closed' : 'Jaws open'); g.className = 'chip ' + (m.grip.contact ? 'ok' : (m.grip.closed ? 'on' : ''));

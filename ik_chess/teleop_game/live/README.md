@@ -3,7 +3,7 @@
 A game page on this laptop that drives the **real** long arm on the rig, live, with the keyboard or an Xbox / PlayStation controller. The page shows:
 - the rig's three cameras;
 - a board map drawn from the arm's own model, which works in the dark;
-- a night view (L): the wrist camera at a 1 s exposure, for a dark room.
+- a night view (L) for a dark room: the wrist camera at a 1 s exposure, and the overhead camera at its longest exposure with its frames averaged.
 
 Missions walk through an opening move by move, timed and scored. The 3D simulator version (`../sim.py`, `../index.html`) is shelved.
 
@@ -47,11 +47,13 @@ Only pads with the browser's `standard` layout are used. On other pads a resting
 
 ## A dark room
 
-Nothing at the rig makes light. On 2026-12-06 at night every camera was black at its locked settings, and the overhead and side cameras stayed black even at their longest exposure. A full-white window on the robot PC's screen changed no camera's brightness (`light_probe.py`): the screen faces away, is off, or the window was covered; the test can't tell which. Someone has to switch a light on, or the rig needs its own lamp.
+Nothing at the rig makes light. On 2026-12-06 at night every camera was black at its locked settings. At its longest exposure the overhead camera sits at about 4/255: one frame is noise, but about 16 averaged show the squares and cables (`night_probe.py`). The side camera stays black: it keeps 30 frames a second whatever exposure it is set to. A full-white window on the robot PC's screen changed no camera's brightness (`light_probe.py`): the screen faces away, is off, or the window was covered; the test can't tell which. Someone has to switch a light on, or the rig needs its own lamp.
 
 - **The page** opens on the board map when every camera is dark.
-- **Night view (L, or the button):** the wrist camera switches to a manual 1 s exposure at full gain. It gives about 2 pictures a second. The robot side balances the colour (the night light is strongly blue) and brightens the picture. While the arm holds still it averages the pictures, so they clear up within about 2 s; moving restarts the average. In the dark room it showed the whole board from the ready pose.
-- **Restoring the camera:** the wrist camera isn't in `camera_color.json`, so nothing else re-locks it. Its own settings are saved in `$XDG_RUNTIME_DIR/teleop_wrist_night.json` while the night view is on. Turning the view off, ending the session, or the next session after a crash puts them back.
+- **Night view (L, or the button), wrist:** the wrist camera switches to a manual 1 s exposure at full gain. It gives about 2 pictures a second. The robot side balances the colour (the night light is strongly blue) and brightens the picture. While the arm holds still it averages the pictures, so they clear up within about 2 s; moving restarts the average. In the dark room it showed the whole board from the ready pose.
+- **Night view, overhead:** the overhead camera switches to its longest exposure (0.2 s) at full gain and drops to 4 frames a second by itself. Its picture is the grey running mean of the last 16 frames (4 s), stretched; it isn't reset when the arm moves, so the board stays visible and a moving arm smears. In a lit room the picture passes through unstretched (overexposed), and the page says to turn the night view off.
+- **The side camera** has no night view.
+- **Restoring the cameras:** the wrist camera isn't in `camera_color.json`, so nothing else re-locks it. Each night camera's own settings are saved in `$XDG_RUNTIME_DIR/teleop_wrist_night.json` while the night view is on. Turning the view off, ending the session, or the next session after a crash puts them back. A camera that isn't open stays in the file until a run that has it.
 
 ## Tests on the rig
 
@@ -60,8 +62,13 @@ Nothing at the rig makes light. On 2026-12-06 at night every camera was black at
     python3 test_controller.py --live --seq "0,0,1:1;0,1,0:1;0,-1,0:1"   # live: up 4 cm, out and back
     scripts/long_arm/ik_py.sh ../teleop_game/reach_check.py              # dry: which tilts reach each square
     scripts/long_arm/ik_py.sh ../teleop_game/geom_check.py               # dry: every mission square at grasp height and floor, hand clearance
-    python3 test_controller.py --night 10       # dry: night view on 10 s (frames saved), then off; checks the status and frame rate
+    python3 test_controller.py --night 10       # dry: night view on 10 s (wrist + overhead frames saved), then off; checks the status and frame rates
+    scripts/long_arm/ik_py.sh ../teleop_game/night_probe.py              # cameras only: overhead + side at their longest exposure, MJPG and YUYV, real frame rate, averaged pictures
     scripts/long_arm/ik_py.sh ../teleop_game/light_probe.py              # cameras only: brightness with a full-white window on the robot PC's screen
+
+On this laptop, no robot needed:
+
+    python3 night_offline_check.py              # the night view's switching, saving, restoring and pictures, with fake cameras
 
 On this laptop, with server.py running:
 
