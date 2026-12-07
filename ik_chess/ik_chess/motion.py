@@ -2001,15 +2001,18 @@ class Skills(Motion):
         return out
 
     def _lift_lead_path(self, a, b, n_per_rad=14):
-        """_joint_path, except that the shoulder lift gets there early: it moves at HOME_LIFT_LEAD of the rate of the joint with the longest travel (never faster),
-        so it is done before the others while that joint still sets the duration."""
+        """_joint_path, except that the shoulder lift gets ahead: its share of the way is (1 - c) s + c (1 - (1 - s)^3), front-loaded, its rate at most
+        HOME_LIFT_LEAD of the rate of the joint with the longest travel (never faster), so the arm rises before the wrist unfolds while that joint still sets
+        the duration. A cubic in the path parameter, which run_mj's smoothing spline fits exactly: a lift that stopped dead mid-path left the spline free
+        to wiggle 0.2 deg past the parking pose toward the stop (test_pacing_rig's rest test)."""
         d = np.abs(b[:5] - a[:5])
         n = max(2, int(np.ceil(d.max() * n_per_rad)))
-        f = min(1.0, d[1] / max(HOME_LIFT_LEAD * d.max(), 1e-9))
+        c = float(np.clip((HOME_LIFT_LEAD * d.max() / max(d[1], 1e-9) - 1.0) / 2.0, 0.0, 1.0))     # the lift's start rate (1 + 2c) x its mean stays under the cap
         out = []
         for i in range(1, n + 1):
-            q = a + (b - a) * i / n
-            q[1] = a[1] + (b[1] - a[1]) * min(1.0, i / n / f) if f > 0 else b[1]
+            s = i / n
+            q = a + (b - a) * s
+            q[1] = a[1] + (b[1] - a[1]) * ((1.0 - c) * s + c * (1.0 - (1.0 - s) ** 3))
             out.append(q)
         return out
 
@@ -2169,17 +2172,28 @@ class Skills(Motion):
         q_srv = np.asarray((self.srv.q_cmd if self.srv.q_cmd is not None else self.srv.q()), float).copy() if self._pq else q0
         col = np.asarray(self.kin.fk(q_srv[:5])[0][:2], float)
         top, z_floor = self.w.L.top_max, self.tall + HOME_FLOOR_MARGIN
-        lows, clrs = {}, {}
+        lows, clrs, exs = {}, {}, {}
 
-        def low(i):
-            if i not in lows:        # on the path the servo will run (the smoothing spline rounds the corner where the lift stops: 6 mm lower than the waypoints at g5)
+        def ex(i):
+            if i not in exs:         # the path the servo will run (the smoothing spline rounds the corner where the lift stops: 6 mm lower than the waypoints at g5)
                 pts, split = cands[i]
                 segs = [pts[:split], pts[split:]] if split else [pts]
                 if self._pq:
                     segs[0] = list(self._pq) + list(segs[0])        # flush() runs the queued retreat together with the first segment
-                lows[i] = self.cl.lowest_over_board(self._executed(segs, q_srv), col, top, getattr(self, "home_floor_sag", HOME_FLOOR_SAG),
+                exs[i] = self._executed(segs, q_srv)
+            return exs[i]
+
+        def low(i):
+            if i not in lows:
+                lows[i] = self.cl.lowest_over_board(ex(i), col, top, getattr(self, "home_floor_sag", HOME_FLOOR_SAG),
                                                     HOME_FLOOR_SAG_R, self.kin.pan_xy, getattr(self, "home_floor_sag0", HOME_FLOOR_SAG0))
             return lows[i]
+
+        under = getattr(self, "tcp_under_ceiling", None)          # the rig's workspace box (set by the Twin): the safety layer refuses a plan whose TCP leaves it, and a lift
+                                                                  # that leads raises the TCP (stock rig: 0.417 m against its 0.42 m top)
+
+        def fits(i):
+            return under is None or under(ex(i))
 
         def clr(i):
             if i not in clrs:
@@ -2189,12 +2203,14 @@ class Skills(Motion):
         tiers = (PREF_CLEAR, 0.002, 0.0005)
         pick = None
         if HOME_FLOOR:
-            pick = next(((i, thr) for thr in tiers for i in range(len(cands)) if low(i) >= z_floor and clr(i) >= thr), None)
+            pick = next(((i, thr) for thr in tiers for i in range(len(cands)) if low(i) >= z_floor and fits(i) and clr(i) >= thr), None)
             if pick is None:
                 self.log(f"go_home: WARNING no path home keeps the arm above the {1000 * z_floor:.0f} mm floor over the board; taking the one with the highest lowest point among the candidates of the best clearance tier")
         if pick is None:
             for thr in tiers:
                 ok = [i for i in range(len(cands)) if clr(i) >= thr]
+                if HOME_FLOOR:
+                    ok = [i for i in ok if fits(i)] or ok
                 if ok:
                     pick = (max(ok, key=low) if HOME_FLOOR else ok[0], thr)
                     break
