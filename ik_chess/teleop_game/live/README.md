@@ -47,7 +47,7 @@ Only pads with the browser's `standard` layout are used. On other pads a resting
 
 ## A dark room
 
-Nothing at the rig makes light. On 2026-12-06 at night every camera was black at its locked settings, and the overhead and side cameras stayed black even at their longest exposure. A full-white window on the robot PC's screen changed nothing (`light_probe.py`), so that screen doesn't face the board. Someone has to switch a light on, or the rig needs its own lamp.
+Nothing at the rig makes light. On 2026-12-06 at night every camera was black at its locked settings, and the overhead and side cameras stayed black even at their longest exposure. A full-white window on the robot PC's screen changed no camera's brightness (`light_probe.py`): the screen faces away, is off, or the window was covered; the test can't tell which. Someone has to switch a light on, or the rig needs its own lamp.
 
 - **The page** opens on the board map when every camera is dark.
 - **Night view (L, or the button):** the wrist camera switches to a manual 1 s exposure at full gain. It gives about 2 pictures a second. The robot side balances the colour (the night light is strongly blue) and brightens the picture. While the arm holds still it averages the pictures, so they clear up within about 2 s; moving restarts the average. In the dark room it showed the whole board from the ready pose.
@@ -68,3 +68,4 @@ On this laptop, with server.py running:
     node cdp_test.mjs "http://localhost:8771/?dry=1" OUT_DIR    # dry page smoke test (headless Chromium)
     node cdp_live.mjs "http://localhost:8771/" OUT_DIR          # LIVE: moves the real arm (see the file's first line)
     node cdp_live_h.mjs "http://localhost:8771/" OUT_DIR        # LIVE: E-STOP during the ready-pose move, resume, H again
+    node cdp_night_end.mjs "http://localhost:8771/?dry=1" OUT_DIR  # dry: night view on, then Disconnect: the wrist camera's settings come back
