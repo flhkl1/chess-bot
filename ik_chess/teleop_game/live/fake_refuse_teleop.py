@@ -4,6 +4,6 @@ def emit(o):
     b = json.dumps(o, separators=(",", ":")).encode()      # compact, like robot_teleop.send: the bridge matches the prefix
     sys.stdout.buffer.write(b"S" + struct.pack(">I", len(b)) + b)
     sys.stdout.buffer.flush()
-emit({"t": "log", "msg": "teleop: the arm is in use by another program (bridge test)"})
-emit({"t": "fatal", "why": "The arm is in use by another program (a panel job or a run). Stop it first. (bridge test)"})
+emit({"t": "log", "msg": "teleop: The arm is in use by another program: fake_run_real.py pick (pid 1, running 5 s). (bridge test)"})
+emit({"t": "fatal", "why": "The arm is in use by another program: fake_run_real.py pick (pid 1, running 5 s). Connect again when it ends, or stop it if it is yours. (bridge test)"})
 sys.exit(3)

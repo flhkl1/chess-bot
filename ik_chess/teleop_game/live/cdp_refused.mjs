@@ -1,7 +1,7 @@
 // A refused session must say why on the page (2026-12-06: three connects while a closed-loop pick held the arm showed nothing).
 // The controller's refusal comes before the browser's channel opens; the bridge must hold it and send it then.
 // Run against a server whose robot side refuses at once (see the README): node cdp_refused.mjs URL OUT_DIR
-// Exit 0 when the banner names the reason, 1 otherwise.
+// Exit 0 when the banner gives the reason and still does 3 s after the link closed, 1 otherwise.
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 const URL_ = process.argv[2] || 'http://localhost:8772/?dry=1';
@@ -24,15 +24,18 @@ const call = (method, params = {}) => new Promise(r => { const i = ++id; pend.se
 const ev = async expr => { const r = await call('Runtime.evaluate', { expression: expr, returnByValue: true }); return r.result && r.result.result ? r.result.result.value : r; };
 await call('Runtime.enable'); await call('Page.enable');
 await call('Page.navigate', { url: URL_ });
-let s = {};
-for (let i = 0; i < 30; i++){
+let s = {}, sawReason = false, closedAt = null;
+for (let i = 0; i < 40; i++){                   // until 3 s after the link closes: the reason must still be on the page then
   await sleep(1000);
   s = JSON.parse(await ev(`JSON.stringify({banner: document.getElementById('banner').textContent, link: document.getElementById('cLink').textContent,
     log: document.getElementById('log').textContent.split('\\n').filter(l => /FATAL|in use/.test(l)).slice(-3)})`));
-  if (/in use/.test(s.banner) || (i > 12 && /closed|failed/i.test(s.link))) break;
+  if (/in use/.test(s.banner)) sawReason = true;
+  if (closedAt === null && /closed|failed|disconnected/i.test(s.link)) closedAt = i;
+  if (closedAt !== null && i >= closedAt + 3) break;
 }
 const r = await call('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${OUT}/refused.png`, Buffer.from(r.result.data, 'base64'));
 console.log(JSON.stringify(s));
-const ok = /in use/.test(s.banner);
-console.log(ok ? 'PASS: the page says why the session was refused' : 'FAIL: the page does not say why');
+const ok = sawReason && closedAt !== null && /in use/.test(s.banner);
+console.log(ok ? 'PASS: the page says why the session was refused, and still does 3 s after the link closed'
+  : 'FAIL: ' + (!sawReason ? 'the page never said why' : closedAt === null ? 'the link never closed' : 'the reason was gone after the link closed'));
 ws.close(); ch.kill(); await sleep(300); process.exit(ok ? 0 : 1);
