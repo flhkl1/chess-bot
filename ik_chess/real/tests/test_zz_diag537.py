@@ -53,6 +53,26 @@ def test_diag():
             print(f"DIAG att{st['att']} (c) end of go_home t={w.d.time:.2f}: {n} err {e:.2f} mm tilt {t:.1f}; contacts: {st['ncontact']}", flush=True)
 
     mo._open, mo.go_home = op, gh
+    if os.environ.get("DIAG_DEFER") == "1":
+        import sys
+        orig_flush = mo.flush
+
+        def fl(*a, **k):
+            fr = sys._getframe(1)
+            if fr.f_code.co_filename.endswith("player.py") and mo._pq and mo._kind == "retreat":
+                print(f"DIAG skipped the player's flush of {len(mo._pq)} queued retreat points (forces go_home to see a queued retreat)", flush=True)
+                return None
+            return orig_flush(*a, **k)
+
+        mo.flush = fl
+    _log = mo.log
+
+    def lg(msg, *a, **k):
+        if str(msg).startswith("go_home:"):
+            print("DIAG LOG " + str(msg)[:400], flush=True)
+        return _log(msg, *a, **k)
+
+    mo.log = lg
 
     def hook(sv):
         if not st["gh"]:
