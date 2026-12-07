@@ -1,0 +1,212 @@
+[
+ {
+  "square": "e5@20261206_232403",
+  "new": {
+   "lowest_mm": 63.3,
+   "T_arm_s": 5.33,
+   "plan_s": 1.03,
+   "how": "candidate 0/30"
+  },
+  "old": {
+   "lowest_mm": 24.2,
+   "T_arm_s": 5.34,
+   "plan_s": 3.1,
+   "how": "candidate 1/28"
+  }
+ },
+ {
+  "square": "b7@20261206_232546",
+  "new": {
+   "lowest_mm": 62.1,
+   "T_arm_s": 5.08,
+   "plan_s": 1.09,
+   "how": "candidate 0/30"
+  },
+  "old": {
+   "lowest_mm": 27.3,
+   "T_arm_s": 5.08,
+   "plan_s": 3.54,
+   "how": "candidate 1/28"
+  }
+ },
+ {
+  "square": "e5@20261206_232721",
+  "new": {
+   "lowest_mm": 59.9,
+   "T_arm_s": 5.32,
+   "plan_s": 1.02,
+   "how": "candidate 0/30"
+  },
+  "old": {
+   "lowest_mm": 22.0,
+   "T_arm_s": 5.33,
+   "plan_s": 3.12,
+   "how": "candidate 1/28"
+  }
+ },
+ {
+  "square": "b7@20261206_232916",
+  "new": {
+   "lowest_mm": 67.8,
+   "T_arm_s": 5.11,
+   "plan_s": 1.09,
+   "how": "candidate 0/30"
+  },
+  "old": {
+   "lowest_mm": 30.1,
+   "T_arm_s": 5.11,
+   "plan_s": 3.57,
+   "how": "candidate 1/28"
+  }
+ },
+ {
+  "square": "d6@20261206_233103",
+  "new": {
+   "lowest_mm": 69.1,
+   "T_arm_s": 5.2,
+   "plan_s": 0.97,
+   "how": "candidate 0/30"
+  },
+  "old": {
+   "lowest_mm": 25.8,
+   "T_arm_s": 5.2,
+   "plan_s": 3.18,
+   "how": "candidate 1/28"
+  }
+ },
+ {
+  "square": "g7@20261206_233313",
+  "new": {
+   "lowest_mm": 61.5,
+   "T_arm_s": 6.35,
+   "plan_s": 1.46,
+   "how": "candidate 4/30"
+  },
+  "old": {
+   "lowest_mm": 22.3,
+   "T_arm_s": 5.05,
+   "plan_s": 2.88,
+   "how": "candidate 1/28"
+  }
+ },
+ {
+  "square": "e4@20261206_233450",
+  "new": {
+   "lowest_mm": 49.5,
+   "T_arm_s": 6.5,
+   "plan_s": 1.28,
+   "how": "candidate 0/30"
+  },
+  "old": {
+   "lowest_mm": 19.1,
+   "T_arm_s": 5.38,
+   "plan_s": 3.13,
+   "how": "candidate 1/28"
+  }
+ },
+ {
+  "square": "c5@20261206_233601",
+  "new": {
+   "lowest_mm": 62.4,
+   "T_arm_s": 5.29,
+   "plan_s": 1.07,
+   "how": "candidate 0/30"
+  },
+  "old": {
+   "lowest_mm": 27.4,
+   "T_arm_s": 5.29,
+   "plan_s": 3.36,
+   "how": "candidate 1/28"
+  }
+ },
+ {
+  "square": "h6@20261206_233745",
+  "new": {
+   "lowest_mm": 60.9,
+   "T_arm_s": 5.23,
+   "plan_s": 0.9,
+   "how": "candidate 0/30"
+  },
+  "old": {
+   "lowest_mm": 23.5,
+   "T_arm_s": 5.24,
+   "plan_s": 2.89,
+   "how": "candidate 1/28"
+  }
+ },
+ {
+  "square": "a5@20261206_233853",
+  "new": {
+   "lowest_mm": 58.6,
+   "T_arm_s": 5.32,
+   "plan_s": 1.22,
+   "how": "candidate 0/30"
+  },
+  "old": {
+   "lowest_mm": 46.2,
+   "T_arm_s": 5.33,
+   "plan_s": 3.58,
+   "how": "candidate 1/28"
+  }
+ },
+ {
+  "square": "f4@20261206_234802",
+  "new": {
+   "lowest_mm": 51.7,
+   "T_arm_s": 6.52,
+   "plan_s": 1.12,
+   "how": "candidate 0/30"
+  },
+  "old": {
+   "lowest_mm": 20.8,
+   "T_arm_s": 5.41,
+   "plan_s": 3.06,
+   "how": "candidate 1/28"
+  }
+ },
+ {
+  "square": "c7@20261206_234933",
+  "new": {
+   "lowest_mm": 64.2,
+   "T_arm_s": 5.09,
+   "plan_s": 1.03,
+   "how": "candidate 0/30"
+  },
+  "old": {
+   "lowest_mm": 23.7,
+   "T_arm_s": 5.09,
+   "plan_s": 3.4,
+   "how": "candidate 1/28"
+  }
+ },
+ {
+  "square": "g5@20261206_235041",
+  "new": {
+   "lowest_mm": 52.0,
+   "T_arm_s": 6.44,
+   "plan_s": 1.04,
+   "how": "candidate 0/30"
+  },
+  "old": {
+   "lowest_mm": 19.7,
+   "T_arm_s": 5.25,
+   "plan_s": 3.03,
+   "how": "candidate 1/28"
+  }
+ },
+ {
+  "square": "g5@20261207_003438",
+  "new": {
+   "lowest_mm": 47.8,
+   "T_arm_s": 6.5,
+   "plan_s": 1.14,
+   "how": "candidate 0/30"
+  },
+  "old": {
+   "lowest_mm": 17.3,
+   "T_arm_s": 5.21,
+   "plan_s": 2.94,
+   "how": "candidate 1/28"
+  }
+ }
+]

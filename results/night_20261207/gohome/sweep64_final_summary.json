@@ -71,9 +71,13 @@
  ],
  "new_lower_than_old": [],
  "new_slower_than_old": [
+  "b7",
+  "c7",
   "d7",
   "e7",
   "f7",
+  "g7",
+  "a8",
   "b8",
   "c8",
   "d8",
@@ -88,12 +92,12 @@
   "old_median": 28.75
  },
  "T_arm_s": {
-  "new_mean": 5.5649999999999995,
+  "new_mean": 5.616093750000001,
   "old_mean": 6.112968749999999
  },
  "plan_s": {
-  "new_mean": 1.25234375,
-  "old_mean": 3.61953125
+  "new_mean": 1.0881250000000002,
+  "old_mean": 3.27484375
  },
  "warnings": [],
  "fails": {
