@@ -17,7 +17,9 @@ def test_long_arm_e7e5_with_the_default_camera_delivers_the_pawn_upright_to_e5()
     s = T.sess(T.FULL, MockDriver(s0.ready, lag=1.0, piece_jaw=0.15), input_fn=lambda p: "y")
     board, mv = T.AFTER_E4, chess.Move.from_uci("e7e5")
     rest = s.plan_to_rest(board)
-    q0 = s.q_now() if rest is None else np.asarray(rest.traj[-1], float)
+    # #537: start the move from the exact parking pose, not from the end of the go-home plan above (that end differs from HOME_Q by ~1e-9 rad depending on which path home was planned, and the placement error
+    # of this marginal test (limit 4.0 mm; 3.84-4.00 mm on GitHub) is chaotic in the start pose). The limit is unchanged.
+    q0 = np.asarray(s.home, float).copy()
     plan = s.twin.plan_move(board, mv, q0, None)
     assert plan.ok, plan.why
     w = s.twin.w

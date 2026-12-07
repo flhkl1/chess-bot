@@ -17,7 +17,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: heavy-${{ github.ref }}
+  # #547: PR runs are keyed by PR number. A label event on a MERGED PR runs with github.ref = refs/heads/main, so keyed by ref it joined main's group
+  # with cancel-in-progress on and cancelled main's push run (2026-12-07: both post-merge heavy runs on main).
+  group: heavy-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   MUJOCO_GL: osmesa

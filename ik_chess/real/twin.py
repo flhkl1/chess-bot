@@ -261,6 +261,13 @@ class Twin:
             self.srv.pred_stream_fn = lambda Q: predicted_measured(Q, self.srv.dt, self.sag.gravity_torque, tracking=trk)
         self.rec: list = []
         self.mo = RecSkills(self.w, 0, speed=1.0, grasp_heights=(self._gh_override if (self._gh_override or self.cfg.setup.get("grasp_height") == "table" or self.grasp_report) else "auto"))      # no profile chooser result and no table request: the core chooser's own "auto" (real-size sets); an empty dict would silently mean the table
+        hf = (self.cfg.setup or {}).get("home_floor") or {}          # go_home's floor, this rig's expected sag over the board model (#542): sag0 + sag x (reach / 0.436 m)^2
+        if "sag_mm" in hf:
+            self.mo.home_floor_sag = float(hf["sag_mm"]) / 1000.0
+        if "sag0_mm" in hf:
+            self.mo.home_floor_sag0 = float(hf["sag0_mm"]) / 1000.0
+        z_box = float(self.cfg.workspace_z_m[1]) - 0.010                # go_home keeps the TCP 10 mm under the workspace box's top (the safety layer refuses a plan above it)
+        self.mo.tcp_under_ceiling = lambda qs: max(float(self.tcp_of(np.asarray(q, float)[:5])[2]) for q in qs) <= z_box
         if "place_top_relative" in (self.cfg.setup or {}):              # the place column's top over the board, not over z = 0 (#542: the corrected board model sits 57.5 mm up)
             self.mo.place_top_rel = bool(self.cfg.setup["place_top_relative"])
         self.mo.grasp_frac = {t: float(f) for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items()}
