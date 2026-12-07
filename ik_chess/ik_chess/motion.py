@@ -1557,6 +1557,7 @@ HOME_FLOOR_MARGIN = float(_os_mod.environ.get("IK_HOME_FLOOR_MARGIN_MM", "5")) /
 HOME_FLOOR_SAG = float(_os_mod.environ.get("IK_HOME_FLOOR_SAG_MM", "12")) / 1000.0     # m of sag at HOME_FLOOR_SAG_R from the pan axis, growing with the reach squared (long arm, shoulder spring on: the wrist loop's looks of 2026-12-06)
 HOME_FLOOR_SAG_R = 0.436
 HOME_FLOOR_SAG0 = float(_os_mod.environ.get("IK_HOME_FLOOR_SAG0_MM", "0")) / 1000.0     # m: a constant part of the expected sag (a board model calibrated under power already holds the mid-reach sag: the rig sets setup.home_floor, see Twin)
+HOME_DIRECT_LEAD = _os_mod.environ.get("IK_HOME_DIRECT_LEAD", "1") == "1"     # go_home tries the direct move home with the shoulder lift leading first (one segment: no stop between fold and pan)
 HOME_FLOOR_COLUMN = 0.030       # m: radius around the start TCP where the arm may still be low (the square it has just worked)
 HOME_LIFT_LEAD = 0.8            # go_home's fold: the shoulder lift moves at up to this fraction of the longest-travel joint's rate (real caps: lift 50, wrist flex 60 deg/s), so it finishes early without setting the fold's duration
 HELD_MARGIN_MM = {"N": float(_os_mod.environ.get("IK_HELD_MARGIN_KNIGHT_MM", "3.0"))}     # carry clearance added for the held piece's in-jaw tilt (by piece letter)
@@ -1952,10 +1953,39 @@ class Skills(Motion):
         self.log(f"go_home: straight up from TCP {1000 * (p[2] - zb):.0f} mm to {1000 * self.z_top:.0f} mm above the board first")
         self._go(qs6[1:])
 
+    def _rise_to_floor(self, released, col, top, z_floor, sag, sag0):
+        """go_home's floor, when the arm already stands below it (2026-12-07: the wrist loop's look after a release leaves the gripper so low that the
+        open jaw and the camera housing, outside the start column, are under the floor before anything moves; then no path home holds the floor and go_home
+        fell back to a slower one): first straight up at the current tilt and heading, by just enough to clear the floor (at most 80 mm), the way #322's lift
+        leaves a low pose. Its own clearance rule (_straight_up_ok) applies; no-op when the start already holds the floor or no clear straight line exists."""
+        if getattr(self, "at_home", False) or self._pq:
+            return
+        q0 = self.q_now()
+        low0 = self.cl.lowest_over_board([q0], col, top, sag, HOME_FLOOR_SAG_R, self.kin.pan_xy, sag0)
+        if low0 >= z_floor:
+            return
+        p = np.asarray(self.kin.fk(q0[:5])[0], float)
+        dz = min(z_floor - low0 + 0.008, 0.08)
+        tilt, yaw = self.kin.tilt_yaw_deg(q0[:5])
+        pts = self.line(p, p + np.array([0.0, 0.0, dz]))
+        qs = self.ik_path(pts, [yaw] * len(pts), [tilt] * len(pts), q0[:5], adapt=True)
+        if qs is None:
+            return
+        qs6 = self.with_g(qs, q0[5])
+        if not self._straight_up_ok(qs6, released):
+            return
+        low1 = self.cl.lowest_over_board([qs6[-1]], col, top, sag, HOME_FLOOR_SAG_R, self.kin.pan_xy, sag0)
+        self.log(f"go_home: the arm starts {1000 * low0:.0f} mm over the board, under the {1000 * z_floor:.0f} mm floor: straight up {1000 * dz:.0f} mm first ({1000 * low1:.0f} mm)")
+        self._go(qs6[1:])
+
     def go_home(self, park=False, released=None):
         """Current pose -> ready -> home. Queued (deferred) retreats are executed in the same trajectory. park=True: the POWER-DOWN pose (w.park_q) instead of the
         between-moves home (they differ when the centred home, which is not power-off safe, is in use)."""
         self._lift_straight_up(released)
+        if HOME_FLOOR:
+            q_ = self.q_now()
+            self._rise_to_floor(released, np.asarray(self.kin.fk(q_[:5])[0][:2], float), self.w.L.top_max, self.tall + HOME_FLOOR_MARGIN,
+                                getattr(self, "home_floor_sag", HOME_FLOOR_SAG), getattr(self, "home_floor_sag0", HOME_FLOOR_SAG0))
         q0 = self.q_now()
         r = self.ready_pose().copy()
         r[5] = q0[5]
@@ -1977,6 +2007,11 @@ class Skills(Motion):
         # on the real arm or less; the straight joint line (next) tipped the gripper ~40 mm down and outward first (2026-12-06, every hop).
         lead = self._lift_lead_path(q0, fold)
         cands = [(lead + self._joint_path(fold, goal), len(lead))] if HOME_FLOOR else []
+        if HOME_FLOOR and HOME_DIRECT_LEAD:
+            # first of all: the direct move home in ONE segment (pan and roll on the way, as the old planner's usual choice) with the shoulder lift leading. The wrist
+            # flex still sets its duration, so it costs no time against the old direct path; the floor check decides whether it stays high enough (a stretched
+            # arm panning low is what fold-then-pan was for, g004 ply 3), and the fold-then-pan candidates follow when it does not.
+            cands.insert(0, (self._lift_lead_path(q0, goal), None))
         for ci, chain in enumerate(chains):
             pts, prev = [], q0
             for q in chain:
