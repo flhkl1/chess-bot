@@ -52,6 +52,7 @@ ik_chess/real/tests/test_pacing_rig.py::test_real_arm_release_never_dips_until_t
 ik_chess/real/tests/test_pacing_rig.py::test_low_hover_has_no_corner_dip_and_no_wrist_spin                # 42
 ik_chess/real/tests/test_pacing_rig.py::test_plan_itself_is_above_the_gate                                # 65
 ik_chess/real/tests/test_reach_cap_538.py           # 40
+ik_chess/real/tests/test_place_top_545.py           # 40   (e7e5 on the ruler-corrected 42 mm board: red without place_top_rel)
 # repo-level unit tests
 tests/test_board_geometry.py                    # 1
 tests/test_wrist_cam.py                         # 10

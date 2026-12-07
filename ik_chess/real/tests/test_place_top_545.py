@@ -1,0 +1,48 @@
+"""#545: Motion.place_top used z_top, a height OVER the board (plan_descent and go_home add the board's top to it), as an absolute z, so the place column was short by the board's own
+height: 23.5 mm in the sims, and on the ruler-corrected 42 mm rig board (top 57.5 mm) there was no column at all (z_top 82 - 57.5 mm, under place_column's 35 mm minimum), so every place failed with
+"plan_place: IK infeasible for every yaw/tilt", even e7e5.
+
+Gate (red on main, green with the fix): on the corrected board model, e7e5 plans and the pawn lands on e5, and the place column's top is z_top over the board. The tests set `mo.place_top_rel`
+explicitly, so they hold whichever way the sim default is set.
+Run from ik_chess/: python -m pytest real/tests/test_place_top_545.py -q"""
+import os
+os.environ.setdefault("MUJOCO_GL", "osmesa")
+from pathlib import Path
+
+import chess
+import numpy as np
+import pytest
+
+from real.boardlayout import load_model
+from real.config import Config
+from real.session import DRY, Session
+
+DATA = Path(__file__).parent / "data"
+RIG = dict(arm="long", stall_guard_mm=40.0, pace_mm=0.0, cross_track_mm=0.0, joint_speed_dps=(60.0, 50.0, 50.0, 60.0, 50.0), max_speed_rad_s=1.6,       # Jack's rig (as test_reach_cap_538.py)
+           workspace_xy_m=(-0.4, 0.4, -0.03, 0.7), workspace_z_m=(0.002, 0.45), shoulder_lift_max_deg=75.0, joint_margin_deg=0.5, planner_margin_deg=2.5)
+
+
+@pytest.fixture(scope="module")
+def tw():
+    return Session(Config(**RIG), load_model(str(DATA / "board_model_rig42_ruler.json")), DRY, out=lambda *a, **kw: None).twin     # top 57.5 mm over the arm's base plane
+
+
+def test_place_column_top_is_z_top_over_the_board(tw):
+    xy = np.asarray(tw.w.L.square_xy("e5"), float)
+    top = tw.w.L.top_at(xy)
+    assert top > 0.05                                                       # the case: a board well above z = 0
+    tw.mo.place_top_rel = True
+    assert abs(tw.mo.place_top(xy) - (top + tw.mo.z_top)) < 1e-9
+
+
+def test_e7e5_plans_and_places_on_the_corrected_board(tw):
+    tw.mo.place_top_rel = True
+    q_home = np.array(tw.w.home_q[0], float)
+    lh = tw.plan_leave_home(q_home, chess.Board(None))                      # the runner plans moves from the ready pose (Session.go_ready)
+    assert lh.ok, lh.why
+    p = tw.plan_move(chess.Board("8/4p3/8/8/8/8/8/8 b - - 0 1"), chess.Move.from_uci("e7e5"), np.asarray(lh.traj[-1], float), None)
+    assert p.ok, p.why
+    w = tw.w
+    pawn = next(n for n in w.names if w.where.get(n) == ("sq", "e5"))
+    assert np.linalg.norm(w.pos(pawn)[:2] - np.asarray(w.L.square_xy("e5"))) < 0.004
+
