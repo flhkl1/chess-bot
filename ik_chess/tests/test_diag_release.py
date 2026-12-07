@@ -42,3 +42,16 @@ def test_diag(monkeypatch):
             print(f"DIAG arm {k} release at row {rows[j]} piece {tr.held[rows[j-1]]}", flush=True)
             for i in range(max(j - 12, 0), min(j + 40, len(rows))):
                 print(f"DIAG  i={i - j:+3d} g_cmd={g[i]:.4f} g_meas={gm[i]:.4f} tcp_z={1000 * z[i]:9.3f} cmd_z={1000 * zc[i]:9.3f} err={1000 * (z[i] - zc[i]):+7.3f} held={held[i]}", flush=True)
+
+
+@pytest.mark.skipif(not os.environ.get("DIAG_DIGEST"), reason="diagnostic")
+def test_diag_digest_game():
+    """The determinism test's game (simtest.digest defaults): why does e2e4 fail in plan_grasp?"""
+    import chess
+    case = Case(seed=5, arm="long", square=0.057)
+    w, mo, pl, b = R.build(case)
+    for u in ("e2e4", "e7e5"):
+        mv = chess.Move.from_uci(u)
+        r = pl.play(b, mv)
+        b.push(mv)
+        print("DIAG", u, "ok", r.ok, "phase", r.phase, "msg", getattr(r, "msg", None) or getattr(r, "reason", None) or r, flush=True)
