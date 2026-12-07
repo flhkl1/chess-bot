@@ -2020,6 +2020,7 @@ class Skills(Motion):
             # flex still sets its duration, so it costs no time against the old direct path; the floor check decides whether it stays high enough (a stretched
             # arm panning low is what fold-then-pan was for, g004 ply 3), and the fold-then-pan candidates follow when it does not.
             cands.insert(0, (self._lift_lead_path(q0, goal), None))
+        lead_ids = {id(c) for c in cands}             # the floor's own candidates; the rest are the old planner's, in its order
         for ci, chain in enumerate(chains):
             pts, prev = [], q0
             for q in chain:
@@ -2027,7 +2028,8 @@ class Skills(Motion):
                 prev = q
             cands.append((pts, len(self._joint_path(q0, fold)) if ci == 0 else None))
         sr = getattr(self.srv, "strict_range", None)
-        cands = [c for c in cands if sr is None or band_violation(np.asarray(c[0], float)[:, :5], *sr) <= 0]      # the executor would refuse the rest: the stop band beyond the joint range is for the parking start / end only
+        cands = [c for c in cands if sr is None or band_violation(np.asarray(c[0], float)[:, :5], *sr) <= 0]
+        old_order = [i for i, c in enumerate(cands) if id(c) not in lead_ids]      # the executor would refuse the rest: the stop band beyond the joint range is for the parking start / end only
         # the floor (HOME_FLOOR): first the candidates that keep every point of the arm over the board above the tallest piece (cheap, ~60 us a pose), then the collision check
         # (~0.7 ms a pose) only until one passes. The servo tracks the joint path with a few mm of error and the folded arm sweeps past the king/trays: preferring >= 5 mm
         # of clearance, then >= 2 mm, then the old 0.5 mm floor (first candidate wins within a tier).
@@ -2063,14 +2065,17 @@ class Skills(Motion):
         if HOME_FLOOR:
             pick = next(((i, thr) for thr in tiers for i in range(len(cands)) if low(i) >= z_floor and fits(i) and clr(i) >= thr), None)
             if pick is None:
-                self.log(f"go_home: WARNING no path home keeps the arm above the {1000 * z_floor:.0f} mm floor over the board; taking the highest clear one")
-        if pick is None:
-            for thr in tiers:
-                ok = [i for i in range(len(cands)) if clr(i) >= thr]
+                self.log(f"go_home: WARNING no path home keeps the arm above the {1000 * z_floor:.0f} mm floor over the board; taking the old planner's choice")
+        # no path holds the floor (or HOME_FLOOR is off): exactly the old planner's choice, its candidates in its order, the first clear one. Ranking them by
+        # height picked another path instead, and near-equal heights made the pick depend on the platform (CI 2026-12-07: on GitHub's runners the retreat then
+        # dragged the released pawn 1.03 mm, test_retreat_keeps_released_piece; 0.40 mm here)
+        for order in (old_order, range(len(cands))):
+            for thr in (tiers if pick is None else ()):
+                ok = [i for i in order if clr(i) >= thr]
                 if HOME_FLOOR:
                     ok = [i for i in ok if fits(i)] or ok
                 if ok:
-                    pick = (max(ok, key=low) if HOME_FLOOR else ok[0], thr)
+                    pick = (ok[0], thr)
                     break
         if pick is None:
             raise Fail("home", "no collision-free path home")
