@@ -413,6 +413,36 @@ def test_blocked_by_the_board_the_trim_does_not_ramp_up_the_push():
     assert push < 0.5, f"the trim pushed {push:.2f} deg into the blocked joint"
 
 
+class StickDriver(DroopDriver):
+    """Settles `droop` short of the command, and stiction stops joint 1 `stuck` short of the held pose however hard the trim pushes
+    (2026-12-07, long arm at b1/f1: the elbow came from 1.66 to 0.36-0.75 deg off and stalled)."""
+
+    def __init__(self, q0, hold, stuck, droop=np.deg2rad(1.66)):
+        super().__init__(q0, droop=droop)
+        self.cap = hold - stuck
+
+    def send_q(self, q6):
+        super().send_q(q6)
+        self.q[1] = min(self.q[1], self.cap)
+        self.history[-1] = self.q.copy()
+
+
+@pytest.mark.parametrize("keep", [False, True])
+def test_a_stall_close_to_the_plan_keeps_the_correction_only_with_trim_keep_close(keep):
+    """Without trim_keep_close the stall freezes the trim and bleeds the correction off, so the joint slides back to its full droop (b1: 0.36 -> 1.41 deg).
+    With it, a stall within max(0.5 deg, half the start error) stops the integration but keeps the correction."""
+    plan = hold_plan(n_hold=240)
+    d = StickDriver(plan.traj[0], hold=0.3, stuck=np.deg2rad(0.4))
+    r = trim_replayer(d)
+    r.free_hold_window, r.trim_keep_close = 60, keep
+    r.run(plan)
+    err = np.degrees(0.3 - d.history[-1][1])
+    if keep:
+        assert err < 0.5, f"final error {err:.2f} deg: the correction was not kept"
+    else:
+        assert err > 1.2, f"final error {err:.2f} deg: the default (bleed off after a stall) changed"
+
+
 def test_trim_never_moves_the_tip_down_more_than_the_cap():
     plan = hold_plan()
     d = DroopDriver(plan.traj[0], droop=-np.deg2rad(4.0))                      # the arm sits 4 deg ABOVE the command: the correction would push the tip down

@@ -113,14 +113,20 @@ class Replayer:
         if holding and qm is not None and free:
             e = q[:5] - qm[:5] + (target_off if (at_grasp and target_off is not None) else 0.0)
             err_hist.append(float(np.abs(e).max()))
-            win = 60 if at_grasp else 12                               # at the grasp a joint held by stiction moves only once the correction exceeds it (run 221645: frozen after 12 ticks, nothing moved)
+            win = 60 if at_grasp else getattr(self, "free_hold_window", 12)   # at the grasp a joint held by stiction moves only once the correction exceeds it (run 221645: frozen after 12 ticks, nothing moved); 12-07 b1: the same froze a free-space hold with the elbow 1.66 deg off (free_hold_window)
+            stalled = False
             if len(err_hist) > win and err_hist[-1] > 0.95 * err_hist[-win - 1] and err_hist[-1] > np.deg2rad(0.3):
-                frozen = True                                          # not converging: something is in the way (or the model is wrong); stop pushing
+                # 12-07 b1 (long arm, full reach): the elbow came from 1.66 to 0.36 deg off and stalled on stiction; bleeding the correction off
+                # let it slide back to 1.41 deg (~8 mm at the tip). With trim_keep_close a stall that close to the plan only stops integrating.
+                if getattr(self, "trim_keep_close", False) and err_hist[-1] < max(np.deg2rad(0.5), 0.5 * err_hist[0]):   # f1: 1.63 -> 0.75 deg, then stalled
+                    stalled = True
+                else:
+                    frozen = True                                      # not converging: something is in the way (or the model is wrong); stop pushing
             if self.load_of is not None and hasattr(self.d, "read_load"):
                 over = np.abs(np.asarray(self.d.read_load(), float)[:5]) - np.abs(self.load_of(q[:5])) > self.hold_load_margin
                 if over.any():
                     frozen = True
-            if not frozen:
+            if not frozen and not stalled:
                 corr[:5] = np.clip(corr[:5] + self.hold_gain * e, -self.hold_correction, self.hold_correction)
         else:
             err_hist.clear()

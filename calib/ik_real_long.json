@@ -69,7 +69,10 @@
    "_source": "2026-12-07 afternoon (#542): the flat_top calibration (fit_overnight.py --flat --board-top-mm 26.8) on Jack's 14 powered ruler holds, joints converted to the new residual (sag_refit.py --old-residual): FK tip minus real tip = -1.2 - 0.1 x (reach/0.436 m)^2 mm (2.9 mm rms). Was -7.6 + 8.0 x (r/0.436)^2 on the old kinematics."
   },
   "_home_q_deg_flattop": "2026-12-07 (#542, flat_top calibration): was [60.0, -4.0, 72.0, -90.0, 0.0, 17.0]; + the joint residual change [0.0, 0.694, 6.14, -3.097, 1.06] so the parking pose stays the same physical pose (model = servo + residual)",
-  "_shoulder_lift_limits_flattop": "2026-12-07: both + 0.694 deg (the residual change), same physical limits"
+  "_shoulder_lift_limits_flattop": "2026-12-07: both + 0.694 deg (the residual change), same physical limits",
+  "free_hold_window": 60,
+  "trim_keep_close": true,
+  "_trim_1207": "2026-12-07 (#542): at b1 (full reach) the hold trim froze after 12 ticks with the elbow 1.66 deg off (stiction) and, given 60, got it to 0.36 deg then bled the correction off (back to 1.41 deg). free_hold_window 60 = the grasp's window; trim_keep_close: a stall within max(0.5 deg, half the start error; f1 came from 1.63 to 0.75 deg) keeps the correction"
  },
  "shoulder_lift_min_deg": -6.31,
  "shoulder_lift_max_deg": 75.69,
