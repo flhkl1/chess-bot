@@ -31,8 +31,12 @@ The `chessbot run` stays open as the lifeline. Disconnect, Ctrl-C on the server,
 - **Rate caps:** joint rate is capped at half the configured joint speeds, plus LeRobot's 6° step clamp.
 - **Blocked joint:** a joint that lags more than `track_tol_deg` for longer than `track_time_s` freezes the arm. Back off, then press R.
 - **Jaws:** they close until they meet something, then squeeze `grip_squeeze_deg` and hold.
-- **Ready pose (H):** straight up to a safe height, then the runner's own checked path (via home when it starts far from it).
+- **Ready pose (H):** straight up to a safe height, then the runner's own checked path (via home when it starts far from it). It takes about 25 s, and the page doesn't update during it. Esc aborts it (the runner raises SafetyAbort), and the arm holds where it is.
 - **No sag ratchet:** the controller keeps the servos' goals when it connects and when it stops, and starts from what they hold. The driver's goal := present lets the arm sag one gravity step each time: 20 mm over an evening of reconnects. The jaws keep their goal, so a held piece stays squeezed across a reconnect. A stop uses goal := present only when the arm lags the command by more than 3°, which ends a push.
+
+## Gamepads
+
+Only pads with the browser's `standard` layout are used. On other pads a resting trigger can read as a full stick deflection, and Back isn't E-STOP. The page shows a red chip and keeps to the keyboard.
 
 ## Driving
 
@@ -52,3 +56,4 @@ On this laptop, with server.py running:
 
     node cdp_test.mjs "http://localhost:8771/?dry=1" OUT_DIR    # dry page smoke test (headless Chromium)
     node cdp_live.mjs "http://localhost:8771/" OUT_DIR          # LIVE: moves the real arm (see the file's first line)
+    node cdp_live_h.mjs "http://localhost:8771/" OUT_DIR        # LIVE: E-STOP during the ready-pose move, resume, H again

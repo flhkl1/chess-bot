@@ -330,7 +330,15 @@ $('estop').onclick = estop; $('bResume').onclick = () => sendCtl({ t: 'resume' }
 $('bConnect').onclick = () => connect(); $('bStop').onclick = () => { sendCtl({ t: 'bye' }); fetch('/api/stop', { method: 'POST', body: '{}' }); };
 const dz = (v, d = 0.15) => Math.abs(v) < d ? 0 : Math.sign(v) * (Math.abs(v) - d) / (1 - d);
 let padPrev = [], padName = '';
-function pad(){ for (const p of (navigator.getGamepads ? navigator.getGamepads() : [])) if (p && p.connected) return p; return null; }
+let badPad = '';
+function pad(){                    // only pads with the browser's 'standard' layout: on others a resting trigger can read as a full stick and Back is not Back
+  for (const p of (navigator.getGamepads ? navigator.getGamepads() : [])){
+    if (!p || !p.connected) continue;
+    if (p.mapping === 'standard') return p;
+    if (badPad !== p.id){ badPad = p.id; $('cDev').textContent = 'Controller not supported (non-standard layout): keyboard only'; $('cDev').className = 'chip bad'; logLine('gamepad ignored, not a standard layout: ' + p.id); }
+  }
+  return null;
+}
 function gather(){
   let fwd = 0, right = 0, up = 0, yaw = 0, tilt = 0, slow = keys.has('ShiftLeft') || keys.has('ShiftRight');
   if (keys.has('KeyW')) fwd += 1; if (keys.has('KeyS')) fwd -= 1; if (keys.has('KeyD')) right += 1; if (keys.has('KeyA')) right -= 1;
@@ -345,7 +353,7 @@ function gather(){
     if (edge(8)) estop(); if (edge(0)) grip = !grip; if (edge(1)) sendCtl({ t: 'ready' }); if (edge(9)) sendCtl({ t: 'resume' });
     if (edge(3)) finishMission(false); if (edge(2)) finishMission(true); if (edge(5)) cycleCam();
     padPrev = p.buttons.map(b => b.pressed);
-  } else if (padName){ padName = ''; $('cDev').textContent = 'Keyboard'; $('cDev').className = 'chip'; }
+  } else if (padName){ padName = ''; badPad = ''; $('cDev').textContent = 'Keyboard'; $('cDev').className = 'chip'; }
   // camera-relative: the big camera's screen directions on the board (fixed cameras: from their calibration; wrist: out from the arm's base)
   let R = [1, 0], U = [0, 1];
   const info = hello && hello.cams && hello.cams[mainCam];
