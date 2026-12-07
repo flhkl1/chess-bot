@@ -128,6 +128,8 @@ What the real arm needed that the simulation did not (all behind `--decisive` or
    and so are the lift after the grasp and the carry. With the spring off the hover over e5 stood 38 mm lower than
    commanded and the open jaw's pads were below the pawn's top.
 
+**The next session:** [`rig/NEXT_RUN.md`](rig/NEXT_RUN.md) has the runs to do, in order, with what to read after each one.
+
 Run it as it ran that night, on the robot PC (the scripts assume my folder `~/Desktop/chess/yuan-closed-loop`, which
 holds a copy of `src/`, and Jack's checkout `~/Desktop/chess/chess-bot-long-arm`; `CL_SRC`, `CL_REPO`, `CL_PY` and
 `CL_CFG` point `cl.sh` elsewhere):

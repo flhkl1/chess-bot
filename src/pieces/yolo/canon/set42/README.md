@@ -95,5 +95,5 @@ Two things differ from the whole-board data because the camera is so close:
 ## Not in the repository
 
 The product pictures, the real frames (people walk through them) and the renders stay on the Legion and on the author's disk.
-The weights (`pose_v2_set42.pt`, 20 MB, sha256 `f6adbbf3b209b227d587d4d28392a120200216252f1df9826bf30aea22371878`) are not in a release
-yet; the loop's default is still `weights/piecepose-v1/pose_v1_mix.pt`.
+The weights (`pose_v2_set42.pt`, 20 MB, sha256 `f6adbbf3b209b227d587d4d28392a120200216252f1df9826bf30aea22371878`) are in the release
+`piecepose-v2-set42`. The loop's default is still `weights/piecepose-v1/pose_v1_mix.pt`; `rig/go.sh` takes the new file with `PPW=PATH`.
