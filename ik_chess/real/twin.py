@@ -261,6 +261,11 @@ class Twin:
             self.srv.pred_stream_fn = lambda Q: predicted_measured(Q, self.srv.dt, self.sag.gravity_torque, tracking=trk)
         self.rec: list = []
         self.mo = RecSkills(self.w, 0, speed=1.0, grasp_heights=(self._gh_override if (self._gh_override or self.cfg.setup.get("grasp_height") == "table" or self.grasp_report) else "auto"))      # no profile chooser result and no table request: the core chooser's own "auto" (real-size sets); an empty dict would silently mean the table
+        hf = (self.cfg.setup or {}).get("home_floor") or {}          # go_home's floor, this rig's expected sag over the board model (#542): sag0 + sag x (reach / 0.436 m)^2
+        if "sag_mm" in hf:
+            self.mo.home_floor_sag = float(hf["sag_mm"]) / 1000.0
+        if "sag0_mm" in hf:
+            self.mo.home_floor_sag0 = float(hf["sag0_mm"]) / 1000.0
         self.mo.grasp_frac = {t: float(f) for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items()}
         self.mo.rec, self.mo.ckpts = self.rec, []
         self.mo.single_attempt = True          # #336 (a): a miss ends the offline plan; a retry re-slid onto the pawn the first close had pushed (stale camera position) and moved it 16-19 mm. The real Session re-looks and re-plans after an abort.
