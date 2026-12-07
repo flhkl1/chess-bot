@@ -1,0 +1,41 @@
+{
+ "T_gripper_cam": [
+  [
+   0.9898637375519334,
+   -0.07035071152883357,
+   -0.12337162748016461,
+   0.0017562808120427393
+  ],
+  [
+   -0.12969382700474316,
+   -0.8017669639057167,
+   -0.5833945893015058,
+   0.049220539703070144
+  ],
+  [
+   -0.057873070737446124,
+   0.5934816871452697,
+   -0.8027640965480597,
+   -0.07220330502363709
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "rms_px": 6.387390438340993,
+ "rms_mm": 2.784471047674263,
+ "n": 50,
+ "method": "bundle adjustment with joint corrections (handeye_fit.py)",
+ "arm": "stock",
+ "image_size": [
+  1280,
+  720
+ ],
+ "date": "2026-11-21 15:01",
+ "note": "T_gripper_link<-camera, OpenCV axes, metres; pass as `mount=` to src/robot/wrist_cam or use real.wrist",
+ "_fit_kinematics": "runs/20261203_231154/fit_kinematics.json",
+ "_fit_overnight": "2026-12-07 overnight (#542)"
+}

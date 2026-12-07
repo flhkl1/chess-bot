@@ -185,7 +185,14 @@ def main(argv=None):
     ap.add_argument("--focal", action="store_true", help="also fit a scale of the wrist camera's focal length (prior sigma 3 %%)")
     ap.add_argument("--hinge", action="store_true", help="also fit the folding board's fold angle (far half about the hinge line, prior sigma 2 deg)")
     ap.add_argument("--links", action="store_true", help="also fit the upper-arm and forearm lengths (prior sigma 5 mm): the printed links were never measured")
+    ap.add_argument("--flat", action="store_true", help="hold the board's two tilts at 0: the planner's board (boardlayout) is flat, so a tilted "
+                    "fit cannot go live (12-07: the free fit tilted it 4.5 deg)")
+    ap.add_argument("--board-top-mm", type=float, default=None, help="pin the board's top at this height in the arm frame (measured: table "
+                    "under the base + board thickness). The board's height and the lift offset trade off almost exactly (12-07: the flat fit "
+                    "put the top at 14 mm, the live model at 57.5; Jack measured 25 mm of board on a table at 1.8 mm)")
     a = ap.parse_args(argv)
+    if a.flat:
+        FK.SIG[14:16] = 1e-7                                    # b_tx, b_ty pinned at their prior mean (0) by the prior term and x_scale
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     cfg = Config.load(a.config)
@@ -205,6 +212,9 @@ def main(argv=None):
     NH = 1 if a.hinge else 0
     NF = 1 if a.focal else 0
     C = np.asarray(bm.center_mm, float) / 1000.0
+    if a.board_top_mm is not None:                              # b_dz pinned so that the board's top lands at the measured height
+        FK.PRIOR_MEAN[12] = a.board_top_mm / 1000.0 - C[2]
+        FK.SIG[12] = 1e-7
     K = np.asarray(wb.K, float)
     per = Perception(str(RIG / "weights/board-corners-v1/board_corners_v1.pt"), str(YUAN / "weights/pose_v2_set42.pt"), K, float(bm.square_mm) / 1000.0,
                      dev="cpu", yolo_base="yolo11s-pose.yaml", colour_sign=1.0)
@@ -218,6 +228,8 @@ def main(argv=None):
     (out / "looks_labelled.json").write_text(json.dumps(looks))
     p0 = np.zeros(len(FK.NAMES) + NL + NH + NF)
     p0[16] = FK.PRIOR_MEAN[16] = -0.0063                       # the CAD's closed-jaw tip; free with its prior sigma (15 mm)
+    ps = p0.copy()                                              # the solver's start; p0 stays the live calibration (the 'before' numbers)
+    ps[12] = FK.PRIOR_MEAN[12]
     XS = np.r_[FK.SIG, [0.005] * NL, [np.radians(2.0)] * NH, [0.03] * NF]
     NP = len(FK.NAMES)
 
@@ -237,7 +249,7 @@ def main(argv=None):
         return np.r_[hold_residuals(q, hs, wb, bm, C, TH[0]), r1, p[NP:NP + NL] / 0.005, p[NP + NL:NP + NL + NH] / np.radians(2.0), p[NP + NL + NH:] / 0.03]
 
     allk = list(range(len(looks)))
-    fit = least_squares(lambda p: resid(p), p0, loss="soft_l1", f_scale=2.0, x_scale=XS)
+    fit = least_squares(lambda p: resid(p), ps, loss="soft_l1", f_scale=2.0, x_scale=XS)
     q0_, q1_ = use(p0), None
     px0 = residuals_h(q0_, looks, wb, bm, C, 0.0, None, TH[0], KF[0])[:-NP]
     pe0, ae0 = pose_err(q0_, looks, wb, allk)
@@ -251,7 +263,7 @@ def main(argv=None):
     held_sq = set(sqs[::3])
     held = [k for k in allk if looks[k]["square"] in held_sq]
     train = [k for k in allk if k not in held]
-    fcv = least_squares(lambda p: resid(p, set(train)), p0, loss="soft_l1", f_scale=2.0, x_scale=XS)
+    fcv = least_squares(lambda p: resid(p, set(train)), ps, loss="soft_l1", f_scale=2.0, x_scale=XS)
     q_ = use(p0)
     peh0, aeh0 = pose_err(q_, looks, wb, held)
     pxh0 = residuals_h(q_, looks, wb, bm, C, 0.0, set(held), TH[0], KF[0])[:-NP]
@@ -302,9 +314,17 @@ def main(argv=None):
     (prop / "wrist_hand_eye_long.json").write_text(json.dumps(he, indent=1) + "\n")
     bd = json.loads(Path(cfg.board_model).read_text())
     Rb = FK.rot([fit.x[14], fit.x[15], fit.x[13]])
-    for key, v in bd["corners_mm"].items():
-        P = np.asarray(v, float) / 1000.0
-        bd["corners_mm"][key] = ((C + Rb @ (P - C) + fit.x[10:13]) * 1000.0).tolist()
+    move = lambda v: ((C + Rb @ (np.asarray(v, float) / 1000.0 - C) + fit.x[10:13]) * 1000.0).tolist()   # noqa: E731
+    bd["corners_mm"] = {key: move(v) for key, v in bd["corners_mm"].items()}
+    # 12-07: the planner (boardlayout.layout_from_board_model) reads the centre, the directions and the top, not the corners; the
+    # overnight file moved only the corners and was a no-op for planning. Same rewrite as real/apply_handeye.py.
+    for key in ("center_mm", "origin_mm"):
+        if bd.get(key) is not None:
+            bd[key] = move(bd[key])
+    for key in ("normal", "files_dir", "ranks_dir"):
+        bd[key] = (Rb @ np.asarray(bd[key], float)).tolist()
+    bd["top_surface_z_mm"] = bd["center_mm"][2]
+    bd["yaw_deg"] = float(np.degrees(np.arctan2(bd["files_dir"][1], bd["files_dir"][0])))
     bd.setdefault("notes", {})
     if isinstance(bd["notes"], dict):
         bd["notes"]["fit_overnight_20261207"] = {k: show[k] for k in ("b_dx", "b_dy", "b_dz", "b_yaw", "b_tx", "b_ty")}

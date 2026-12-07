@@ -1,5 +1,7 @@
 # Proposed calibration, 2026-12-07 overnight (#542): NOT live
 
+> **Superseded on 12-07 afternoon by `../flat_top/proposed/`.** This board file moved only `corners_mm`, which the planner ignores. See that README.
+
 From `scripts/long_arm/overnight/fit_overnight.py` (base model: joint offsets, camera mount, board pose, jaw tip), fit to 135 wrist-camera looks and
 Jack's 14 powered ruler holds. Results: `../fit_overnight.json`; write-up: `docs/NIGHT_20261207.md`, item 4.
 
