@@ -3,7 +3,7 @@
 **This set replaces `../../proposed/`.** The overnight board file there moved only `corners_mm`, and the planner reads `center_mm` / `files_dir` / `ranks_dir` / `top_surface_z_mm`, so for planning it was a no-op.
 
 How it was made: `fit_overnight.py --reuse ../looks_labelled.json --holds ../holds_input.json --flat --board-top-mm 26.8`
-- `--flat`: the planner's board is flat.
+- `--flat`: no tilt. A tilted board would also plan (`boardlayout._tilt_layout`); the flat fit is the one pinned to the measured height.
 - `--board-top-mm 26.8`: Jack measured the board at 25 mm on the table that carries the base; the table is 1.8 mm in the arm frame.
 
 **Fit quality.**
@@ -16,7 +16,7 @@ How it was made: `fit_overnight.py --reuse ../looks_labelled.json --holds ../hol
 **What the set says.**
 - Joint offsets: lift +0.7°, elbow +6.1°, wrist flex −3.1°, roll +1.1°.
 - The board is 16–22 mm nearer the base than the live model, with its top at 26.8 mm (live: 57.5).
-- The jaw tip is 4.7 mm below the CAD's.
+- The jaw tip is −4.7 mm along the gripper, against the CAD's −6.3 mm. No file carries it; the runner keeps the CAD's.
 
 **Twin, with the rig config pointed at these three files:** 14 of 14 test moves plan:
 - every white back-rank piece, h1 rook included (live calibration: 3 of 8);

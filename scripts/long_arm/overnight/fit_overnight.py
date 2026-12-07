@@ -185,8 +185,8 @@ def main(argv=None):
     ap.add_argument("--focal", action="store_true", help="also fit a scale of the wrist camera's focal length (prior sigma 3 %%)")
     ap.add_argument("--hinge", action="store_true", help="also fit the folding board's fold angle (far half about the hinge line, prior sigma 2 deg)")
     ap.add_argument("--links", action="store_true", help="also fit the upper-arm and forearm lengths (prior sigma 5 mm): the printed links were never measured")
-    ap.add_argument("--flat", action="store_true", help="hold the board's two tilts at 0: the planner's board (boardlayout) is flat, so a tilted "
-                    "fit cannot go live (12-07: the free fit tilted it 4.5 deg)")
+    ap.add_argument("--flat", action="store_true", help="hold the board's two tilts at 0 (12-07: the free fit tilted it 4.5 deg, trading the tilt "
+                    "against the lift offset; with --board-top-mm the flat fit is the physical one)")
     ap.add_argument("--board-top-mm", type=float, default=None, help="pin the board's top at this height in the arm frame (measured: table "
                     "under the base + board thickness). The board's height and the lift offset trade off almost exactly (12-07: the flat fit "
                     "put the top at 14 mm, the live model at 57.5; Jack measured 25 mm of board on a table at 1.8 mm)")
