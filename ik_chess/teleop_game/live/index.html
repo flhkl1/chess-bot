@@ -162,7 +162,7 @@ function onStatus(m){
   $('cReach').style.display = m.reach ? 'none' : '';
   const g = $('cGrip'); g.textContent = m.grip.contact ? 'Gripping something' : (m.grip.closed ? 'Jaws closed' : 'Jaws open'); g.className = 'chip ' + (m.grip.contact ? 'ok' : (m.grip.closed ? 'on' : ''));
   $('kv').innerHTML = [
-    ['fingertips', `${m.tip.toFixed(0)} mm above the board`], ['tool point', m.tcp.map(v => v.toFixed(0)).join(', ') + ' mm'],
+    ['hand, lowest point', `${m.tip.toFixed(0)} mm above the board`], ['tool point', m.tcp.map(v => v.toFixed(0)).join(', ') + ' mm'],
     ['tilt / jaws', `${m.tilt.toFixed(0)}° / ${m.yaw.toFixed(0)}°`], ['jaw servo', `cmd ${m.grip.cmd.toFixed(0)}°, at ${m.grip.meas.toFixed(0)}°`],
     ['clear of pieces', hello && hello.pieces_mm && hello.pieces_mm.king ? (m.tip > hello.pieces_mm.king + 5 ? 'yes: above the tallest piece' : `no: ${(hello.pieces_mm.king + 5 - m.tip).toFixed(0)} mm too low to cross`) : '—'],
     ['control loop', `${m.loop_ms.toFixed(0)} ms`], ['big view', LABEL[mainCam] || mainCam],
@@ -272,7 +272,7 @@ function drawMap(cv, big){
       ctx.fillStyle = st.tip < king + 5 ? '#f3c969' : '#43b97a'; ctx.fillRect(x0 - 3 * d, Y(st.tip) - 3 * d, 20 * d, 6 * d);
       ctx.fillStyle = '#ccc'; ctx.font = `${11 * d}px sans-serif`; ctx.textAlign = 'left';
       for (const v of [0, 50, 100, 150]) ctx.fillText(`${v}`, x0 + 22 * d, Y(v));
-      ctx.textAlign = 'center'; ctx.fillText('fingertips', x0 + 7 * d, y0 - 24 * d); ctx.fillText(`${st.tip.toFixed(0)} mm up`, x0 + 7 * d, y0 - 11 * d);
+      ctx.textAlign = 'center'; ctx.fillText('hand', x0 + 7 * d, y0 - 24 * d); ctx.fillText(`${st.tip.toFixed(0)} mm up`, x0 + 7 * d, y0 - 11 * d);
       ctx.fillText(`lean ${st.tilt.toFixed(0)}°`, x0 + 7 * d, y1 + 16 * d);
     }
   }

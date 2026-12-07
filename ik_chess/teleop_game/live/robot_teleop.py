@@ -57,7 +57,9 @@ TILT_LIM = 50.0
 POS_TOL, TILT_TOL, YAW_TOL = 2.0e-3, 2.0, 0.05
 SAFE_UP = 0.09                                # m above the board: the retreat's first leg
 AUTO_TILT_DPS, LEVEL_DPS = 30.0, 12.0          # the tilt leans by itself to keep reaching (deg/s), and eases back toward the preferred tilt
-CORR_GAIN, CORR_MAX = 0.05, math.radians(4.0)   # steady-state correction: per tick, while the command is still; bound
+CORR_GAIN, CORR_MAX = 0.05, math.radians(4.0)
+HOLD_RELEASE = math.radians(3.0)               # a stop keeps the last command unless the arm lags it by more (then goal := present, to stop a push)
+BODY_CLEAR = 0.001                             # the lowest point of the hand (jaws, wrist housing, camera) stays this far above the board top   # steady-state correction: per tick, while the command is still; bound
 CONTACT_RAD = math.radians(6.0)               # the jaw this far behind its close command AND not moving for 3 ticks = it met something
 
 _out_mu = threading.Lock()
@@ -79,6 +81,24 @@ def log(*a):
         send({"t": "log", "msg": msg[:400]})
     except Exception:            # noqa: BLE001  (the pipe is gone: the bridge has ended)
         pass
+
+
+def connect_keep_goals(drv):
+    """The driver's connect() without its goal := present when every servo already has torque on. That write lets the arm sag
+    one steady-state step under gravity: with a hold at every connect, stop and exit, an evening of sessions lowered the arm
+    20 mm. A servo with torque off still gets the driver's own path (goal = present before torque comes on: no jump)."""
+    r = drv.robot
+    r.bus.connect()
+    if not r.is_calibrated:
+        r.bus.disconnect(disable_torque=False)
+        raise RuntimeError("the servos' calibration does not match the LeRobot calibration file: run lerobot-calibrate")
+    on = {m: int(v) for m, v in r.bus.sync_read("Torque_Enable", normalize=False, num_retry=3).items()}
+    if on and all(on.values()):
+        drv.connected = True
+        return True
+    r.bus.disconnect(disable_torque=False)
+    drv.connect()
+    return False
 
 
 def take_arm_lock():
@@ -124,8 +144,9 @@ class Teleop:
         units = Units.from_config(self.cfg)
         hw = units.joint_limits_rad()
         self.driver = LeRobotDriver(self.cfg, units)          # a dry run only reads: connect() sets goal = present, nothing moves
-        self.driver.connect()
-        log(f"teleop: arm connected ({'DRY: nothing will be commanded' if self.dry else 'LIVE'})")
+        kept = connect_keep_goals(self.driver)
+        log(f"teleop: arm connected ({'DRY: nothing will be commanded' if self.dry else 'LIVE'}; "
+            f"{'the servos keep their goals' if kept else 'a servo had torque off: goals set to present'})")
         self.s = Session(self.cfg, self.bm, DRY if self.dry else FULL, True, None if self.dry else self.driver, {}, None,
                          estop=self.estop, input_fn=lambda *_: "", out=log, hw_limits=hw)
         self.twin, self.kin, self.lim = self.s.twin, self.s.twin.kin, self.s.base_lim
@@ -141,6 +162,7 @@ class Teleop:
         self.track_tol, self.track_time = math.radians(self.cfg.track_tol_deg), self.cfg.track_time_s
         self._board()
         self._jaw()
+        self._distal_setup()
         self._cams()
         log(f"teleop: ready in {time.time() - t0:.1f} s; board top {1000 * self.top:.1f} mm, floor for the gripper point "
             f"{1000 * (self.floor - self.top):.1f} mm above it; sag comp {'on' if self.comp else 'off'}")
@@ -241,11 +263,62 @@ class Teleop:
         q6 = np.append(np.asarray(q5, float) + self.corr, g)
         return q6 if self.comp is None else self.comp(q6)
 
-    def _pose_ok(self, q5, g):
+    def _distal_setup(self):
+        """The hand (everything from the wrist-roll body down: jaws, gripper, wrist housing, camera) as hull points for a fast lowest-point test.
+        A leaning gripper swings the wrist housing below the jaw tips (at 50 deg of lean and grasp height it reaches 26-38 mm under the board top),
+        so the tool-point floor alone does not keep the hand off the board."""
+        import mujoco
+        cl = self.twin.mo.cl
+        pm = cl.pm
+        self._dpm, self._dpd = pm, mujoco.MjData(pm)
+        self._dpd.qpos[:] = self.twin.w.d.qpos
+        self._dqadr = list(cl.rb["qadr"])
+        try:
+            from scipy.spatial import ConvexHull
+        except Exception:                      # noqa: BLE001
+            ConvexHull = None
+        pts = []
+        for gi in cl.distal_g:
+            if pm.geom_type[gi] == mujoco.mjtGeom.mjGEOM_MESH:
+                mid = pm.geom_dataid[gi]
+                V = np.array(pm.mesh_vert[pm.mesh_vertadr[mid]: pm.mesh_vertadr[mid] + pm.mesh_vertnum[mid]], float)
+                if ConvexHull is not None and len(V) > 16:
+                    try:
+                        V = V[ConvexHull(V).vertices]
+                    except Exception:          # noqa: BLE001
+                        pass
+            else:
+                a = pm.geom_aabb[gi]
+                V = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], float) * a[3:] + a[:3]
+            pts.append((int(gi), V))
+        self._dpts = pts
+        log(f"teleop: hand model: {len(pts)} parts, {sum(len(v) for _, v in pts)} hull points")
+
+    def _lowest(self, q5, g=None):
+        """Lowest point (m, scene z) of the hand at arm angles q5 and jaw angle g."""
+        import mujoco
+        d = self._dpd
+        for a, v in zip(self._dqadr[:5], np.asarray(q5, float)[:5]):
+            d.qpos[a] = v
+        if g is not None and len(self._dqadr) > 5:
+            d.qpos[self._dqadr[5]] = g
+        mujoco.mj_kinematics(self._dpm, d)
+        z = np.inf
+        for gi, V in self._dpts:
+            z = min(z, float(d.geom_xpos[gi][2] + (V @ d.geom_xmat[gi][6:9]).min()))
+        return z
+
+    def _pose_ok(self, q5, g, ref=None):
+        """The runner's command check, the tool-point floor, and the whole hand above the board top
+        (or, when it starts lower than that, never lower than ref: the target's or the last command's lowest point)."""
         from real.safety import command_ok
         if not command_ok(self._send_of(q5, g), self.lim, self.twin.tcp_of):
             return False
-        return float(self.kin.fk(q5)[0][2]) >= self.floor - 1e-4
+        if float(self.kin.fk(q5)[0][2]) < self.floor - 1e-4:
+            return False
+        low = self._last_low = self._lowest(q5, g)
+        ref = self._low_goal if ref is None else ref
+        return low >= self.top + BODY_CLEAR or low >= ref - 1e-4
 
     def _accept(self, p, yaw, tilt):
         p = np.asarray(p, float).copy()
@@ -259,6 +332,7 @@ class Teleop:
         if perr > POS_TOL or terr > TILT_TOL or abs(yerr) > YAW_TOL or not self._pose_ok(q, self.g_cmd):
             return False
         self.target_p, self.target_yaw, self.target_tilt, self.q_goal = p, yaw, tilt, q
+        self._low_goal = self._last_low
         return True
 
     def _accept_auto(self, p, yaw, tilt, auto, level):
@@ -300,6 +374,29 @@ class Teleop:
         self.contact_n, self.contact = 0, False
         self.bad_since = None
         self.corr = np.zeros(5)                   # the sag model's residual, learnt while the arm stands still (as the runner's hold correction)
+        if not self.dry:
+            self._take_over_goals(q)
+        self._low_goal = self._low_cmd = self._lowest(q[:5], float(q[5]))
+
+    def _take_over_goals(self, q):
+        """Start from what the servos already hold: the correction is set so the first command reproduces their goals (no jump,
+        no sag), and the jaws keep their goal (a held piece stays squeezed)."""
+        try:
+            g = self.driver.robot.bus.sync_read("Goal_Position")
+            goal = np.asarray(self.driver.units.from_lerobot({f"{m}.pos": v for m, v in g.items()}), float)
+        except Exception as e:                 # noqa: BLE001
+            log(f"teleop: could not read the servos' goals ({e}); starting from the present pose")
+            return
+        corr = np.zeros(5)
+        for _ in range(3):
+            q6 = np.append(self.q_cmd + corr, goal[5])
+            out = q6 if self.comp is None else self.comp(q6)
+            corr = np.clip(corr + (goal[:5] - out[:5]), -CORR_MAX, CORR_MAX)
+        self.corr = corr
+        self.g_cmd = float(goal[5])
+        if self.g_cmd < float(q[5]) - math.radians(2.0):
+            self.contact, self.contact_n = True, 0        # the jaws are squeezing something: keep it
+        log(f"teleop: took over the servos' goals (correction {np.degrees(corr).round(2).tolist()} deg, jaw goal {math.degrees(self.g_cmd):.1f} deg)")
 
     # ---------------------------------------------------------------- threads
     def reader(self):
@@ -367,13 +464,23 @@ class Teleop:
             time.sleep(0.01)
 
     # ---------------------------------------------------------------- control
-    def hold_here(self, why):
-        """Freeze: goal := present (never cut torque), and the target follows the arm."""
+    def hold_here(self, why, release=False):
+        """Freeze (never cut torque) and the target follows the arm. The servos stay on the last command, which is at most a tick
+        ahead of the arm: no sag. When the arm lags it (blocked, pushing) or release is asked: goal := present, which stops the
+        push at the cost of one gravity sag step."""
         if not self.dry:
             try:
-                self.driver.hold()
+                q = self.driver.read_q()
+                if release or np.abs(self.q_cmd - q[:5]).max() > HOLD_RELEASE:
+                    self.driver.hold()
+                else:
+                    self.driver.send_q(self._send_of(self.q_cmd, self.g_cmd))
             except Exception as e:           # noqa: BLE001
                 log(f"teleop: hold failed ({e})")
+                try:
+                    self.driver.hold()
+                except Exception:            # noqa: BLE001
+                    pass
         self.frozen_why = why
         self._adopt_measured()
 
@@ -447,9 +554,10 @@ class Teleop:
             self.g_cmd = min(self.g_open, self.g_cmd + GRIP_RATE * dt)
         if not self.dry and np.abs(self.q_goal - self.q_cmd).max() < 1e-4:     # standing: learn what the sag model misses
             self.corr = np.clip(self.corr + CORR_GAIN * (self.q_cmd - q[:5]), -CORR_MAX, CORR_MAX)
-        if not self._pose_ok(self.q_cmd, self.g_cmd):
+        if not self._pose_ok(self.q_cmd, self.g_cmd, ref=min(self._low_goal, self._low_cmd)):
             self.reach_ok = False
             return                                # never send a pose outside the limits: the servos keep the last good goal
+        self._low_cmd = self._last_low
         if self.dry:
             self.q_sim = np.append(self.q_cmd, self.g_cmd)
             return
@@ -460,7 +568,7 @@ class Teleop:
                 self.bad_since = now
             elif now - self.bad_since > self.track_time:
                 j = ["pan", "shoulder", "elbow", "wrist flex", "wrist roll"][int(err.argmax())]
-                self.hold_here(f"Blocked: the {j} could not follow ({math.degrees(err.max()):.0f} deg behind). Back off, then R to resume.")
+                self.hold_here(release=True, why=f"Blocked: the {j} could not follow ({math.degrees(err.max()):.0f} deg behind). Back off, then R to resume.")
         else:
             self.bad_since = None
 
@@ -480,7 +588,8 @@ class Teleop:
             if not self._accept(p, self.target_yaw, self.target_tilt):
                 break
             self.q_cmd = self.q_cmd + np.clip(self.q_goal - self.q_cmd, -self.jcap, self.jcap)
-            if self._pose_ok(self.q_cmd, self.g_cmd):
+            if self._pose_ok(self.q_cmd, self.g_cmd, ref=min(self._low_goal, self._low_cmd)):
+                self._low_cmd = self._last_low
                 self.driver.send_q(self._send_of(self.q_cmd, self.g_cmd))
             self.q_meas = self.driver.read_q()
             time.sleep(1.0 / HZ)
@@ -491,7 +600,7 @@ class Teleop:
             log("teleop: at the ready pose")
         except Exception as e:                # noqa: BLE001  (a refused plan or an abort: hold where it is)
             log(f"teleop: the ready move stopped: {type(e).__name__}: {e}")
-            self.hold_here(f"The ready move stopped: {e}")
+            self.hold_here(f"The ready move stopped: {e}", release=True)     # q_cmd is stale after the runner's own moves
             return
         self._adopt_measured()
         self.frozen_why = None
@@ -505,7 +614,7 @@ class Teleop:
               "workable": bool(self.workable), "q": np.degrees(q).round(1).tolist(),
               "qc": np.degrees(np.append(self.q_cmd, self.g_cmd)).round(1).tolist(),
               "tcp": (1000 * p).round(1).tolist(), "target": (1000 * self.target_p).round(1).tolist(),
-              "h": round(1000 * (p[2] - self.top), 1), "tip": round(1000 * (p[2] - self.tip_below - self.top), 1),
+              "h": round(1000 * (p[2] - self.top), 1), "tip": round(1000 * (self._lowest(q[:5], float(q[5])) - self.top), 1),
               "yaw": round(math.degrees(yaw), 1), "tilt": round(tilt, 1), "ttilt": round(self.target_tilt, 1),
               "grip": {"cmd": round(math.degrees(self.g_cmd), 1), "meas": round(math.degrees(float(q[5])), 1),
                        "closed": self.g_cmd < self.g_open - 0.05, "contact": bool(self.contact)},
@@ -627,11 +736,7 @@ class Teleop:
                     next_t = time.monotonic()
         finally:
             self.stop.set()
-            try:
-                if not self.dry:
-                    self.driver.hold()
-            except Exception:                    # noqa: BLE001
-                pass
+            # no goal := present here: the servos keep the last command (hold_here already stopped any motion)
             for cam in self.rig.values():
                 try:
                     cam.close()

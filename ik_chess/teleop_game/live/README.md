@@ -26,11 +26,13 @@ The `chessbot run` stays open as the lifeline. Disconnect, Ctrl-C on the server,
 - **Deadman 0.3 s:** with no input, the arm holds.
 - **Lost link:** the arm holds and the session ends.
 - **E-STOP:** Esc, the Back button, or the red button.
-- **Limits:** every command goes through the runner's own `command_ok` (joint limits, workspace, hover floor) after sag compensation. The gripper point stays above the board top + jaw depth + 2 mm.
+- **Limits:** every command goes through the runner's own `command_ok` (joint limits, workspace box) after sag compensation.
+- **Floors:** the tool point stays above the board top + jaw depth + 2 mm. The lowest point of the whole hand (jaws, gripper, wrist housing, camera; convex hulls of the model's meshes) stays 1 mm above the board top. A leaning gripper swings the wrist housing below the jaw tips: at 50° of lean and grasp height it would reach 26–38 mm under the board.
 - **Rate caps:** joint rate is capped at half the configured joint speeds, plus LeRobot's 6° step clamp.
 - **Blocked joint:** a joint that lags more than `track_tol_deg` for longer than `track_time_s` freezes the arm. Back off, then press R.
 - **Jaws:** they close until they meet something, then squeeze `grip_squeeze_deg` and hold.
-- **Ready pose (H):** straight up to a safe height, then the runner's own checked path.
+- **Ready pose (H):** straight up to a safe height, then the runner's own checked path (via home when it starts far from it).
+- **No sag ratchet:** the controller keeps the servos' goals when it connects and when it stops, and starts from what they hold. The driver's goal := present lets the arm sag one gravity step each time: 20 mm over an evening of reconnects. The jaws keep their goal, so a held piece stays squeezed across a reconnect. A stop uses goal := present only when the arm lags the command by more than 3°, which ends a push.
 
 ## Driving
 
@@ -44,3 +46,9 @@ The `chessbot run` stays open as the lifeline. Disconnect, Ctrl-C on the server,
     python3 test_controller.py --mv 0,1,0 --secs 6   # dry: drive 24 cm out (auto-lean)
     python3 test_controller.py --live --seq "0,0,1:1;0,1,0:1;0,-1,0:1"   # live: up 4 cm, out and back
     scripts/long_arm/ik_py.sh ../teleop_game/reach_check.py              # dry: which tilts reach each square
+    scripts/long_arm/ik_py.sh ../teleop_game/geom_check.py               # dry: every mission square at grasp height and floor, hand clearance
+
+On this laptop, with server.py running:
+
+    node cdp_test.mjs "http://localhost:8771/?dry=1" OUT_DIR    # dry page smoke test (headless Chromium)
+    node cdp_live.mjs "http://localhost:8771/" OUT_DIR          # LIVE: moves the real arm (see the file's first line)
