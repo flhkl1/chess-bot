@@ -1592,6 +1592,10 @@ class TrackingErrorDetector:
 
 
 GUARD_DETECTOR = TrackingErrorDetector
+UNLOAD_BEFORE_RELEASE = _os_mod.environ.get("IK_UNLOAD_BEFORE_RELEASE", "1") == "1"     # #261: before the jaw opens, back the put-down command off until the piece no longer presses on the board
+UNLOAD_STEP = float(_os_mod.environ.get("IK_UNLOAD_STEP", "0.00005"))      # m: command raise per unload step
+UNLOAD_MAX = float(_os_mod.environ.get("IK_UNLOAD_MAX", "0.003"))         # m: furthest the command is raised (more is a wedged piece, not a preload)
+UNLOAD_FORCE = float(_os_mod.environ.get("IK_UNLOAD_FORCE", "0.02"))      # N: the piece-board normal force that counts as unloaded
 SEAT = _os_mod.environ.get("IK_SEAT", "0") == "1"                         # lower the held piece onto the board (contact) before the release
 SEAT_SENSE = _os_mod.environ.get("IK_SEAT_SENSE", "oracle")               # "oracle": the simulator's piece height and piece-board contact; "load": only what the real servos report (present load / tracking error of the descending joints)
 SEAT_F_THR = float(_os_mod.environ.get("IK_SEAT_F_THR", "0.02"))          # N.m: load rise over the free-descent baseline that means board contact
@@ -2727,6 +2731,42 @@ class Skills(Motion):
         keep = [q for q in qs_full if float(kin.fk(np.asarray(q, float)[:5])[0][2]) >= z_cur + 0.0003]
         return keep + ([np.asarray(qn[0], float)] if qn is not None else [np.asarray(qs_full[-1], float)])
 
+    def _board_load(self, name):
+        """Sum of the normal contact forces (N) between piece `name` and the board surface. In the sim this stands for the load/tracking-error rise a real servo reports."""
+        w = self.w
+        gs, surf = set(int(g) for g in self.cl.piece_g[name]), self.cl.surf_g
+        f6, tot = np.zeros(6), 0.0
+        for i in range(w.d.ncon):
+            c = w.d.contact[i]
+            g1, g2 = int(c.geom1), int(c.geom2)
+            if (g1 in gs and g2 in surf) or (g2 in gs and g1 in surf):
+                mujoco.mj_contactForce(w.m, w.d, i, f6)
+                tot += abs(float(f6[0]))
+        return tot
+
+    def _unload_before_release(self, name, plan):
+        """#261: the put-down command is a little below where the piece meets the board (it stands higher in the jaws / tilted than the believed pose), so the arm presses the piece onto the board and, when
+        the jaw opens, relaxes down by that much (invariant no_release_dip: TCP may not go down while the jaw opens). Raise the command in small steps, through IK like any pose, until the board no longer
+        carries the piece (the servo keeps its holding torque; a command equal to the present joints would zero it), THEN open the jaw."""
+        if not UNLOAD_BEFORE_RELEASE or GUARDED_PLACE:
+            return
+        raised, f = 0.0, self._board_load(name)
+        f_start = f
+        qc = np.asarray(self.srv.q_cmd, float)
+        while f > UNLOAD_FORCE and raised < UNLOAD_MAX:
+            tcp = np.asarray(self.kin.fk(qc[:5])[0], float) + np.array([0.0, 0.0, UNLOAD_STEP])
+            qn = self.ik_path([tcp], [plan["yaw"]], [plan["tilt"]], qc[:5])
+            if qn is None:
+                break
+            qc = np.append(qn[0], float(self.srv.q_cmd[5]))
+            self._go([qc])
+            self.srv.wait(0.04)
+            raised += UNLOAD_STEP
+            f = self._board_load(name)
+        if raised > 0.0:
+            self.log(f"release: {name}: put-down preload removed, command raised {raised * 1000:.2f} mm (board load {f_start:.2f} -> {f:.2f} N)")
+            self.srv.wait(0.1)
+
     def _seat(self, name, plan, target_xy, qs):
         """The held piece hangs a few mm above the board (it slides up in the foam pads while the jaws close and the arm lifts it; the planned height assumes it did not: queen 3.7 mm,
         king 2-3.4 mm in the 30-ply audit), so the release is a drop that tilts it and shifts it 3-4 mm. Lower the gripper slowly (SEAT_SPEED) until the piece's base touches
@@ -2916,6 +2956,7 @@ class Skills(Motion):
         if _rd is not None:
             self.log(f"RELEASE_DIAG start {name} (in the jaws, error {e_pre:.1f} mm)")
             self.srv.hooks.append(_rd)
+        self._unload_before_release(name, plan)
         _tcp0 = self.srv.d.site_xpos[self.rb["site"]].copy()          # diagnostics: how far the pad/TCP moves while the jaw opens (arm relaxing after the squeeze)
         _tcpmax = [np.zeros(3)]
 
