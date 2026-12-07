@@ -1,0 +1,44 @@
+"""DIAGNOSTIC (planfin, #261): per-tick TCP height vs the commanded TCP height around every release of one matrix cell-move. Not a gate; removed before merge."""
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from simtest import Case  # noqa: E402
+from simtest import runner as R  # noqa: E402
+from simtest import trace as T  # noqa: E402
+import test_matrix_smoke as M  # noqa: E402
+
+
+@pytest.mark.skipif(not os.environ.get("DIAG_CELL"), reason="diagnostic")
+def test_diag(monkeypatch):
+    cell, move = os.environ["DIAG_CELL"], os.environ["DIAG_MOVE"]
+    arm, board, pset, near_gap, riser = M.CELLS[cell]
+    long_arm = arm.startswith("ext:")
+    if long_arm:
+        monkeypatch.setenv("IK_WRIST_HW", "1")
+    sq, border, hinge, thick = M.BOARDS[board]
+    fen, uci = (M.BLACK_MOVES if cell.endswith("black") else M.MOVES)[move]
+    case = Case(seed=11, arm=arm, square=sq, border=border, piece_set=pset, offset_frac=0.10, fen=fen, uci=uci,
+                extra=dict(near_gap=near_gap, hinge_gap=hinge, board_thick=thick, arm_raise=riser, two_robots=True, measured_housing=not long_arm))
+    w, mo, pl, b = R.build(case)
+    skills = pl.skills if hasattr(pl, "skills") else [mo]
+    tr = T.attach(w, skills, 3, pl)
+    res = pl.play(b, case.move)
+    a = tr.arrays()
+    print("DIAG result ok", res.ok, flush=True)
+    for k in sorted(set(a["arm"].tolist())):
+        rows = np.flatnonzero(a["arm"] == k)
+        g, gm, z = a["q_cmd"][rows, 5], a["q"][rows, 5], a["tcp"][rows, 2]
+        held = np.array([tr.held[r] is not None for r in rows])
+        kin = skills[k].kin
+        zc = np.array([float(kin.fk(a["q_cmd"][r, :5])[0][2]) for r in rows])
+        opening = np.concatenate([[False], np.diff(g) > 1e-4])
+        for j in np.flatnonzero(opening[1:] & ~opening[:-1] & held[:-1]) + 1:
+            print(f"DIAG arm {k} release at row {rows[j]} piece {tr.held[rows[j-1]]}", flush=True)
+            for i in range(max(j - 12, 0), min(j + 40, len(rows))):
+                print(f"DIAG  i={i - j:+3d} g_cmd={g[i]:.4f} g_meas={gm[i]:.4f} tcp_z={1000 * z[i]:9.3f} cmd_z={1000 * zc[i]:9.3f} err={1000 * (z[i] - zc[i]):+7.3f} held={held[i]}", flush=True)
