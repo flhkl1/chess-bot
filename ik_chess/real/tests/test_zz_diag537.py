@@ -39,6 +39,11 @@ def test_diag():
 
     def gh(*a, **k):
         st["att"] += 1
+        if os.environ.get("DIAG_DEFER") == "1" and not mo._pq:
+            qa = mo.q_now()
+            qb = qa.copy()
+            qb[1] -= 0.05        # a short deferred leg (the shoulder lift 0.05 rad) standing in for a queued retreat
+            mo._go([qa + (qb - qa) * t for t in (0.25, 0.5, 0.75, 1.0)], defer=True)
         print(f"DIAG att{st['att']} go_home called with {len(mo._pq)} queued retreat points", flush=True)
         n, e, t = state()
         tcp = mo.kin.fk(mo.srv.q()[:5])[0] if False else w.d.site_xpos[mo.rb["site"]].copy()
