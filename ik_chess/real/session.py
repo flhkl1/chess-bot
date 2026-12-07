@@ -128,11 +128,26 @@ class Session:
         plan, scale = retime(plan, lim, self.scale)
         if scale < self.scale - 1e-9:
             self.out(f"  planner speed is above the {lim.max_speed:g} rad/s cap: running this segment at x{scale:.2f}")
+        scale = self.reach_capped(plan, scale)
         self.replayer.scale = scale
         try:
             return self.replayer.run(plan)
         finally:
             self.replayer.scale = self.scale
+
+    def reach_capped(self, plan, scale):
+        """#538: the replay scale for `plan`, slowed (never sped up) until the stall metric the replayer will measure is PREDICTED to stay under cfg.stall_margin x the stall limit under the fitted servo lag model.
+        The joint speed caps are in rad/s, but the guard counts millimetres at the tip: at a far square 5.5 deg of pan lag is 40 mm. The limit itself is unchanged."""
+        cfg = self.cfg
+        if cfg.stall_margin <= 0 or cfg.stall_guard_mm <= 0 or len(plan.traj) < 3:
+            return scale
+        from .servo_model import stall_servo_params
+        from .timing import stall_scale
+        f, info = stall_scale(plan.traj, plan.dt / scale, self.twin, stall_servo_params(cfg.arm), stall_mm=cfg.stall_guard_mm, margin=cfg.stall_margin)
+        if f < 1.0:
+            self.out(f"  reach cap: the predicted stall metric is {info['peak_1']:.0f} mm (limit {cfg.stall_guard_mm:.0f}, planned under {info['limit']:.0f}): running this plan at x{f:.2f} of its speed ({info['peak']:.0f} mm predicted)" + ("" if info["ok"] else " - STILL OVER at the slowest allowed speed"))
+        self.event("reach_cap", plan=plan.name, peak_1_mm=round(info["peak_1"], 1), peak_mm=round(info["peak"], 1), limit_mm=round(info["limit"], 1), factor=round(f, 3), ok=info["ok"])
+        return scale * f
 
     def timed(self, plan, lim=None):
         """The plan re-timed per segment under the real limits (real/timing.py). -> (plan2, report)."""

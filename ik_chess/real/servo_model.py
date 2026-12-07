@@ -256,6 +256,19 @@ FIT189 = TrackingParams(grav_rad_per_nm=(0.0, 0.061533, 0.063701, 0.06216, 0.0),
                         play_per_nm=(0.0, 0.040309, 0.035426, 0.0383, 0.0))
 
 
+# #538: the long arm's tracking model refitted on the 54 hover / leave-home plans of Jack's rig runs of 2026-12-06 / 12-07 (42 mm board, P 32 on lift / elbow / flex, joint caps 60/50/50/60/50 deg/s), by minimising the error of the
+# replayer's own metric (the 1 s high-passed deviation at the TCP and every distal geom, mm) over the first 1.6 s of each plan. Velocity lag, stick width and the velocity filter are refitted; the gravity droop and the load-dependent
+# stick are the Dec 3 values (they are high-passed away over a 1 s hover). Fit error on the peak of that metric per plan: rms 2.3 mm in-sample, 2.6 mm held out by run (5 folds), model bias -1.4 mm (it under-predicts), worst 7.5 mm;
+# the three stalls (39.3, 39.9, 41.0 mm measured) are predicted 34.4, 33.9, 40.7 mm. ik_chess/scripts/stall_replay.py replays it.
+FIT_LONG_538 = TrackingParams(grav_rad_per_nm=(0.0, -0.03233556, 0.03134256, 0.01126707, 0.0), vel_tau_s=(0.095, 0.056, 0.0471, 0.0552, 0.12), vel_ema_s=(0.0518,) * 5, play0_rad=(0.002, 0.0078, 0.0203, 0.0054, 0.0603),
+                              play_per_nm=(0.0, 0.0, 0.0, 0.04, 0.0))
+
+
+def stall_servo_params(arm_name):
+    """The tracking model the reach cap (timing.stall_scale) predicts the stall metric with: the refitted long-arm model for the long arm, FIT189 for the stock arm."""
+    return FIT_LONG_538 if str(arm_name) != "stock" else FIT189
+
+
 def tracking_params(name):
     """Config.servo_model -> TrackingParams or None: 'tracking' = FIT189 (default), 'dir_gain' = the older direction-dependent gain model (DIR_GAIN / DIR_TAU), kept for comparison."""
     if name == "tracking":

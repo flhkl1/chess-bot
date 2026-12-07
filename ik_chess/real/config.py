@@ -62,6 +62,7 @@ class Config:
     lift_check: bool = True                # LOG-ONLY wrist-camera check during the lift ('lift_check' event: is the piece still between the jaws?). Never stops the arm; 0/False = off (lift_check.py)
     drift_warn_s: float = 0.5
     stall_guard_mm: float = 0.0            # hold and abort when the high-passed deviation (1 s) exceeds this many mm (0 = off): separates a stalled joint (56-88 mm in the 130855 log) from real droop and lag (<= 25 mm on every clean logged run); recommended 40 for the stock rig once validated
+    stall_margin: float = 0.70             # #538 reach cap: before a plan runs, its high-passed deviation under the fitted servo lag model (timing.stall_scale) is predicted and the replay is slowed until the peak is under this fraction of stall_guard_mm. The 40 mm limit is NOT changed. 0 = off; inactive while stall_guard_mm = 0
     near_piece_floor_mm: float = 0.0       # near-piece guard: abort when the high-passed deviation in near-piece phases exceeds max(this, half the planned clearance); 0 = OFF (the logs show 12-17 mm of high-passed deviation near the board on clean runs: 5 mm would false-abort every grasp)
     pace_mm: float = 3.0                   # synchronised slowdown: pace when the TCP / a distal geom is further than min(this, half the planned clearance) off the planned configuration at the schedule time (0 = off)
     cross_track_mm: float = 10.0           # hard backstop: hold and abort when the TCP or a distal geom is this far off the planned configuration
