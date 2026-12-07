@@ -1,0 +1,46 @@
+# Long Arm Live: drive the real long arm from the browser
+
+A game page on this laptop that drives the **real** long arm on the rig, live, with the keyboard or an Xbox / PlayStation controller. The page shows:
+- the rig's three cameras;
+- a board map drawn from the arm's own model, which works in the dark.
+
+Missions walk through an opening move by move, timed and scored. The 3D simulator version (`../sim.py`, `../index.html`) is shelved.
+
+## Run it
+
+    cd ik_chess/teleop_game/live
+    python3 server.py --push     # once after changing bridge.py / robot_teleop.py: copies them to ~/Desktop/chess/teleop_game on the robot PC
+    python3 server.py            # then open http://localhost:8771  (dry run: http://localhost:8771/?dry=1, nothing moves)
+
+It needs the `chessbot` command, signed in. Only one session runs at a time. The panel agent and the runs share the arm lock, so the game refuses to start while a job holds the arm.
+
+## How it connects
+
+    browser --WebRTC data channels (ctl / in / vid)--> bridge.py on the robot PC --stdin/stdout--> robot_teleop.py --> LeRobot driver
+       \--HTTP--> server.py --`chessbot run -`--> (signalling: the offer goes in, bridge.py prints the answer)
+
+The `chessbot run` stays open as the lifeline. Disconnect, Ctrl-C on the server, or the server dying all send Ctrl-C to the robot side: the arm holds and the controller ends.
+
+## Safety (robot_teleop.py)
+
+- **Deadman 0.3 s:** with no input, the arm holds.
+- **Lost link:** the arm holds and the session ends.
+- **E-STOP:** Esc, the Back button, or the red button.
+- **Limits:** every command goes through the runner's own `command_ok` (joint limits, workspace, hover floor) after sag compensation. The gripper point stays above the board top + jaw depth + 2 mm.
+- **Rate caps:** joint rate is capped at half the configured joint speeds, plus LeRobot's 6° step clamp.
+- **Blocked joint:** a joint that lags more than `track_tol_deg` for longer than `track_time_s` freezes the arm. Back off, then press R.
+- **Jaws:** they close until they meet something, then squeeze `grip_squeeze_deg` and hold.
+- **Ready pose (H):** straight up to a safe height, then the runner's own checked path.
+
+## Driving
+
+- **Moves** are relative to the big view. On the board map, W = away from the robot.
+- **Auto-lean:** when the tilt you hold can't reach any further, the gripper leans by itself (up to 30°/s). While you drive across the board it eases back toward your preferred tilt (your last Q/E tilt, else straight down).
+- **Height gauge:** the map's gauge marks the pawn's and the king's tops. Below the king's top you can knock pieces over when crossing.
+
+## Tests on the rig
+
+    python3 test_controller.py                  # dry: hello, status, frames
+    python3 test_controller.py --mv 0,1,0 --secs 6   # dry: drive 24 cm out (auto-lean)
+    python3 test_controller.py --live --seq "0,0,1:1;0,1,0:1;0,-1,0:1"   # live: up 4 cm, out and back
+    scripts/long_arm/ik_py.sh ../teleop_game/reach_check.py              # dry: which tilts reach each square
