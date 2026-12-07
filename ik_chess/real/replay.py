@@ -204,6 +204,7 @@ class Replayer:
         rejected = False
         jaw_win, min_close, g_close_from, min_meas = [], None, None, None   # stall mode: last (command, measured); the plan's deepest command; where the close began; the tightest jaw
         vis_dq, vis_state, vis_ticks = np.zeros(5), 0, 0   # pre-close look: 0 idle, 1 settling, 2 settling onto the correction, 3 done (this grasp)
+        pc_state, pc_ticks, pc_best, pc_best_t = 0, 0, None, 0   # the camera-less pre-close settle (preclose_settle_ticks): 0 idle, 1 settling, 2 done (this grasp)
         kinds = getattr(plan, "kinds", None)
         # 2026-12-03 (long arm, first table pick): the jaw narrowing to the approach opening at the HOVER stalled 2.5 deg short (P 16 + friction) and was
         # taken for contact: the jaw was held there through the whole pick and the grasp check passed on an empty jaw. With segment kinds the contact
@@ -264,6 +265,27 @@ class Replayer:
                         vis_state, vis_ticks = 2, 0
                     elif vis_state == 2 and (err_ < np.radians(0.3) or vis_ticks > 90 or not vis_dq.any()):
                         vis_state = 3
+            pcs = int(getattr(self, "preclose_settle_ticks", 0))
+            if pcs > 0 and self.preclose_hook is None and grasp_gate and qm is not None and prev_q is not None:
+                ph_ = phases[min(i, len(phases) - 1)]
+                if not at_grasp:
+                    pc_state, pc_ticks = 0, 0
+                elif (ph_ == "descent" and pc_state < 2 and kinds[min(i, len(kinds) - 1)] == "approach"
+                      and np.abs(q[:5] - prev_q[:5]).max() < 1e-6 and abs(q[5] - prev_q[5]) < 1e-6 and jaw_cap is None):
+                    # 2026-12-07, knight b1c3 (long arm, full reach): the plan's own pre-close hold ended with the elbow still 0.87 deg off (the trim had
+                    # not broken its stiction yet) and the jaw closed ~10 mm low, onto the board. Without a camera look the schedule waits here for the
+                    # trim as well: until the arm is within 0.3 deg, or has stopped improving for 60 ticks, or after preclose_settle_ticks.
+                    hold_sched = True
+                    err_ = float(np.abs(q[:5] - qm[:5]).max())
+                    if pc_state == 0:
+                        pc_state, pc_ticks, pc_best, pc_best_t = 1, 0, err_, 0
+                    pc_ticks += 1
+                    if err_ < pc_best - np.radians(0.02):
+                        pc_best, pc_best_t = err_, pc_ticks
+                    if err_ < np.radians(0.3) or pc_ticks - pc_best_t > 60 or pc_ticks > pcs:
+                        self.trim_log.append({"tick": i, "event": "pre_close", "hold_ticks": pc_ticks, "err_deg": round(float(np.degrees(err_)), 2),
+                                              "corr_deg": [round(float(v), 2) for v in np.degrees(corr[:5])]})
+                        pc_state, hold_sched = 2, rel_wait
             if qm is not None and prev_q is not None:
                 if not at_grasp and jaw_cap is None:
                     close_from = None                                # a jaw that narrows away from the grasp is not closing on a piece

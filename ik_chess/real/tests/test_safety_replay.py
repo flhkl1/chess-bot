@@ -417,14 +417,18 @@ class StickDriver(DroopDriver):
     """Settles `droop` short of the command, and stiction stops joint 1 `stuck` short of the held pose however hard the trim pushes
     (2026-12-07, long arm at b1/f1: the elbow came from 1.66 to 0.36-0.75 deg off and stalled)."""
 
-    def __init__(self, q0, hold, stuck, droop=np.deg2rad(1.66)):
+    def __init__(self, q0, hold, stuck, droop=np.deg2rad(1.66), engage_below=None):
         super().__init__(q0, droop=droop)
         self.cap = hold - stuck
+        self.engage_below, self.engaged = engage_below, engage_below is None    # a descent: the stiction applies once the command has come down to the grasp
 
     def send_q(self, q6):
         super().send_q(q6)
-        self.q[1] = min(self.q[1], self.cap)
-        self.history[-1] = self.q.copy()
+        if not self.engaged and q6[1] <= self.engage_below + 1e-9:
+            self.engaged = True
+        if self.engaged:
+            self.q[1] = min(self.q[1], self.cap)
+            self.history[-1] = self.q.copy()
 
 
 @pytest.mark.parametrize("keep", [False, True])
@@ -817,6 +821,26 @@ def test_grasp_trim_brings_the_drooping_arm_onto_the_grasp_and_holds_it_through_
     d2 = DroopDriver(plan.traj[0], droop=np.deg2rad(1.2))
     trim_replayer(d2).run(plan)
     assert abs(np.degrees(0.1 - np.array(d2.history)[k - 1, 1]) - 1.2) < 0.05, "without grasp_trim the approach must not be trimmed"
+
+
+@pytest.mark.parametrize("settle", [0, 150])
+def test_preclose_settle_waits_for_the_trim_before_the_jaw_closes(settle):
+    """12-07, knight b1c3 at full reach: the plan's own pre-close hold (a few ticks) was too short for the trim, the elbow was still 0.87 deg off when the
+    jaw closed and the grasp went onto the board. With preclose_settle_ticks (no camera look) the schedule waits at the bottom of the descent until
+    the trim has the arm there, or has stopped improving; without it the jaw closes at once."""
+    plan, k = _grasp_hold_plan(n_hold=8)
+    d = StickDriver(plan.traj[0], hold=0.1, stuck=np.deg2rad(0.4), engage_below=0.1)
+    r = trim_replayer(d, grasp_trim=True)
+    r.trim_keep_close, r.preclose_settle_ticks = True, settle
+    r.run(plan)
+    sent, hist = np.array(d.sent), np.array(d.history)
+    first_close = int(np.argmax(sent[:, 5] < 0.3 - 1e-6))                     # the first tick the jaw command narrows
+    err = np.degrees(0.1 - hist[first_close - 1, 1])
+    if settle:
+        assert err < 0.5, f"the jaw closed with the arm {err:.2f} deg short"
+        assert any(e.get("event") == "pre_close" for e in r.trim_log)
+    else:
+        assert err > 1.0, f"without the settle the close should come before the trim gets there ({err:.2f} deg)"
 
 
 def test_grasp_trim_stops_when_the_pad_meets_something():
