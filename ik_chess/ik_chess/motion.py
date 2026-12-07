@@ -207,10 +207,10 @@ class Clearance:
         slab = [g for g in range(m.ngeom) if m.geom(g).name == "board_slab"]
         self._slab = slab[0] if slab else None
 
-    def lowest_over_board(self, qs6, col_xy, top, sag=0.0, sag_r=1.0, pan_xy=(0.0, 0.0)):
+    def lowest_over_board(self, qs6, col_xy, top, sag=0.0, sag_r=1.0, pan_xy=(0.0, 0.0), sag0=0.0):
         """Lowest height (m above `top`) of any point of this arm over the board along the joint path qs6, leaving out the column of radius HOME_FLOOR_COLUMN around
-        col_xy (where the arm starts low). The height is the real one: forward kinematics minus the expected sag, sag x (distance from pan_xy / sag_r)^2. 1.0 when
-        no point is over the board (or the scene has no board)."""
+        col_xy (where the arm starts low). The height is the real one: forward kinematics minus the expected sag, sag0 + sag x (distance from pan_xy / sag_r)^2. 1.0
+        when no point is over the board (or the scene has no board)."""
         if not hasattr(self, "_low_v"):
             self._low_setup()
         if self._slab is None:
@@ -230,7 +230,7 @@ class Clearance:
             k = (np.abs(loc[:, 0]) <= half[0]) & (np.abs(loc[:, 1]) <= half[1]) & ((P[:, 0] - cx) ** 2 + (P[:, 1] - cy) ** 2 > HOME_FLOOR_COLUMN ** 2)
             if k.any():
                 r2 = ((P[k, 0] - px) ** 2 + (P[k, 1] - py) ** 2) / sag_r ** 2
-                best = min(best, float((P[k, 2] - top - sag * r2).min()))
+                best = min(best, float((P[k, 2] - top - sag0 - sag * r2).min()))
         return best
 
     def floor_clear(self, pd_data, detail=False):
@@ -1556,6 +1556,7 @@ HOME_FLOOR = _os_mod.environ.get("IK_HOME_FLOOR", "1") == "1"
 HOME_FLOOR_MARGIN = float(_os_mod.environ.get("IK_HOME_FLOOR_MARGIN_MM", "5")) / 1000.0
 HOME_FLOOR_SAG = float(_os_mod.environ.get("IK_HOME_FLOOR_SAG_MM", "12")) / 1000.0     # m of sag at HOME_FLOOR_SAG_R from the pan axis, growing with the reach squared (long arm, shoulder spring on: the wrist loop's looks of 2026-12-06)
 HOME_FLOOR_SAG_R = 0.436
+HOME_FLOOR_SAG0 = float(_os_mod.environ.get("IK_HOME_FLOOR_SAG0_MM", "0")) / 1000.0     # m: a constant part of the expected sag (a board model calibrated under power already holds the mid-reach sag: the rig sets setup.home_floor, see Twin)
 HOME_FLOOR_COLUMN = 0.030       # m: radius around the start TCP where the arm may still be low (the square it has just worked)
 HOME_LIFT_LEAD = 0.8            # go_home's fold: the shoulder lift moves at up to this fraction of the longest-travel joint's rate (real caps: lift 50, wrist flex 60 deg/s), so it finishes early without setting the fold's duration
 HELD_MARGIN_MM = {"N": float(_os_mod.environ.get("IK_HELD_MARGIN_KNIGHT_MM", "3.0"))}     # carry clearance added for the held piece's in-jaw tilt (by piece letter)
@@ -1994,7 +1995,8 @@ class Skills(Motion):
         def low(i):
             if i not in lows:        # on the path the servo will run (the smoothing spline rounds the corner where the lift stops: 6 mm lower than the waypoints at g5)
                 pts, split = cands[i]
-                lows[i] = self.cl.lowest_over_board(self._executed([pts[:split], pts[split:]] if split else [pts], q0), col, top, HOME_FLOOR_SAG, HOME_FLOOR_SAG_R, self.kin.pan_xy)
+                lows[i] = self.cl.lowest_over_board(self._executed([pts[:split], pts[split:]] if split else [pts], q0), col, top, getattr(self, "home_floor_sag", HOME_FLOOR_SAG),
+                                                    HOME_FLOOR_SAG_R, self.kin.pan_xy, getattr(self, "home_floor_sag0", HOME_FLOOR_SAG0))
             return lows[i]
 
         def clr(i):
