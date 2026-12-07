@@ -1,0 +1,163 @@
+[
+ {
+  "z_tcp": 0.06404,
+  "why": "contact read at the replayer's refusal (trajectory rejected, nothing was moved: start pose is 4.6 deg from the arm)",
+  "pressed": true,
+  "tilt_deg": 6.7,
+  "spot": "d1",
+  "above_mm": 45.0,
+  "model_top_mm": 26.09,
+  "q_after": [
+   0.0721,
+   1.05902,
+   -1.13393,
+   1.43806,
+   -0.33881,
+   -0.09339
+  ]
+ },
+ {
+  "z_tcp": 0.04888,
+  "why": "contact read at the replayer's refusal (trajectory rejected, nothing was moved: start pose is 5.1 deg from the arm)",
+  "pressed": true,
+  "tilt_deg": 14.9,
+  "spot": "h1",
+  "above_mm": 45.0,
+  "model_top_mm": 25.92,
+  "q_after": [
+   -0.19328,
+   1.23236,
+   -1.46374,
+   1.47027,
+   0.33768,
+   -0.09339
+  ]
+ },
+ {
+  "xy_mm": [
+   129.4,
+   563.5
+  ],
+  "z_hi_mm": 32.68,
+  "z_lo_mm": 21.78,
+  "steps": [
+   {
+    "k": 0,
+    "z_cmd_mm": 77.68,
+    "z_meas_mm": 71.84
+   },
+   {
+    "k": 1,
+    "z_cmd_mm": 76.68,
+    "z_meas_mm": 71.77,
+    "dz_mm": 0.07,
+    "load": [
+     -2.8,
+     5.6,
+     24.8,
+     0.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "k": 2,
+    "z_cmd_mm": 75.68,
+    "z_meas_mm": 71.73,
+    "dz_mm": 0.04,
+    "load": [
+     -2.8,
+     6.4,
+     23.2,
+     0.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "k": 3,
+    "z_cmd_mm": 74.68,
+    "z_meas_mm": 71.7,
+    "dz_mm": 0.03,
+    "load": [
+     -2.8,
+     6.4,
+     20.8,
+     0.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "k": 4,
+    "z_cmd_mm": 73.68,
+    "z_meas_mm": 71.65,
+    "dz_mm": 0.05,
+    "load": [
+     -2.8,
+     6.4,
+     18.4,
+     0.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "k": 5,
+    "z_cmd_mm": 72.68,
+    "z_meas_mm": 71.62,
+    "dz_mm": 0.03,
+    "load": [
+     -2.8,
+     6.4,
+     16.8,
+     0.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "k": 6,
+    "z_cmd_mm": 71.68,
+    "z_meas_mm": 71.56,
+    "dz_mm": 0.06,
+    "load": [
+     -2.8,
+     7.2,
+     14.4,
+     0.0,
+     -3.6,
+     0.0
+    ]
+   },
+   {
+    "k": 7,
+    "z_cmd_mm": 70.68,
+    "z_meas_mm": 71.56,
+    "dz_mm": 0.0,
+    "load": [
+     -2.8,
+     7.2,
+     12.0,
+     2.4,
+     -3.6,
+     0.0
+    ]
+   }
+  ],
+  "z_tcp": 0.07165,
+  "tilt_deg": 0.0,
+  "gap_base_mm": -2.51,
+  "spot": "b2",
+  "above_mm": 45.0,
+  "model_top_mm": 26.38,
+  "q_after": [
+   0.22396,
+   0.95471,
+   -0.979,
+   1.55771,
+   0.79481,
+   -0.09339
+  ]
+ }
+]
