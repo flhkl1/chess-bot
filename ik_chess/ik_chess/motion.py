@@ -2128,14 +2128,20 @@ class Skills(Motion):
         # the floor (HOME_FLOOR): first the candidates that keep every point of the arm over the board above the tallest piece (cheap, ~60 us a pose), then the collision check
         # (~0.7 ms a pose) only until one passes. The servo tracks the joint path with a few mm of error and the folded arm sweeps past the king/trays: preferring >= 5 mm
         # of clearance, then >= 2 mm, then the old 0.5 mm floor (first candidate wins within a tier).
-        col = np.asarray(self.kin.fk(q0[:5])[0][:2], float)
+        # a queued retreat (the end of every move: place -> retreat -> home) runs in the SAME trajectory as the first leg home, from where the servo is now: the floor is
+        # evaluated on that merged spline, and the exempt column is the square the arm is working (the servo's pose now, not the end of the queued retreat)
+        q_srv = np.asarray((self.srv.q_cmd if self.srv.q_cmd is not None else self.srv.q()), float).copy() if self._pq else q0
+        col = np.asarray(self.kin.fk(q_srv[:5])[0][:2], float)
         top, z_floor = self.w.L.top_max, self.tall + HOME_FLOOR_MARGIN
         lows, clrs = {}, {}
 
         def low(i):
             if i not in lows:        # on the path the servo will run (the smoothing spline rounds the corner where the lift stops: 6 mm lower than the waypoints at g5)
                 pts, split = cands[i]
-                lows[i] = self.cl.lowest_over_board(self._executed([pts[:split], pts[split:]] if split else [pts], q0), col, top, HOME_FLOOR_SAG, HOME_FLOOR_SAG_R, self.kin.pan_xy)
+                segs = [pts[:split], pts[split:]] if split else [pts]
+                if self._pq:
+                    segs[0] = list(self._pq) + list(segs[0])        # flush() runs the queued retreat together with the first segment
+                lows[i] = self.cl.lowest_over_board(self._executed(segs, q_srv), col, top, HOME_FLOOR_SAG, HOME_FLOOR_SAG_R, self.kin.pan_xy)
             return lows[i]
 
         def clr(i):
@@ -2148,7 +2154,7 @@ class Skills(Motion):
         if HOME_FLOOR:
             pick = next(((i, thr) for thr in tiers for i in range(len(cands)) if low(i) >= z_floor and clr(i) >= thr), None)
             if pick is None:
-                self.log(f"go_home: WARNING no path home keeps the arm above the {1000 * z_floor:.0f} mm floor over the board; taking the highest clear one")
+                self.log(f"go_home: WARNING no path home keeps the arm above the {1000 * z_floor:.0f} mm floor over the board; taking the one with the highest lowest point among the candidates of the best clearance tier")
         if pick is None:
             for thr in tiers:
                 ok = [i for i in range(len(cands)) if clr(i) >= thr]
@@ -2159,8 +2165,9 @@ class Skills(Motion):
             raise Fail("home", "no collision-free path home")
         ci, thr = pick
         pts, split = cands[ci]
-        self.log(f"go_home: candidate {ci}/{len(cands)} chosen at tier {thr*1000:.1f} mm (clearance {clr(ci)*1000:.1f} mm, lowest point over the board "
-                 f"{1000 * low(ci):.0f} mm, floor {1000 * z_floor:.0f} mm; {len(clrs)} collision-checked), {len(pts)} pts, q0 {np.round(q0, 2)}")
+        self.log(f"go_home: candidate {ci}/{len(cands)} chosen at tier {thr*1000:.1f} mm (clearance {clr(ci)*1000:.1f} mm"
+                 + (f", lowest point over the board {1000 * low(ci):.0f} mm, floor {1000 * z_floor:.0f} mm" if HOME_FLOOR else "")
+                 + f"; {len(clrs)} collision-checked), {len(pts)} pts, q0 {np.round(q0, 2)}")
         if split:
             self._go(pts[:split])
             self._go(pts[split:])
