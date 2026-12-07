@@ -1,7 +1,8 @@
 """The long rig's corrected board model (calib/board_model_long.json, 2026-12-07: board top 57.5 mm over the arm's base plane) left no place column:
 Motion.place_top used z_top (a height ABOVE the board, as plan_descent and go_home use it) as an absolute z, so the column was 82 - 57.5 mm, under
 place_column's 35 mm minimum, and every move failed with "plan_place: IK infeasible for every yaw/tilt" (#542). The rig's setup.place_top_relative
-puts the column's top z_top over the board; the default (off) leaves the sims as they were."""
+puts the column's top z_top over the board; the default (off) leaves the sims as they were. Since the 12-07 14:50 recalibration the rig's top is
+26.8 mm (the absolute-z column would be 26.8 mm short instead of 57.5), so the precondition only asks for a board above z = 0 (main, #439)."""
 import os
 os.environ.setdefault("MUJOCO_GL", "osmesa")
 from pathlib import Path
@@ -34,7 +35,7 @@ def tw():
 def test_place_column_starts_z_top_over_the_board(tw):
     xy = np.asarray(tw.w.L.square_xy("d5"), float)
     assert tw.mo.place_top_rel
-    assert tw.w.L.top_at(xy) > 0.05                 # the case: a board well above z = 0
+    assert tw.w.L.top_at(xy) > 0.02                 # the case: a board above z = 0 (57.5 mm on the 02:09 model, 26.8 mm since the 12-07 14:50 recalibration)
     assert abs(tw.mo.place_top(xy) - (tw.w.L.top_at(xy) + tw.mo.z_top)) < 1e-9
     assert not MO.PLACE_TOP_REL                     # the default stays off: sims plan as before
 
