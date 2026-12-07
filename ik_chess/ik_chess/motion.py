@@ -192,6 +192,52 @@ class Clearance:
                 best = min(best, float(mujoco.mj_geomDistance(self.pm, pd, int(g), int(pg), 0.05, None)))
         return best
 
+    def _low_setup(self):
+        """The arm as points for lowest_over_board: each geom's vertices extreme in 60 directions over the lower hemisphere and the sides (a mesh), or its box corners."""
+        m = self.pm
+        dirs = np.array([[np.cos(a) * np.sin(e), np.sin(a) * np.sin(e), -np.cos(e)] for e in np.radians((0, 25, 50, 75, 90)) for a in np.radians(np.arange(0, 360, 30))])
+        vs, gs = [], []
+        for g in (int(g) for g in self.arm_g):
+            if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH:
+                mid = int(m.geom_dataid[g])
+                v = np.asarray(m.mesh_vert[m.mesh_vertadr[mid]:m.mesh_vertadr[mid] + m.mesh_vertnum[mid]], float)
+            else:
+                c, h = m.geom_aabb[g][:3], m.geom_aabb[g][3:]
+                v = c + np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float) * h
+            v = v[np.unique(np.argmax(v @ dirs.T, axis=0))]
+            vs.append(v)
+            gs.append(np.full(len(v), g))
+        self._low_v = np.vstack(vs)
+        self._low_g, self._low_i = np.unique(np.concatenate(gs), return_inverse=True)
+        slab = [g for g in range(m.ngeom) if m.geom(g).name == "board_slab"]
+        self._slab = slab[0] if slab else None
+
+    def lowest_over_board(self, qs6, col_xy, top, sag=0.0, sag_r=1.0, pan_xy=(0.0, 0.0)):
+        """Lowest height (m above `top`) of any point of this arm over the board along the joint path qs6, leaving out the column of radius HOME_FLOOR_COLUMN around
+        col_xy (where the arm starts low). The height is the real one: forward kinematics minus the expected sag, sag x (distance from pan_xy / sag_r)^2. 1.0 when
+        no point is over the board (or the scene has no board)."""
+        if not hasattr(self, "_low_v"):
+            self._low_setup()
+        if self._slab is None:
+            return 1.0
+        m, pd, sl = self.pm, self.pd, self._slab
+        pd.qpos[:] = self.w.d.qpos
+        half = m.geom_size[sl][:2] + 0.005
+        cx, cy = float(col_xy[0]), float(col_xy[1])
+        px, py = float(pan_xy[0]), float(pan_xy[1])
+        best = 1.0
+        for q in qs6:
+            for a, v in zip(self.rb["qadr"], q):
+                pd.qpos[a] = v
+            mujoco.mj_kinematics(m, pd)
+            P = np.einsum("nij,nj->ni", pd.geom_xmat[self._low_g].reshape(-1, 3, 3)[self._low_i], self._low_v) + pd.geom_xpos[self._low_g][self._low_i]
+            loc = (P - pd.geom_xpos[sl]) @ pd.geom_xmat[sl].reshape(3, 3)
+            k = (np.abs(loc[:, 0]) <= half[0]) & (np.abs(loc[:, 1]) <= half[1]) & ((P[:, 0] - cx) ** 2 + (P[:, 1] - cy) ** 2 > HOME_FLOOR_COLUMN ** 2)
+            if k.any():
+                r2 = ((P[k, 0] - px) ** 2 + (P[k, 1] - py) ** 2) / sag_r ** 2
+                best = min(best, float((P[k, 2] - top - sag * r2).min()))
+        return best
+
     def floor_clear(self, pd_data, detail=False):
         """Smallest signed distance (m) of the distal arm geoms to the floor plane, on the kinematics already computed in `pd_data` (capped at 1.0)."""
         best, who = 1.0, None
@@ -1491,6 +1537,14 @@ HOLD_GAP_TYPES = tuple(t for t in _os_mod.environ.get("IK_HOLD_GAP_TYPES", "knig
 HOLD_AXIAL_OFFSET_MM = {"knight": 1.1}     # mm, mean (true - measured-gap estimate) along the jaw axis, mu 0.3 noslip 5, seeds 1-4 (the earlier offsets were fitted at mu 2.2 and are not used)
 FLOOR_IN_MODEL = _os_mod.environ.get("IK_FLOOR_IN_MODEL", "1") == "1"     # Clearance includes the floor plane for the distal arm geoms (gripper, jaws, wrist housing, camera)
 PARK_AT_HOME_ROLL = _os_mod.environ.get("IK_PARK_HOME_ROLL", "1") == "1"     # go_home parks at the home pose's wrist roll (not the leftover roll)
+# go_home's floor: over the board, no point of the arm below the tallest piece + HOME_FLOOR_MARGIN, in real height (forward kinematics minus the expected sag), outside the column
+# the arm starts in. On the long arm on 2026-12-06 the straight joint line home dipped the gripper to 30-49 mm (real) and swept out over the square it had just worked: a placed pawn knocked over.
+HOME_FLOOR = _os_mod.environ.get("IK_HOME_FLOOR", "1") == "1"
+HOME_FLOOR_MARGIN = float(_os_mod.environ.get("IK_HOME_FLOOR_MARGIN_MM", "5")) / 1000.0
+HOME_FLOOR_SAG = float(_os_mod.environ.get("IK_HOME_FLOOR_SAG_MM", "12")) / 1000.0     # m of sag at HOME_FLOOR_SAG_R from the pan axis, growing with the reach squared (long arm, shoulder spring on: the wrist loop's looks of 2026-12-06)
+HOME_FLOOR_SAG_R = 0.436
+HOME_FLOOR_COLUMN = 0.030       # m: radius around the start TCP where the arm may still be low (the square it has just worked)
+HOME_LIFT_LEAD = 0.8            # go_home's fold: the shoulder lift moves at up to this fraction of the longest-travel joint's rate (real caps: lift 50, wrist flex 60 deg/s), so it finishes early without setting the fold's duration
 HELD_MARGIN_MM = {"N": float(_os_mod.environ.get("IK_HELD_MARGIN_KNIGHT_MM", "3.0"))}     # carry clearance added for the held piece's in-jaw tilt (by piece letter)
 PLACE_LIFT = float(_os_mod.environ.get("IK_PLACE_LIFT", "0.0008"))      # m: piece base sits this far above the surface when released (release-shift diagnosis: 0 = set down to base contact)
 def release_outcome(height, tilt_deg, touches_jaw, limit=0.006):
@@ -1926,6 +1980,37 @@ class Skills(Motion):
         n = max(2, int(np.ceil(np.abs(b[:5] - a[:5]).max() * n_per_rad)))
         return [a + (b - a) * i / n for i in range(1, n + 1)]
 
+    def _executed(self, segs, q_start):
+        """The joint path Servo.run_mj executes for these rest-to-rest segments (its smoothing spline through the waypoints), sampled every 0.01 rad of path;
+        the densified waypoints when the servo times paths another way."""
+        if not Servo.MINJERK:
+            return self.densify([q for s in segs for q in s])
+        from .traj import _spline
+        out, prev = [], np.asarray(q_start, float)
+        for seg in segs:
+            pts = np.vstack([prev[None], np.asarray(seg, float)])
+            pts = pts[[0] + [i for i in range(1, len(pts)) if np.abs(pts[i] - pts[i - 1]).max() > 1e-7]]
+            if len(pts) < 2:
+                continue
+            dq = np.abs(np.diff(pts, axis=0))
+            S = np.concatenate([[0], np.cumsum(dq[:, :5].max(1) + 0.3 * dq[:, 5])])        # run_mj's path parameter
+            out += list(_spline(S, pts)(np.linspace(0, S[-1], max(60, int(S[-1] / 0.01)))))
+            prev = pts[-1]
+        return out
+
+    def _lift_lead_path(self, a, b, n_per_rad=14):
+        """_joint_path, except that the shoulder lift gets there early: it moves at HOME_LIFT_LEAD of the rate of the joint with the longest travel (never faster),
+        so it is done before the others while that joint still sets the duration."""
+        d = np.abs(b[:5] - a[:5])
+        n = max(2, int(np.ceil(d.max() * n_per_rad)))
+        f = min(1.0, d[1] / max(HOME_LIFT_LEAD * d.max(), 1e-9))
+        out = []
+        for i in range(1, n + 1):
+            q = a + (b - a) * i / n
+            q[1] = a[1] + (b[1] - a[1]) * min(1.0, i / n / f) if f > 0 else b[1]
+            out.append(q)
+        return out
+
     def leave_home(self, lazy=False):
         """home -> ready (joint-space, checked). No-op unless the arm is parked at home. lazy=True: do not move at all; the caller plans its
         transport straight from the parking pose (no detour over the board centre) and calls leave_home() itself if that fails."""
@@ -2026,37 +2111,66 @@ class Skills(Motion):
         fold[1:4] = np.clip(fold[1:4], LO[1:4], HI[1:4])        # a parking pose that rests ON a stop (outside the planning range) is reached only by the LAST leg: the fold-then-pan must not pan with a joint in the stop band
         chains = [[fold, goal]] + [[goal]] + [mids + [goal] for mids in self._mids(q0, goal)[1:]] + [mids + [r, goal] for mids in self._mids(q0, r)]       # direct, lifted arcs straight home, then via the ready pose
         chains += [[r] + list(reversed(mid)) + [goal] for mid in self._mids(goal, r)]       # ... and the reversed arcs leave_home uses (parking pose reachable by direct OR arc)
-        paths = []
-        bounds = []
-        for chain in chains:
-            pts, prev, bnd = [], q0, []
+        # candidates (path, split): split = index where a fold-then-pan path is cut into its two rest-to-rest segments, so the arm reaches the parking shape (the measured
+        # rest) monotonically and one smoothed trajectory cannot round the corner past it toward the stop. First the shoulder-lead fold: the fold with the shoulder lift
+        # finishing early (_lift_lead_path), which raises the arm before the wrist unfolds. Same end poses and, since the lift never outruns the wrist flex, the same time
+        # on the real arm or less; the straight joint line (next) tipped the gripper ~40 mm down and outward first (2026-12-06, every hop).
+        lead = self._lift_lead_path(q0, fold)
+        cands = [(lead + self._joint_path(fold, goal), len(lead))] if HOME_FLOOR else []
+        for ci, chain in enumerate(chains):
+            pts, prev = [], q0
             for q in chain:
                 pts += self._joint_path(prev, q)
-                bnd.append(len(pts))
                 prev = q
-            bounds.append(bnd)
-            sr = getattr(self.srv, "strict_range", None)
-            if sr is not None and band_violation(np.asarray(pts, float)[:, :5], *sr) > 0:
-                continue          # the executor would refuse it: the stop band beyond the joint range is for the parking start / end only
-            paths.append((pts, self.check(pts, self.held, self.rel)))
-        # the servo tracks the joint path with a few mm of error and the folded arm sweeps past the king/trays: take the chain with the most
-        # clearance, preferring >= 4 mm, then >= 1.5 mm, then the old 0.5 mm floor (first chain wins within a tier: direct first)
-        for thr in (PREF_CLEAR, 0.002, 0.0005):
-            for ci, (pts, cl) in enumerate(paths):
-                if cl >= thr:
-                    self.log(f"go_home: chain {ci}/{len(paths)} chosen at tier {thr*1000:.1f} mm (clearance {cl*1000:.1f} mm), {len(pts)} pts, q0 {np.round(q0, 2)}")
-                    if len(bounds[ci]) == 2 and ci == 0:
-                        # fold, then pan/settle: TWO rest-to-rest segments, so the arm reaches the parking shape (the measured rest) monotonically and one smoothed trajectory cannot round the corner past it toward the stop
-                        self._go(pts[:bounds[ci][0]])
-                        self._go(pts[bounds[ci][0]:])
-                    else:
-                        self._go(pts)
-                    self.at_home = True
-                    self._kind = "park"
-                    self._emit("home")
-                    self._ev("home")
-                    return True
-        raise Fail("home", "no collision-free path home")
+            cands.append((pts, len(self._joint_path(q0, fold)) if ci == 0 else None))
+        sr = getattr(self.srv, "strict_range", None)
+        cands = [c for c in cands if sr is None or band_violation(np.asarray(c[0], float)[:, :5], *sr) <= 0]      # the executor would refuse the rest: the stop band beyond the joint range is for the parking start / end only
+        # the floor (HOME_FLOOR): first the candidates that keep every point of the arm over the board above the tallest piece (cheap, ~60 us a pose), then the collision check
+        # (~0.7 ms a pose) only until one passes. The servo tracks the joint path with a few mm of error and the folded arm sweeps past the king/trays: preferring >= 5 mm
+        # of clearance, then >= 2 mm, then the old 0.5 mm floor (first candidate wins within a tier).
+        col = np.asarray(self.kin.fk(q0[:5])[0][:2], float)
+        top, z_floor = self.w.L.top_max, self.tall + HOME_FLOOR_MARGIN
+        lows, clrs = {}, {}
+
+        def low(i):
+            if i not in lows:        # on the path the servo will run (the smoothing spline rounds the corner where the lift stops: 6 mm lower than the waypoints at g5)
+                pts, split = cands[i]
+                lows[i] = self.cl.lowest_over_board(self._executed([pts[:split], pts[split:]] if split else [pts], q0), col, top, HOME_FLOOR_SAG, HOME_FLOOR_SAG_R, self.kin.pan_xy)
+            return lows[i]
+
+        def clr(i):
+            if i not in clrs:
+                clrs[i] = self.check(cands[i][0], self.held, self.rel)
+            return clrs[i]
+
+        tiers = (PREF_CLEAR, 0.002, 0.0005)
+        pick = None
+        if HOME_FLOOR:
+            pick = next(((i, thr) for thr in tiers for i in range(len(cands)) if low(i) >= z_floor and clr(i) >= thr), None)
+            if pick is None:
+                self.log(f"go_home: WARNING no path home keeps the arm above the {1000 * z_floor:.0f} mm floor over the board; taking the highest clear one")
+        if pick is None:
+            for thr in tiers:
+                ok = [i for i in range(len(cands)) if clr(i) >= thr]
+                if ok:
+                    pick = (max(ok, key=low) if HOME_FLOOR else ok[0], thr)
+                    break
+        if pick is None:
+            raise Fail("home", "no collision-free path home")
+        ci, thr = pick
+        pts, split = cands[ci]
+        self.log(f"go_home: candidate {ci}/{len(cands)} chosen at tier {thr*1000:.1f} mm (clearance {clr(ci)*1000:.1f} mm, lowest point over the board "
+                 f"{1000 * low(ci):.0f} mm, floor {1000 * z_floor:.0f} mm; {len(clrs)} collision-checked), {len(pts)} pts, q0 {np.round(q0, 2)}")
+        if split:
+            self._go(pts[:split])
+            self._go(pts[split:])
+        else:
+            self._go(pts)
+        self.at_home = True
+        self._kind = "park"
+        self._emit("home")
+        self._ev("home")
+        return True
 
     def park(self):
         """Move to the power-down pose (w.park_q): the only place where the servos may be switched off when the between-moves home is `powered_only`."""
