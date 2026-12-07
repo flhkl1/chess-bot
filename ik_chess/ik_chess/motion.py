@@ -2096,6 +2096,7 @@ class Skills(Motion):
         """Current pose -> ready -> home. Queued (deferred) retreats are executed in the same trajectory. park=True: the POWER-DOWN pose (w.park_q) instead of the
         between-moves home (they differ when the centred home, which is not power-off safe, is in use)."""
         self._lift_straight_up(released)
+        floor_on = HOME_FLOOR and not self._pq        # #537: the floor path is for a way home that STARTS from the arm's pose (the rig's go-home after a place). With a retreat queued (the sim's own place -> retreat -> home) its smoothed spline joins the queued retreat, which the floor check does not model (test_camera_plan: e5 pawn 4.0 mm off): that flow keeps the old chains
         q0 = self.q_now()
         r = self.ready_pose().copy()
         r[5] = q0[5]
@@ -2116,7 +2117,7 @@ class Skills(Motion):
         # finishing early (_lift_lead_path), which raises the arm before the wrist unfolds. Same end poses and, since the lift never outruns the wrist flex, the same time
         # on the real arm or less; the straight joint line (next) tipped the gripper ~40 mm down and outward first (2026-12-06, every hop).
         lead = self._lift_lead_path(q0, fold)
-        cands = [(lead + self._joint_path(fold, goal), len(lead))] if HOME_FLOOR else []
+        cands = [(lead + self._joint_path(fold, goal), len(lead))] if floor_on else []
         for ci, chain in enumerate(chains):
             pts, prev = [], q0
             for q in chain:
@@ -2145,7 +2146,7 @@ class Skills(Motion):
 
         tiers = (PREF_CLEAR, 0.002, 0.0005)
         pick = None
-        if HOME_FLOOR:
+        if floor_on:
             pick = next(((i, thr) for thr in tiers for i in range(len(cands)) if low(i) >= z_floor and clr(i) >= thr), None)
             if pick is None:
                 self.log(f"go_home: WARNING no path home keeps the arm above the {1000 * z_floor:.0f} mm floor over the board; taking the highest clear one")
@@ -2153,7 +2154,7 @@ class Skills(Motion):
             for thr in tiers:
                 ok = [i for i in range(len(cands)) if clr(i) >= thr]
                 if ok:
-                    pick = (max(ok, key=low) if HOME_FLOOR else ok[0], thr)
+                    pick = (max(ok, key=low) if floor_on else ok[0], thr)
                     break
         if pick is None:
             raise Fail("home", "no collision-free path home")
