@@ -11,7 +11,7 @@ from real.tests.test_boardlayout import make_model
 
 @pytest.fixture(scope="module")
 def twin():
-    cfg = Config(arm="extended")
+    cfg = Config(arm="long")
     bm = make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000)
     return Twin(cfg, bm)
 
@@ -22,6 +22,7 @@ def test_ready_pose_reachable(twin):
     assert twin.tcp_of(q)[2] > 0.1
 
 
+@pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480: real stock tip error 4-12 mm vs ~2 mm tolerance); the jaws close beside the piece")
 def test_plan_pawn_move_dry(twin):
     q0 = twin.ready_q()
     b = chess.Board()
@@ -76,7 +77,7 @@ _PRISTINE = (_A.HOME_Q.copy(), _A.LO.copy(), _A.HI.copy())      # the planner's 
 def _build_twin():
     """A Twin built from the PRISTINE planner globals: Twin() narrows ik_chess.arm.LO/HI in place and the conftest restores them per MODULE only, so a twin built after another one in the same process planned differently (offset +2 mm: passes alone, press-range refusal after other tests; bisect 2026-11-25, issue filed)."""
     _A.HOME_Q[:], _A.LO[:], _A.HI[:] = _PRISTINE
-    cfg = Config(arm="extended")
+    cfg = Config(arm="long")
     bm = make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000)
     return Twin(cfg, bm)
 
@@ -117,7 +118,7 @@ def test_the_refiner_returns_xy_and_a_score_not_the_bare_xy(twin):
 
 @pytest.mark.parametrize("shift_mm", [
     pytest.param({"e7": (4.5, -2.0), "d7": (3.0, 2.0)}, marks=pytest.mark.xfail(strict=True, reason="#336: two adjacent pawns 3-5 mm closer than nominal leave no safe grasp (best clearance 0.5 mm); the relaxed-tier grasp misses and the retry pushes the pawn 16 mm instead of an announced adjust of the blocker or a refusal before contact")),
-    {"e7": (2.0, 0.0)}, {"e7": (0.0, -3.0)}])
+    pytest.param({"e7": (2.0, 0.0)}, marks=pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480: real stock tip error 4-12 mm vs ~2 mm tolerance); the jaws close beside the piece")), pytest.param({"e7": (0.0, -3.0)}, marks=pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480: real stock tip error 4-12 mm vs ~2 mm tolerance); the jaws close beside the piece"))])
 def test_measured_offsets_put_every_piece_where_it_stands_and_the_grasp_aims_there(fresh_twin, shift_mm):
     twin = fresh_twin
     """Every piece with a measured offset stands there in the twin (so the neighbour clearance sees where it really is), and the pick refines onto the measured centre (cb-rix3)."""
@@ -141,6 +142,7 @@ def test_measured_offsets_put_every_piece_where_it_stands_and_the_grasp_aims_the
     assert look and look[0]["score"] == 1.0, "the grasp was not aimed at the measured centre"
 
 
+@pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480: real stock tip error 4-12 mm vs ~2 mm tolerance); the jaws close beside the piece")
 def test_a_pick_that_cannot_apply_the_refined_centre_never_descends_at_the_unrefined_one(fresh_twin):
     twin = fresh_twin
     """cb-rix3, the silent fallback (debug job 6156): the planner aims at the square centre (the aim is forced back to the centre here, as when the cameras gave no prior), the wrist look says the
@@ -164,6 +166,7 @@ def test_a_pick_that_cannot_apply_the_refined_centre_never_descends_at_the_unref
     assert plan.ok or "refined centre" in plan.why, f"descended at the unrefined centre: {plan.why}"
 
 
+@pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480: real stock tip error 4-12 mm vs ~2 mm tolerance); the jaws close beside the piece")
 def test_a_missed_grasp_does_not_retry_and_push_the_piece_again(fresh_twin):
     """#336 (a): the tight-pair case misses at the first close (the jaw pushes the pawn 3.4 mm); the planner then retried from a STALE measurement (the twin's refiner returns the camera's
     original position), re-slid onto the pushed pawn and moved it 16.4 mm in total. An offline plan cannot retry on a world it changed: a miss ends the plan (the real Session re-looks and

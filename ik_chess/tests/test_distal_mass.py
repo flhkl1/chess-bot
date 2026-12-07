@@ -1,5 +1,5 @@
 """ONE source of truth for the distal (wrist) mass, and every model that has a gripper carries it (elbow agent, PR #296: "the sim leaves out the wrist-camera mount").
-Source: hardware/so101_extended_print/masses_pla.json "wrist_camera" (35 g ESTIMATE: camera board + lens + plate/tab + screws + cable stub; the print kit's 12.3 g mount is INSIDE it, never add both).
+Source: hardware/so101_long_print/masses_pla.json "wrist_camera" (35 g ESTIMATE: camera board + lens + plate/tab + screws + cable stub; the print kit's 12.3 g mount is INSIDE it, never add both).
 Asserted here: that number is what the IK sim of every arm variant adds (point mass at the hand-eye camera centre), the distal body masses add up to stock gripper + moving jaw + that camera mass,
 the torque model's gravity torques change by exactly the camera's moment about each joint, and src/robot/arms/pla_masses (the structural models' loader) reads the same file.
 Run from ik_chess/ (about 2 GB; through dibs): python -m pytest tests/test_distal_mass.py -q"""
@@ -19,10 +19,10 @@ from ik_chess.arm import TorqueModel  # noqa: E402
 from ik_chess.geometry import layout_for  # noqa: E402
 from real.wrist_housing import housing_geoms, housing_mass  # noqa: E402
 
-J = json.loads((ROOT / "hardware" / "so101_extended_print" / "masses_pla.json").read_text())
+J = json.loads((ROOT / "hardware" / "so101_long_print" / "masses_pla.json").read_text())
 CAMERA_KG = float(J["wrist_camera"]["measured_g"] if J["wrist_camera"].get("measured_g") is not None else J["wrist_camera"]["total_g"]) / 1000.0
 STOCK = J["sim_stock_body_masses_kg"]
-ARMS = ["short", "extended", "long"]
+ARMS = ["short", "long"]
 SPEC = json.loads((ROOT / "calib" / "ik_real.json").read_text())["setup"]["wrist_housing"]
 HE = ROOT / "calib" / "wrist_hand_eye.json"
 

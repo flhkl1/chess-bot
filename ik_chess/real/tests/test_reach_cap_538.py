@@ -1,0 +1,159 @@
+"""#538: the real long arm's runner aborted three times in two nights with "stall: the arm is 40-41 mm off its expected pose beyond the slow droop (limit 40 mm)", always on a fast hover to a far square: the pan lags
+5.5 deg, which is 40 mm at that reach, and the per-joint speed caps (rad/s) know nothing of the lever arm. `Session.reach_capped` (timing.stall_scale) predicts the replayer's own stall metric for the plan it is about to
+send and slows the replay until the prediction is under cfg.stall_margin x the limit. The 40 mm limit is unchanged.
+
+  * the three real aborts (runner logs 20261206_234426 hover a5, 20261206_235607 carry to d4, 20261207_022429 c6-f6, rows up to the abort in data/stall538_logs.json) are reproduced from cmd / meas, and the cap
+    brings the PREDICTED peak of the same command stream under the limit;
+  * paired sim test: a plant whose servo lags 25 % more than the fitted model (the model under-predicts the logged stalls by up to 6 mm: its worst case) driven by the replayer through Session.hover_squares to a5
+    aborts with "stall" when the cap is off (stall_margin = 0) and completes under the 40 mm limit with the default;
+  * a slow plan is left alone.
+Run from ik_chess/: python -m pytest real/tests/test_reach_cap_538.py -q"""
+import os
+os.environ.setdefault("MUJOCO_GL", "osmesa")
+import dataclasses
+import json
+import math
+from pathlib import Path
+
+import chess
+import numpy as np
+import pytest
+
+from real.boardlayout import load_model
+from real.config import Config
+from real.driver import MockDriver
+from real.safety import EStop, SafetyAbort
+from real.servo_model import FIT_LONG_538, TrackingState, stall_servo_params
+from real.session import DRY, FULL, Session
+from real.timing import predicted_stall_peak, stall_scale
+
+DATA = Path(__file__).parent / "data"
+LOGS = json.loads((DATA / "stall538_logs.json").read_text())
+HZ = 60.0
+RIG = dict(arm="long", stall_guard_mm=40.0, pace_mm=0.0, cross_track_mm=0.0, joint_speed_dps=(60.0, 50.0, 50.0, 60.0, 50.0), max_speed_rad_s=1.6,       # Jack's rig (calib/ik_real_long.json on jack/long-arm-bringup)
+           workspace_xy_m=(-0.4, 0.4, -0.03, 0.7), workspace_z_m=(0.002, 0.45), shoulder_lift_max_deg=75.0, joint_margin_deg=0.5, planner_margin_deg=2.5)
+BOARD = {"pre_ruler": "board_model_rig42.json", "ruler": "board_model_rig42_ruler.json"}      # the 42 mm rig board before / after the 12-07 02:09 ruler correction (top 33.8 -> 57.5 mm)
+WORST_CASE = 1.25                                                                              # the plant's velocity lag vs the fitted model (see the module docstring)
+
+
+@pytest.fixture(scope="module")
+def twins():
+    return {k: Session(Config(**RIG), load_model(str(DATA / f)), DRY, out=lambda *a, **kw: None).twin for k, f in BOARD.items()}
+
+
+def stream(d):
+    t, c = np.array(d["t"]), np.array(d["cmd"])
+    tt = np.arange(0.0, t[-1], 1.0 / HZ)
+    return np.c_[np.stack([np.interp(tt, t, c[:, j]) for j in range(5)], 1), np.zeros(len(tt))]
+
+
+def measured_peak(tw, d):
+    """The replayer's stall metric (replay.py) from the logged cmd / meas: 1 s high-passed deviation of the TCP and every distal geom, mm."""
+    t, c, m = np.array(d["t"]), np.array(d["cmd"]), np.array(d["meas"])
+    ref = c - (c[0] - m[0])
+    e = m - ref
+    ema = e[0].copy()
+    pk = 0.0
+    for i in range(len(t)):
+        if i:
+            ema = ema + (1 - math.exp(-(t[i] - t[i - 1]))) * (e[i] - ema)
+        pk = max(pk, 1000.0 * float(np.linalg.norm(tw.points_of(ref[i] + (e[i] - ema)) - tw.points_of(ref[i]), axis=1).max()))
+    return pk
+
+
+@pytest.mark.parametrize("name", ["t07", "t10b", "c6f6"])
+def test_logged_stall_is_reproduced_and_the_cap_keeps_it_under_the_limit(twins, name):
+    d = LOGS[name]
+    tw = twins[d["board"]]
+    assert d["aborted"]
+    mk = measured_peak(tw, d)
+    assert mk > 37.0, f"{name}: the log's stall metric is {mk:.1f} mm, the real abort was at 40"             # the replay of the log trips (within the twin's few-mm kinematic difference to the rig's)
+    traj = stream(d)
+    servo = stall_servo_params("long")
+    gt = np.array([tw.sag.gravity_torque(q[:5]) for q in traj])
+    model = predicted_stall_peak(traj, 1.0 / HZ, gt, tw.points_of, servo)
+    assert abs(model - mk) < 10.0, f"{name}: the fitted model predicts {model:.1f} mm, the log shows {mk:.1f} (fit error: rms 2.6 mm held out, worst 7.5)"
+    f, info = stall_scale(traj, 1.0 / HZ, tw, servo, stall_mm=40.0, margin=0.70)
+    assert f < 0.95 and info["ok"], info
+    assert info["peak"] <= 0.70 * 40.0 + 0.5, info                                                           # the re-timed stream's predicted peak, under the planning margin
+    assert predicted_stall_peak(traj, 1.0 / (HZ * f), gt, tw.points_of, servo) <= 0.70 * 40.0 + 0.5       # the same, recomputed independently of stall_scale's own search
+
+
+def test_a_slow_plan_is_not_touched(twins):
+    tw = twins["pre_ruler"]
+    d = LOGS["a5_clean"]
+    traj = stream(d)
+    slow, _ = stall_scale(traj, 1.0 / (HZ * 0.25), tw, stall_servo_params("long"))        # the same path at a quarter of the speed
+    assert slow == 1.0
+
+
+class Plant(MockDriver):
+    """An arm whose servos follow the sent command with the fitted long-arm tracking model, its velocity lag scaled by `worst`: the measured pose is the command minus the model's lag, at the elapsed time of each send."""
+
+    def __init__(self, q0, gt, worst):
+        super().__init__(q0, lag=1.0)
+        prm = dataclasses.replace(FIT_LONG_538, vel_tau_s=tuple(np.array(FIT_LONG_538.vel_tau_s) * worst))
+        self.state, self.gt, self.dt = TrackingState(prm), gt, 0.02
+
+    def send_q(self, q6):
+        q6 = np.asarray(q6, float)
+        self.sent.append(q6.copy())
+        self.cmd = q6
+        q = q6.copy()
+        q[:5] = q6[:5] - self.state.lag(q6[:5], self.gt(q6[:5]), self.dt)
+        self.q = q
+
+
+def hover_a5(margin):
+    cfg = Config(stall_margin=margin, **RIG)
+    bm = load_model(str(DATA / BOARD["pre_ruler"]))
+    s0 = Session(cfg, bm, DRY, out=lambda *a, **kw: None)
+    plant = Plant(s0.ready, s0.twin.sag.gravity_torque, WORST_CASE)
+    s = Session(cfg, bm, FULL, driver=plant, out=lambda *a, **kw: None, sleep=lambda x: None, estop=EStop(use_keyboard=False, use_signal=False))
+    run = s.replayer.run
+
+    def run_(plan):
+        plant.dt = plan.dt / s.replayer.scale                      # the elapsed time of one send: the plan's tick over the replay scale
+        return run(plan)
+    s.replayer.run = run_
+    try:
+        s.hover_squares(chess.Board(), ["a5"])
+        err = None
+    except SafetyAbort as e:
+        err = str(e)
+    return s, err
+
+
+def test_without_the_cap_the_far_hover_stalls_on_the_worst_case_servo():
+    s, err = hover_a5(margin=0.0)
+    assert err is not None and err.startswith("stall:"), (err, s.replayer.max_hp_mm)
+
+
+def test_with_the_cap_the_far_hover_completes_under_the_unchanged_limit():
+    s, err = hover_a5(margin=0.70)
+    assert err is None, err
+    assert s.replayer.max_hp_mm < 40.0, s.replayer.max_hp_mm
+    assert s.cfg.stall_guard_mm == 40.0                            # the limit is not what changed
+
+
+def test_stock_arm_default_is_off_and_long_arm_default_is_on():
+    assert Config(arm="stock").stall_margin == 0.0 and Config(arm="stock").stall_guard_mm == 40.0         # the stock model (FIT189) was never scored on this metric
+    assert Config(arm="long").stall_margin == 0.70
+    assert Config(arm="stock", stall_margin=0.5).stall_margin == 0.5
+
+
+def test_the_cap_never_takes_the_total_scale_below_a_quarter_and_only_warns():
+    lines = []
+    cfg = Config(**RIG)
+    s = Session(cfg, load_model(str(DATA / BOARD["pre_ruler"])), DRY, out=lambda *a, **kw: lines.append(" ".join(map(str, a))))
+    plan = s.twin.plan_hover(chess.Board(), ["a5"], s.ready, None, False)
+    assert plan.ok
+    # under --slow (scale 0.25) the plan is still predicted over the margin at this speed only if the model says so; either way the total scale stays >= 0.25 and nothing is refused
+    got = s.reach_capped(plan, 0.25)
+    assert got == 0.25
+    got = s.reach_capped(plan, 0.5)
+    assert 0.25 <= got <= 0.5
+    big = dataclasses.replace(plan, traj=np.array(plan.traj) * 1.0, dt=plan.dt / 6.0)       # the same path 6x faster: even x0.25 of that cannot reach the margin
+    got = s.reach_capped(big, 1.0)
+    assert got == 0.25
+    assert any("WARNING (log only" in ln for ln in lines), lines

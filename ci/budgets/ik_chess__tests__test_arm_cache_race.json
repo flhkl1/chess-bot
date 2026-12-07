@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/tests/test_arm_cache_race.py",
+ "mem": "1500M",
+ "est": "2m"
+}

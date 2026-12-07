@@ -6,7 +6,7 @@
 >
 > **#1 STRUCTURAL RISK TO WATCH: the upper-arm ear boss under the steel pin (FE SF 2.0 at the 27.5 N working peak, 1.5 at the 36.7 N hard stop, target 3).** Details and inspection criteria in section 5. Cheap print-time options if you want margin (design NOT changed; your call): more walls or 100% infill around the boss (delete the modifier or add one, 6 walls on the upper arm), and a larger washer under the bolt head and nut to spread the load.
 
-## 1. Plates (files in `hardware/so101_extended_print/slicer/bambu_x1c_projects/PLA_packed/`)
+## 1. Plates (files in `hardware/so101_long_print/slicer/bambu_x1c_projects/PLA_packed/`)
 
 Each long link needs the bed diagonal (about 247 of 256 mm), so 2 long plates is the minimum. All parts fit 256 x 256 with at least 8 mm between parts (checked by `tools/verify_packed_plates.py`, mesh by mesh against the current STLs: steel-pin holes in, no fingertips).
 

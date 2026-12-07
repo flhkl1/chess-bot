@@ -20,6 +20,6 @@ def test_big_board_wide_border_fits_with_margin():
 
 
 def test_wider_border_never_moves_camera_closer():
-    a = overhead_pose(default_board_model(45, 10, arm="extended"), arm=None)
-    b = overhead_pose(default_board_model(45, 50, arm="extended"), arm=None)
+    a = overhead_pose(default_board_model(45, 10, arm="long"), arm=None)
+    b = overhead_pose(default_board_model(45, 50, arm="long"), arm=None)
     assert b["eye_mm"][2] >= a["eye_mm"][2] - 5

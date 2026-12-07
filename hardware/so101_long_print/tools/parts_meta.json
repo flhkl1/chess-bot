@@ -1,0 +1,312 @@
+{
+ "Gauge_0": {
+  "key": "Gauge_0",
+  "file": "upstream/SO-ARM100/STL/Gauges/Gauge_0.STL",
+  "title": "Fit gauge 'zero' (test print, first)",
+  "status": "TEST - print first",
+  "qty": 1,
+  "why": "servo-pocket fit check against a real STS3215; upstream SO-ARM100",
+  "color": "#6b8fb3",
+  "n": 1
+ },
+ "Gauge_tight_1": {
+  "key": "Gauge_tight_1",
+  "file": "upstream/SO-ARM100/STL/Gauges/Gauge_tight_1.STL",
+  "title": "Fit gauge 'tight' (test print, first)",
+  "status": "TEST - print first",
+  "qty": 1,
+  "why": "second gauge; the real parts should fit like 'zero'",
+  "color": "#6b8fb3",
+  "n": 2
+ },
+ "Upper_arm_SO101_plus140_spring": {
+  "key": "Upper_arm_SO101_plus140_spring",
+  "file": "stl/long_arm/Upper_arm_SO101_plus140_spring.stl",
+  "title": "Upper arm, stock +140 mm (282.2 mm), stock-section span, with spring ear + pin",
+  "status": "NEW - REQUIRED x1, follower only (leader stays stock) (replaces stock link)",
+  "qty": "1 (follower)",
+  "why": "shoulder-lift to elbow link; stock link stretched in its stiff section (FEA #31), spring hook ear and pin on the -y rail back face; follower only; the leader stays stock",
+  "color": "#c0504d",
+  "n": 3
+ },
+ "Under_arm_SO101_plus150": {
+  "key": "Under_arm_SO101_plus150",
+  "file": "stl/long_arm/Under_arm_SO101_plus150.stl",
+  "title": "Forearm (Under arm), stock +150 mm (280.7 mm), thin two-rail span",
+  "status": "NEW - REQUIRED x1, follower only (leader stays stock) (replaces stock link)",
+  "qty": "1 (follower)",
+  "why": "elbow to wrist link; Extended link stretched in its two-rail span (FEA #31: either section works, thin rails lighter); follower only; the leader stays stock",
+  "color": "#c0504d",
+  "n": 4
+ },
+ "Rotation_Pitch_SO101_springpost": {
+  "key": "Rotation_Pitch_SO101_springpost",
+  "file": "stl/springs/Rotation_Pitch_SO101_springpost.stl",
+  "title": "Shoulder bracket with spring strut + pin (replaces stock Rotation_Pitch)",
+  "status": "NEW - REQUIRED x1, follower only (leader stays stock) (replaces stock part)",
+  "qty": "1 (follower)",
+  "why": "stock Rotation_Pitch plus a strut and pin carrying the base spring hook 110 mm behind / 40 mm above the lift axis; printed with the lift axis up",
+  "color": "#c0504d",
+  "n": 5
+ },
+ "wrist_hexnut_camera_mount": {
+  "key": "wrist_hexnut_camera_mount",
+  "file": "stl/optional/wrist_hexnut_camera_mount.stl",
+  "title": "Wrist camera mount (hex-nut, 32x32 UVC)",
+  "status": "OPTIONAL SPARE - the long arm reuses Jack's camera and bracket (docs/PRINT_DAY_PROTOTYPE.md 5b)",
+  "qty": 1,
+  "why": "official SO-101 mount; our wrist_cam.py assumes it",
+  "color": "#d99a2b",
+  "n": 6
+ },
+ "Upper_arm_SO101_plus140_spring_split_A": {
+  "key": "Upper_arm_SO101_plus140_spring_split_A",
+  "file": "stl/split/Upper_arm_SO101_plus140_spring_split_A.stl",
+  "title": "Upper arm, two-piece: piece A (elbow side, with tenon)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "1 (follower)",
+  "why": "splice at the constant-section span; M3 x 20 + nyloc bolts, 4 fish plates",
+  "color": "#3a9a5b",
+  "n": 7
+ },
+ "Upper_arm_SO101_plus140_spring_split_B": {
+  "key": "Upper_arm_SO101_plus140_spring_split_B",
+  "file": "stl/split/Upper_arm_SO101_plus140_spring_split_B.stl",
+  "title": "Upper arm, two-piece: piece B (mortise, spring ear)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "1 (follower)",
+  "why": "as piece A; printed with 6 perimeters (ear root)",
+  "color": "#3a9a5b",
+  "n": 8
+ },
+ "Upper_arm_SO101_plus140_spring_splice_plates": {
+  "key": "Upper_arm_SO101_plus140_spring_splice_plates",
+  "file": "stl/split/Upper_arm_SO101_plus140_spring_splice_plates.stl",
+  "title": "Upper arm, two-piece: 4 splice fish plates (one print)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "1 (follower)",
+  "why": "2 top plates with counterbores up, 2 bottom plates; inset flush",
+  "color": "#3a9a5b",
+  "n": 9
+ },
+ "Under_arm_SO101_plus150_split_A": {
+  "key": "Under_arm_SO101_plus150_split_A",
+  "file": "stl/split/Under_arm_SO101_plus150_split_A.stl",
+  "title": "Forearm, two-piece: piece A (elbow side, with tenon)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "1 (follower)",
+  "why": "splice at the constant-section span; M3 x 20 + nyloc bolts, 4 fish plates",
+  "color": "#3a9a5b",
+  "n": 10
+ },
+ "Under_arm_SO101_plus150_split_B": {
+  "key": "Under_arm_SO101_plus150_split_B",
+  "file": "stl/split/Under_arm_SO101_plus150_split_B.stl",
+  "title": "Forearm, two-piece: piece B (mortise)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "1 (follower)",
+  "why": "as piece A; ",
+  "color": "#3a9a5b",
+  "n": 11
+ },
+ "Under_arm_SO101_plus150_splice_plates": {
+  "key": "Under_arm_SO101_plus150_splice_plates",
+  "file": "stl/split/Under_arm_SO101_plus150_splice_plates.stl",
+  "title": "Forearm, two-piece: 4 splice fish plates (one print)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "1 (follower)",
+  "why": "2 top plates with counterbores up, 2 bottom plates; inset flush",
+  "color": "#3a9a5b",
+  "n": 12
+ },
+ "Handle_SO101": {
+  "key": "Handle_SO101",
+  "file": "stl/stock_oriented/Handle_SO101.stl",
+  "title": "Leader handle (stock, leader-only)",
+  "status": "SPARE - stock leader part, reuse the existing leader (the leader stays stock, not printed)",
+  "qty": 1,
+  "why": "leader-only stock part; print only if the existing leader lacks it",
+  "color": "#6a9a6a",
+  "n": 13
+ },
+ "Trigger_SO101": {
+  "key": "Trigger_SO101",
+  "file": "stl/stock_oriented/Trigger_SO101.stl",
+  "title": "Leader trigger (stock, leader-only)",
+  "status": "SPARE - stock leader part, reuse the existing leader (the leader stays stock, not printed)",
+  "qty": 1,
+  "why": "leader-only stock part; print only if the existing leader lacks it",
+  "color": "#6a9a6a",
+  "n": 14
+ },
+ "Wrist_Roll_SO101": {
+  "key": "Wrist_Roll_SO101",
+  "file": "stl/stock_oriented/Wrist_Roll_SO101.stl",
+  "title": "Leader wrist roll (holder) (stock, leader-only)",
+  "status": "SPARE - stock leader part, reuse the existing leader (the leader stays stock, not printed)",
+  "qty": 1,
+  "why": "leader-only stock part; print only if the existing leader lacks it",
+  "color": "#6a9a6a",
+  "n": 15
+ },
+ "Base_SO101": {
+  "key": "Base_SO101",
+  "file": "stl/stock_oriented/Base_SO101.stl",
+  "title": "Base (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 16
+ },
+ "Rotation_Pitch_SO101": {
+  "key": "Rotation_Pitch_SO101",
+  "file": "stl/stock_oriented/Rotation_Pitch_SO101.stl",
+  "title": "Rotation / pitch bracket (shoulder) (stock)",
+  "status": "SPARE - replaced by the spring-post version (Rotation_Pitch_SO101_springpost)",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 17
+ },
+ "Base_motor_holder_SO101": {
+  "key": "Base_motor_holder_SO101",
+  "file": "stl/stock_oriented/Base_motor_holder_SO101.stl",
+  "title": "Base motor holder (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 18
+ },
+ "Wrist_Roll_Follower_SO101": {
+  "key": "Wrist_Roll_Follower_SO101",
+  "file": "stl/stock_oriented/Wrist_Roll_Follower_SO101.stl",
+  "title": "Wrist roll (follower, gripper body) (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 19
+ },
+ "Wrist_Roll_Pitch_SO101": {
+  "key": "Wrist_Roll_Pitch_SO101",
+  "file": "stl/stock_oriented/Wrist_Roll_Pitch_SO101.stl",
+  "title": "Wrist roll / pitch (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 20
+ },
+ "Moving_Jaw_SO101": {
+  "key": "Moving_Jaw_SO101",
+  "file": "stl/stock_oriented/Moving_Jaw_SO101.stl",
+  "title": "Moving jaw (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 21
+ },
+ "Motor_holder_SO101_Base": {
+  "key": "Motor_holder_SO101_Base",
+  "file": "stl/stock_oriented/Motor_holder_SO101_Base.stl",
+  "title": "Motor holder (base/shoulder) (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 22
+ },
+ "Motor_holder_SO101_Wrist": {
+  "key": "Motor_holder_SO101_Wrist",
+  "file": "stl/stock_oriented/Motor_holder_SO101_Wrist.stl",
+  "title": "Motor holder (wrist) (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 23
+ },
+ "WaveShare_Mounting_Plate_SO101": {
+  "key": "WaveShare_Mounting_Plate_SO101",
+  "file": "stl/stock_oriented/WaveShare_Mounting_Plate_SO101.stl",
+  "title": "Waveshare board mounting plate (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 24
+ },
+ "Upper_arm_SO101": {
+  "key": "Upper_arm_SO101",
+  "file": "stl/stock_oriented/Upper_arm_SO101.stl",
+  "title": "Upper arm (stock)",
+  "status": "SPARE - not used by the long follower",
+  "qty": 1,
+  "why": "only for a stock leader arm or to restore the old arm",
+  "color": "#8c8c8c",
+  "n": 25
+ },
+ "Under_arm_SO101": {
+  "key": "Under_arm_SO101",
+  "file": "stl/stock_oriented/Under_arm_SO101.stl",
+  "title": "Forearm (stock)",
+  "status": "SPARE - not used by the long follower",
+  "qty": 1,
+  "why": "only for a stock leader arm or to restore the old arm",
+  "color": "#8c8c8c",
+  "n": 26
+ },
+ "overhead_uvc32_arm_base": {
+  "key": "overhead_uvc32_arm_base",
+  "file": "stl/optional/overhead_uvc32_arm_base.stl",
+  "title": "Overhead mount: arm base",
+  "status": "NOT NEEDED - appendix (user keeps the existing overhead camera and adds the existing diagonal camera)",
+  "qty": 1,
+  "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
+  "color": "#7f6fa8",
+  "n": 27
+ },
+ "overhead_uvc32_cam_mount_bottom": {
+  "key": "overhead_uvc32_cam_mount_bottom",
+  "file": "stl/optional/overhead_uvc32_cam_mount_bottom.stl",
+  "title": "Overhead mount: bottom (32x32 UVC)",
+  "status": "NOT NEEDED - appendix (user keeps the existing overhead camera and adds the existing diagonal camera)",
+  "qty": 1,
+  "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
+  "color": "#7f6fa8",
+  "n": 28
+ },
+ "overhead_uvc32_cam_mount_middle": {
+  "key": "overhead_uvc32_cam_mount_middle",
+  "file": "stl/optional/overhead_uvc32_cam_mount_middle.stl",
+  "title": "Overhead mount: middle (32x32 UVC)",
+  "status": "NOT NEEDED - appendix (user keeps the existing overhead camera and adds the existing diagonal camera)",
+  "qty": 1,
+  "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
+  "color": "#7f6fa8",
+  "n": 29
+ },
+ "overhead_uvc32_cam_mount_top": {
+  "key": "overhead_uvc32_cam_mount_top",
+  "file": "stl/optional/overhead_uvc32_cam_mount_top.stl",
+  "title": "Overhead mount: top (32x32 UVC)",
+  "status": "NOT NEEDED - appendix (user keeps the existing overhead camera and adds the existing diagonal camera)",
+  "qty": 1,
+  "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
+  "color": "#7f6fa8",
+  "n": 30
+ },
+ "overhead_webcam_cam_mount_top": {
+  "key": "overhead_webcam_cam_mount_top",
+  "file": "stl/optional/overhead_webcam_cam_mount_top.stl",
+  "title": "Overhead mount: top (webcam variant)",
+  "status": "NOT NEEDED - appendix (user keeps the existing overhead camera and adds the existing diagonal camera)",
+  "qty": 1,
+  "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
+  "color": "#7f6fa8",
+  "n": 31
+ }
+}

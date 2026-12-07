@@ -14,7 +14,7 @@ from real.twin import Twin
 
 
 def _twin():
-    return Twin(Config(arm="extended"), make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000))
+    return Twin(Config(arm="long"), make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000))
 
 
 B = chess.Board()
