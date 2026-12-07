@@ -1,0 +1,27 @@
+sweep (cooling) start 03:26:39: a8 g2 c8 b3 e8 d3 g8 f3 b7 h3 d7 a4 f7 c4 h7 e4 a6 g4 c6 b5 e6 d5 g6 f5 h5
+03:32:05 a8 rc=0 looks=6 run=runs/20261207_032642 temp_recent=36 temp_max=48
+03:36:34 g2 rc=0 looks=5 run=runs/20261207_033208 temp_recent=42 temp_max=45
+03:40:31 c8 rc=0 looks=5 run=runs/20261207_033637 temp_recent=44 temp_max=47
+03:44:30 b3 rc=0 looks=5 run=runs/20261207_034034 temp_recent=43 temp_max=45
+03:48:27 e8 rc=0 looks=5 run=runs/20261207_034432 temp_recent=42 temp_max=44
+03:52:30 d3 rc=0 looks=5 run=runs/20261207_034830 temp_recent=41 temp_max=45
+03:56:26 g8 rc=0 looks=5 run=runs/20261207_035232 temp_recent=42 temp_max=46
+04:00:27 f3 rc=0 looks=5 run=runs/20261207_035629 temp_recent=42 temp_max=52
+04:04:19 b7 rc=0 looks=5 run=runs/20261207_040030 temp_recent=42 temp_max=48
+04:08:25 h3 rc=0 looks=5 run=runs/20261207_040422 temp_recent=44 temp_max=52
+04:12:14 d7 rc=0 looks=5 run=runs/20261207_040828 temp_recent=44 temp_max=49
+04:17:45 a4 rc=0 looks=6 run=runs/20261207_041216 temp_recent=45 temp_max=49
+04:21:34 f7 rc=0 looks=5 run=runs/20261207_041748 temp_recent=45 temp_max=46
+04:25:30 c4 rc=0 looks=5 run=runs/20261207_042136 temp_recent=44 temp_max=46
+04:29:24 h7 rc=0 looks=5 run=runs/20261207_042533 temp_recent=43 temp_max=45
+04:33:22 e4 rc=0 looks=5 run=runs/20261207_042926 temp_recent=44 temp_max=50
+04:38:44 a6 rc=0 looks=6 run=runs/20261207_043324 temp_recent=43 temp_max=46
+04:42:40 g4 rc=0 looks=5 run=runs/20261207_043847 temp_recent=44 temp_max=50
+04:46:31 c6 rc=0 looks=5 run=runs/20261207_044243 temp_recent=44 temp_max=45
+04:50:22 b5 rc=0 looks=5 run=runs/20261207_044634 temp_recent=44 temp_max=60
+04:54:11 e6 rc=0 looks=5 run=runs/20261207_045024 temp_recent=44 temp_max=52
+04:58:00 d5 rc=0 looks=5 run=runs/20261207_045413 temp_recent=44 temp_max=45
+05:01:52 g6 rc=0 looks=5 run=runs/20261207_045803 temp_recent=43 temp_max=70
+05:05:41 f5 rc=0 looks=5 run=runs/20261207_050155 temp_recent=42 temp_max=46
+05:09:34 h5 rc=0 looks=5 run=runs/20261207_050544 temp_recent=42 temp_max=49
+sweep (cooling) end 05:09:34 fails=0

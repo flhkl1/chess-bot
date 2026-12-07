@@ -1,0 +1,492 @@
+{
+ "rows": [
+  {
+   "square": "a1",
+   "hover": {
+    "92mm": {
+     "ok": true,
+     "tilt_deg": 28.0,
+     "why": ""
+    },
+    "50mm": {
+     "ok": true,
+     "tilt_deg": 21.3,
+     "why": ""
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_grasp: IK infeasible for every yaw/tilt",
+    "plan_s": 93.0,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 32.8,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 13.4,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "b1",
+   "hover": {
+    "92mm": {
+     "ok": true,
+     "tilt_deg": 24.0,
+     "why": ""
+    },
+    "50mm": {
+     "ok": true,
+     "tilt_deg": 19.5,
+     "why": ""
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 22.6,
+    "max_tilt_deg": 114.1,
+    "T_arm_s": 22.2,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 28.8,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 13.4,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "c1",
+   "hover": {
+    "92mm": {
+     "ok": true,
+     "tilt_deg": 24.0,
+     "why": ""
+    },
+    "50mm": {
+     "ok": true,
+     "tilt_deg": 15.8,
+     "why": ""
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 30.8,
+    "max_tilt_deg": 116.6,
+    "T_arm_s": 28.1,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 29.1,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 13.9,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "d1",
+   "hover": {
+    "92mm": {
+     "ok": true,
+     "tilt_deg": 24.0,
+     "why": ""
+    },
+    "50mm": {
+     "ok": true,
+     "tilt_deg": 17.2,
+     "why": ""
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 43.5,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 14.6,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 28.8,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 14.4,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "e1",
+   "hover": {
+    "92mm": {
+     "ok": true,
+     "tilt_deg": 24.0,
+     "why": ""
+    },
+    "50mm": {
+     "ok": true,
+     "tilt_deg": 18.7,
+     "why": ""
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 38.4,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 16.0,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 28.6,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 14.0,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "f1",
+   "hover": {
+    "92mm": {
+     "ok": true,
+     "tilt_deg": 24.4,
+     "why": ""
+    },
+    "50mm": {
+     "ok": true,
+     "tilt_deg": 20.0,
+     "why": ""
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_grasp: IK infeasible for every yaw/tilt",
+    "plan_s": 86.0,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 29.1,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 14.5,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "g1",
+   "hover": {
+    "92mm": {
+     "ok": false,
+     "tilt_deg": null,
+     "why": "hover: no clear hover path to g1"
+    },
+    "50mm": {
+     "ok": false,
+     "tilt_deg": null,
+     "why": "hover: no clear hover path to g1"
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_grasp: IK infeasible for every yaw/tilt",
+    "plan_s": 83.2,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 28.3,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 14.0,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "h1",
+   "hover": {
+    "92mm": {
+     "ok": false,
+     "tilt_deg": null,
+     "why": "hover: no clear hover path to h1"
+    },
+    "50mm": {
+     "ok": false,
+     "tilt_deg": null,
+     "why": "hover: no clear hover path to h1"
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_grasp: IK infeasible for every yaw/tilt",
+    "plan_s": 81.1,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 28.8,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 14.0,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "a2",
+   "hover": {
+    "92mm": {
+     "ok": true,
+     "tilt_deg": 12.5,
+     "why": ""
+    },
+    "50mm": {
+     "ok": true,
+     "tilt_deg": 8.0,
+     "why": ""
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 20.6,
+    "max_tilt_deg": 114.0,
+    "T_arm_s": 29.4,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 31.0,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 13.4,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "b2",
+   "hover": {
+    "92mm": {
+     "ok": true,
+     "tilt_deg": 12.0,
+     "why": ""
+    },
+    "50mm": {
+     "ok": true,
+     "tilt_deg": 5.9,
+     "why": ""
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 37.1,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 13.3,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 28.4,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 13.4,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "c2",
+   "hover": {
+    "92mm": {
+     "ok": true,
+     "tilt_deg": 9.7,
+     "why": ""
+    },
+    "50mm": {
+     "ok": true,
+     "tilt_deg": 4.9,
+     "why": ""
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 25.5,
+    "max_tilt_deg": 114.6,
+    "T_arm_s": 20.9,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 28.5,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 13.9,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "d2",
+   "hover": {
+    "92mm": {
+     "ok": true,
+     "tilt_deg": 9.5,
+     "why": ""
+    },
+    "50mm": {
+     "ok": true,
+     "tilt_deg": 4.7,
+     "why": ""
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 32.1,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 13.1,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 28.4,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 14.4,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "e2",
+   "hover": {
+    "92mm": {
+     "ok": true,
+     "tilt_deg": 10.0,
+     "why": ""
+    },
+    "50mm": {
+     "ok": true,
+     "tilt_deg": 5.2,
+     "why": ""
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 32.5,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 13.7,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 27.6,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 14.0,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "f2",
+   "hover": {
+    "92mm": {
+     "ok": false,
+     "tilt_deg": null,
+     "why": "hover: no clear hover path to f2"
+    },
+    "50mm": {
+     "ok": false,
+     "tilt_deg": null,
+     "why": "hover: no clear hover path to f2"
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 33.1,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 13.4,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 28.1,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 14.5,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "g2",
+   "hover": {
+    "92mm": {
+     "ok": false,
+     "tilt_deg": null,
+     "why": "hover: no clear hover path to g2"
+    },
+    "50mm": {
+     "ok": false,
+     "tilt_deg": null,
+     "why": "hover: no clear hover path to g2"
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 32.7,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 16.0,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 28.4,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 14.0,
+    "place_err_mm": NaN
+   }
+  },
+  {
+   "square": "h2",
+   "hover": {
+    "92mm": {
+     "ok": false,
+     "tilt_deg": null,
+     "why": "hover: no clear hover path to h2"
+    },
+    "50mm": {
+     "ok": false,
+     "tilt_deg": null,
+     "why": "hover: no clear hover path to h2"
+    }
+   },
+   "pick": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 33.2,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 13.7,
+    "place_err_mm": NaN
+   },
+   "place": {
+    "ok": false,
+    "why": "plan_place: IK infeasible for every yaw/tilt",
+    "plan_s": 28.8,
+    "max_tilt_deg": 112.1,
+    "T_arm_s": 14.0,
+    "place_err_mm": NaN
+   }
+  }
+ ]
+}

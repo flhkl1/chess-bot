@@ -9,7 +9,7 @@ from real.boardlayout import load_model
 cfg = Config.load("calib/ik_real_long.json")
 tw = Twin(cfg, load_model(cfg.board_model))
 kin, L = tw.kin, tw.L
-holds = json.load(open(sys.argv[1] if len(sys.argv) > 1 else "docs/data/night_20261207/fit/holds_input.json"))      # the 14 ruler holds, with their joints
+holds = json.load(open(sys.argv[1] if len(sys.argv) > 1 else "results/night_20261207/fit/holds_input.json"))      # the 14 ruler holds, with their joints
 r_, d_ = [], []
 for h in holds:
     if h["gap_mm"] is None:
