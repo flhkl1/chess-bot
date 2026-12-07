@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Long Arm Live · drive the real arm</title>
+<style>
+  :root{--bg:#121212;--panel:#1d1c1a;--line:#34312c;--ink:#f2efe8;--mute:#a49d90;--acc:#f08a3e;--ok:#43b97a;--bad:#e5544a;--warn:#f3c969}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;overflow:hidden}
+  #wrap{display:grid;grid-template-columns:1fr 330px;grid-template-rows:auto 1fr auto;height:100vh;gap:10px;padding:10px}
+  #top{grid-column:1 / span 2;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  #top h1{font-size:15px;margin:0 8px 0 2px;letter-spacing:.5px;text-transform:uppercase;color:var(--mute)}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:4px 11px;font-size:12.5px;white-space:nowrap}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}.chip.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+  .chip.bad{background:var(--bad);border-color:var(--bad);color:#fff}.chip.warn{background:var(--warn);border-color:var(--warn);color:#222}
+  #mainbox{position:relative;background:#000;border-radius:10px;overflow:hidden;min-height:0}
+  #main{width:100%;height:100%;object-fit:contain;display:block}
+  #banner{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:8px 16px;border-radius:10px;font-weight:750;font-size:15px;display:none;max-width:80%;text-align:center}
+  #banner.estop{display:block;background:var(--bad);color:#fff}#banner.frozen{display:block;background:var(--warn);color:#222}
+  #banner.info{display:block;background:rgba(0,0,0,.7);color:#fff}
+  #mission{position:absolute;left:12px;top:12px;background:rgba(18,18,18,.82);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:270px}
+  #mission .k{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--mute)}
+  #mtitle{font-size:19px;font-weight:750;margin:4px 0 2px}#msub{font-size:12px;color:var(--mute)}
+  #mrow{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+  #timer{font-size:26px;font-weight:750;font-variant-numeric:tabular-nums}#score{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+  #results{font-size:11.5px;margin-top:6px;max-height:120px;overflow:auto;font-variant-numeric:tabular-nums}
+  #results div{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:2px 0}
+  #side{grid-column:2;grid-row:2 / span 2;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+  #side > *{flex:none}
+  #thumbs{grid-column:1;grid-row:3;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;height:170px}
+  .thumb{position:relative;background:#000;border-radius:8px;overflow:hidden;cursor:pointer;border:2px solid transparent}
+  .thumb.sel{border-color:var(--acc)}.thumb canvas{width:100%;height:100%;display:block}
+  .thumb span{position:absolute;left:6px;top:4px;font-size:11px;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:6px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px}
+  .card h2{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-variant-numeric:tabular-nums}
+  .kv b{font-weight:600;color:var(--mute)}
+  .bars{display:grid;grid-template-columns:62px 1fr 38px;gap:3px 6px;align-items:center;font-size:11.5px;font-variant-numeric:tabular-nums}
+  .bar{height:7px;background:#2a2824;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+  button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#2a2824;color:var(--ink);padding:7px 10px;cursor:pointer}
+  button:hover{filter:brightness(1.15)}
+  #estop{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:800;font-size:15px;width:100%;padding:12px}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  #bNight{grid-column:1/-1} #bNight.on{background:#1f3a5f;border-color:#5b8fd6}
+  kbd{display:inline-block;background:#2a2824;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;font:600 10.5px ui-monospace,Menlo,monospace}
+  #help table{width:100%;border-collapse:collapse}#help td{padding:1px 3px;vertical-align:top}#help td:first-child{white-space:nowrap}
+  #log{font:11px ui-monospace,Menlo,monospace;max-height:130px;overflow:auto;white-space:pre-wrap;color:var(--mute)}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ok);color:#fff;font-weight:700;padding:8px 16px;border-radius:20px;opacity:0;transition:opacity .35s;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="top">
+    <h1>Long Arm Live</h1>
+    <span class="chip" id="cLink">Connecting…</span>
+    <span class="chip" id="cMode">—</span>
+    <span class="chip" id="cState">—</span>
+    <span class="chip" id="cDev">Keyboard</span>
+    <span class="chip" id="cGrip">Jaws —</span>
+    <span class="chip" id="cSlow">Normal speed</span>
+    <span class="chip" id="cRtt">RTT —</span>
+    <span class="chip bad" id="cReach" style="display:none">Can't go further</span>
+  </div>
+  <div id="mainbox">
+    <canvas id="main"></canvas>
+    <div id="banner"></div>
+    <div id="mission">
+      <div class="k">Mission</div>
+      <div id="mtitle">—</div>
+      <div id="msub">Enter (Y) when the piece is on its square · N skips</div>
+      <div id="mrow"><div id="timer">0.0 s</div><div id="score">0 pts</div></div>
+      <div id="results"></div>
+    </div>
+  </div>
+  <div id="thumbs">
+    <div class="thumb" data-cam="overhead"><canvas></canvas><span>overhead</span></div>
+    <div class="thumb" data-cam="diagonal"><canvas></canvas><span>side</span></div>
+    <div class="thumb" data-cam="wrist"><canvas></canvas><span>wrist</span></div>
+    <div class="thumb" data-cam="map"><canvas></canvas><span>board map</span></div>
+  </div>
+  <div id="side">
+    <button id="estop">E-STOP (Esc)</button>
+    <div class="btns"><button id="bResume">Resume (R)</button><button id="bReady">Ready pose (H)</button>
+      <button id="bConnect">Reconnect</button><button id="bStop">Disconnect</button><button id="bNight">Night view (L)</button></div>
+    <div class="card"><h2>Arm</h2><div class="kv" id="kv"></div></div>
+    <div class="card"><h2>Servo load</h2><div class="bars" id="bars"></div></div>
+    <div class="card" id="help"><h2>Controls</h2><table>
+      <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · left stick</td><td>move (as seen in the big view; on the map W = away from the robot)</td></tr>
+      <tr><td><kbd>↑</kbd><kbd>↓</kbd> · RT / LT</td><td>up / down</td></tr>
+      <tr><td><kbd>←</kbd><kbd>→</kbd> · right stick ↔</td><td>turn the jaws</td></tr>
+      <tr><td><kbd>Q</kbd><kbd>E</kbd> · right stick ↕</td><td>lean the gripper (it also leans by itself to reach far squares)</td></tr>
+      <tr><td><kbd>Space</kbd> · A (✕)</td><td>close / open the jaws</td></tr>
+      <tr><td>hold <kbd>Shift</kbd> · hold LB (L1)</td><td>precision (slow)</td></tr>
+      <tr><td><kbd>C</kbd> · RB (R1)</td><td>switch the big view (3 cameras, board map)</td></tr>
+      <tr><td><kbd>L</kbd></td><td>night view for a dark room (wrist and overhead cameras): hold still to look</td></tr>
+      <tr><td><kbd>Esc</kbd> · Back (Share)</td><td><b>E-STOP</b>: freeze the arm</td></tr>
+      <tr><td><kbd>R</kbd> · Start (Options)</td><td>resume after a stop</td></tr>
+      <tr><td><kbd>H</kbd> · B (○)</td><td>go to the ready pose</td></tr>
+      <tr><td><kbd>Enter</kbd> · Y (△)</td><td>mission done · <kbd>N</kbd> / X (□) skip</td></tr>
+    </table></div>
+    <div class="card"><h2>Log</h2><div id="log"></div></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const DRY = new URLSearchParams(location.search).get('dry') === '1';
+const CAMS = ['overhead', 'diagonal', 'wrist'];
+const LABEL = { overhead: 'overhead', diagonal: 'side', wrist: 'wrist', map: 'board map' };
+
+/* ---------------- connection ---------------- */
+let pc = null, ctl = null, inpCh = null, vid = null, hello = null, st = null, rtt = null;
+const frames = {};          // cam -> {bmp, w, h, ow, oh, t, n, fps}
+function logLine(s){ const el = $('log'); el.textContent += s + '\n'; if (el.textContent.length > 8000) el.textContent = el.textContent.slice(-6000); el.scrollTop = el.scrollHeight; }
+async function connect(){
+  disconnectLocal();
+  $('cLink').textContent = 'Connecting…'; $('cLink').className = 'chip warn';
+  const { iceServers } = await fetch('/api/ice').then(r => r.json());
+  pc = new RTCPeerConnection({ iceServers });
+  ctl = pc.createDataChannel('ctl');
+  inpCh = pc.createDataChannel('in', { ordered: false, maxRetransmits: 0 });
+  vid = pc.createDataChannel('vid', { ordered: false, maxPacketLifeTime: 300 });
+  vid.binaryType = 'arraybuffer';
+  ctl.onopen = () => { $('cLink').textContent = 'Linked to the robot'; $('cLink').className = 'chip ok'; ctl.send('{"t":"hello?"}'); logLine('link open'); };
+  ctl.onclose = () => { $('cLink').textContent = 'Link closed'; $('cLink').className = 'chip bad'; };
+  ctl.onmessage = ev => { try { onCtl(JSON.parse(ev.data)); } catch (e) { console.error(e); } };
+  vid.onmessage = ev => onFrame(ev.data);
+  pc.onconnectionstatechange = () => { logLine('link ' + pc.connectionState); if (['failed', 'disconnected'].includes(pc.connectionState)) { $('cLink').textContent = 'Link ' + pc.connectionState; $('cLink').className = 'chip bad'; } };
+  await pc.setLocalDescription(await pc.createOffer());
+  await new Promise(res => { if (pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 2500); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete'){ clearTimeout(t); res(); } }; });
+  logLine(`asking the robot PC for a ${DRY ? 'DRY' : 'LIVE'} session…`);
+  const r = await fetch('/api/connect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ offer: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, dry: DRY }) }).then(r => r.json());
+  if (!r.answer){ logLine('connect failed: ' + (r.error || '?')); $('cLink').textContent = 'Connect failed'; $('cLink').className = 'chip bad'; return; }
+  await pc.setRemoteDescription(r.answer);
+  logLine('robot PC answered; opening the link…');
+}
+function disconnectLocal(){ try { pc && pc.close(); } catch (e) {} pc = ctl = inpCh = vid = null; synced = false; }
+const sendCtl = o => { if (ctl && ctl.readyState === 'open') ctl.send(JSON.stringify(o)); };
+
+/* ---------------- robot messages ---------------- */
+let synced = false, autoMapped = false;
+function onCtl(m){
+  if (m.t === 'hello'){ hello = m; $('cMode').textContent = m.mode === 'dry' ? 'DRY RUN: nothing moves' : 'LIVE: the real arm'; $('cMode').className = 'chip ' + (m.mode === 'dry' ? 'warn' : 'on'); logLine(`robot: ${m.mode}, cameras ${m.open.join(', ')}, board top ${m.board_top_mm} mm, floor +${m.floor_mm} mm`); return; }
+  if (m.t === 'log'){ logLine(m.msg); return; }
+  if (m.t === 'fatal'){ logLine('FATAL: ' + m.why); banner('estop', m.why); return; }
+  if (m.t === 'pong'){ rtt = performance.now() - m.ts; $('cRtt').textContent = `RTT ${rtt.toFixed(0)} ms`; return; }
+  if (m.t === 'st'){ onStatus(m); }
+}
+function banner(kind, text){ const b = $('banner'); b.className = kind || ''; b.textContent = text || ''; }
+function onStatus(m){
+  const first = !st; st = m;
+  if (!synced){ grip = !!m.grip.closed; synced = true; }
+  const S = { ok: ['Ready to drive', 'ok'], estop: ['E-STOPPED', 'bad'], frozen: ['Frozen', 'warn'], needs_ready: ['Press H: ready pose', 'warn'], auto: ['Autopilot', 'on'], starting: ['Starting', 'warn'] }[m.state] || [m.state, ''];
+  $('cState').textContent = S[0]; $('cState').className = 'chip ' + S[1];
+  const nightCams = (hello && hello.night_cams) || ['wrist'], nightLit = m.night && nightCams.some(k => (m.light || {})[k] > 100);
+  const lit = Object.entries(m.light || {}).filter(([k]) => !(m.night && nightCams.includes(k))), dark = lit.length && lit.every(([, v]) => v < 18);   // the night view's own brightness is not the room's
+  $('bNight').textContent = m.night ? 'Night view: on (L)' : 'Night view (L)'; $('bNight').className = m.night ? 'on' : '';
+  if (dark && !autoMapped){ autoMapped = true; if (mainCam !== 'map') setMain('map'); }
+  if (m.state === 'estop') banner('estop', m.why || 'E-STOP'); else if (m.state === 'frozen') banner('frozen', m.why); else if (m.state === 'needs_ready' || m.state === 'auto') banner('info', m.why);
+  else if (!m.reach) banner('info', "Can't go further that way, even leaning the gripper: back off, or press H for the ready pose");
+  else if (nightLit) banner('info', 'The room at the robot looks lit now: L turns the night view off');
+  else if (dark && mainCam === 'map') banner('info', 'Dark room at the robot: driving by the board map (W = away from the robot).' + (m.night ? '' : ' L: night view'));
+  else if (m.night && mainCam === 'wrist') banner('info', 'Night view: the wrist camera at a 1 s exposure, about 1 picture a second. Hold still to look; L turns it off');
+  else if (m.night && mainCam === 'overhead') banner('info', 'Night view: the overhead picture is the average of its last 4 s (a moving arm smears). Hold still to look; L turns it off');
+  else if (m.night && dark) banner('frozen', "The side camera can't see in the dark: C for the wrist or overhead night view, or the board map");
+  else if (dark) banner('frozen', 'The room at the robot is dark: the cameras see almost nothing. C: board map, L: night view (wrist and overhead cameras), or have someone switch a light on.');
+  else banner('', '');
+  $('cReach').style.display = m.reach ? 'none' : '';
+  const g = $('cGrip'); g.textContent = m.grip.contact ? 'Gripping something' : (m.grip.closed ? 'Jaws closed' : 'Jaws open'); g.className = 'chip ' + (m.grip.contact ? 'ok' : (m.grip.closed ? 'on' : ''));
+  $('kv').innerHTML = [
+    ['hand, lowest point', `${m.tip.toFixed(0)} mm above the board`], ['tool point', m.tcp.map(v => v.toFixed(0)).join(', ') + ' mm'],
+    ['tilt / jaws', `${m.tilt.toFixed(0)}° / ${m.yaw.toFixed(0)}°`], ['jaw servo', `cmd ${m.grip.cmd.toFixed(0)}°, at ${m.grip.meas.toFixed(0)}°`],
+    ['clear of pieces', hello && hello.pieces_mm && hello.pieces_mm.king ? (m.tip > hello.pieces_mm.king + 5 ? 'yes: above the tallest piece' : `no: ${(hello.pieces_mm.king + 5 - m.tip).toFixed(0)} mm too low to cross`) : '—'],
+    ['control loop', `${m.loop_ms.toFixed(0)} ms`], ['big view', LABEL[mainCam] || mainCam],
+  ].map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join('');
+  if (m.load){
+    const names = ['pan', 'shoulder', 'elbow', 'wrist', 'roll', 'jaws'];
+    $('bars').innerHTML = m.load.map((v, i) => { const a = Math.min(100, Math.abs(v)); const col = a > 85 ? 'var(--bad)' : a > 60 ? 'var(--warn)' : 'var(--ok)';
+      const t = m.temp ? ` ${m.temp[i]}°C` : ''; return `<span>${names[i]}</span><div class="bar"><i style="width:${a}%;background:${col}"></i></div><span>${a.toFixed(0)}%</span>`; }).join('');
+  }
+}
+function onFrame(buf){
+  const dv = new DataView(buf);
+  const idx = dv.getUint8(0), t = dv.getFloat64(1), w = dv.getUint16(9), h = dv.getUint16(11), ow = dv.getUint16(13), oh = dv.getUint16(15);
+  const cam = CAMS[idx]; if (!cam) return;
+  createImageBitmap(new Blob([new Uint8Array(buf, 17)], { type: 'image/jpeg' })).then(bmp => {
+    const f = frames[cam] || (frames[cam] = { n: 0, fps: 0, t0: performance.now() });
+    if (f.bmp) f.bmp.close();
+    Object.assign(f, { bmp, w, h, ow, oh, t }); f.n++;
+    const now = performance.now(); if (now - f.t0 > 1000){ f.fps = f.n * 1000 / (now - f.t0); f.n = 0; f.t0 = now; }
+  }).catch(() => {});
+}
+
+/* ---------------- drawing ---------------- */
+const mainCv = $('main'), mctx = mainCv.getContext('2d');
+let mainCam = 'overhead';
+function drawCam(cv, cam, overlay){
+  if (cam === 'map') return drawMap(cv, overlay);
+  const f = frames[cam], ctx = cv.getContext('2d');
+  const W = cv.clientWidth * devicePixelRatio, H = cv.clientHeight * devicePixelRatio;
+  if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  if (!f || !f.bmp){ ctx.fillStyle = '#777'; ctx.font = `${14 * devicePixelRatio}px sans-serif`; ctx.fillText('no picture yet', 12, 24 * devicePixelRatio); return; }
+  const s = Math.min(W / f.w, H / f.h), dw = f.w * s, dh = f.h * s, ox = (W - dw) / 2, oy = (H - dh) / 2;
+  ctx.drawImage(f.bmp, ox, oy, dw, dh);
+  const age = Date.now() / 1000 - f.t;
+  if (overlay){
+    const k = dw / f.ow, P = ([u, v]) => [ox + u * k, oy + v * k];
+    const info = hello && hello.cams && hello.cams[cam];
+    if (info && mission && !mission.done){
+      for (const [sq, col] of [[mission.from, 'rgba(255,138,42,.40)'], [mission.to, 'rgba(47,212,107,.40)']]){
+        const poly = info.squares[sq]; if (!poly) continue;
+        ctx.beginPath(); poly.forEach((p, i) => { const [x, y] = P(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
+        ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2 * devicePixelRatio; ctx.strokeStyle = col.replace('.40', '.95'); ctx.stroke();
+      }
+    }
+    const px = st && st.px && st.px[cam];
+    if (px){
+      const [tc, fl, tg] = px.map(P);
+      ctx.lineWidth = 2 * devicePixelRatio; ctx.strokeStyle = st.reach ? 'rgba(255,255,255,.9)' : 'rgba(229,84,74,.95)';
+      ctx.setLineDash([6 * devicePixelRatio, 5 * devicePixelRatio]); ctx.beginPath(); ctx.moveTo(...tc); ctx.lineTo(...fl); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(...fl, 7 * devicePixelRatio, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(...tg, 5 * devicePixelRatio, 0, 7); ctx.strokeStyle = 'rgba(240,138,62,.95)'; ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(W - 210 * devicePixelRatio, H - 26 * devicePixelRatio, 210 * devicePixelRatio, 26 * devicePixelRatio);
+    ctx.fillStyle = age > 1 ? '#f3c969' : '#ddd'; ctx.font = `${12 * devicePixelRatio}px sans-serif`;
+    ctx.fillText(`${LABEL[cam]} · ${f.fps.toFixed(0)} fps · picture ${Math.max(0, age * 1000).toFixed(0)} ms old`, W - 202 * devicePixelRatio, H - 9 * devicePixelRatio);
+  }
+}
+/* the board from above, drawn from the arm's own model: works in the dark */
+let mapGeo = null;
+function mapGeom(){
+  if (!hello || !hello.board) return null;
+  if (mapGeo && mapGeo.src === hello.board) return mapGeo;
+  const b = hello.board, U = b.up, R = [U[1], -U[0]];
+  const toMap = p => [p[0] * R[0] + p[1] * R[1], p[0] * U[0] + p[1] * U[1]];      // (right, away from the robot), mm
+  let lo = [1e9, 1e9], hi = [-1e9, -1e9]; const sq = {};
+  for (const [n, cs] of Object.entries(b.sq)){ sq[n] = cs.map(toMap); for (const [r, u] of sq[n]){ lo = [Math.min(lo[0], r), Math.min(lo[1], u)]; hi = [Math.max(hi[0], r), Math.max(hi[1], u)]; } }
+  return (mapGeo = { src: b, toMap, sq, lo, hi });
+}
+const centre = cs => cs.reduce((a, p) => [a[0] + p[0] / cs.length, a[1] + p[1] / cs.length], [0, 0]);
+function drawMap(cv, big){
+  const ctx = cv.getContext('2d'), d = devicePixelRatio;
+  const W = cv.clientWidth * d, H = cv.clientHeight * d;
+  if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  ctx.fillStyle = '#161513'; ctx.fillRect(0, 0, W, H);
+  const g = mapGeom();
+  if (!g){ ctx.fillStyle = '#777'; ctx.font = `${14 * d}px sans-serif`; ctx.fillText('no board yet', 12, 24 * d); return; }
+  const gw = big ? 90 * d : 0, m = 45;
+  const s = Math.min((W - gw) / (g.hi[0] - g.lo[0] + 2 * m), H / (g.hi[1] - g.lo[1] + 2 * m));
+  const cx = (W - gw) / 2, cy = H / 2, mr = (g.lo[0] + g.hi[0]) / 2, mu = (g.lo[1] + g.hi[1]) / 2;
+  const P = ([r, u]) => [cx + (r - mr) * s, cy - (u - mu) * s], PB = p => P(g.toMap(p));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const [n, cs] of Object.entries(g.sq)){
+    const dark = (n.charCodeAt(0) - 97 + (+n[1] - 1)) % 2 === 0;
+    ctx.beginPath(); cs.forEach((c, i) => { const [x, y] = P(c); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath();
+    ctx.fillStyle = dark ? '#8b6a4a' : '#e3d3b4'; ctx.fill();
+    if (mission && !mission.done && (n === mission.from || n === mission.to)){ ctx.fillStyle = n === mission.from ? 'rgba(255,138,42,.8)' : 'rgba(47,212,107,.8)'; ctx.fill(); }
+    if (big){ const [x, y] = P(centre(cs)); ctx.fillStyle = dark ? 'rgba(255,255,255,.5)' : 'rgba(0,0,0,.38)'; ctx.font = `${Math.max(9 * d, 11 * s)}px sans-serif`; ctx.fillText(n, x, y); }
+  }
+  if (big && mission && !mission.done && g.sq[mission.from] && g.sq[mission.to]){
+    const [a, b] = [P(centre(g.sq[mission.from])), P(centre(g.sq[mission.to]))];
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3 * d; ctx.setLineDash([8 * d, 6 * d]); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.fillStyle = '#a49d90'; ctx.font = `${(big ? 12 : 10) * d}px sans-serif`; ctx.fillText('robot side', cx, H - 9 * d);
+  if (st){
+    const [px, py] = PB(st.tcp), [tx, ty] = PB(st.target), k = big ? 1 : 0.6;
+    ctx.lineWidth = 2 * d;
+    ctx.beginPath(); ctx.arc(px, py, (7 + Math.max(0, st.tip) * 0.3) * d * k, 0, 7); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(px, py, 4.5 * d * k, 0, 7); ctx.fillStyle = st.reach ? '#fff' : '#e5544a'; ctx.fill();
+    ctx.beginPath(); ctx.arc(tx, ty, 6 * d * k, 0, 7); ctx.strokeStyle = 'rgba(240,138,62,.95)'; ctx.stroke();
+    if (big){
+      const x0 = W - gw + 22 * d, y0 = 40 * d, y1 = H - 40 * d, hmax = 150, Y = h => y1 - (y1 - y0) * clamp(h, 0, hmax) / hmax;
+      ctx.fillStyle = '#2a2824'; ctx.fillRect(x0, y0, 14 * d, y1 - y0);
+      const ph = hello.pieces_mm || {}, king = ph.king || 80;
+      ctx.font = `${10 * d}px sans-serif`; ctx.textAlign = 'right';
+      for (const [nm, v] of [['pawn top', ph.pawn], ['king top', ph.king]]) if (v){ ctx.fillStyle = 'rgba(240,138,62,.9)'; ctx.fillRect(x0 - 4 * d, Y(v) - d, 22 * d, 2 * d); ctx.fillText(nm, x0 - 6 * d, Y(v)); }
+      ctx.fillStyle = st.tip < king + 5 ? '#f3c969' : '#43b97a'; ctx.fillRect(x0 - 3 * d, Y(st.tip) - 3 * d, 20 * d, 6 * d);
+      ctx.fillStyle = '#ccc'; ctx.font = `${11 * d}px sans-serif`; ctx.textAlign = 'left';
+      for (const v of [0, 50, 100, 150]) ctx.fillText(`${v}`, x0 + 22 * d, Y(v));
+      ctx.textAlign = 'center'; ctx.fillText('hand', x0 + 7 * d, y0 - 24 * d); ctx.fillText(`${st.tip.toFixed(0)} mm up`, x0 + 7 * d, y0 - 11 * d);
+      ctx.fillText(`lean ${st.tilt.toFixed(0)}°`, x0 + 7 * d, y1 + 16 * d);
+    }
+  }
+}
+function draw(){
+  drawCam(mainCv, mainCam, true);
+  document.querySelectorAll('.thumb').forEach(el => { el.classList.toggle('sel', el.dataset.cam === mainCam); drawCam(el.querySelector('canvas'), el.dataset.cam, false); });
+}
+function setMain(cam){ mainCam = cam; sendCtl({ t: 'view', main: cam }); }
+document.querySelectorAll('.thumb').forEach(el => el.onclick = () => setMain(el.dataset.cam));
+function toggleNight(){ const on = !(st && st.night); sendCtl({ t: 'night', on }); if (on) setMain('wrist'); }
+function cycleCam(){ const open = [...((hello && hello.open) || CAMS), 'map']; setMain(open[(open.indexOf(mainCam) + 1) % open.length]); }
+
+/* ---------------- the game: a mission per move ---------------- */
+const OPENING = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'c2c3', 'g8f6', 'd2d3', 'd7d6'];
+const WORD = { e2: 'pawn', e7: 'pawn', g1: 'knight', b8: 'knight', f1: 'bishop', f8: 'bishop', c2: 'pawn', g8: 'knight', d2: 'pawn', d7: 'pawn' };
+let mission = null, mIdx = 0, t0 = 0, score = 0, results = [];
+function startMission(){
+  if (mIdx >= OPENING.length){ mission = { done: true }; $('mtitle').textContent = 'Opening complete!'; $('msub').textContent = `Score ${score}. Set the board up again and reload to replay.`;
+    const best = +(localStorage.getItem('longarm_best') || 0); if (score > best){ localStorage.setItem('longarm_best', score); toast(`New best: ${score}`); } return; }
+  const u = OPENING[mIdx]; mission = { from: u.slice(0, 2), to: u.slice(2, 4), uci: u, white: ['1', '2'].includes(u[1]) };
+  $('mtitle').textContent = `${mission.white ? 'White' : 'Black'} ${WORD[mission.from] || 'piece'}: ${mission.from} → ${mission.to}`;
+  $('msub').textContent = `Move ${mIdx + 1} of ${OPENING.length} · Enter (Y) when it's on the square · N skips`;
+  t0 = performance.now();
+}
+function finishMission(skipped){
+  if (!mission || mission.done) return;
+  const secs = (performance.now() - t0) / 1000, pts = skipped ? 0 : Math.round(Math.max(10, 100 - 2 * Math.max(0, secs - 20)));
+  score += pts; results.unshift({ uci: mission.uci, secs, pts, skipped });
+  $('results').innerHTML = results.map(r => `<div><span>${r.uci}</span><span>${r.skipped ? 'skipped' : r.secs.toFixed(1) + ' s'}</span><b>+${r.pts}</b></div>`).join('');
+  $('score').textContent = `${score} pts`; if (!skipped) toast(`${mission.uci}: +${pts}`);
+  mIdx++; startMission();
+}
+let toastT = 0; function toast(s){ const t = $('toast'); t.textContent = s; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => t.style.opacity = 0, 2200); }
+
+/* ---------------- input ---------------- */
+const keys = new Set(); let grip = false;
+const MOVE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight'];
+function estop(){ sendCtl({ t: 'estop' }); banner('estop', 'E-STOP sent'); }
+addEventListener('keydown', e => {
+  if (MOVE.includes(e.code) || e.code === 'Escape' || e.code === 'Enter') e.preventDefault();
+  keys.add(e.code); if (e.repeat) return;
+  switch (e.code){
+    case 'Escape': estop(); break;
+    case 'Space': grip = !grip; break;
+    case 'KeyC': cycleCam(); break;
+    case 'KeyL': toggleNight(); break;
+    case 'KeyR': sendCtl({ t: 'resume' }); break;
+    case 'KeyH': sendCtl({ t: 'ready' }); break;
+    case 'Enter': finishMission(false); break;
+    case 'KeyN': finishMission(true); break;
+  }
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+$('estop').onclick = estop; $('bResume').onclick = () => sendCtl({ t: 'resume' }); $('bReady').onclick = () => sendCtl({ t: 'ready' });
+$('bNight').onclick = toggleNight; $('bConnect').onclick = () => connect(); $('bStop').onclick = () => { sendCtl({ t: 'bye' }); fetch('/api/stop', { method: 'POST', body: '{}' }); };
+const dz = (v, d = 0.15) => Math.abs(v) < d ? 0 : Math.sign(v) * (Math.abs(v) - d) / (1 - d);
+let padPrev = [], padName = '';
+let badPad = '';
+function pad(){                    // only pads with the browser's 'standard' layout: on others a resting trigger can read as a full stick and Back is not Back
+  for (const p of (navigator.getGamepads ? navigator.getGamepads() : [])){
+    if (!p || !p.connected) continue;
+    if (p.mapping === 'standard') return p;
+    if (badPad !== p.id){ badPad = p.id; $('cDev').textContent = 'Controller not supported (non-standard layout): keyboard only'; $('cDev').className = 'chip bad'; logLine('gamepad ignored, not a standard layout: ' + p.id); }
+  }
+  return null;
+}
+function gather(){
+  let fwd = 0, right = 0, up = 0, yaw = 0, tilt = 0, slow = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  if (keys.has('KeyW')) fwd += 1; if (keys.has('KeyS')) fwd -= 1; if (keys.has('KeyD')) right += 1; if (keys.has('KeyA')) right -= 1;
+  if (keys.has('ArrowUp')) up += 1; if (keys.has('ArrowDown')) up -= 1; if (keys.has('ArrowLeft')) yaw += 1; if (keys.has('ArrowRight')) yaw -= 1;
+  if (keys.has('KeyE')) tilt += 1; if (keys.has('KeyQ')) tilt -= 1;
+  const p = pad();
+  if (p){
+    if (p.id !== padName){ padName = p.id; $('cDev').textContent = 'Controller: ' + p.id.replace(/\(.*?\)/g, '').trim().slice(0, 26); $('cDev').className = 'chip ok'; }
+    const ax = i => p.axes[i] || 0, bv = i => p.buttons[i] ? p.buttons[i].value : 0, pr = i => !!(p.buttons[i] && p.buttons[i].pressed), edge = i => pr(i) && !padPrev[i];
+    fwd += -dz(ax(1)); right += dz(ax(0)); up += bv(7) - bv(6) + (pr(12) ? 1 : 0) - (pr(13) ? 1 : 0); yaw += -dz(ax(2)); tilt += -dz(ax(3));
+    if (pr(4)) slow = true;
+    if (edge(8)) estop(); if (edge(0)) grip = !grip; if (edge(1)) sendCtl({ t: 'ready' }); if (edge(9)) sendCtl({ t: 'resume' });
+    if (edge(3)) finishMission(false); if (edge(2)) finishMission(true); if (edge(5)) cycleCam();
+    padPrev = p.buttons.map(b => b.pressed);
+  } else if (padName){ padName = ''; badPad = ''; $('cDev').textContent = 'Keyboard'; $('cDev').className = 'chip'; }
+  // camera-relative: the big camera's screen directions on the board (fixed cameras: from their calibration; wrist: out from the arm's base)
+  let R = [1, 0], U = [0, 1];
+  const info = hello && hello.cams && hello.cams[mainCam];
+  if (mainCam === 'map' && hello && hello.board){ U = hello.board.up; R = [U[1], -U[0]]; }
+  else if (info){ R = info.right; U = info.up; } else if (st && st.rad){ U = st.rad; R = [st.rad[1], -st.rad[0]]; }
+  fwd = clamp(fwd, -1, 1); right = clamp(right, -1, 1);
+  const mv = [fwd * U[0] + right * R[0], fwd * U[1] + right * R[1], clamp(up, -1, 1)];
+  $('cSlow').textContent = slow ? 'Precision' : 'Normal speed'; $('cSlow').className = 'chip' + (slow ? ' on' : '');
+  return { t: 'in', mv, yaw: clamp(yaw, -1, 1), tilt: clamp(tilt, -1, 1), grip, slow, sync: synced };
+}
+let lastIn = 0, lastPing = 0;
+function frame(now){
+  const inp = gather();
+  if (now - lastIn > 33 && inpCh && inpCh.readyState === 'open' && synced){ inpCh.send(JSON.stringify(inp)); lastIn = now; }
+  if (now - lastPing > 1000){ sendCtl({ t: 'ping', ts: now }); lastPing = now; }
+  if (mission && !mission.done) $('timer').textContent = `${((now - t0) / 1000).toFixed(1)} s`;
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('beforeunload', () => { sendCtl({ t: 'bye' }); });
+window.LIVE = { get st(){ return st; }, get hello(){ return hello; }, frames, keys, sendCtl, connect };
+startMission(); connect(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
