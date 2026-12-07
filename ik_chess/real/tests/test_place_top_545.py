@@ -18,13 +18,14 @@ from real.config import Config
 from real.session import DRY, Session
 
 DATA = Path(__file__).parent / "data"
+ROOT = Path(__file__).resolve().parents[3]
 RIG = dict(arm="long", stall_guard_mm=40.0, pace_mm=0.0, cross_track_mm=0.0, joint_speed_dps=(60.0, 50.0, 50.0, 60.0, 50.0), max_speed_rad_s=1.6,       # Jack's rig (as test_reach_cap_538.py)
            workspace_xy_m=(-0.4, 0.4, -0.03, 0.7), workspace_z_m=(0.002, 0.45), shoulder_lift_max_deg=75.0, joint_margin_deg=0.5, planner_margin_deg=2.5)
 
 
 @pytest.fixture(scope="module")
 def tw():
-    return Session(Config(**RIG), load_model(str(DATA / "board_model_rig42_ruler.json")), DRY, out=lambda *a, **kw: None).twin     # top 57.5 mm over the arm's base plane
+    return Session(Config(**RIG, setup={"piece_profiles": str(ROOT / "calib" / "piece_profiles.json")}), load_model(str(DATA / "board_model_rig42_ruler.json")), DRY, out=lambda *a, **kw: None).twin     # top 57.5 mm over the arm's base plane
 
 
 def test_place_column_top_is_z_top_over_the_board(tw):
