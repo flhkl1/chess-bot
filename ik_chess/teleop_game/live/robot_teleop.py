@@ -146,6 +146,48 @@ def take_arm_lock():
     return fd, p
 
 
+def arm_lock_holders(p):
+    """This user's processes with the arm lock file open, the run itself first (a holder that is not the parent of another holder,
+    e.g. run_real.py under its cl.sh wrapper): [(pid, 'run_real.py pick', seconds running)]. Read-only (/proc); other users'
+    processes can't be seen and are left out."""
+    target, out = os.path.realpath(p), []
+    try:
+        tck, up = os.sysconf("SC_CLK_TCK"), float(Path("/proc/uptime").read_text().split()[0])
+    except (OSError, ValueError):
+        return out
+    for d in Path("/proc").iterdir():
+        if not d.name.isdigit() or int(d.name) == os.getpid():
+            continue
+        try:
+            if not any(os.readlink(f) == target for f in (d / "fd").iterdir()):
+                continue
+            argv = [x for x in (d / "cmdline").read_bytes().decode(errors="replace").split("\0") if x]
+            st = (d / "stat").read_text().rsplit(")", 1)[1].split()
+            ppid, start = int(st[1]), int(st[19]) / tck
+        except (OSError, ValueError, IndexError):
+            continue
+        name = Path(argv[0]).name if argv else "?"
+        for i, x in enumerate(argv):
+            if x.endswith((".py", ".sh")):
+                nxt = argv[i + 1] if i + 1 < len(argv) and not argv[i + 1].startswith("-") else ""
+                name = f"{Path(x).name} {nxt}".strip()
+                break
+        out.append((int(d.name), ppid, name, max(0.0, up - start)))
+    parents = {r[1] for r in out}
+    return [(pid, name, age) for pid, _, name, age in sorted(out, key=lambda r: (r[0] in parents, r[0]))]
+
+
+def arm_busy_why(p):
+    """The refusal shown on the page when another program holds the arm lock, naming it when this user runs it (2026-12-06:
+    a closed-loop pick held the arm and the page said only 'stop it first', which is wrong advice for someone else's run)."""
+    h = arm_lock_holders(p)
+    if not h:
+        return "The arm is in use by another program (a panel job or a run). Connect again when it ends, or stop it if it is yours."
+    pid, name, age = h[0]
+    run = f"{age:.0f} s" if age < 120 else f"{age / 60:.0f} min"
+    return f"The arm is in use by another program: {name} (pid {pid}, running {run}). Connect again when it ends, or stop it if it is yours."
+
+
 class Teleop:
     def __init__(self, a):
         self.a, self.dry = a, a.dry
@@ -872,8 +914,9 @@ def main():
     a = ap.parse_args()
     fd, lp = take_arm_lock()
     if fd is None:
-        log(f"teleop: the arm is in use by another program (lock {lp}); stop it first")
-        send({"t": "fatal", "why": "The arm is in use by another program (a panel job or a run). Stop it first."})
+        why = arm_busy_why(lp)
+        log(f"teleop: {why} (lock {lp})")
+        send({"t": "fatal", "why": why})
         sys.exit(3)
     tele = Teleop(a)
 

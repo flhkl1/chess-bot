@@ -69,6 +69,7 @@ Nothing at the rig makes light. On 2026-12-06 at night every camera was black at
 On this laptop, no robot needed:
 
     python3 night_offline_check.py              # the night view's switching, saving, restoring and pictures, with fake cameras
+    python3 lock_offline_check.py               # the refusal when another program holds the arm names it (a stand-in run on a temp lock)
 
 On this laptop, with server.py running:
 
@@ -76,6 +77,10 @@ On this laptop, with server.py running:
     node cdp_live.mjs "http://localhost:8771/" OUT_DIR          # LIVE: moves the real arm (see the file's first line)
     node cdp_live_h.mjs "http://localhost:8771/" OUT_DIR        # LIVE: E-STOP during the ready-pose move, resume, H again
     node cdp_night_end.mjs "http://localhost:8771/?dry=1" OUT_DIR  # dry: night view on, then Disconnect: the wrist camera's settings come back
+
+When another program holds the arm, the game refuses and the page names it, e.g. "The arm is in use by another program:
+run_real.py pick (pid 425472, running 1 min). Connect again when it ends, or stop it if it is yours." (Only programs of the
+robot PC's own user can be named.)
 
 A refused session must say why on the page (the controller refuses before the browser's channel opens; the bridge holds the
 message and sends it then). No arm or camera is touched:

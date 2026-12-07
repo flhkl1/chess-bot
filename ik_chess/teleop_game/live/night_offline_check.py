@@ -3,6 +3,7 @@
     python3 night_offline_check.py      # prints PASS/FAIL per check and FAILS <n>; exits 1 on a failure
 """
 import importlib.util, json, math, os, sys, types, tempfile
+import shutil
 from pathlib import Path
 import numpy as np
 LIVE = Path(__file__).resolve().parent
@@ -89,5 +90,6 @@ T._night_picture("wrist", f1); T._night_picture("wrist", f2)
 check("wrist: still -> 0.6 old + 0.4 new", np.allclose(T._night_acc["wrist"][0], 56.0))
 T.q_cmd = np.full(5, math.radians(1.0)); T._night_picture("wrist", f1)
 check("wrist: moved -> no blend", np.allclose(T._night_acc["wrist"][0], 40.0))
+shutil.rmtree(tmp, ignore_errors=True)    # /tmp is RAM on these machines
 print("FAILS", fails)
 sys.exit(1 if fails else 0)
