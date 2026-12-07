@@ -268,6 +268,8 @@ class Twin:
             self.mo.home_floor_sag = float(hf["sag_mm"]) / 1000.0
         if "sag0_mm" in hf:
             self.mo.home_floor_sag0 = float(hf["sag0_mm"]) / 1000.0
+        z_box = float(self.cfg.workspace_z_m[1]) - 0.010                # go_home keeps the TCP 10 mm under the workspace box's top (the safety layer refuses a plan above it)
+        self.mo.tcp_under_ceiling = lambda qs: max(float(self.tcp_of(np.asarray(q, float)[:5])[2]) for q in qs) <= z_box
         if "place_top_relative" in (self.cfg.setup or {}):              # the place column's top over the board, not over z = 0 (#542: the corrected board model sits 57.5 mm up)
             self.mo.place_top_rel = bool(self.cfg.setup["place_top_relative"])
         self.mo.grasp_frac = {t: float(f) for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items()}
