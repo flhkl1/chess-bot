@@ -1,0 +1,11 @@
+[
+ {
+  "xy_mm": [
+   169.0,
+   607.7
+  ],
+  "z_tcp": null,
+  "why": "PlanFailed: target not reachable",
+  "spot": "a1"
+ }
+]

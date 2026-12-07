@@ -1,14 +1,7 @@
 {
- "samples": [
-  {
-   "square": "d4",
-   "date": "2026-12-05 16:15",
-   "hover_along_mm": 6.26,
-   "hover_across_mm": 12.48,
-   "held_by_grasp_check": true
-  }
- ],
- "along_mm": 6.26,
- "across_mm": 12.48,
- "note": "wrist look bias at the hover, in the jaw frame (along = towards the fixed pad, across = 90 deg anticlockwise from it), median of the samples; WristAim subtracts it"
+ "samples": [],
+ "along_mm": 0.0,
+ "across_mm": 0.0,
+ "note": "wrist look bias at the hover, in the jaw frame (along = towards the fixed pad, across = 90 deg anticlockwise from it), median of the samples; WristAim subtracts it",
+ "reset": "2026-12-06 main: samples cleared for the 42 mm board and the wooden pawn; the 27 mm-board d4 sample is in calib/main42/wrist_aim_long.27mm.json"
 }

@@ -67,8 +67,9 @@ LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring po
 # The DEFAULT is the CURRENT hardware: the 70 mm spring ('spring70') buckles and pops below servo -20 deg, so its operating floor is servo -17 = planner -7 deg (docs/DEC3.md on jack/long-arm-bringup,
 # spring analysis #441). A fixed spring mount ('post') keeps -55 deg (LIFT_PLAN_LIMIT_LONG). Select with IK_SPRING (a key of SPRING_LIFT_FLOOR_DEG) or set the floor directly with IK_LIFT_FLOOR_DEG
 # (degrees, planner frame). Read at call time (apply_joint_limits), never cached. When the structural redesign (cord link, pin 10 mm back, on-centre spring option) exists, its entry becomes the default.
-SPRING_LIFT_FLOOR_DEG = {"post": -55.0, "spring70": -7.0}
-DEFAULT_SPRING = "spring70"
+SPRING_LIFT_FLOOR_DEG = {"post": -55.0, "spring70": -7.0, "none": -50.0}   # none: 2026-12-06 00:30 Andrew REMOVED the spring; the shoulder
+                                                                         # leans back onto the mount at planner -54.45 deg (servo -78.2)
+DEFAULT_SPRING = "spring70"      # main 2026-12-07: the spring is fitted again (Jack's agent, #439: spring ON); -7 deg floor. IK_SPRING=none = no spring (as 12-06 00:30)
 
 
 def lift_plan_limit_long():
@@ -248,8 +249,8 @@ def _add_spring(spec):
 def _tweak_arm(child, arm="short", mu=None, layout=None):
     spec = child
     a_ = arm_name(arm)
-    if a_.startswith("ext:") and sum(float(x) for x in a_[4:].split(",")) >= 250:
-        _add_spring(spec)
+    if a_.startswith("ext:") and sum(float(x) for x in a_[4:].split(",")) >= 250 and os.environ.get("IK_SPRING", DEFAULT_SPRING) != "none":
+        _add_spring(spec)        # the spring tendon only while one is fitted (IK_SPRING != none)
     for body in ("moving_jaw_so101_v1", "gripper"):
         b = next(bb for bb in spec.bodies if bb.name == body)
         for gm in b.geoms:
