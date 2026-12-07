@@ -36,7 +36,7 @@ def test_place_column_starts_z_top_over_the_board(tw):
     assert tw.mo.place_top_rel
     assert tw.w.L.top_at(xy) > 0.05                 # the case: a board well above z = 0
     assert abs(tw.mo.place_top(xy) - (tw.w.L.top_at(xy) + tw.mo.z_top)) < 1e-9
-    assert not MO.PLACE_TOP_REL                     # the default stays off: sims plan as before
+    assert MO.PLACE_TOP_REL                         # the default is on since #545
 
 
 def test_rig_places_a_pawn_on_the_corrected_board(tw):

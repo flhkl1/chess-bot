@@ -1206,7 +1206,7 @@ class Motion:
         (the open jaws' lower edge, TCP - 6 mm, must clear the top of the piece just put down by CARRY_MARGIN) and at least the entry height, at most z_top.
         z_top is a height above the board (plan_descent and go_home add the board's top to it); used here as an absolute z it shortens the column by the
         board's own height: 23.5 mm in the sim, 57.5 mm on the long rig's corrected model, which left no column of 35 mm and so no place at all (#542).
-        place_top_rel (setup.place_top_relative, IK_PLACE_TOP_REL=1) adds the board's top; off by default, so the sims plan as before."""
+        place_top_rel (setup.place_top_relative, IK_PLACE_TOP_REL=1) adds the board's top; on by default (#545); IK_PLACE_TOP_REL=0 restores the old column."""
         top = self.w.L.top_at(target_xy) if getattr(self, "place_top_rel", PLACE_TOP_REL) else 0.0
         if not self._corridor_on() or self.held is None:
             return top + self.z_top
@@ -1495,7 +1495,7 @@ HOLD_GAP_TYPES = tuple(t for t in _os_mod.environ.get("IK_HOLD_GAP_TYPES", "knig
 HOLD_AXIAL_OFFSET_MM = {"knight": 1.1}     # mm, mean (true - measured-gap estimate) along the jaw axis, mu 0.3 noslip 5, seeds 1-4 (the earlier offsets were fitted at mu 2.2 and are not used)
 FLOOR_IN_MODEL = _os_mod.environ.get("IK_FLOOR_IN_MODEL", "1") == "1"     # Clearance includes the floor plane for the distal arm geoms (gripper, jaws, wrist housing, camera)
 PARK_AT_HOME_ROLL = _os_mod.environ.get("IK_PARK_HOME_ROLL", "1") == "1"     # go_home parks at the home pose's wrist roll (not the leftover roll)
-PLACE_TOP_REL = _os_mod.environ.get("IK_PLACE_TOP_REL", "0") == "1"     # place_top adds the board's top to z_top (a board well above z = 0 needs it: the long rig, setup.place_top_relative)
+PLACE_TOP_REL = _os_mod.environ.get("IK_PLACE_TOP_REL", "1") == "1"     # place_top adds the board's top to z_top (z_top is a height over the board; a board well above z = 0 had no column: #545). Default ON since #545; IK_PLACE_TOP_REL=0 restores the old absolute column
 HELD_MARGIN_MM = {"N": float(_os_mod.environ.get("IK_HELD_MARGIN_KNIGHT_MM", "3.0"))}     # carry clearance added for the held piece's in-jaw tilt (by piece letter)
 PLACE_LIFT = float(_os_mod.environ.get("IK_PLACE_LIFT", "0.0008"))      # m: piece base sits this far above the surface when released (release-shift diagnosis: 0 = set down to base contact)
 def release_outcome(height, tilt_deg, touches_jaw, limit=0.006):

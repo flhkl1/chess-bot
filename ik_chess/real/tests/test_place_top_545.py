@@ -13,6 +13,7 @@ import chess
 import numpy as np
 import pytest
 
+from ik_chess import motion as MO
 from real.boardlayout import load_model
 from real.config import Config
 from real.session import DRY, Session
@@ -64,3 +65,8 @@ def test_e7e5_fails_without_the_relative_top_on_the_corrected_board():
     assert lh.ok, lh.why
     p = t.plan_move(chess.Board("8/4p3/8/8/8/8/8/8 b - - 0 1"), chess.Move.from_uci("e7e5"), np.asarray(lh.traj[-1], float), None)
     assert not p.ok and "plan_place: IK infeasible for every yaw/tilt" in p.why, p.why
+
+
+def test_default_is_on():
+    """#545 decision: relative place tops are the default everywhere (the fast tier stays green with it on)."""
+    assert MO.PLACE_TOP_REL
