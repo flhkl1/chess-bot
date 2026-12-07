@@ -42,6 +42,7 @@
   button:hover{filter:brightness(1.15)}
   #estop{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:800;font-size:15px;width:100%;padding:12px}
   .btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  #bNight{grid-column:1/-1} #bNight.on{background:#1f3a5f;border-color:#5b8fd6}
   kbd{display:inline-block;background:#2a2824;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;font:600 10.5px ui-monospace,Menlo,monospace}
   #help table{width:100%;border-collapse:collapse}#help td{padding:1px 3px;vertical-align:top}#help td:first-child{white-space:nowrap}
   #log{font:11px ui-monospace,Menlo,monospace;max-height:130px;overflow:auto;white-space:pre-wrap;color:var(--mute)}
@@ -81,7 +82,7 @@
   <div id="side">
     <button id="estop">E-STOP (Esc)</button>
     <div class="btns"><button id="bResume">Resume (R)</button><button id="bReady">Ready pose (H)</button>
-      <button id="bConnect">Reconnect</button><button id="bStop">Disconnect</button></div>
+      <button id="bConnect">Reconnect</button><button id="bStop">Disconnect</button><button id="bNight">Night view (L)</button></div>
     <div class="card"><h2>Arm</h2><div class="kv" id="kv"></div></div>
     <div class="card"><h2>Servo load</h2><div class="bars" id="bars"></div></div>
     <div class="card" id="help"><h2>Controls</h2><table>
@@ -92,6 +93,7 @@
       <tr><td><kbd>Space</kbd> · A (✕)</td><td>close / open the jaws</td></tr>
       <tr><td>hold <kbd>Shift</kbd> · hold LB (L1)</td><td>precision (slow)</td></tr>
       <tr><td><kbd>C</kbd> · RB (R1)</td><td>switch the big view (3 cameras, board map)</td></tr>
+      <tr><td><kbd>L</kbd></td><td>night view: the wrist camera at a 1 s exposure, about 1 picture a second (hold still to look)</td></tr>
       <tr><td><kbd>Esc</kbd> · Back (Share)</td><td><b>E-STOP</b>: freeze the arm</td></tr>
       <tr><td><kbd>R</kbd> · Start (Options)</td><td>resume after a stop</td></tr>
       <tr><td><kbd>H</kbd> · B (○)</td><td>go to the ready pose</td></tr>
@@ -152,12 +154,14 @@ function onStatus(m){
   if (!synced){ grip = !!m.grip.closed; synced = true; }
   const S = { ok: ['Ready to drive', 'ok'], estop: ['E-STOPPED', 'bad'], frozen: ['Frozen', 'warn'], needs_ready: ['Press H: ready pose', 'warn'], auto: ['Autopilot', 'on'], starting: ['Starting', 'warn'] }[m.state] || [m.state, ''];
   $('cState').textContent = S[0]; $('cState').className = 'chip ' + S[1];
-  const lit = m.light || {}, dark = Object.keys(lit).length && Object.values(lit).every(v => v < 18);
+  const lit = Object.entries(m.light || {}).filter(([k]) => !(m.night && k === 'wrist')), dark = lit.length && lit.every(([, v]) => v < 18);   // the night view's own brightness is not the room's
+  $('bNight').textContent = m.night ? 'Night view: on (L)' : 'Night view (L)'; $('bNight').className = m.night ? 'on' : '';
   if (dark && !autoMapped){ autoMapped = true; if (mainCam !== 'map') setMain('map'); }
   if (m.state === 'estop') banner('estop', m.why || 'E-STOP'); else if (m.state === 'frozen') banner('frozen', m.why); else if (m.state === 'needs_ready' || m.state === 'auto') banner('info', m.why);
   else if (!m.reach) banner('info', "Can't go further that way, even leaning the gripper: back off, or press H for the ready pose");
-  else if (dark && mainCam === 'map') banner('info', 'Dark room at the robot: driving by the board map (W = away from the robot)');
-  else if (dark) banner('frozen', 'The room at the robot is dark: the cameras see almost nothing. Press C for the board map, or have someone switch a light on.');
+  else if (dark && mainCam === 'map') banner('info', 'Dark room at the robot: driving by the board map (W = away from the robot). L: wrist night view');
+  else if (m.night && mainCam === 'wrist') banner('info', 'Night view: the wrist camera at a 1 s exposure, about 1 picture a second. Hold still to look; L turns it off');
+  else if (dark) banner('frozen', 'The room at the robot is dark: the cameras see almost nothing. C: board map, L: wrist night view, or have someone switch a light on.');
   else banner('', '');
   $('cReach').style.display = m.reach ? 'none' : '';
   const g = $('cGrip'); g.textContent = m.grip.contact ? 'Gripping something' : (m.grip.closed ? 'Jaws closed' : 'Jaws open'); g.className = 'chip ' + (m.grip.contact ? 'ok' : (m.grip.closed ? 'on' : ''));
@@ -283,6 +287,7 @@ function draw(){
 }
 function setMain(cam){ mainCam = cam; sendCtl({ t: 'view', main: cam }); }
 document.querySelectorAll('.thumb').forEach(el => el.onclick = () => setMain(el.dataset.cam));
+function toggleNight(){ const on = !(st && st.night); sendCtl({ t: 'night', on }); if (on) setMain('wrist'); }
 function cycleCam(){ const open = [...((hello && hello.open) || CAMS), 'map']; setMain(open[(open.indexOf(mainCam) + 1) % open.length]); }
 
 /* ---------------- the game: a mission per move ---------------- */
@@ -318,6 +323,7 @@ addEventListener('keydown', e => {
     case 'Escape': estop(); break;
     case 'Space': grip = !grip; break;
     case 'KeyC': cycleCam(); break;
+    case 'KeyL': toggleNight(); break;
     case 'KeyR': sendCtl({ t: 'resume' }); break;
     case 'KeyH': sendCtl({ t: 'ready' }); break;
     case 'Enter': finishMission(false); break;
@@ -327,7 +333,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 $('estop').onclick = estop; $('bResume').onclick = () => sendCtl({ t: 'resume' }); $('bReady').onclick = () => sendCtl({ t: 'ready' });
-$('bConnect').onclick = () => connect(); $('bStop').onclick = () => { sendCtl({ t: 'bye' }); fetch('/api/stop', { method: 'POST', body: '{}' }); };
+$('bNight').onclick = toggleNight; $('bConnect').onclick = () => connect(); $('bStop').onclick = () => { sendCtl({ t: 'bye' }); fetch('/api/stop', { method: 'POST', body: '{}' }); };
 const dz = (v, d = 0.15) => Math.abs(v) < d ? 0 : Math.sign(v) * (Math.abs(v) - d) / (1 - d);
 let padPrev = [], padName = '';
 let badPad = '';

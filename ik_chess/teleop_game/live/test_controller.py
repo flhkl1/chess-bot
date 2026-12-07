@@ -5,12 +5,14 @@ print what came back (status, frames per camera), then send bye. Dry by default;
 import argparse, json, os, struct, subprocess, sys, threading, time
 from pathlib import Path
 ap = argparse.ArgumentParser(); ap.add_argument("--live", action="store_true"); ap.add_argument("--secs", type=float, default=2.0)
-ap.add_argument("--mv", default="0,0.5,0"); ap.add_argument("--grip", action="store_true"); ap.add_argument("--wait", type=float, default=150); ap.add_argument("--slow", action="store_true"); ap.add_argument("--updown", action="store_true"); ap.add_argument("--downup", action="store_true"); ap.add_argument("--seq", default="", help="segments mv:secs;mv:secs, e.g. 0,0,1:1;0,1,0:1")
+ap.add_argument("--mv", default="0,0.5,0"); ap.add_argument("--grip", action="store_true"); ap.add_argument("--wait", type=float, default=150); ap.add_argument("--slow", action="store_true"); ap.add_argument("--updown", action="store_true"); ap.add_argument("--downup", action="store_true"); ap.add_argument("--night", type=float, default=0, help="night view on for this many s (frames saved to --save), then off")
+ap.add_argument("--save", default=str(Path.home() / "Desktop/chess/teleop_game/night_check"))
+ap.add_argument("--seq", default="", help="segments mv:secs;mv:secs, e.g. 0,0,1:1;0,1,0:1")
 a = ap.parse_args()
 repo = Path.home() / "Desktop/chess/chess-bot-long-arm"
 p = subprocess.Popen([str(repo / "scripts/long_arm/ik_py.sh"), str(Path(__file__).resolve().parent / "robot_teleop.py")] + ([] if a.live else ["--dry"]),
                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=sys.stderr)
-msgs, frames, lock = [], {}, threading.Lock()
+msgs, frames, lock, last_jpg = [], {}, threading.Lock(), {}
 hello = threading.Event()
 def pump():
     while True:
@@ -30,6 +32,7 @@ def pump():
         else:
             i, t, w, hh, ow, oh = struct.unpack(">BdHHHH", b[:17])
             f = frames.setdefault(i, [0, 0, 0.0, (w, hh, ow, oh)]); f[0] += 1; f[1] += len(b) - 17; f[2] = time.time() - t
+            last_jpg[i] = b[17:]
 threading.Thread(target=pump, daemon=True).start()
 def send(o):
     p.stdin.write((json.dumps(o) + "\n").encode()); p.stdin.flush()
@@ -45,6 +48,19 @@ time.sleep(1.0)
 st0 = [m for _, m in msgs if m.get("t") == "st"][-1]
 print("status before:", json.dumps({k: st0[k] for k in ("state", "why", "workable", "tcp", "target", "h", "tip", "tilt", "yaw", "grip", "loop_ms", "q", "qc")}))
 mv = [float(x) for x in a.mv.split(",")]
+if a.night:
+    out = Path(a.save); out.mkdir(parents=True, exist_ok=True)
+    (out / "day_wrist.jpg").write_bytes(last_jpg.get(2, b""))
+    n0 = frames.get(2, [0])[0]
+    send({"t": "night", "on": True}); time.sleep(a.night)
+    m_ = [m for _, m in msgs if m.get("t") == "st"][-1]
+    (out / "night_wrist.jpg").write_bytes(last_jpg.get(2, b""))
+    print(f"night on {a.night:.0f} s: status night={m_.get('night')} light={m_.get('light')}; wrist frames {frames.get(2, [0])[0] - n0} "
+          f"({(frames.get(2, [0])[0] - n0) / a.night:.1f}/s), last age {frames.get(2, [0, 0, 0])[2]:.2f} s; saved {out}")
+    n1 = frames.get(2, [0])[0]
+    send({"t": "night", "on": False}); time.sleep(4.0)
+    m_ = [m for _, m in msgs if m.get("t") == "st"][-1]
+    print(f"night off: status night={m_.get('night')} light={m_.get('light')}; wrist frames in 4 s: {frames.get(2, [0])[0] - n1}")
 n = int(a.secs * 30)
 grip0 = st0["grip"]["closed"]
 send({"t": "in", "mv": [0, 0, 0], "grip": grip0, "sync": True})

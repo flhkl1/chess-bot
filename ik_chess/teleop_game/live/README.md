@@ -2,7 +2,8 @@
 
 A game page on this laptop that drives the **real** long arm on the rig, live, with the keyboard or an Xbox / PlayStation controller. The page shows:
 - the rig's three cameras;
-- a board map drawn from the arm's own model, which works in the dark.
+- a board map drawn from the arm's own model, which works in the dark;
+- a night view (L): the wrist camera at a 1 s exposure, for a dark room.
 
 Missions walk through an opening move by move, timed and scored. The 3D simulator version (`../sim.py`, `../index.html`) is shelved.
 
@@ -44,6 +45,14 @@ Only pads with the browser's `standard` layout are used. On other pads a resting
 - **Auto-lean:** when the tilt you hold can't reach any further, the gripper leans by itself (up to 30°/s). While you drive across the board it eases back toward your preferred tilt (your last Q/E tilt, else straight down).
 - **Height gauge:** the map's gauge marks the pawn's and the king's tops. Below the king's top you can knock pieces over when crossing.
 
+## A dark room
+
+Nothing at the rig makes light. On 2026-12-06 at night every camera was black at its locked settings, and the overhead and side cameras stayed black even at their longest exposure. A full-white window on the robot PC's screen changed nothing (`light_probe.py`), so that screen doesn't face the board. Someone has to switch a light on, or the rig needs its own lamp.
+
+- **The page** opens on the board map when every camera is dark.
+- **Night view (L, or the button):** the wrist camera switches to a manual 1 s exposure at full gain. It gives about 2 pictures a second. The robot side balances the colour (the night light is strongly blue) and brightens the picture. While the arm holds still it averages the pictures, so they clear up within about 2 s; moving restarts the average. In the dark room it showed the whole board from the ready pose.
+- **Restoring the camera:** the wrist camera isn't in `camera_color.json`, so nothing else re-locks it. Its own settings are saved in `$XDG_RUNTIME_DIR/teleop_wrist_night.json` while the night view is on. Turning the view off, ending the session, or the next session after a crash puts them back.
+
 ## Tests on the rig
 
     python3 test_controller.py                  # dry: hello, status, frames
@@ -51,6 +60,8 @@ Only pads with the browser's `standard` layout are used. On other pads a resting
     python3 test_controller.py --live --seq "0,0,1:1;0,1,0:1;0,-1,0:1"   # live: up 4 cm, out and back
     scripts/long_arm/ik_py.sh ../teleop_game/reach_check.py              # dry: which tilts reach each square
     scripts/long_arm/ik_py.sh ../teleop_game/geom_check.py               # dry: every mission square at grasp height and floor, hand clearance
+    python3 test_controller.py --night 10       # dry: night view on 10 s (frames saved), then off; checks the status and frame rate
+    scripts/long_arm/ik_py.sh ../teleop_game/light_probe.py              # cameras only: brightness with a full-white window on the robot PC's screen
 
 On this laptop, with server.py running:
 
