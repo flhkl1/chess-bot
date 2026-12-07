@@ -5,7 +5,7 @@
  "arm": "long",
  "robot_color": "black",
  "cam_overhead": "/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_438E8F5F-video-index0",
- "cam_diagonal": null,
+ "cam_diagonal": "/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Apr_10_2024-10:29:26-N60V1-video-index0",
  "cam_wrist": "/dev/v4l/by-id/usb-Global_Shutter_Camera_Global_Shutter_Camera_01.00.00-video-index0",
  "lift_check": false,
  "use_recogniser": false,
@@ -62,7 +62,7 @@
   "_jaw_note": "jaw_shift 4.5 mm: touch-offs 2026-12-04 (run 20261204_010935, b6 g5 e6 d4, jaws vertical) met the board with the TCP +1.75 mm (-0.4..+4.1) over the board model where the SO-101 model's fingertips (6.3 mm below its TCP) say +6.3; the twin's jaws and TCP move up the gripper axis",
   "jaw_shift": 0.0045
  },
- "shoulder_lift_min_deg": -7.0,
+ "shoulder_lift_min_deg": -50.0,
  "shoulder_lift_max_deg": 75.0,
  "workspace_xy_m": [
   -0.4,

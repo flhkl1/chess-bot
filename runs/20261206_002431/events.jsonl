@@ -1,0 +1,20 @@
+{"t": 7.52, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 7.745, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 11.463, "event": "into_range", "joints": [3], "from_deg": [4.04, -54.27, 84.28, -98.29, -0.26], "to_deg": [4.04, -54.27, 84.28, -93.28, -0.26]}
+{"t": 17.117, "event": "plan", "name": "go home", "ok": true, "ticks": 92, "why": ""}
+{"t": 17.117, "event": "clearance", "move": "go home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 22.566, "event": "plan", "name": "leave home", "ok": true, "ticks": 103, "why": ""}
+{"t": 22.566, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 29.588, "event": "plan", "name": "hover e5", "ok": true, "ticks": 58, "why": ""}
+{"t": 29.588, "event": "clearance", "move": "hover e5", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 32.715, "event": "jaw_here", "from_deg": -6.7, "to_deg": 18.0}
+{"t": 32.768, "event": "plan", "name": "jog", "ok": true, "ticks": 27, "why": ""}
+{"t": 32.768, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 35.562, "event": "plan", "name": "jog", "ok": true, "ticks": 61, "why": ""}
+{"t": 35.562, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 38.145, "event": "plan", "name": "jog", "ok": true, "ticks": 61, "why": ""}
+{"t": 38.145, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 39.63, "event": "plan", "name": "jog", "ok": true, "ticks": 14, "why": ""}
+{"t": 39.63, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 42.956, "event": "plan", "name": "go home", "ok": true, "ticks": 86, "why": ""}
+{"t": 42.956, "event": "clearance", "move": "go home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}

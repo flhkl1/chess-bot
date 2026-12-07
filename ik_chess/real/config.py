@@ -37,6 +37,8 @@ class Config:
     joint_margin_deg: float = 1.0          # keep this far inside the model joint range AND the arm's calibrated range
     wrist_stop_margin_deg: float = 3.0     # the planner keeps wrist_flex at least this far from its stop (pushing into a stop saturates the load: overload protection, which may LATCH, #141); tilts the gripper instead
     torque_limit_expected: dict = field(default_factory=lambda: {"shoulder_pan": 1000, "shoulder_lift": 1000, "elbow_flex": 1000, "wrist_flex": 1000, "wrist_roll": 1000})   # pre-flight: live Torque_Limit per servo (the gripper is not checked)
+    pan_backlash_deg: float = 0.0          # swivel play, each way (deg): >0 = the arm trails the servo by this much in the last direction of motion;
+                                           # the driver then leads the servo by it (2026-12-05: 80 hand touches on the 42 mm board fit 0.67-0.74)
     planner_margin_deg: float = 0.11       # extra margin for the PLANNER only, so its smoothed paths stay inside the safety limits
     wrist_roll_max_deg: float | None = None  # upper wrist-roll limit for planner AND safety (planner frame, deg): a backstop
                                            # for the wrist camera housing (real/wrist_housing.py); None = the model's range

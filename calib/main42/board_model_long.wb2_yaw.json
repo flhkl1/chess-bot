@@ -1,0 +1,78 @@
+{
+ "version": 1,
+ "frame": "robot_base",
+ "corners_mm": {
+  "a1": [
+   206.2927774697249,
+   605.9332774388818,
+   26.8
+  ],
+  "h1": [
+   -128.50823472285296,
+   634.2931475871269,
+   26.8
+  ],
+  "h8": [
+   -156.86810487109804,
+   299.4921353945491,
+   26.8
+  ],
+  "a8": [
+   177.93290732147983,
+   271.132265246304,
+   26.8
+  ]
+ },
+ "corner_sigma_mm": {},
+ "square_mm": 42.0,
+ "square_sigma_mm": 0.0,
+ "playing_area_mm": 336.0,
+ "top_surface_z_mm": 26.8,
+ "z_sigma_mm": 0.0,
+ "normal": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "yaw_deg": 175.15822498758646,
+ "yaw_sigma_deg": 0.0,
+ "center_mm": [
+  24.712336299313442,
+  452.7127064167155,
+  26.8
+ ],
+ "origin_mm": [
+  206.2927774697249,
+  605.9332774388818,
+  26.8
+ ],
+ "files_dir": [
+  -0.9964315839064818,
+  0.0844043754412056,
+  0.0
+ ],
+ "ranks_dir": [
+  -0.0844043754412056,
+  -0.9964315839064818,
+  0.0
+ ],
+ "border_mm": null,
+ "thickness_mm": 25.0,
+ "views_used": [],
+ "reproj_rms_px": {},
+ "method": "nominal_main42_tape",
+ "notes": {
+  "source": "NOMINAL 42 mm board from Andrew's tape measure 2026-12-05 21:50: first row of squares ~240 mm from the pan axis (y=38.8), centred, 25 mm thick (top z = table 1.8 + 25). To be refined by run.py wrist-board --write.",
+  "wrist_board": {
+   "dx_mm": 17.62,
+   "dy_mm": 6.21,
+   "yaw_deg": -4.84,
+   "centroid_mm": [
+    2.3684757858670005e-15,
+    362.79999999999995
+   ],
+   "rms_mm": 3.14,
+   "n": 3
+  }
+ }
+}

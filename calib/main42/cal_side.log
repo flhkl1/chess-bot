@@ -1,0 +1,29 @@
+[diagonal] move the board slowly; hold still ~0.5 s per pose. Keeping 25 views.
+  kept  1/25  (scale 0.16, tilt-aspect 0.70)  still empty: top-left, top-right, mid-left, mid-centre, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  2/25  (scale 0.17, tilt-aspect 0.68)  still empty: top-left, top-right, mid-left, mid-centre, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  3/25  (scale 0.16, tilt-aspect 0.66)  still empty: top-left, top-right, mid-left, mid-centre, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  4/25  (scale 0.16, tilt-aspect 0.65)  still empty: top-left, top-right, mid-left, mid-centre, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  5/25  (scale 0.15, tilt-aspect 0.63)  still empty: top-left, top-right, mid-left, mid-centre, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  6/25  (scale 0.15, tilt-aspect 0.64)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  7/25  (scale 0.15, tilt-aspect 0.65)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  8/25  (scale 0.16, tilt-aspect 0.66)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  9/25  (scale 0.16, tilt-aspect 0.67)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-centre, bottom-right
+  kept 10/25  (scale 0.16, tilt-aspect 0.67)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-centre, bottom-right
+  kept 11/25  (scale 0.16, tilt-aspect 0.64)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-centre, bottom-right
+  kept 12/25  (scale 0.15, tilt-aspect 0.63)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-centre, bottom-right
+  kept 13/25  (scale 0.16, tilt-aspect 0.71)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-right
+  kept 14/25  (scale 0.16, tilt-aspect 0.75)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-right
+  kept 15/25  (scale 0.16, tilt-aspect 0.78)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-right
+  kept 16/25  (scale 0.16, tilt-aspect 0.76)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-right
+  kept 17/25  (scale 0.15, tilt-aspect 0.74)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-right
+  kept 18/25  (scale 0.15, tilt-aspect 0.72)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-right
+  kept 19/25  (scale 0.15, tilt-aspect 0.78)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-right
+  kept 20/25  (scale 0.16, tilt-aspect 0.80)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-right
+  kept 21/25  (scale 0.15, tilt-aspect 0.82)  still empty: top-left, top-right, mid-left, mid-right, bottom-left, bottom-right
+  kept 22/25  (scale 0.12, tilt-aspect 0.78)  still empty: top-left, top-right, mid-left, bottom-left, bottom-right
+  kept 23/25  (scale 0.12, tilt-aspect 0.85)  still empty: top-left, top-right, mid-left, bottom-left, bottom-right
+  kept 24/25  (scale 0.12, tilt-aspect 0.74)  still empty: top-left, top-right, mid-left, bottom-left, bottom-right
+  kept 25/25  (scale 0.12, tilt-aspect 0.61)  still empty: top-left, top-right, mid-left, bottom-left
+
+RMS reprojection 0.309 px from 25 views  fx 744.1 fy 749.6 cx 694.6 cy 412.9  dist [-0.0195, 0.0265, 0.01, 0.0021, -0.0571]  FOV 81.4 x 51.3 deg
+wrote calib/camera_intrinsics_diagonal_nexigo.json

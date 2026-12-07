@@ -1,0 +1,14 @@
+{
+ "samples": [
+  {
+   "square": "d4",
+   "date": "2026-12-05 16:15",
+   "hover_along_mm": 6.26,
+   "hover_across_mm": 12.48,
+   "held_by_grasp_check": true
+  }
+ ],
+ "along_mm": 6.26,
+ "across_mm": 12.48,
+ "note": "wrist look bias at the hover, in the jaw frame (along = towards the fixed pad, across = 90 deg anticlockwise from it), median of the samples; WristAim subtracts it"
+}

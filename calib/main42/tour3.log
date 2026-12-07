@@ -1,0 +1,55 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261206_000725
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+  fast mover: joint speeds up to [58, 48, 48, 58, 48] deg/s
+  fast mover: no grasp IK file for this calibration (calib/fast_ik_memo_long.pkl): first visits to a square plan slower (scripts/long_arm/fast_warm.py)
+  fast escape: OK; 54 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+tour: a black pawn on e4; measuring
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  fast e4f4: OK; 254 ticks = 5.1 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  grasp b_P_0: jaw -8.8 deg, planned squeeze -5.8 deg -> CLOSED ON NOTHING
+  fast escape: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  missed the pawn on e4: feeling +5, +0 mm from where the camera sees it
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  fast e4f4: OK; 255 ticks = 5.1 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  grasp b_P_0: jaw -8.8 deg, planned squeeze -5.8 deg -> CLOSED ON NOTHING
+  fast escape: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  missed the pawn on e4: feeling -5, +0 mm from where the camera sees it
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  fast e4f4: OK; 255 ticks = 5.1 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  grasp b_P_0: jaw -8.8 deg, planned squeeze -5.8 deg -> CLOSED ON NOTHING
+  fast escape: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  missed the pawn on e4: feeling +0, +5 mm from where the camera sees it
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  fast e4f4: OK; 254 ticks = 5.1 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  grasp b_P_0: jaw -8.8 deg, planned squeeze -5.8 deg -> CLOSED ON NOTHING
+  fast escape: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  missed the pawn on e4: feeling +0, -5 mm from where the camera sees it
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  fast e4f4: OK; 254 ticks = 5.1 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  grasp b_P_0: jaw -8.8 deg, planned squeeze -5.8 deg -> CLOSED ON NOTHING
+  fast escape: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  missed the pawn on e4: looking again
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  fast e4f4: OK; 254 ticks = 5.1 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  grasp b_P_0: jaw -8.8 deg, planned squeeze -5.8 deg -> CLOSED ON NOTHING
+  fast escape: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+Traceback (most recent call last):
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/run.py", line 25, in <module>
+    main()
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/cli.py", line 1147, in main
+    args.f(args)
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/cli.py", line 737, in cmd_tour
+    run_tour(s, hands, eyes, check=args.check, log_dir=log_dir, taught=args.start,
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/match/tour.py", line 135, in run_tour
+    raise Stop(f"{cur} -> {target}: {played.why or 'missed twice'}")
+real.match.contracts.Stop: e4 -> f4: grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry.
+EXIT 1

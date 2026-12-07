@@ -1,0 +1,11 @@
+{"t": 7.913, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.156, "event": "session", "mode": "hover", "scale": 0.25, "color": "black"}
+{"t": 9.577, "event": "plan", "name": "leave home", "ok": true, "ticks": 102, "why": ""}
+{"t": 9.577, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 19.161, "event": "plan", "name": "hover h8", "ok": true, "ticks": 66, "why": ""}
+{"t": 19.161, "event": "clearance", "move": "hover h8", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 26.964, "event": "plan", "name": "hover a8", "ok": true, "ticks": 77, "why": ""}
+{"t": 26.964, "event": "clearance", "move": "hover a8", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 35.519, "event": "plan", "name": "hover e7", "ok": true, "ticks": 59, "why": ""}
+{"t": 35.519, "event": "clearance", "move": "hover e7", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 37.03, "event": "abort", "why": "E-STOP"}

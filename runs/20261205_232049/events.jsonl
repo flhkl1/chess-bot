@@ -1,0 +1,45 @@
+{"t": 8.391, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.641, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 12.396, "event": "plan", "name": "leave home", "ok": true, "ticks": 102, "why": ""}
+{"t": 12.396, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 19.787, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 0.366, "thr": 127.5}
+{"t": 19.878, "event": "fast_plan", "uci": "e5d5", "ok": true, "plan_s": 0.091, "planned_motion_s": 5.36, "offsets": 1}
+{"t": 19.878, "event": "plan", "name": "fast e5d5", "ok": true, "ticks": 268, "why": ""}
+{"t": 21.972, "event": "grip_close", "verdict": "false_contact", "stall": 0.1631, "cmd": 0.1272, "lead": 0.0359, "t_close": 2.07}
+{"t": 23.027, "event": "abort", "why": "grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 23.259, "event": "plan", "name": "fast escape", "ok": true, "ticks": 84, "why": ""}
+{"t": 25.481, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 0.353, "thr": 127.5}
+{"t": 25.531, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 26.007, "event": "fast_plan", "uci": "e5d5", "ok": true, "plan_s": 0.526, "planned_motion_s": 5.4, "offsets": 1}
+{"t": 26.007, "event": "plan", "name": "fast e5d5", "ok": true, "ticks": 270, "why": ""}
+{"t": 28.013, "event": "grip_close", "verdict": "false_contact", "stall": 0.1618, "cmd": 0.1163, "lead": 0.0455, "t_close": 2.16}
+{"t": 29.051, "event": "abort", "why": "grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 29.264, "event": "plan", "name": "fast escape", "ok": true, "ticks": 85, "why": ""}
+{"t": 31.505, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 0.332, "thr": 127.5}
+{"t": 31.591, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 32.064, "event": "fast_plan", "uci": "e5d5", "ok": true, "plan_s": 0.559, "planned_motion_s": 5.32, "offsets": 1}
+{"t": 32.064, "event": "plan", "name": "fast e5d5", "ok": true, "ticks": 266, "why": ""}
+{"t": 34.16, "event": "grip_close", "verdict": "false_contact", "stall": 0.1618, "cmd": 0.1163, "lead": 0.0455, "t_close": 2.22}
+{"t": 35.199, "event": "abort", "why": "grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 35.362, "event": "plan", "name": "fast escape", "ok": true, "ticks": 85, "why": ""}
+{"t": 37.667, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 0.365, "thr": 127.5}
+{"t": 37.718, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 38.197, "event": "fast_plan", "uci": "e5d5", "ok": true, "plan_s": 0.53, "planned_motion_s": 5.38, "offsets": 1}
+{"t": 38.197, "event": "plan", "name": "fast e5d5", "ok": true, "ticks": 269, "why": ""}
+{"t": 40.284, "event": "grip_close", "verdict": "false_contact", "stall": 0.1631, "cmd": 0.1236, "lead": 0.0396, "t_close": 2.2}
+{"t": 41.342, "event": "abort", "why": "grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 41.448, "event": "plan", "name": "fast escape", "ok": true, "ticks": 86, "why": ""}
+{"t": 43.828, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 0.387, "thr": 127.5}
+{"t": 43.877, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 44.366, "event": "fast_plan", "uci": "e5d5", "ok": true, "plan_s": 0.537, "planned_motion_s": 5.6, "offsets": 1}
+{"t": 44.366, "event": "plan", "name": "fast e5d5", "ok": true, "ticks": 280, "why": ""}
+{"t": 46.576, "event": "grip_close", "verdict": "false_contact", "stall": 0.1631, "cmd": 0.1272, "lead": 0.0359, "t_close": 2.33}
+{"t": 47.631, "event": "abort", "why": "grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 47.689, "event": "plan", "name": "fast escape", "ok": true, "ticks": 91, "why": ""}
+{"t": 50.144, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 0.372, "thr": 127.5}
+{"t": 50.191, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 50.663, "event": "fast_plan", "uci": "e5d5", "ok": true, "plan_s": 0.519, "planned_motion_s": 5.46, "offsets": 1}
+{"t": 50.663, "event": "plan", "name": "fast e5d5", "ok": true, "ticks": 273, "why": ""}
+{"t": 52.845, "event": "grip_close", "verdict": "false_contact", "stall": 0.1605, "cmd": 0.1163, "lead": 0.0442, "t_close": 2.29}
+{"t": 53.884, "event": "abort", "why": "grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 53.944, "event": "plan", "name": "fast escape", "ok": true, "ticks": 89, "why": ""}
