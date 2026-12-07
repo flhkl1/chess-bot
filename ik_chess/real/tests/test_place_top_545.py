@@ -45,8 +45,8 @@ def test_e7e5_plans_and_places_on_the_corrected_board(tw):
     lh = tw.plan_leave_home(q_home, chess.Board(None))                      # the runner plans moves from the ready pose (Session.go_ready)
     assert lh.ok, lh.why
     p = tw.plan_move(chess.Board("8/4p3/8/8/8/8/8/8 b - - 0 1"), chess.Move.from_uci("e7e5"), np.asarray(lh.traj[-1], float), None)
-    assert p.ok, p.why
     w = tw.w
+    assert p.ok, f"{p.why} | {p.summary()} | {[(n, w.where.get(n), np.round(w.pos(n), 3).tolist()) for n in w.names if w.typ[n] == 'P' and n.startswith('b')]} | {p.result}"
     pawn = next(n for n in w.names if w.where.get(n) == ("sq", "e5"))
     assert np.linalg.norm(w.pos(pawn)[:2] - np.asarray(w.L.square_xy("e5"))) < 0.004
 
