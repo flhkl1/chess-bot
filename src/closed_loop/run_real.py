@@ -417,6 +417,8 @@ def main():
                        "encoders do not see (controller.droop_prior; 1 = spring off as measured 2026-12-06, 0.35 = spring on)")
         p.add_argument("--tcp-bias-mm", default="0,0,0", help="x,y,z in the board frame: where the grasp point really ends minus where "
                        "vision puts it, as seen at the rig (2026-12-06, pawn on e5: 5 mm nearer the base and the tips on the board: 0,5,-8)")
+        p.add_argument("--pp-imgsz", type=int, default=1280, help="input size of the piece model. 800 on the rig: at 1280 the piece of a close look "
+                       "is larger than anything the model was trained on and it is not found (3 of 12 close looks at 1280, 12 of 12 at 800)")
         p.add_argument("--grasp-bias-mm", default="0,0,0", help="u,v,w in the GRIPPER frame (u toward the moving jaw, v along the pads, w): where "
                        "the grasp point really is minus where vision puts it. Unlike --tcp-bias-mm it turns with the gripper, as a camera-to-pads "
                        "error does. (0,5,-8) in the board frame at the e5 pick of 2026-12-06 is (-3.9,-1.4,-8.5) here.)")
@@ -500,7 +502,7 @@ def main():
                                                 view_bias=a.view_bias_mm / 1000, place_upright=a.place_upright,
                                                 release_back=0.0, read_gate=a.read_gate_mm / 1000, gentle_clear=0.0,
                                                 seat_span=a.seat_span_mm / 1000, look_frames=a.look_frames, look_retries=a.look_retries, need_piece=ses.driver is not None,
-                                                decisive=a.decisive, seed_gain=a.seed_gain, tcp_bias=tuple(float(v) / 1000 for v in a.tcp_bias_mm.split(",")), grasp_bias=tuple(float(v) / 1000 for v in a.grasp_bias_mm.split(",")), **(dict(tol_mm=3.0, final_tol_mm=3.0, tol_along_mm=6.0, deadband_mm=1.0, z_tol=0.004, gain=1.0) if a.decisive else {}),
+                                                decisive=a.decisive, seed_gain=a.seed_gain, tcp_bias=tuple(float(v) / 1000 for v in a.tcp_bias_mm.split(",")), grasp_bias=tuple(float(v) / 1000 for v in a.grasp_bias_mm.split(",")), pp_imgsz=a.pp_imgsz, **(dict(tol_mm=3.0, final_tol_mm=3.0, tol_along_mm=6.0, deadband_mm=1.0, z_tol=0.004, gain=1.0) if a.decisive else {}),
                                                 step_narrow=False), RobotState())
         board2 = board.copy()                   # the board as the planner should see it at the end
         ses.go_ready(board)

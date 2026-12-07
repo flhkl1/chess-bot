@@ -881,6 +881,7 @@ def main():
     ap.add_argument("--gain", type=float, default=0.8)
     ap.add_argument("--deadband", type=float, default=0.5, help="mm")
     ap.add_argument("--pp_rot180", type=int, default=1, help="run PiecePose on the wrist frame turned 180 degrees (heads up, as in its training views)")
+    ap.add_argument("--pp_imgsz", type=int, default=1280, help="PiecePose input size (the rig runs 800: set42/README.md)")
     ap.add_argument("--fuse", default="fit_free", choices=["fit_free", "fit_h", "median", "mean"],
                     help="how the piece reads are combined: fit_h = vertical-axis fit over all frames with the type's height")
     ap.add_argument("--bench", type=int, default=0, help="benchmark scenes: target type cycles PNBRQK by episode, any square")

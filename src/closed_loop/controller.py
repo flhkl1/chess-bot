@@ -77,6 +77,7 @@ class LoopConfig:
     carry_above: float = 0.07
     piece_min_z: float = 0.045        # lowest level whose frame is also read for the piece
     pp_rot180: bool = True            # PiecePose on the frame turned 180 deg (heads up, as in its training views)
+    pp_imgsz: int = 1280              # PiecePose input size. On the rig's close looks the piece is too large at 1280: 800 there (set42/README.md)
     fuse: str = "fit_free"            # fit_free (piece_fit.fuse, height free; chosen on val) | fit_h (top only, height known) | median | mean
     final_servo: bool = True          # correct again at the grasp / release height
     post_look: bool = True            # after a release, read where the piece stands
@@ -157,7 +158,8 @@ class LoopConfig:
 
     @staticmethod
     def from_args(a):
-        return LoopConfig(gain=a.gain, deadband_mm=a.deadband, pp_rot180=bool(a.pp_rot180), fuse=a.fuse, piece_min_z=a.piece_min_z,
+        return LoopConfig(gain=a.gain, deadband_mm=a.deadband, pp_rot180=bool(a.pp_rot180), pp_imgsz=int(getattr(a, "pp_imgsz", 1280)), fuse=a.fuse,
+                          piece_min_z=a.piece_min_z,
                           final_servo=bool(a.final_servo), post_look=bool(a.post_look), self_cal=bool(a.self_cal),
                           log_all_reads=bool(getattr(a, "log_all_reads", 0)), adapt_jaw=bool(getattr(a, "adapt_jaw", 1)),
                           grip_check=bool(getattr(a, "grip_check", 1)), retries=int(getattr(a, "retries", 1)),
@@ -333,9 +335,9 @@ class WristServo:
         key = "rot" if rot else "raw"
         nb = self.c.nb_read and self.mode == "loop" and bool(self.others0)
         if nb and self.held and self.nb_want and hasattr(self.per, "detect"):
-            self.note_neighbours(self.per.detect(img, bp["T"], rot180=rot), bp["T"], img.shape, rec)
+            self.note_neighbours(self.per.detect(img, bp["T"], imgsz=self.c.pp_imgsz, rot180=rot), bp["T"], img.shape, rec)
         if piece or read or (self.c.log_all_reads and not self.held):
-            pr = self.per.piece(img, bp["T"], self.piece_est, self.letter, rot180=rot)
+            pr = self.per.piece(img, bp["T"], self.piece_est, self.letter, imgsz=self.c.pp_imgsz, rot180=rot)
             self.last_read = pr
             if nb and not self.held and getattr(self.per, "last_det", None) is not None:
                 self.note_neighbours(self.per.last_det, bp["T"], img.shape, rec)
