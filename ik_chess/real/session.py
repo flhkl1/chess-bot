@@ -143,9 +143,12 @@ class Session:
             return scale
         from .servo_model import stall_servo_params
         from .timing import stall_scale
-        f, info = stall_scale(plan.traj, plan.dt / scale, self.twin, stall_servo_params(cfg.arm), stall_mm=cfg.stall_guard_mm, margin=cfg.stall_margin)
+        floor = min(1.0, 0.25 / scale)          # the cap never takes the TOTAL replay scale below 0.25 (--slow is already 0.25: no compounding); log-only past it
+        f, info = stall_scale(plan.traj, plan.dt / scale, self.twin, stall_servo_params(cfg.arm), stall_mm=cfg.stall_guard_mm, margin=cfg.stall_margin, floor=floor)
         if f < 1.0:
-            self.out(f"  reach cap: the predicted stall metric is {info['peak_1']:.0f} mm (limit {cfg.stall_guard_mm:.0f}, planned under {info['limit']:.0f}): running this plan at x{f:.2f} of its speed ({info['peak']:.0f} mm predicted)" + ("" if info["ok"] else " - STILL OVER at the slowest allowed speed"))
+            self.out(f"  reach cap: the predicted stall metric is {info['peak_1']:.0f} mm (limit {cfg.stall_guard_mm:.0f}, planned under {info['limit']:.0f}): running this plan at x{f:.2f} of its speed ({info['peak']:.0f} mm predicted)")
+        if not info["ok"]:
+            self.out(f"  WARNING (log only, nothing stopped): the predicted stall metric is still {info['peak']:.0f} mm (limit {cfg.stall_guard_mm:.0f}) at the slowest replay scale the cap allows (x0.25 in total): the stall guard may trip")
         self.event("reach_cap", plan=plan.name, peak_1_mm=round(info["peak_1"], 1), peak_mm=round(info["peak"], 1), limit_mm=round(info["limit"], 1), factor=round(f, 3), ok=info["ok"])
         return scale * f
 

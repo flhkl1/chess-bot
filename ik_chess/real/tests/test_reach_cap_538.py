@@ -134,3 +134,26 @@ def test_with_the_cap_the_far_hover_completes_under_the_unchanged_limit():
     assert err is None, err
     assert s.replayer.max_hp_mm < 40.0, s.replayer.max_hp_mm
     assert s.cfg.stall_guard_mm == 40.0                            # the limit is not what changed
+
+
+def test_stock_arm_default_is_off_and_long_arm_default_is_on():
+    assert Config(arm="stock").stall_margin == 0.0 and Config(arm="stock").stall_guard_mm == 40.0         # the stock model (FIT189) was never scored on this metric
+    assert Config(arm="long").stall_margin == 0.70
+    assert Config(arm="stock", stall_margin=0.5).stall_margin == 0.5
+
+
+def test_the_cap_never_takes_the_total_scale_below_a_quarter_and_only_warns():
+    lines = []
+    cfg = Config(**RIG)
+    s = Session(cfg, load_model(str(DATA / BOARD["pre_ruler"])), DRY, out=lambda *a, **kw: lines.append(" ".join(map(str, a))))
+    plan = s.twin.plan_hover(chess.Board(), ["a5"], s.ready, None, False)
+    assert plan.ok
+    # under --slow (scale 0.25) the plan is still predicted over the margin at this speed only if the model says so; either way the total scale stays >= 0.25 and nothing is refused
+    got = s.reach_capped(plan, 0.25)
+    assert got == 0.25
+    got = s.reach_capped(plan, 0.5)
+    assert 0.25 <= got <= 0.5
+    big = dataclasses.replace(plan, traj=np.array(plan.traj) * 1.0, dt=plan.dt / 6.0)       # the same path 6x faster: even x0.25 of that cannot reach the margin
+    got = s.reach_capped(big, 1.0)
+    assert got == 0.25
+    assert any("WARNING (log only" in ln for ln in lines), lines

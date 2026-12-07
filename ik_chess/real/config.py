@@ -62,7 +62,7 @@ class Config:
     lift_check: bool = True                # LOG-ONLY wrist-camera check during the lift ('lift_check' event: is the piece still between the jaws?). Never stops the arm; 0/False = off (lift_check.py)
     drift_warn_s: float = 0.5
     stall_guard_mm: float = 0.0            # hold and abort when the high-passed deviation (1 s) exceeds this many mm (0 = off): separates a stalled joint (56-88 mm in the 130855 log) from real droop and lag (<= 25 mm on every clean logged run); recommended 40 for the stock rig once validated
-    stall_margin: float = 0.70             # #538 reach cap: before a plan runs, its high-passed deviation under the fitted servo lag model (timing.stall_scale) is predicted and the replay is slowed until the peak is under this fraction of stall_guard_mm. The 40 mm limit is NOT changed. 0 = off; inactive while stall_guard_mm = 0
+    stall_margin: float | None = None             # #538 reach cap: before a plan runs, its high-passed deviation under the fitted servo lag model (timing.stall_scale) is predicted and the replay is slowed until the peak is under this fraction of stall_guard_mm. The 40 mm limit is NOT changed. None = 0.70 for the long arm, OFF (0) for the stock arm (its model FIT189 was never scored on this metric and clean stock runs reach 25 mm); 0 = off; inactive while stall_guard_mm = 0. Near-piece limits (near_piece_floor_mm > 0, off by default and on the rig) are NOT planned for
     near_piece_floor_mm: float = 0.0       # near-piece guard: abort when the high-passed deviation in near-piece phases exceeds max(this, half the planned clearance); 0 = OFF (the logs show 12-17 mm of high-passed deviation near the board on clean runs: 5 mm would false-abort every grasp)
     pace_mm: float = 3.0                   # synchronised slowdown: pace when the TCP / a distal geom is further than min(this, half the planned clearance) off the planned configuration at the schedule time (0 = off)
     cross_track_mm: float = 10.0           # hard backstop: hold and abort when the TCP or a distal geom is this far off the planned configuration
@@ -107,6 +107,8 @@ class Config:
             # real-arm safety defaults (decided on the 33 logged real runs, scripts/nov21_replay_check.py): the stall guard is ON (high-passed deviation > 40 mm, tighter near pieces); the absolute 3 mm pacing bound and 10 mm
             # cross-track abort are OFF: they trip on clean real runs (31-42 mm raw deviation from droop and lag). The per-joint tracking abort stays as the backstop.
             self.stall_guard_mm, self.pace_mm, self.cross_track_mm = 40.0, 0.0, 0.0
+        if self.stall_margin is None:
+            self.stall_margin = 0.0 if self.arm == "stock" else 0.70
         if self.drift_warn_mm < 0:
             self.drift_warn_mm = 12.0 if self.arm == "stock" else 0.0      # log-only (user decision 2026-11-23); decided apart from the stall-guard defaults: calib/ik_real.json sets the guards explicitly
         if self.arm == "stock" and self.max_speed_rad_s == 1.6:
