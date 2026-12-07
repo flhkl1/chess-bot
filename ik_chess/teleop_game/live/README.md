@@ -76,3 +76,13 @@ On this laptop, with server.py running:
     node cdp_live.mjs "http://localhost:8771/" OUT_DIR          # LIVE: moves the real arm (see the file's first line)
     node cdp_live_h.mjs "http://localhost:8771/" OUT_DIR        # LIVE: E-STOP during the ready-pose move, resume, H again
     node cdp_night_end.mjs "http://localhost:8771/?dry=1" OUT_DIR  # dry: night view on, then Disconnect: the wrist camera's settings come back
+
+A refused session must say why on the page (the controller refuses before the browser's channel opens; the bridge holds the
+message and sends it then). No arm or camera is touched:
+
+    chessbot run "mkdir -p teleop_game/bridgetest"
+    chessbot put bridge.py teleop_game/bridgetest/bridge.py
+    chessbot put fake_refuse_teleop.py teleop_game/bridgetest/robot_teleop.py
+    TELEOP_REMOTE_DIR=teleop_game/bridgetest python3 server.py --port 8772 &
+    node cdp_refused.mjs "http://localhost:8772/?dry=1" OUT_DIR    # PASS: the banner says the arm is in use
+    chessbot run "rm -rf teleop_game/bridgetest"

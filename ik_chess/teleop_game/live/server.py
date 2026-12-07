@@ -15,6 +15,7 @@ import collections
 import importlib.machinery
 import importlib.util
 import json
+import os
 import shutil
 import signal
 import subprocess
@@ -25,11 +26,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REMOTE_DIR = "teleop_game"                          # relative to ~/Desktop/chess on the robot PC
+REMOTE_DIR = os.environ.get("TELEOP_REMOTE_DIR", "teleop_game")   # relative to ~/Desktop/chess on the robot PC (tests: a scratch folder)
 PANEL_PY = "~/Desktop/chess/remote-panel/.venv/bin/python"
 CHESSBOT = shutil.which("chessbot") or str(Path("~/.local/bin/chessbot").expanduser())
 LOG = collections.deque(maxlen=400)
-LOG_FILE = HERE / "live_session.log"
+LOG_FILE = HERE / ("live_session.log" if REMOTE_DIR == "teleop_game" else "live_session_test.log")   # tests keep out of the real log
 
 
 def note(line: str):

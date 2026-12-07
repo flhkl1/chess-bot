@@ -34,6 +34,7 @@ async def main():
     ice = spec.get("ice") or [{"urls": "stun:stun.l.google.com:19302"}]
     pc = RTCPeerConnection(RTCConfiguration(iceServers=[RTCIceServer(**s) for s in ice]))
     ch, proc, hello = {}, None, None
+    early = []                     # log / fatal lines from before the browser's ctl channel opened (e.g. 'the arm is in use')
     ended = asyncio.Event()
     opened = asyncio.Event()
 
@@ -49,6 +50,9 @@ async def main():
             opened.set()
             if hello is not None:
                 c.send(hello)
+            for text in early:
+                c.send(text)
+            early.clear()
 
         @c.on("message")
         def on_message(m):
@@ -94,7 +98,8 @@ async def main():
                     if c is not None and c.readyState == "open":
                         c.send(text)
                     elif text.startswith('{"t":"log"') or text.startswith('{"t":"fatal"'):
-                        log("(not yet sent)", text[:300])
+                        log("(sent when the browser's channel opens)", text[:300])
+                        early.append(text)
                 elif kind == b"J":
                     c = ch.get("vid")
                     if c is not None and c.readyState == "open":
@@ -134,6 +139,9 @@ async def main():
         except asyncio.TimeoutError:
             proc.kill()
     pump_task.cancel()
+    c = ch.get("ctl")
+    if c is not None and c.readyState == "open":
+        await asyncio.sleep(1.0)       # the last status, or a refusal sent just now, reaches the browser before the link closes
     await pc.close()
     log(f"done (controller exit {proc.returncode})")
     return proc.returncode or 0
