@@ -114,6 +114,7 @@ def test_go_home_keeps_clear_of_the_piece_just_placed(rig, hop, pawn_in_model):
     assert plan.ok, f"{hop}: go home failed: {plan.why}"
     pawn_xy = arm.points(q0[:5])[1][:2]          # the arm lets go of the pawn under the gripper: the TCP of the pose it starts home from
     clr, low, tcp_low, dxy = _measure(arm, top, plan.traj, pawn_xy)
+    print(f"GOHOME_ROW {hop},{pawn_in_model},{1000 * clr:.1f},{1000 * low:.1f},{1000 * tcp_low:.1f},{dxy:.0f}")      # run with -s: the table of the PR
     out = os.environ.get("OUT_DIR")
     if out:
         Path(out).mkdir(parents=True, exist_ok=True)
