@@ -6,11 +6,11 @@ Frame: PAN-AXIS frame (mm): origin on the shoulder-pan axis, +x = robot's right,
 arm base, 38.8 mm behind the pan axis: subtract 38.8 mm from his y to get this frame; his lens (116, 31, 392) is (116, -7.8, 392) here.)
 
     from overhead_pose import overhead_pose, default_board_model
-    bm  = default_board_model(square_mm=45, border_mm=25, arm="extended")          # or json.load(open("board_model.json"))
-    out = overhead_pose(bm, arm="extended", base_xy=(0, 0))                          # arm preset: short | extended | long
+    bm  = default_board_model(square_mm=45, border_mm=25, arm="long")          # or json.load(open("board_model.json"))
+    out = overhead_pose(bm, arm="long", base_xy=(0, 0))                          # arm preset: short | long
     out["eye_mm"], out["look_at_mm"], out["tilt_deg"], out["mount"]["text"]
 
-    python overhead_pose.py --square 45 --border 25 --arm extended [--board-model board_model.json] [--base-dist 70] [--json out.json]
+    python overhead_pose.py --square 45 --border 25 --arm long [--board-model board_model.json] [--base-dist 70] [--json out.json]
 
 Needs numpy only. The arm keep-out volume is optional: pass `keepout_points` (N,3 mm: every point the arm body can occupy during moves, the clock
 press and tray trips; e.g. from your own sim) or let `arm=` build it with armgeom (needs the repo's Kripner checkout under third_party/vla-chess).
@@ -38,15 +38,15 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 KRIPNER_ELEV, KRIPNER_OFFSET = 57.2, 29.3        # deg: elevation at the board centre; lens offset to the robot's right of the base-board line
 # Imaging pose (arm parked out of the camera's way): first results from the IK agent (ik_chess/assets/imaging_poses.json): shoulder_pan -1.9 rad swings the arm sideways
-# over the left tray, so the camera sees an empty board. `short` is a PLACEHOLDER (the extended pose). Replace via imaging_q / occluder_points.
-IMAGING_Q = {"extended": [-1.9, 0.0, -1.5, -1.5, 0.0, 0.3], "long": [-1.9, 0.5, -1.5, -1.5, 0.0, 0.3], "short": [-1.9, 0.0, -1.5, -1.5, 0.0, 0.3]}
+# over the left tray, so the camera sees an empty board. `short` is a PLACEHOLDER (a placeholder). Replace via imaging_q / occluder_points.
+IMAGING_Q = {"long": [-1.9, 0.5, -1.5, -1.5, 0.0, 0.3], "short": [-1.9, 0.0, -1.5, -1.5, 0.0, 0.3]}
 BAND = (45.0, 60.0)                               # good recognition band for the elevation of the camera seen from a square (deg)
 PAN_Y = 38.8                                     # pan axis is this far ahead of the arm-base origin (Kripner world frame / URDF base_link)
-BASE_DIST = {"short": 114.0 - PAN_Y, "extended": 100.0, "long": 100.0}   # pan-axis to playing-area distance (mm) for borders <= 40 mm; Kripner 114 from his base origin = 75.2 from the pan axis
+BASE_DIST = {"short": 114.0 - PAN_Y, "long": 100.0}   # pan-axis to playing-area distance (mm) for borders <= 40 mm; Kripner 114 from his base origin = 75.2 from the pan axis
 
 
 def recommended_gap(arm, border_mm):
-    """Pan axis to playing area (mm): arm agent's layout.recommended_gap (#53): 100 mm for borders <= 40 mm and 113 mm for 41-51 mm (extended, long);
+    """Pan axis to playing area (mm): arm agent's layout.recommended_gap (#53): 100 mm for borders <= 40 mm and 113 mm for 41-51 mm (long arms);
     the stock arm keeps Kripner's 75.2 mm."""
     if arm == "short":
         return BASE_DIST["short"]
@@ -161,7 +161,7 @@ def arm_keepout(arm, bm, base_xy=(0.0, 0.0), regions=(), n_sample=100000, keep=0
 
 
 def _arm_model(arm):
-    """Preset name (short/extended/long) or a custom arm "ext:U,F" (upper and forearm extensions in mm beyond stock, e.g. ext:140,150 = the pi0.5 long arm):
+    """Preset name (short/long) or a custom arm "ext:U,F" (upper and forearm extensions in mm beyond stock, e.g. ext:140,150 = the pi0.5 long arm):
     returns what armgeom.use_urdf accepts. Custom URDFs are generated with src/robot/arms/make_arm.py next to the other arm files (untracked)."""
     if not str(arm).startswith("ext:"):
         return arm
@@ -192,7 +192,7 @@ def arm_surface_points(arm, imaging_q=None, base_xy=(0.0, 0.0), n=30000, seed=0)
         q5, jaw = armgeom.pose_q("HOME"); note = "imaging pose = folded HOME (Kripner ticks)"
     elif imaging_q is None:
         imaging_q = IMAGING_Q.get(arm, IMAGING_Q["long"]); q5, jaw = np.asarray(imaging_q[:5], float), float(imaging_q[5])
-        note = "imaging pose = " + ("PLACEHOLDER (extended pose)" if arm == "short" else "IK agent's first result") + f" {imaging_q}; pass imaging_q to override"
+        note = "imaging pose = " + ("PLACEHOLDER (a placeholder pose)" if arm == "short" else "IK agent's first result") + f" {imaging_q}; pass imaging_q to override"
     else:
         q5, jaw = np.asarray(imaging_q[:5], float), float(imaging_q[5]) if len(imaging_q) > 5 else 0.5; note = "imaging pose from imaging_q"
     V, F = armgeom.arm_mesh(q5, jaw)
@@ -433,7 +433,7 @@ def overhead_pose(board_model, arm="short", base_xy=(0.0, 0.0), hfov_deg=74.9, i
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--board-model"); ap.add_argument("--square", type=float, default=30.9); ap.add_argument("--border", type=float, default=12.0)
-    ap.add_argument("--thickness", type=float, default=23.5); ap.add_argument("--arm", default="short", help="short | extended | long | ext:U,F (e.g. ext:140,150) | none")
+    ap.add_argument("--thickness", type=float, default=23.5); ap.add_argument("--arm", default="short", help="short | long | ext:U,F (e.g. ext:140,150) | none")
     ap.add_argument("--base-dist", type=float, help="pan axis to playing-area near edge (mm); default per arm"); ap.add_argument("--base-x", type=float, default=0.0)
     ap.add_argument("--hfov", type=float, default=74.9); ap.add_argument("--size", default="1280x720"); ap.add_argument("--min-px", type=float, default=40.0)
     ap.add_argument("--margin", type=float, default=0.05); ap.add_argument("--no-arm-check", action="store_true"); ap.add_argument("--json"); ap.add_argument("--imaging-poses", help="imaging_poses.json of the IK agent (key arm|square|border, robot 0)")

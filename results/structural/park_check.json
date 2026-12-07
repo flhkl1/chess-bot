@@ -1,0 +1,305 @@
+{
+ "A lift 3, elbow 57, wrist 85": {
+  "q_deg": [
+   0,
+   3,
+   57,
+   85
+  ],
+  "self_col": false,
+  "zmin_mm": 4.0,
+  "clear_mm": 30.0,
+  "clear_to": "piece",
+  "stand_mm": 73.3,
+  "hold_frac_stall": [
+   0.0,
+   0.022,
+   0.102,
+   0.032,
+   0.0
+  ],
+  "spring_len_mm": 90.1,
+  "spring_N": 8.6,
+  "planner_path_min_clear_mm_to_ready": -6.5,
+  "power_off": {
+   "settled": true,
+   "touches": [],
+   "min_clear_mm": 30.0,
+   "final_lift_elbow_wrist_deg": [
+    -12.1,
+    72.7,
+    66.7
+   ]
+  }
+ },
+ "B lift 0, elbow 60, wrist 90": {
+  "q_deg": [
+   0,
+   0,
+   60,
+   90
+  ],
+  "self_col": false,
+  "zmin_mm": 16.1,
+  "clear_mm": 41.1,
+  "clear_to": "piece",
+  "stand_mm": 72.3,
+  "hold_frac_stall": [
+   0.0,
+   0.02,
+   0.1,
+   0.034,
+   0.0
+  ],
+  "spring_len_mm": 86.9,
+  "spring_N": 7.5,
+  "planner_path_min_clear_mm_to_ready": 0.4,
+  "power_off": {
+   "settled": false,
+   "touches": [],
+   "min_clear_mm": 41.1,
+   "final_lift_elbow_wrist_deg": [
+    -12.1,
+    72.7,
+    66.8
+   ]
+  }
+ },
+ "C lift 8, elbow 70, wrist -85": {
+  "q_deg": [
+   0,
+   8,
+   70,
+   -85
+  ],
+  "self_col": false,
+  "zmin_mm": 21.7,
+  "clear_mm": -8.3,
+  "clear_to": "piece",
+  "stand_mm": 73.8,
+  "hold_frac_stall": [
+   0.0,
+   0.033,
+   0.098,
+   0.039,
+   0.0
+  ],
+  "spring_len_mm": 95.6,
+  "spring_N": 10.4,
+  "planner_path_min_clear_mm_to_ready": -9.1,
+  "power_off": {
+   "settled": false,
+   "touches": [
+    "(0, 'piece')"
+   ],
+   "min_clear_mm": -8.3,
+   "final_lift_elbow_wrist_deg": [
+    -34.2,
+    89.7,
+    -22.9
+   ]
+  }
+ },
+ "D lift 3, elbow 40, wrist 85": {
+  "q_deg": [
+   0,
+   3,
+   40,
+   85
+  ],
+  "self_col": false,
+  "zmin_mm": 21.7,
+  "clear_mm": -5.3,
+  "clear_to": "piece",
+  "stand_mm": 81.0,
+  "hold_frac_stall": [
+   0.0,
+   0.045,
+   0.169,
+   0.024,
+   0.0
+  ],
+  "spring_len_mm": 90.1,
+  "spring_N": 8.6,
+  "planner_path_min_clear_mm_to_ready": -6.7,
+  "power_off": {
+   "settled": true,
+   "touches": [
+    "(0, 'piece')"
+   ],
+   "min_clear_mm": -5.3,
+   "final_lift_elbow_wrist_deg": [
+    -60.0,
+    84.9,
+    43.1
+   ]
+  }
+ },
+ "E lift 5, elbow 57, wrist 95 (scan best, at the wrist stop)": {
+  "q_deg": [
+   0,
+   5,
+   57,
+   95
+  ],
+  "self_col": false,
+  "zmin_mm": 21.7,
+  "clear_mm": 25.8,
+  "clear_to": "piece",
+  "stand_mm": 72.5,
+  "hold_frac_stall": [
+   0.0,
+   0.037,
+   0.09,
+   0.036,
+   0.0
+  ],
+  "spring_len_mm": 92.3,
+  "spring_N": 9.3,
+  "planner_path_min_clear_mm_to_ready": -1.2,
+  "power_off": {
+   "settled": false,
+   "touches": [],
+   "min_clear_mm": 25.8,
+   "final_lift_elbow_wrist_deg": [
+    -12.1,
+    72.2,
+    68.0
+   ]
+  }
+ },
+ "F lift -7 (floor), elbow 60, wrist 85": {
+  "q_deg": [
+   0,
+   -7,
+   60,
+   85
+  ],
+  "self_col": false,
+  "zmin_mm": 14.1,
+  "clear_mm": 54.0,
+  "clear_to": "piece",
+  "stand_mm": 72.5,
+  "hold_frac_stall": [
+   0.0,
+   0.019,
+   0.131,
+   0.029,
+   0.0
+  ],
+  "spring_len_mm": 79.5,
+  "spring_N": 5.0,
+  "planner_path_min_clear_mm_to_ready": 1.3,
+  "power_off": {
+   "settled": true,
+   "touches": [],
+   "min_clear_mm": 54.0,
+   "final_lift_elbow_wrist_deg": [
+    -12.1,
+    72.7,
+    66.7
+   ]
+  }
+ },
+ "LONG_REST_Q (lift -52, elbow 83, wrist -90): the folded rest on the spring post": {
+  "q_deg": [
+   0,
+   -52,
+   83,
+   -90
+  ],
+  "self_col": false,
+  "zmin_mm": 21.7,
+  "clear_mm": 80.0,
+  "clear_to": null,
+  "stand_mm": 74.7,
+  "hold_frac_stall": [
+   0.0,
+   0.044,
+   0.244,
+   0.019,
+   0.0
+  ],
+  "spring_len_mm": 54.5,
+  "spring_N": 0.0,
+  "planner_path_min_clear_mm_to_ready": 50.0,
+  "power_off": {
+   "settled": false,
+   "touches": [],
+   "min_clear_mm": 18.9,
+   "final_lift_elbow_wrist_deg": [
+    -60.0,
+    89.9,
+    -26.2
+   ]
+  }
+ },
+ "Jack's runner park (pan -90, lift -4, elbow 72, wrist -75)": {
+  "q_deg": [
+   -90,
+   -4,
+   72,
+   -75
+  ],
+  "self_col": false,
+  "zmin_mm": 21.7,
+  "clear_mm": 80.0,
+  "clear_to": null,
+  "stand_mm": 152.3,
+  "hold_frac_stall": [
+   0.0,
+   0.026,
+   0.141,
+   0.039,
+   0.0
+  ],
+  "spring_len_mm": 82.6,
+  "spring_N": 6.0,
+  "planner_path_min_clear_mm_to_ready": 50.0,
+  "power_off": {
+   "settled": true,
+   "touches": [],
+   "min_clear_mm": 80.0,
+   "final_lift_elbow_wrist_deg": [
+    -12.4,
+    89.9,
+    -45.6
+   ]
+  }
+ },
+ "READY hover pose of this layout (the planner's own, lift floor of this build)": {
+  "q_deg": [
+   1.3,
+   -1.3,
+   -5.2,
+   95.0
+  ],
+  "self_col": false,
+  "zmin_mm": 21.7,
+  "clear_mm": 80.0,
+  "clear_to": null,
+  "stand_mm": 84.9,
+  "hold_frac_stall": [
+   0.0,
+   0.139,
+   0.258,
+   0.001,
+   0.0
+  ],
+  "spring_len_mm": 85.5,
+  "spring_N": 7.0,
+  "planner_path_min_clear_mm_to_ready": 50.0,
+  "power_off": {
+   "settled": true,
+   "touches": [
+    "(0, 'piece')"
+   ],
+   "min_clear_mm": -0.5,
+   "final_lift_elbow_wrist_deg": [
+    -12.2,
+    74.8,
+    69.1
+   ]
+  }
+ }
+}

@@ -1,5 +1,5 @@
 """Per-square view quality of the FIXED overhead camera and of candidate positions for the second (diagonal) camera.
-Env: BOARD_CELL (mm), BOARD_NEAR (mm, pan axis to playing area), KING_MM, ARM=extended.
+Env: BOARD_CELL (mm), BOARD_NEAR (mm, pan axis to playing area), KING_MM, ARM=stock.
 python complement.py --out OUT.npz [--elevs 35:60:5] [--azs 0,45,...] [--n-pos 150] [--procs 6]
 Per camera it stores 8x8 grids [rank, file]: elev_loc (deg), inframe (0/1, rectified 74.9 deg 1280x720), pxsq, n (pieces),
 visok (share of pieces >=50% visible with head >=50% visible), vis (mean visible fraction), arm_ready, arm_home (arm hides the square's

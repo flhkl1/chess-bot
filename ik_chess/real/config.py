@@ -13,7 +13,7 @@ class Config:
     # --- robot ---
     port: str = "/dev/ttyACM0"
     robot_id: str = "follower"             # lerobot calibration id (lerobot-calibrate)
-    arm: str = "extended"                  # MJCF variant of the twin: stock | extended
+    arm: str = "long"                      # MJCF variant of the twin: stock | long
     robot_color: str = "black"             # explicit: which side the robot plays (rank 8 / rank 1 nearest the arm)
     max_relative_target_deg: float = 6.0   # lerobot's own per-command clamp (second layer under ours)
     servo_gains: dict = None               # {joint: [P, D]} written at every connect, read back (driver._apply_gains); None: LeRobot's 16 / 32. Long arm: P 32 / D 64 on lift + elbow (12-03 run 200940: at P 16 the 6 deg goal cap gives ~32 % torque, the elbow needs ~37 % to hold the forearm out; a limp connect writes 16 / 32 back, 2026-12-04 power cut)
@@ -69,6 +69,7 @@ class Config:
     lift_check: bool = True                # LOG-ONLY wrist-camera check during the lift ('lift_check' event: is the piece still between the jaws?). Never stops the arm; 0/False = off (lift_check.py)
     drift_warn_s: float = 0.5
     stall_guard_mm: float = 0.0            # hold and abort when the high-passed deviation (1 s) exceeds this many mm (0 = off): separates a stalled joint (56-88 mm in the 130855 log) from real droop and lag (<= 25 mm on every clean logged run); recommended 40 for the stock rig once validated
+    stall_margin: float | None = None             # #538 reach cap: before a plan runs, its high-passed deviation under the fitted servo lag model (timing.stall_scale) is predicted and the replay is slowed until the peak is under this fraction of stall_guard_mm. The 40 mm limit is NOT changed. None = 0.70 for the long arm, OFF (0) for the stock arm (its model FIT189 was never scored on this metric and clean stock runs reach 25 mm); 0 = off; inactive while stall_guard_mm = 0. Near-piece limits (near_piece_floor_mm > 0, off by default and on the rig) are NOT planned for
     near_piece_floor_mm: float = 0.0       # near-piece guard: abort when the high-passed deviation in near-piece phases exceeds max(this, half the planned clearance); 0 = OFF (the logs show 12-17 mm of high-passed deviation near the board on clean runs: 5 mm would false-abort every grasp)
     pace_mm: float = 3.0                   # synchronised slowdown: pace when the TCP / a distal geom is further than min(this, half the planned clearance) off the planned configuration at the schedule time (0 = off)
     cross_track_mm: float = 10.0           # hard backstop: hold and abort when the TCP or a distal geom is this far off the planned configuration
@@ -106,12 +107,13 @@ class Config:
                                            # None = the planner's HOME_Q (folded over the base). Set it to the arm's own rest.
     # --- perception / refinement ---
     wrist_refine: bool = False             # needs the hand-eye calibration
-    clock: bool = True
     # --- recogniser (overhead camera piece reading): {} = local CPU ViT-S; {"remote": "http://127.0.0.1:8765"} = model server;
     #     keys: ckpt, arch, device ("cpu"|"cuda": cuda ONLY through dibs), threads, calib (path of a calib.json), remote
     recogniser: dict = field(default_factory=dict)          # {"kind": "piecepose"} = PiecePose instead (piecepose.py; keys weights, device, imgsz, half, frames, grab, warmup)
     board_reader: str = "yolo_colour"      # play.py's board reader: "yolo_colour" (occupancy + brightness, 2026-11-21) or "piecepose" (type, colour, pose: piecepose.py)
     use_recogniser: bool = True            # overhead piece recogniser (needs the overhead extrinsics + checkpoint); else image-diff + keyboard
+    vision_remote: str | None = None       # "http://<laptop>:8765": YOLO and the recogniser run on piece_server.py there (a robot computer that
+                                           # cannot run them, the Raspberry Pi on the rail carriage, #431); None = both run on this computer
     uncertain_thr: float = 0.85            # a square whose probability of the expected content is below this triggers a wrist look
     max_wrist_looks: int = 6
     # --- recording ---
@@ -120,13 +122,15 @@ class Config:
 
     def __post_init__(self):
         if self.arm != "stock" and tuple(self.workspace_z_m) == (0.002, 0.30):
-            self.workspace_z_m = (0.002, 0.40)     # the extended/long-arm planner transits at 0.303-0.343 m: a box top of 0.30 refused its own plans. The box is a rig setting (the stock rig sets its own in calib/ik_real.json)
+            self.workspace_z_m = (0.002, 0.40)     # the long-arm planner transits at 0.303-0.343 m: a box top of 0.30 refused its own plans. The box is a rig setting (the stock rig sets its own in calib/ik_real.json)
         if self.max_roll_range_deg == 0.0 and self.arm.startswith("ext:") and sum(float(x) for x in self.arm[4:].split(",")) >= 250:
             self.max_roll_range_deg = 180.0      # the long arm (+140/+150): the roll the planner picks on the way to a pick can swing 230 deg (white e2e4, #407)
         if self.arm == "stock" and self.stall_guard_mm == 0.0 and self.pace_mm == 3.0 and self.cross_track_mm == 10.0:
             # real-arm safety defaults (decided on the 33 logged real runs, scripts/nov21_replay_check.py): the stall guard is ON (high-passed deviation > 40 mm, tighter near pieces); the absolute 3 mm pacing bound and 10 mm
             # cross-track abort are OFF: they trip on clean real runs (31-42 mm raw deviation from droop and lag). The per-joint tracking abort stays as the backstop.
             self.stall_guard_mm, self.pace_mm, self.cross_track_mm = 40.0, 0.0, 0.0
+        if self.stall_margin is None:
+            self.stall_margin = 0.0 if self.arm == "stock" else 0.70
         if self.drift_warn_mm < 0:
             self.drift_warn_mm = 12.0 if self.arm == "stock" else 0.0      # log-only (user decision 2026-11-23); decided apart from the stall-guard defaults: calib/ik_real.json sets the guards explicitly
         if self.arm == "stock" and self.max_speed_rad_s == 1.6:

@@ -190,7 +190,7 @@ python src/robot/arms/leader_stock/record_long.py --leader-port /dev/ttyACM1 --f
 2. **Shell guard** `setup/long_arm_guard.sh`, sourced by `setup/env.sh` (bash and zsh): `lerobot-teleoperate` and `lerobot-record` are shell functions that refuse (exit status 2) when `--robot.id` contains "long" (`--robot.id=x` or `--robot.id x`), printing the exact `teleop_long.py` / `record_long.py` commands with your ports and ids filled in; any other id passes straight through (`command lerobot-teleoperate "$@"`). It is an interactive-shell convenience: `command lerobot-teleoperate` bypasses it and non-interactive shells do not source `env.sh`, which is why the other layers exist (`tests/test_shell_guard.py`).
 3. `src/policy/record_demos.py` routes the long arm through `record_long.py` or refuses.
 4. The wrappers themselves refuse a follower id without "long", never calibrate, never write `range_min`, and need `--i-am-at-the-robot` for anything that can move the arm.
-5. The vendored `so101e` plugin's examples (an extended LEADER) do not apply: see `hardware/so101_extended_print/upstream/rabhishek100/NOTE_STOCK_LEADER.md`.
+5. The vendored `so101e` plugin's examples (an extended LEADER) do not apply: see `hardware/so101_long_print/upstream/rabhishek100/NOTE_STOCK_LEADER.md`.
 
 ## 4. Build impact
 

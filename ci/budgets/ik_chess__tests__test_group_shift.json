@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/tests/test_group_shift.py",
+ "mem": "700M",
+ "est": "1m"
+}

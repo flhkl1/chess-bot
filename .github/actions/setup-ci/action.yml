@@ -1,0 +1,29 @@
+name: setup-ci
+description: Python 3.12 + cached pip deps + OSMesa libs + CPU torch + the pinned vla-chess checkout (the `arm` package the real-runner tests import). Run after actions/checkout.
+inputs:
+  pip:
+    description: extra pip packages, space separated
+    default: ""
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+        cache: pip
+        cache-dependency-path: ci/requirements-ci.txt
+    - name: System libraries for software OpenGL (OSMesa)
+      shell: bash
+      run: sudo apt-get update -qq && sudo apt-get install -y -qq libosmesa6-dev libgl1 libglu1-mesa libegl1 ffmpeg
+    - name: Python deps (pip cache keyed on ci/requirements-ci.txt)
+      shell: bash
+      run: |
+        pip install -r ci/requirements-ci.txt
+        pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+        [ -z "${{ inputs.pip }}" ] || pip install ${{ inputs.pip }}
+    - name: vla-chess (Kripner's `arm` package, untracked in this repo; pinned to the commit the team uses)
+      shell: bash
+      run: |
+        git clone -q --filter=blob:none https://github.com/Kripner/vla-chess.git "$RUNNER_TEMP/vla-chess"
+        git -C "$RUNNER_TEMP/vla-chess" checkout -q 0990d84d4a39952e7e23172f6416cc7e4780626b
+        echo "VLA_CHESS=$RUNNER_TEMP/vla-chess" >> "$GITHUB_ENV"
