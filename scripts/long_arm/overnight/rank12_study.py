@@ -99,6 +99,19 @@ def move(tw, cfg, frm, to, q0):
     return out
 
 
+def shifted(bm_d, shift, out):
+    """The board model moved shift mm along its ranks toward rank 8, i.e. toward the arm; written to out/board_closer_<shift>.json."""
+    d = copy.deepcopy(bm_d)
+    ry = np.asarray(d["ranks_dir"], float)
+    for k, v in d["corners_mm"].items():
+        d["corners_mm"][k] = (np.asarray(v, float) + ry * shift).tolist()
+    for key in ("center_mm", "origin_mm"):
+        d[key] = (np.asarray(d[key], float) + ry * shift).tolist()
+    p = out / f"board_closer_{int(shift)}.json"
+    p.write_text(json.dumps(d))
+    return p
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -106,12 +119,13 @@ def main(argv=None):
     ap.add_argument("--no-moves", action="store_true")
     ap.add_argument("--squares", default=None, help="comma list (default: ranks 1-2); several processes can share the work, one --out each")
     ap.add_argument("--whatif", choices=("yes", "no", "only"), default="yes", help="the board-closer what-if")
+    ap.add_argument("--board-shift", type=float, default=0.0, help="mm: run the rows with the board model moved this far toward the arm (the what-if, with moves)")
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     cfg = Config.load(a.config)
     bm_d = json.loads(Path(cfg.board_model).read_text())
-    tw = Twin(cfg, load_model(cfg.board_model))
+    tw = Twin(cfg, load_model(str(shifted(bm_d, a.board_shift, out)) if a.board_shift else cfg.board_model))
     squares = a.squares.split(",") if a.squares else [f + r for r in "12" for f in "abcdefgh"]
     if a.whatif == "only":
         squares, a.no_moves = [], True
@@ -131,15 +145,7 @@ def main(argv=None):
     # what-if: the board closer to the arm (the model shifted along its ranks toward rank 8, i.e. toward the base)
     whatif = {}
     for shift in ((20.0, 40.0) if a.whatif != "no" else ()):
-        d = copy.deepcopy(bm_d)
-        ry = np.asarray(d["ranks_dir"], float)
-        for k, v in d["corners_mm"].items():          # ranks_dir points from rank 1 toward rank 8, i.e. toward the arm: + moves the board closer
-            d["corners_mm"][k] = (np.asarray(v, float) + ry * shift).tolist()
-        for key in ("center_mm", "origin_mm"):
-            d[key] = (np.asarray(d[key], float) + ry * shift).tolist()
-        p = out / f"board_closer_{int(shift)}.json"
-        p.write_text(json.dumps(d))
-        tw2 = Twin(cfg, load_model(str(p)))
+        tw2 = Twin(cfg, load_model(str(shifted(bm_d, shift, out))))
         res = {sq: hover_probe(tw2, sq, q0=ready_q(tw2)) for sq in ("a1", "d1", "e1", "h1", "a2", "h2", "a8", "d8", "e8", "h8")}
         whatif[f"{int(shift)}mm_closer"] = res
         print(f"board {shift:.0f} mm closer:", json.dumps(res), flush=True)
