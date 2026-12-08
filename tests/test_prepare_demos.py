@@ -22,7 +22,7 @@ def sim_demos(tmp_path_factory):
     """4 demos from Kripner's randomized expert, the first 4 of the training set's chain (seed 7000)."""
     pytest.importorskip("mujoco")
     home = tmp_path_factory.mktemp("lerobot")
-    env = {**os.environ, "HF_LEROBOT_HOME": str(home), "MUJOCO_GL": "egl", "PYTHONPATH": str(VLA)}
+    env = {**os.environ, "HF_LEROBOT_HOME": str(home), "MUJOCO_GL": os.environ.get("MUJOCO_GL", "egl"), "PYTHONPATH": str(VLA)}
     subprocess.run([sys.executable, "-m", "chess.sim.collect", "demo4", "--n", "4", "--seed", "7000",
                     "--style", "reach", "--workers", "4"], cwd=VLA, env=env, check=True, capture_output=True)
     return home / "local" / "demo4"
