@@ -14,7 +14,20 @@ import numpy as np
 import pytest
 
 from ik_chess import motion as MO
-from real.tests.test_place_top_545 import make_twin
+from pathlib import Path
+
+from real.boardlayout import load_model
+from real.config import Config
+from real.session import DRY, Session
+from real.tests.test_place_top_545 import RIG, SETUP
+
+ROOT = Path(__file__).resolve().parents[3]
+WOODEN = {"piece_profiles": str(ROOT / "calib" / "piece_profiles_long.json"), "grasp_min_above_com_mm": 5.0}      # the rig's keys (#564 puts them in every rig42 sim test)
+
+
+def make_twin():
+    """test_place_top_545's twin (the ruler-corrected 42 mm rig board) with the WOODEN set instead of the nov21 profiles."""
+    return Session(Config(**RIG, setup={**SETUP, **WOODEN}), load_model(str(Path(__file__).parent / "data" / "board_model_rig42_ruler.json")), DRY, out=lambda *a, **kw: None).twin
 
 E7E5 = chess.Board("8/4p3/8/8/8/8/8/8 b - - 0 1")
 
