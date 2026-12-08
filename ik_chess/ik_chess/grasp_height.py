@@ -79,10 +79,9 @@ def choose_height(pts, h_m, preferred_m, pad_extent_mm=4.0, max_slope_deg=8.0, z
     segs = segment_slopes(pts)
     e = pad_extent_mm / 1000.0
     top = min(h_m * max_z_frac, float(pts[-1][0]))          # no contact above the last measured sample: there the profile is UNKNOWN (no segment = falsely 'flat'); reach agent's repro: queen at 47.5 mm
-    lo = z_lo_mm / 1000.0 + e / 2
-    if z_min_m is not None and z_min_m <= top - e / 2:
-        lo = max(lo, float(z_min_m))
-    cands = np.arange(lo, top - e / 2 + 1e-9, 0.00025)
+    cands = np.arange(z_lo_mm / 1000.0 + e / 2, top - e / 2 + 1e-9, 0.00025)
+    if z_min_m is not None and (cands >= z_min_m - 1e-9).any():
+        cands = cands[cands >= z_min_m - 1e-9]               # the same grid, cut below: a band wholly above the cut keeps its exact centre
     if not len(cands):
         return float(preferred_m), float("nan"), False
     sl = np.array([overlap_slope(segs, c - e / 2, c + e / 2) for c in cands])
