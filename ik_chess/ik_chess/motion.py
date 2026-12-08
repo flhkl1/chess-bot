@@ -2767,7 +2767,7 @@ class Skills(Motion):
         the jaw opens, relaxes down by that much (invariant no_release_dip: TCP may not go down while the jaw opens). Raise the command in small steps, through IK like any pose, until the board no longer
         carries the piece (the servo keeps its holding torque; a command equal to the present joints would zero it), THEN open the jaw."""
         if not UNLOAD_BEFORE_RELEASE or GUARDED_PLACE:
-            return
+            return None
         raised, f = 0.0, self._board_load_window(name)
         f_start = f
         if os.environ.get("IK_UNLOAD_DIAG"):
@@ -2798,6 +2798,8 @@ class Skills(Motion):
         if raised > 0.0:
             self.log(f"release: {name}: put-down preload removed, command raised {raised * 1000:.2f} mm (board load {f_start:.2f} -> {f:.2f} N)")
             self.srv.wait(0.1)
+            return np.asarray(qc, float)
+        return None
 
     def _seat(self, name, plan, target_xy, qs):
         """The held piece hangs a few mm above the board (it slides up in the foam pads while the jaws close and the arm lifts it; the planned height assumes it did not: queen 3.7 mm,
@@ -2988,7 +2990,7 @@ class Skills(Motion):
         if _rd is not None:
             self.log(f"RELEASE_DIAG start {name} (in the jaws, error {e_pre:.1f} mm)")
             self.srv.hooks.append(_rd)
-        self._unload_before_release(name, plan)
+        q_unloaded = self._unload_before_release(name, plan)
         _tcp0 = self.srv.d.site_xpos[self.rb["site"]].copy()          # diagnostics: how far the pad/TCP moves while the jaw opens (arm relaxing after the squeeze)
         _tcpmax = [np.zeros(3)]
 
@@ -3072,7 +3074,11 @@ class Skills(Motion):
         # retreat straight up; DEFERRED so it blends into the next transport (the next primitive flushes)
         # the retreat keeps the jaw as wide as it is NOW: the touch loop above may have opened it beyond g_rel, and a retreat row at g_rel would close it
         # again onto the piece (king ply 37: grip 0.335 -> 0.153 in 0.2 s, the jaw tilted the king to 10 deg and slid it 5-6 mm)
-        self._go(self.with_g(qs[::-1], g_ret), defer=True)
+        rp = self.with_g(qs[::-1], g_ret)
+        if q_unloaded is not None:          # the command was raised before the opening: the retreat starts from THERE, not from the planned put-down pose below it (the first waypoints would dip the TCP by the raise)
+            z_r = float(self.kin.fk(q_unloaded[:5])[0][2])
+            rp = [np.append(q_unloaded[:5], g_ret)] + [q for q in rp if float(self.kin.fk(np.asarray(q, float)[:5])[0][2]) > z_r + 1e-4]
+        self._go(rp, defer=True)
         self.min_clear = MIN_CLEAR
         return plan
 
