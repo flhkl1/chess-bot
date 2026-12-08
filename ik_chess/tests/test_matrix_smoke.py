@@ -39,7 +39,6 @@ R466 = "#466: long arm at the current spring's -7 deg floor this cell fails (it 
 KNOWN = {      # (cell, move) -> "#issue: reason"  (strict xfail)
     ("long-b45-club3in", "pawn_e4"): R466 + " [no_release_dip 1.69 mm, no_tunnelling]",
     ("long-b57-uscf", "capture_exd5"): R466 + " [neighbour_clearance]",
-    ("long-b57-uscf", "pawn_e4"): R466 + " [no_release_dip 1.00 mm, no_tunnelling]",
     # ("long-b57-warAdmiral", "pawn_e4") passes since #545 (place column top = board top + z_top, PR #546): XPASS(strict) in heavy run 47940888924
 }
 
