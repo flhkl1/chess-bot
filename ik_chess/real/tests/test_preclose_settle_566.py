@@ -88,7 +88,7 @@ def test_under_the_ideal_servo_the_settle_only_adds_hold_ticks(monkeypatch):
     tw1, p1, e1, _ = play(True)
     extra = len(p1.traj) - len(p0.traj)
     secs = sum(s for _, s in getattr(tw1.mo, "settle_log", []))
-    print(f"ideal servo: +{extra} ticks, settles {getattr(tw1.mo, "settle_log", [])}; landing {1000 * e0:.2f} -> {1000 * e1:.2f} mm")
+    print(f"ideal servo: +{extra} ticks, settles {getattr(tw1.mo, 'settle_log', [])}; landing {1000 * e0:.2f} -> {1000 * e1:.2f} mm")
     assert 0 <= extra <= 0.25 / p1.dt + 1, extra
     assert secs <= 0.25, getattr(tw1.mo, "settle_log", [])
     assert abs(e1 - e0) < 0.0005, (e0, e1)
