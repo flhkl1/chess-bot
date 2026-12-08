@@ -1124,7 +1124,7 @@ def test_trim_pan_roll_brings_a_stuck_pan_and_roll_onto_the_grasp(trim_pr, conta
     if contact:
         push = np.degrees(abs(sent[first_close - 1, 1] - plan.traj[first_close - 1, 1]))
         assert push < 0.5, f"the trim pushed {push:.2f} deg into the piece"
-    assert np.abs(np.degrees(sent[:, [0, 4]] - plan.traj[:len(sent), [0, 4]])).max() <= 4.0 + 1e-6
+    assert np.abs(np.degrees(sent[:, [0, 4]] - plan.traj[0, [0, 4]])).max() <= 4.0 + 1e-6          # the plan's pan / roll are constant; the settle adds held ticks
 
 
 def test_trim_pan_roll_leaves_a_pan_that_is_on_its_plan_alone():
@@ -1135,4 +1135,4 @@ def test_trim_pan_roll_leaves_a_pan_that_is_on_its_plan_alone():
     r.trim_keep_close, r.preclose_settle_ticks, r.trim_pan_roll = True, 150, True
     r.run(plan)
     sent = np.array(d.sent)
-    assert np.abs(sent[:, [0, 4]] - plan.traj[:len(sent), [0, 4]]).max() < 1e-9
+    assert np.abs(sent[:, [0, 4]] - plan.traj[0, [0, 4]]).max() < 1e-9
