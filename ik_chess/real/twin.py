@@ -338,7 +338,9 @@ class Twin:
         for t in kr:
             g = table[t] * _PS[pset][t]["h"] / kr[t]["h"]                 # what spec() would give at piece_scale 1 ...
             pref[t] = g - (0.013 if t == "knight" else 0.0)                          # ... minus the knight's collar offset: the TCP height itself
-        rep = choose_all(pset, pref, float(setup.get("pad_extent_mm", 4.0)), float(setup.get("max_grasp_slope_deg", 8.0)), float(setup.get("jaw_mu", 0.3)))
+        com_mm = setup.get("grasp_min_above_com_mm")          # the centre-of-mass rule (ik_chess.grasp_height): the jaw line above the piece's centre of mass, or the piece swings in the jaws
+        rep = choose_all(pset, pref, float(setup.get("pad_extent_mm", 4.0)), float(setup.get("max_grasp_slope_deg", 8.0)), float(setup.get("jaw_mu", 0.3)),
+                         min_above_com_mm=(None if com_mm is None else float(com_mm)))
         explicit = {t: float(f) for t, f in (setup.get("grasp_h_frac") or {}).items()}        # the team's per-type fractions of the piece height: RecSkills.spec uses them, they win wherever set
         out = {}
         for t, r in rep.items():

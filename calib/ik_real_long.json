@@ -14,7 +14,10 @@
  "setup": {
   "hinge_gap": 0.0,
   "arm_raise": 0.0,
-  "piece_profiles": "calib/piece_profiles.json",
+  "piece_profiles": "calib/piece_profiles_long.json",
+  "_piece_profiles_1207": "2026-12-07 (#542, queen grasp): the 42 mm board's WOODEN set, not the nov21 plastic set (calib/piece_profiles.json). Queen (the 81 mm piece Jack stands on d1) and king (73 mm, e1) measured from the overhead camera; pawn = main's 34.4 mm; bishop / knight / rook are still the nov21 profiles (the wooden ones are ~62 / ~50 / ~48 mm): see calib/piece_profiles_long.json and docs/QUEEN_GRASP_20261207.md",
+  "grasp_min_above_com_mm": 5.0,
+  "_grasp_min_above_com_1207": "2026-12-07 (#542): the pads touch a turned piece on rings, so the grip is a hinge about the jaw line; gripped at or under its centre of mass the 81 mm queen swung in the jaws (e5g7: 26 mm off along the pads). Every grip but the knight's is now >= 5 mm (the arm's height error) above the profile's centre of mass (ik_chess.grasp_height)",
   "grasp_h_pref": {
    "queen": 0.6,
    "pawn": 0.7
@@ -74,6 +77,8 @@
   "trim_keep_close": true,
   "_trim_1207": "2026-12-07 (#542): at b1 (full reach) the hold trim froze after 12 ticks with the elbow 1.66 deg off (stiction) and, given 60, got it to 0.36 deg then bled the correction off (back to 1.41 deg). free_hold_window 60 = the grasp's window; trim_keep_close: a stall within max(0.5 deg, half the start error; f1 came from 1.63 to 0.75 deg) keeps the correction",
   "preclose_settle_ticks": 150,
+  "trim_pan_roll": true,
+  "_trim_pan_roll_1207": "2026-12-07 (#542): the queen at d1 closed on nothing: the pan stood 1.7 deg short from the hover on (18 mm along the jaw axis at 570 mm reach) and the load guard (the roll's own 17 % push, then the flex on the piece) froze the whole grasp trim. The pan and the roll now trim through the grasp descent while their commands are still, outside the lift / elbow / flex load guard (replay.Replayer._trim_pan_roll)",
   "_preclose_1207": "2026-12-07 (#542): knight b1c3 closed with the elbow 0.87 deg off (the plan's own pre-close hold too short for the trim at full reach) and the jaw went onto the board; without a camera look the schedule now waits for the trim before a close (<= 150 ticks = 3 s; ends at 0.3 deg or after 60 ticks without improvement)",
   "surface": {
    "order": 3,
