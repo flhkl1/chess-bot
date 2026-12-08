@@ -28,6 +28,8 @@ HOVER_CLEAR = 0.022      # m: the hover's TCP over the tallest piece of the sess
 TALLEST = 0.055          # m: the lowest "tallest piece" a carry clears (the plastic set's king; tallest_m)
 CARRY_CLEAR = 0.012      # m: the carried piece's bottom over the tallest piece
 COLUMN = 0.03            # m: the last part of a descent (and the first of a lift) is straight along the column
+CANDS_BATCH = 6         # grasp poses that clear, scanned for at a time; the next batch only when no place from the ones before it planned (#578)
+CANDS_MAX = 36          # ... and no more than this many in all (the planning time is the real bound)
 PUSH_MARGIN = 0.004      # m: the fixed pad's stand-off from the piece before the close
 OPEN_EXTRAS = (0.014, 0.011, 0.008, 0.006, 0.004)   # m: jaw opening beyond the piece, the widest that clears the neighbours (27 mm squares: 14 mm hit
                                                     # them at g1; the slow planner went down to 4 mm on the back rank)
@@ -334,28 +336,101 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
             near.append((best, hd, tp))
         return False
 
-    heads = _by_room(tw, c_src, name, r_up, yaw_board, _by_roll(HEADS15, yaw_board, yaw0, tw.kin.pan_xy, p0[:2], c_src))
-    for tp in _tilts_for(tw, c_src):                  # every heading at the tilt that suits the square first: near the base only the
-        for hd in heads:                              # tilts towards it reach at all (b8: -8..-24), and each failed IK costs ~20 ms
-            if late():
-                return None
-            grasp_ok(hd, tp)
-            if len(cands) >= 6:
-                break
-        if len(cands) >= 6:
-            break
-    r_from = float(q_s[4])
-    cands.sort(key=lambda c: abs(((yaw_board + np.radians(c[0]) - yaw0 + np.pi) % (2 * np.pi)) - np.pi))   # the least wrist turn first
-    if not cands:                    # the back rank: a few degrees decide (f8, 5...Be7: the gripper 0.6 mm into the h8 rook at -45 deg)
-        for _, hd0, tp0 in sorted(near, reverse=True)[:4]:
-            for dh, dt in ((-5, 0), (5, 0), (-10, 0), (10, 0), (0, -4), (0, 4), (-5, -4), (5, -4), (-5, 4), (5, 4)):
+    deferred = []                    # grasp poses that cannot lift to the carry height at their own tilt: tried in full only after the others
+
+    def place_search(pick):
+        """The carry and the place from one grasp pose: the first heading and tilt that solves and clears. -> (ticks, kinds, checkpoints) or None."""
+        rows_a, kinds_a, ck, qa, yaw_p, tp, ap, g_pt, g_open = pick
+        tcp_p = np.asarray(tw.kin.fk(qa[-1][:5])[0], float)           # the piece in the jaw, for the carry's clearance: pressed against the fixed pad, along the jaw
+        yaw_r = np.radians(tw.kin.tilt_yaw_deg(qa[-1][:5])[1])        # heading the grasp pose really has (the IK's yaw error is up to 0.03 rad: 0.5 mm at the pad)
+        rel = tw.mo.cl.grip_rel(qa[-1], name, xy=tcp_p[:2] - rg * np.array([np.cos(yaw_r), np.sin(yaw_r)]))
+        for hd in _by_roll(HEADS15, yaw_board, yaw_p, tw.kin.pan_xy, c_src, c_dst):
+            yaw = yaw_board + np.radians(hd)
+            j = np.array([np.cos(yaw), np.sin(yaw)])
+            p_pt = np.r_[c_dst + (rg + 0.0004) * j, top_dst + gh + 0.001]
+            dyaw = (yaw - yaw_p + np.pi) % (2 * np.pi) - np.pi
+            for td in TILTS:
                 if late():
                     return None
-                if grasp_ok(hd0 + dh, tp0 + dt):
-                    break
-            if len(cands) >= 3:
+                tag = f"place {hd}/t{td:+.0f}"
+                ad = _axis(tw, c_dst, td)
+                # the jaw keeps the pick's tilt and heading only along the two columns (COLUMN long); up to the carry height, across and down to the
+                # place column it turns and re-tilts gradually (f8: the tilted pick column could not climb to the carry height near the base)
+                col_s, col_d = _up(g_pt, ap, COLUMN), _up(p_pt, ad, COLUMN)
+                k_src = np.r_[col_s[:2], top_c + carry_z]
+                h_dst = np.r_[col_d[:2], top_c + carry_z]
+                b_pts = _line(g_pt, col_s, 0.01)
+                nb0 = len(b_pts)
+                mid = _line(col_s, k_src, 0.02) + _line(k_src, h_dst, 0.04) + _line(h_dst, col_d, 0.02)
+                n_mid = max(len(mid), int(np.ceil(abs(dyaw) / 0.3)), int(np.ceil(abs(td - tp) / 8.0)))
+                if n_mid > len(mid):                                  # enough waypoints that the jaw turns <= 0.3 rad (and tilts <= 8 deg) per step
+                    path = np.array([col_s, k_src, h_dst, col_d])
+                    seg = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+                    u = np.linspace(0.0, seg[-1], n_mid + 1)[1:]
+                    mid = [np.array([np.interp(x, seg, path[:, k]) for k in range(3)]) for x in u]
+                b_pts += mid
+                nb1 = len(b_pts)
+                b_pts += _line(col_d, p_pt, 0.01)
+                fb = np.r_[np.zeros(nb0), np.arange(1, nb1 - nb0 + 1) / max(nb1 - nb0, 1), np.ones(len(b_pts) - nb1)]
+                qb = _ik_path(tw, b_pts, yaw_p + fb * dyaw, qa[-1], tilt=tp + fb * (td - tp))
+                if qb is None:
+                    WHY.append(f"{tag}: IK ({IK_FAIL[0]}; lift {nb0}, carry to {nb1})")
+                    continue
+                qc = _ik_path(tw, _line(p_pt, _up(p_pt, ad, hover - gh), 0.01), yaw, qb[-1], tilt=td)
+                if qc is None:
+                    WHY.append(f"{tag}: IK of the retreat")
+                    continue
+                if not band.fits(*[q[4] for q in qa + qb + qc]):
+                    WHY.append(f"{tag}: roll outside {band}")
+                    continue
+                rows_b, kinds_b = _place_rows(qa[-1], qb, qc, g_deep, g_open)
+                worst = _clear(tw, rows_b, kinds_b, ign, held=name, rel=rel)
+                if worst is not None:
+                    w4 = worst[3] or ("?", "?", "?", "?")
+                    WHY.append(f"{tag}: {worst[1] * 1000:.1f} mm ({worst[2]}, {w4[2]} / {w4[3]})")
+                    continue
+                return np.r_[rows_a, rows_b], kinds_a + kinds_b, ck
+        return None
+
+    heads = _by_room(tw, c_src, name, r_up, yaw_board, _by_roll(HEADS15, yaw_board, yaw0, tw.kin.pan_xy, p0[:2], c_src))
+    combos = iter([(tp, hd) for tp in _tilts_for(tw, c_src) for hd in heads])     # every heading at the tilt that suits the square first: near the base only the
+                                                                                  # tilts towards it reach at all (b8: -8..-24), and each failed IK costs ~20 ms
+
+    def scan_more(n=CANDS_BATCH):
+        """Scan on through the headings and tilts until n more grasp poses solve and clear. -> False when the planning time ran out."""
+        got = len(cands)
+        for tp_, hd_ in combos:
+            if late():
+                return False
+            grasp_ok(hd_, tp_)
+            if len(cands) - got >= n:
                 break
-    for hd, tp, oe in cands:
+        return True
+
+    def candidates():
+        """The grasp poses, a batch of CANDS_BATCH at a time (the least wrist turn first within a batch): the first batch is the one that nearly always plans;
+        the next ones are asked for only when no place from the poses before them did (#578: next to the base a pose that grasps may not lift)."""
+        done = 0
+        while len(cands) < CANDS_MAX:
+            if not scan_more():
+                return
+            new = cands[done:]
+            if done == 0 and not new:      # the back rank: a few degrees decide (f8, 5...Be7: the gripper 0.6 mm into the h8 rook at -45 deg)
+                for _, hd0, tp0 in sorted(near, reverse=True)[:4]:
+                    for dh, dt in ((-5, 0), (5, 0), (-10, 0), (10, 0), (0, -4), (0, 4), (-5, -4), (5, -4), (-5, 4), (5, 4)):
+                        if late():
+                            return
+                        if grasp_ok(hd0 + dh, tp0 + dt):
+                            break
+                    if len(cands) >= 3:
+                        break
+                new = cands[done:]
+            if not new:
+                return
+            done = len(cands)
+            yield from sorted(new, key=lambda c: abs(((yaw_board + np.radians(c[0]) - yaw0 + np.pi) % (2 * np.pi)) - np.pi))     # the least wrist turn first
+
+    for hd, tp, oe in candidates():
         g_open = float(tw.mo.g_for_gap(2 * r_up + oe))
         yaw = yaw_board + np.radians(hd)
         j = np.array([np.cos(yaw), np.sin(yaw)])
@@ -398,59 +473,18 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
                     WHY.append(f"{tag}: {worst[1] * 1000:.1f} mm ({worst[2]}, {w4[2]} / {w4[3]})")
                     continue
                 pick = (rows, kinds, ck, qa, yaw, tp, ap, g_pt, g_open)
-                break
-    if pick is None:
-        return None
-    rows_a, kinds_a, ck, qa, yaw_p, tp, ap, g_pt, g_open = pick
-    tcp_p = np.asarray(tw.kin.fk(qa[-1][:5])[0], float)           # the piece in the jaw, for the carry's clearance: pressed against the fixed pad, along the jaw
-    yaw_r = np.radians(tw.kin.tilt_yaw_deg(qa[-1][:5])[1])        # heading the grasp pose really has (the IK's yaw error is up to 0.03 rad: 0.5 mm at the pad)
-    rel = tw.mo.cl.grip_rel(qa[-1], name, xy=tcp_p[:2] - rg * np.array([np.cos(yaw_r), np.sin(yaw_r)]))
-    for hd in _by_roll(HEADS15, yaw_board, yaw_p, tw.kin.pan_xy, c_src, c_dst):
-        yaw = yaw_board + np.radians(hd)
-        j = np.array([np.cos(yaw), np.sin(yaw)])
-        p_pt = np.r_[c_dst + (rg + 0.0004) * j, top_dst + gh + 0.001]
-        dyaw = (yaw - yaw_p + np.pi) % (2 * np.pi) - np.pi
-        for td in TILTS:
-            if late():
-                return None
-            tag = f"place {hd}/t{td:+.0f}"
-            ad = _axis(tw, c_dst, td)
-            # the jaw keeps the pick's tilt and heading only along the two columns (COLUMN long); up to the carry height, across and down to the
-            # place column it turns and re-tilts gradually (f8: the tilted pick column could not climb to the carry height near the base)
-            col_s, col_d = _up(g_pt, ap, COLUMN), _up(p_pt, ad, COLUMN)
-            k_src = np.r_[col_s[:2], top_c + carry_z]
-            h_dst = np.r_[col_d[:2], top_c + carry_z]
-            b_pts = _line(g_pt, col_s, 0.01)
-            nb0 = len(b_pts)
-            mid = _line(col_s, k_src, 0.02) + _line(k_src, h_dst, 0.04) + _line(h_dst, col_d, 0.02)
-            n_mid = max(len(mid), int(np.ceil(abs(dyaw) / 0.3)), int(np.ceil(abs(td - tp) / 8.0)))
-            if n_mid > len(mid):                                  # enough waypoints that the jaw turns <= 0.3 rad (and tilts <= 8 deg) per step
-                path = np.array([col_s, k_src, h_dst, col_d])
-                seg = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
-                u = np.linspace(0.0, seg[-1], n_mid + 1)[1:]
-                mid = [np.array([np.interp(x, seg, path[:, k]) for k in range(3)]) for x in u]
-            b_pts += mid
-            nb1 = len(b_pts)
-            b_pts += _line(col_d, p_pt, 0.01)
-            fb = np.r_[np.zeros(nb0), np.arange(1, nb1 - nb0 + 1) / max(nb1 - nb0, 1), np.ones(len(b_pts) - nb1)]
-            qb = _ik_path(tw, b_pts, yaw_p + fb * dyaw, qa[-1], tilt=tp + fb * (td - tp))
-            if qb is None:
-                WHY.append(f"{tag}: IK ({IK_FAIL[0]}; lift {nb0}, carry to {nb1})")
-                continue
-            qc = _ik_path(tw, _line(p_pt, _up(p_pt, ad, hover - gh), 0.01), yaw, qb[-1], tilt=td)
-            if qc is None:
-                WHY.append(f"{tag}: IK of the retreat")
-                continue
-            if not band.fits(*[q[4] for q in qa + qb + qc]):
-                WHY.append(f"{tag}: roll outside {band}")
-                continue
-            rows_b, kinds_b = _place_rows(qa[-1], qb, qc, g_deep, g_open)
-            worst = _clear(tw, rows_b, kinds_b, ign, held=name, rel=rel)
-            if worst is not None:
-                w4 = worst[3] or ("?", "?", "?", "?")
-                WHY.append(f"{tag}: {worst[1] * 1000:.1f} mm ({worst[2]}, {w4[2]} / {w4[3]})")
-                continue
-            return np.r_[rows_a, rows_b], kinds_a + kinds_b, ck
+                col_s = _up(g_pt, ap, COLUMN)       # a place from a pose that holds its tilt up to the carry height is found at once; one that must turn the wrist on the
+                lift = _line(g_pt, col_s, 0.01) + _line(col_s, np.r_[col_s[:2], top_c + carry_z], 0.02)      # way up (next to the base) takes a whole search to find
+                if _ik_path(tw, lift, yaw, qa[-1], tilt=tp) is None:
+                    deferred.append(pick)
+                    continue
+                res = place_search(pick)
+                if res is not None:
+                    return res                       # else the next grasp pose: the carry did not plan from this one (#578)
+    for pick in sorted(deferred, key=lambda p: -abs(p[5])):       # the poses that lean furthest first (next to the base the lean is what buys the reach)
+        res = place_search(pick)
+        if res is not None:
+            return res
     return None
 
 

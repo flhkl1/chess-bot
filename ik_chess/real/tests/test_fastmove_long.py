@@ -134,13 +134,14 @@ OPEN_B = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 0 5"
     ("rnbqk2r/pppp1ppp/5n2/2b1p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 3 3", "h8f8"),
     ("rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3", "d1e2"),
     (OPEN_W, "e1g1"),
-    pytest.param("rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPPQPPP/RNB1KB1R b KQkq - 1 3", "d8f6", marks=NO_LIFT),
+    ("rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPPQPPP/RNB1KB1R b KQkq - 1 3", "d8f6"),
     pytest.param(OPEN_B, "e8g8", marks=NO_LIFT),
-    pytest.param("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2", "f8c5", marks=NO_CARRY),
+    ("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2", "f8c5"),
 ])
-def test_moves_on_both_ranks_still_plan_at_the_wooden_set_heights(long_twin, fen, uci):
+def test_moves_on_both_ranks_still_plan_at_the_wooden_set_heights(long_twin, monkeypatch, fen, uci):
     """The raised hover (103 mm) and carries (the held piece's base 93 mm up) must still reach the back ranks: rank 8 next to the base, rank 1 at
     full reach (castling included). The marked moves next to the base do not (NO_LIFT, NO_CARRY)."""
+    monkeypatch.setattr(FM, "PLAN_BUDGET_S", 400.0)        # d8f6 (#578): ~20 s of search on a cold memo, more on a shared runner
     cfg, tw = long_twin
     p = _plan(cfg, tw, fen, uci)
     assert len(p.kinds) == len(p.traj) and p.checkpoints
