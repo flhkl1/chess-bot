@@ -138,3 +138,5 @@ ik_chess/tests/test_solver_variants.py                 # 35   (GitHub-measured 2
 tests/test_vision_remote.py                            # 8   (GitHub-measured 2026-12-06)
 ik_chess/real/tests/test_go_home_clears_placed_piece.py   # 90 (#537: 13 recorded rig starts x 2 variants through Twin.plan_go_home)
 ik_chess/real/tests/test_wooden_set_corners_559.py::test_go_home_keeps_the_planner_margin_to_every_tray_piece[queen-a8a7]    # 60   (#568: the spare wooden queen in a tray; go_home must keep its promised 5 mm to it while the move runs)
+ik_chess/real/tests/test_wooden_set_corners_559.py::test_predicted_ok_is_per_piece    # 15   (#568: pure: the predicted-path bar is per piece)
+ik_chess/real/tests/test_wooden_set_corners_559.py::test_go_home_skips_a_candidate_predicted_to_touch    # 60   (#568: a candidate predicted to touch is skipped; all touching: WARNING and the old choice)

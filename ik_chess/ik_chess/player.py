@@ -6,6 +6,7 @@ Perception modes for where a piece is: "oracle" (ground truth - FLAGGED, upper b
 the overhead camera), "wrist" (see ik_chess.wrist: eye-in-hand refinement)."""
 from __future__ import annotations
 
+import os
 import time
 import weakref
 from dataclasses import dataclass, field
@@ -63,7 +64,7 @@ CASTLE_ADJUST = float(__import__("os").environ.get("IK_CASTLE_ADJUST", "0.005"))
 CASTLE_GRASP_HIGH_FIRST = __import__("os").environ.get("IK_CASTLE_HIGH_FIRST", "1") == "1"     # castle rook: try the standard grasp height first (default ON: the low grasp loses the black O-O-O rook at jaw mu 0.3; all four castles pass high-first)
 
 class Player:
-    strict_touch = False        # #568: True (tests): a move during which any arm geom touched a piece it was not handling FAILS (phase 'touch'); the planner only prefers paths without one and never stops the arm
+    strict_touch = os.environ.get("IK_STRICT_TOUCH") == "1"        # #568: True (tests): a move during which any arm geom touched a piece it was not handling FAILS (phase 'touch'); the planner only prefers paths without one and never stops the arm
     def __init__(self, world, skills, mode="oracle", refiner=None):
         """skills: one Skills (single robot) or a list, one per robot (index = robot k of the layout)."""
         self.w, self.mode, self.refiner = world, mode, refiner
@@ -375,6 +376,8 @@ class Player:
             if touch_hook in w.srv.hooks:
                 w.srv.hooks.remove(touch_hook)
         res.arm_touched = {n: round(d * 1000, 2) for n, d in touched.items()}
+        if os.environ.get("IK_TOUCH_CENSUS") == "1":          # diagnostic (#568): every move's arm-vs-bystander contacts, whether or not the 5 mm knock check sees the piece
+            print(f"TOUCHCENSUS {mv.uci()} touched={res.arm_touched} ok={res.ok}", flush=True)
         if res.ok:
             occ = w.truth_squares()
             if t not in occ:

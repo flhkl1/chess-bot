@@ -94,3 +94,45 @@ def test_go_home_keeps_the_planner_margin_to_every_tray_piece(piece, uci, tw):
     worst = min(best.items(), key=lambda kv: kv[1][0])
     assert worst[1][0] >= TRAY_MARGIN, f"{uci}: the arm came within {worst[1][0] * 1000:.2f} mm of tray piece {worst[0]} (geom {worst[1][2]}, t={worst[1][1]:.2f} s); go_home promised {TRAY_MARGIN * 1000:.1f} mm. All: " + ", ".join(f"{n} {d * 1000:.2f} mm" for n, (d, _, _) in best.items())
     assert p.ok, p.why
+
+
+# ---- #568: go_home chooses on the PREDICTED executed path, per piece ----
+def test_predicted_ok_is_per_piece():
+    """A 0.5 mm graze of a piece the commanded path keeps far from is rejected while the just-placed piece sits at 1 mm; the placed piece alone gets the relative bar."""
+    from ik_chess.motion import predicted_ok
+    cmd = {"placed": 0.0010, "tray_queen": 0.0500}
+    assert not predicted_ok(cmd, {"placed": 0.0009, "tray_queen": 0.0005}, PREF_CLEAR)          # the tray queen grazed at 0.5 mm: rejected, whatever the placed piece does
+    assert predicted_ok(cmd, {"placed": 0.0004, "tray_queen": 0.0400}, PREF_CLEAR)              # the placed piece 0.6 mm closer than commanded but within the 0.7 mm tolerance: fine
+    assert not predicted_ok(cmd, {"placed": 0.0001, "tray_queen": 0.0400}, PREF_CLEAR)          # ... 0.9 mm closer: not
+    assert predicted_ok({}, {"far": 0.0060}, PREF_CLEAR)                                         # a piece the commanded path never came near: the tier itself is the bar
+    assert not predicted_ok({}, {"far": 0.0040}, PREF_CLEAR)
+
+
+@pytest.mark.parametrize("all_touch", [False, True])
+def test_go_home_skips_a_candidate_predicted_to_touch(all_touch, tw, monkeypatch):
+    """The first candidate's predicted path touches a bystander: go_home takes another one. When every candidate does, it logs the WARNING and still proceeds with the old choice (never stops)."""
+    from ik_chess.motion import Skills
+    real = Skills._predicted_min_dist
+    calls = []
+
+    def fake(self, segs, q_start):
+        calls.append(1)
+        if all_touch or len(calls) == 1:
+            return {"b_P_2": 0.05}, {"b_P_2": -0.001}
+        return real(self, segs, q_start)
+    monkeypatch.setattr(Skills, "_predicted_min_dist", fake)
+    lh = tw.plan_leave_home(np.array(tw.w.home_q[0], float), chess.Board(None))
+    assert lh.ok, lh.why
+    log, old = [], tw.mo.log
+    tw.mo.log = lambda *a: log.append(" ".join(str(x) for x in a))
+    try:
+        gh = tw.plan_go_home(np.asarray(lh.traj[-1], float), chess.Board(None))
+    finally:
+        tw.mo.log = old
+    chosen = [l for l in log if l.startswith("go_home: candidate")]
+    assert gh.ok and chosen, (gh.why, log)
+    warn = [l for l in log if "WARNING no candidate keeps the predicted executed path" in l]
+    if all_touch:
+        assert warn, chosen
+    else:
+        assert not warn and not chosen[-1].startswith("go_home: candidate 0/"), chosen
