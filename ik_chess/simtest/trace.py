@@ -57,12 +57,24 @@ def housing_geoms(m, k):
     return out
 
 
+def _scratch(world):
+    """A private copy of the world's MjData for the trace's measurements. The measurements call mj_kinematics / mj_collision, which refresh d.xpos, d.site_xpos and d.contact: on the LIVE data that changes
+    what every hook and planner read between two ticks (they otherwise see the values of the previous step), so tracing a move could change its outcome (team27-measured e2e4: without the trace the pawn
+    holds, with it the pawn pivots out of the jaws on the lift; #261). Measure on a copy."""
+    import mujoco
+    d2 = getattr(world, "_trace_scratch", None)
+    if d2 is None:
+        d2 = world._trace_scratch = mujoco.MjData(world.m)
+    mujoco.mj_copyData(d2, world.m, world.d)
+    return d2
+
+
 def housing_clearance(world, mo, k, distmax=0.05):
     """(distance m, (housing geom, other geom)) of the closest approach of robot k's camera/housing geoms to every piece, the board/tray/table and the arm's own proximal links, by EXPLICIT
     mj_geomDistance on the live data. These geoms are added with contype 0 (the measured housing: it must not push pieces in the physics; the hex-nut mount has a visual and a group-3 collision
     mesh), so neither mj_collision nor Clearance.min_dist ever reports them. NaN when the robot has none (nothing to check); distmax when nothing is within 50 mm."""
     import mujoco
-    m, d, cl = world.m, world.d, mo.cl
+    m, d, cl = world.m, _scratch(world), mo.cl
     hs = housing_geoms(m, k)
     if not hs:
         return np.nan, None
@@ -85,7 +97,7 @@ def housing_held_clearance(world, mo, k, held, distmax=0.05):
     """Distance (m) of robot k's camera/housing geoms to the piece it holds (explicit mj_geomDistance; NaN when nothing is held or the robot has no housing). The housing check above includes it
     among all pieces; this isolates the one piece that rides next to the camera through the whole carry. Log only."""
     import mujoco
-    m, d, cl = world.m, world.d, mo.cl
+    m, d, cl = world.m, _scratch(world), mo.cl
     hs = housing_geoms(m, k)
     if not hs or not held or held not in cl.piece_g:
         return np.nan
@@ -125,7 +137,7 @@ def piece_penetration(world):
     """-> {piece name: {"surface": mm, "floor": mm}} deepest penetration of each piece into the board/tray surface and into the floor plane, from MuJoCo's own contact distances (mj_collision on the current
     state; negative dist = overlap). Pieces in no such contact are absent."""
     import mujoco
-    m, d = world.m, world.d
+    m, d = world.m, _scratch(world)
     mujoco.mj_kinematics(m, d)
     mujoco.mj_collision(m, d)
     surf = surface_geom_ids(m)
