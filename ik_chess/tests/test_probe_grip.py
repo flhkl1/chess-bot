@@ -11,7 +11,7 @@ from simtest import band
 def test_probe(typ, settle, monkeypatch):
     monkeypatch.delenv("IK_NOSLIP", raising=False)
     MO.PRECLOSE_SETTLE = settle
-    w = band.build_world("polyhaven_staunton", "long", 5)
+    w = band.build_world("polyhaven_staunton", os.environ.get("PROBE_ARM", "long"), 5)
     L = w.L
     print("SPARE", {n: (w.where.get(n), [round(1000*float(x),1) for x in w.pos(n)]) for n in w.names if n.startswith("w_Q_")})
     name = min([n for n in w.names if n.startswith("w_" + band.TYPES[typ] + "_") and w.meta["piece_start"].get(n) is not None], key=lambda n: abs("abcdefgh".index(w.meta["piece_start"][n][0]) - 3.5))
