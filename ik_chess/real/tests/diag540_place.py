@@ -65,6 +65,37 @@ def test_diag_e7e5_place_decomposition():
         return r
     mo._seat = seat
 
+    gh0 = mo.go_home
+
+    def go_home(*a, _o=gh0, **k):
+        nm = mo._placed if getattr(mo, "_placed", None) else None
+        if nm is None:
+            return _o(*a, **k)
+        tgt = np.asarray(w.L.square_xy("e5"), float)
+        p0 = w.pos(nm)[:2].copy()
+        ev = {}
+
+        def hk(srv):
+            d = float(np.linalg.norm(w.pos(nm)[:2] - p0)) * 1000
+            if d > 0.2 and "first" not in ev:
+                cs = []
+                for i_ in range(w.d.ncon):
+                    c_ = w.d.contact[i_]
+                    b1, b2 = w.m.body(w.m.geom_bodyid[int(c_.geom1)]).name, w.m.body(w.m.geom_bodyid[int(c_.geom2)]).name
+                    if nm in (b1, b2):
+                        cs.append((w.m.geom(int(c_.geom1)).name or b1, w.m.geom(int(c_.geom2)).name or b2, round(float(c_.dist) * 1000, 2)))
+                ev["first"] = dict(t=round(float(srv.t), 3), d_mm=round(d, 2), touches=bool(mo._robot_touches(nm)), contacts=cs[:6],
+                                   tcp_z_mm=round(float(srv.d.site_xpos[mo.rb["site"]][2] - w.L.board_top) * 1000, 1), g=round(float(srv.q()[5]), 3))
+        mo.srv.hooks.append(hk)
+        try:
+            r = _o(*a, **k)
+        finally:
+            mo.srv.hooks.remove(hk)
+        cur["go_home"] = dict(moved_mm=round(float(np.linalg.norm(w.pos(nm)[:2] - p0)) * 1000, 2), **ev)
+        cur["err_before_go_home"] = round(float(np.linalg.norm(p0 - tgt)) * 1000, 2)
+        return r
+    mo.go_home = go_home
+
     impl0 = tw._plan_move_impl
     rows = []
 
@@ -86,3 +117,16 @@ def test_diag_e7e5_place_decomposition():
     print(f"DIAG540 cam={cam} servo={os.environ.get('IK_SERVO', 'stiff')} ok={plan.ok} final_err={xy_err:.2f} mm attempts={len(rows)}")
     for i, r in enumerate(rows, 1):
         print(f"DIAG540 attempt {i}: " + json.dumps(r))
+
+    # reset-state check: attempt k of the retry sequence must equal the same attempt run on a FRESH session with the same avoid list (bit-identical).
+    if len(rows) > 1 and os.environ.get("DIAG540_RESET", "1") == "1":
+        for k in (1, 2):
+            if k >= len(rows):
+                break
+            s2 = T.sess(T.FULL, MockDriver(s0.ready, lag=1.0, piece_jaw=0.15), input_fn=lambda p: "y")
+            t2 = s2.twin
+            t2.mo.avoid_place_yaws = tuple(float(np.deg2rad(rows[j]["place"]["yaw_deg"])) for j in range(k))
+            with t2._own_jaw_mu():
+                p2 = t2._plan_move_impl(board, mv, np.asarray(s2.home, float).copy(), None)
+            e2 = None if p2.result is None else float(p2.result.err_mm)
+            print(f"DIAG540 RESET attempt {k + 1}: in-sequence err_mm={rows[k]['err_mm']} fresh-session err_mm={e2} diff={None if e2 is None or rows[k]['err_mm'] is None else round(e2 - rows[k]['err_mm'], 6)} yaw fresh={(t2.mo.place_log[-1:] or [{}])[-1].get('yaw_deg')}")
