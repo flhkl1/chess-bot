@@ -358,3 +358,35 @@ def test_clear_with_no_visible_range_checks_every_tick():
     rows, kinds = _approach(n=21, stop=0.02)
     assert FM._clear(types.SimpleNamespace(mo=types.SimpleNamespace(cl=Blind())), rows, kinds, ()) is None
     assert Blind.calls == 21
+
+
+class _HeldCl:
+    """A clearance where the arm is clear all along and the carried piece (held= given) meets a piece 10 mm thick at x = 0.05 m: the
+    carried piece rides 0.03 m ahead of the arm's joint 0 and shows the piece only inside the contact margin (held_seen)."""
+    margin = 0.02
+
+    def __init__(self):
+        self.held_calls = self.plain_calls = 0
+
+    def visible_range(self):
+        return self.margin
+
+    def min_dist(self, q, held=None, rel=None, ignore=(), detail=False, held_seen=False):
+        if held is None:
+            self.plain_calls += 1
+            return (1.0, None) if detail else 1.0
+        assert held_seen and rel is not None, "a held reading without the margin sees a piece only on overlap"
+        self.held_calls += 1
+        true = abs(0.05 - (float(q[0]) + 0.03)) - 0.005
+        d = true if true < self.margin else 1.0
+        return (d, ("piece", "w_K_0", "b_Q_0", "w_K_0")) if detail else d
+
+
+def test_clear_checks_the_carried_piece_on_the_carry_ticks():
+    rows, _ = _approach()
+    cl = _HeldCl()
+    tw = types.SimpleNamespace(mo=types.SimpleNamespace(cl=cl))
+    hit = FM._clear(tw, rows, ["carry"] * len(rows), (), held="b_Q_0", rel=np.eye(4))
+    assert hit is not None and hit[1] < FM.MIN_CLEAR, "the carried piece went through a standing piece unseen"
+    assert 0.014 < rows[hit[0], 0] < 0.026
+    assert FM._clear(tw, rows, ["move"] * len(rows), (), held="b_Q_0", rel=np.eye(4)) is None, "off the carry ticks the piece is not in the jaw"
