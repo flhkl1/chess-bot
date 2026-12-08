@@ -2749,13 +2749,26 @@ class Skills(Motion):
                 tot += abs(float(f6[0]))
         return tot
 
+    def _board_load_window(self, name, seconds=0.06):
+        """Largest piece-board load (N) over `seconds` of holding the present command. A single reading flickers to 0 on alternate ticks (the contact list of the last substep), so one sample cannot tell loaded from free."""
+        peak = [0.0]
+
+        def hook(srv):
+            peak[0] = max(peak[0], self._board_load(name))
+        self.srv.hooks.append(hook)
+        try:
+            self.srv.wait(seconds)
+        finally:
+            self.srv.hooks.remove(hook)
+        return peak[0]
+
     def _unload_before_release(self, name, plan):
         """#261: the put-down command is a little below where the piece meets the board (it stands higher in the jaws / tilted than the believed pose), so the arm presses the piece onto the board and, when
         the jaw opens, relaxes down by that much (invariant no_release_dip: TCP may not go down while the jaw opens). Raise the command in small steps, through IK like any pose, until the board no longer
         carries the piece (the servo keeps its holding torque; a command equal to the present joints would zero it), THEN open the jaw."""
         if not UNLOAD_BEFORE_RELEASE or GUARDED_PLACE:
             return
-        raised, f = 0.0, self._board_load(name)
+        raised, f = 0.0, self._board_load_window(name)
         f_start = f
         if os.environ.get("IK_UNLOAD_DIAG"):
             w_ = self.w
@@ -2775,9 +2788,8 @@ class Skills(Motion):
                 break
             qc = np.append(q5, float(self.srv.q_cmd[5]))
             self._go([qc])
-            self.srv.wait(0.04)
             raised += UNLOAD_STEP
-            f = self._board_load(name)
+            f = self._board_load_window(name)
             if os.environ.get("IK_UNLOAD_DIAG"):
                 print(f"UNLOAD  iter raised {raised * 1000:.2f} mm: load {f:.3f} N, cmd z {1000 * float(self.kin.fk(np.asarray(self.srv.q_cmd, float)[:5])[0][2]):.3f} mm (asked {1000 * float(tcp[2]):.3f}), tcp z {1000 * float(self.srv.d.site_xpos[self.rb['site']][2]):.3f}", flush=True)
         if os.environ.get("IK_UNLOAD_DIAG"):
