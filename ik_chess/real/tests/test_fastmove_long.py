@@ -216,3 +216,23 @@ def test_d1e2_keeps_clear_of_the_king_with_the_floor_on_or_off(long_twin, monkey
     ign = _moved_bodies(tw, board, mv)
     d = min(tw.mo.cl.min_dist(q, ignore=ign, floor=False, statics=False) for q in p.traj)
     assert d >= FM.MIN_CLEAR, f"{uci}: {1000 * d:.2f} mm from a piece"
+
+
+def test_a_carry_in_which_the_held_piece_overlaps_a_standing_piece_is_not_planned(long_twin, monkeypatch):
+    """#579: the carried piece rides in the jaw and a standing piece beside the path can overlap it. A twin clearance that reports such an overlap
+    whenever it is asked about the held piece must make every carry fail: the planner has to ask (held= / rel=) on the carry ticks, not only
+    about the arm. (e2e4; the clearance of everything else is the real one.)"""
+    cfg, tw = long_twin
+    cl = tw.mo.cl
+    real = cl.min_dist
+
+    def overlap_when_held(q6, held=None, rel=None, **kw):
+        if held is not None:
+            return (-0.005, ("g1", "g2", "w_P_3", "b_P_3")) if kw.get("detail") else -0.005
+        return real(q6, **kw)
+
+    monkeypatch.setattr(cl, "min_dist", overlap_when_held)
+    monkeypatch.setattr(FM, "PLAN_BUDGET_S", 20.0)
+    with pytest.raises(FM.FastPlanError):
+        FM.plan(tw, chess.Board(), chess.Move.from_uci("e2e4"), _rest(tw), cfg, q_end=_rest(tw), cap_s=None)
+    assert any("-5.0 mm" in w for w in FM.WHY), f"refused for another reason: {FM.WHY[-3:]}"
