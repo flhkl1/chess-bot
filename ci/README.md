@@ -34,6 +34,18 @@ Runner: `ubuntu-latest`, 4 vCPU, 15 GB RAM, no GPU, 20 concurrent jobs for the o
 
 A DRAFT PR gets `gate` green in about 11 s WITHOUT running any test (the `changes` job skips the shards). A PR counts as tested only when its `fast (shard I/12)` jobs actually ran and passed. Mark the PR ready for review (`gh pr ready N`) to start them; read the shard conclusions, not just `gate`, before merging a re-land or any PR that touches code.
 
+## Same SHA, different runner (#556)
+
+The `ubuntu-latest` pool is a mix of CPUs. Measured 2026-12-08 (ci-run 48036451789 and 48048520654, all jobs "HEAD is now at" the same SHA): AMD EPYC 7763 (AVX2 only, OpenBLAS core Haswell) versus AMD EPYC 9V74, EPYC 9V45 and Intel Xeon Platinum 8573C (AVX-512, OpenBLAS core SkylakeX).
+numpy's AVX-512 paths for float64 exp, log, arctan2, pow and arccos, and the OpenBLAS SkylakeX kernel (dot, matmul, solve, svd, pinv, inv; scipy's bundled OpenBLAS too) differ in the last bits; sin, cos, tanh, sqrt and MuJoCo itself do not. The simulator is chaotic in the start pose
+(about 1e-9 rad changes a marginal grasp), so `test_bare_printed_pads_eject_the_pawn_gripped_on_its_collar` ("jaw closed on nothing") passed on the AVX2 machines and failed on the AVX-512 ones, identically in 3 of 3 repeats on each.
+Repeats on one runner were bit-identical, so this is not in-process nondeterminism.
+
+`.github/actions/setup-ci` therefore exports, for every workflow (tests, heavy, slow, ci-run): `NPY_DISABLE_CPU_FEATURES=AVX512F,AVX512CD,AVX512_SKX,AVX512_CLX,AVX512_CNL,AVX512_ICL,AVX512_SPR` and `OPENBLAS_CORETYPE=Haswell`.
+Both are needed: either alone still gave a different grasp trajectory on the AVX-512 machines. With both, the grasp digest (chain of qpos every 100 steps) was identical on 3 AVX2 and 5 AVX-512 runners. `ik_chess/tests/test_hw_pins.py` pins numpy's digests to golden values on GitHub, so losing the pins fails the fast tier.
+Every pytest session prints a `hw:` header (CPU model and flags, numpy SIMD targets, BLAS core, mujoco, libc, the pins): bucket any future flake by it. Pass `-q` and the header is hidden; use `--no-header`-free runs when you need it.
+Pinned code is NOT bit-identical to an unpinned run, to a different numpy/scipy/OpenBLAS version, or to your own machine.
+
 ## Parity: GitHub vs the local machine
 
 Same Python (3.12), numpy 2.2.6, scipy 1.18.1, mujoco 3.12.0 (ci/requirements-ci.txt matches the team venv); the GitHub runner has a different CPU and BLAS, no GPU, osmesa instead of EGL, and torch is the CPU build. Differences found when the GitHub gate was first run (2026-12-05):

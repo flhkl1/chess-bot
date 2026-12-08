@@ -115,9 +115,9 @@ def test_the_runner_logs_the_clearance_of_every_plan_and_never_stops_for_it():
     from real import session as S
     from real.twin import clearance_report
     mo = SimpleNamespace(clear_log=[("approach", 1.2)], clear_alts=[dict(kind="grasp", piece="pd7", chosen="default", nb_mm=1.2, tried=[dict(name="default", nb_mm=1.2), dict(name="every approach tilt", nb_mm=1.0)])])
-    plan = SimpleNamespace(clearance=clearance_report(mo), summary=lambda: "plan", name="move d7d6", ok=True, traj=np.zeros((3, 6)), why="")
+    plan = SimpleNamespace(clearance=clearance_report(mo), summary=lambda: "plan", name="move d7d6", ok=True, traj=np.zeros((3, 6)), dt=0.05, why="")
     lines, events = [], []
-    me = SimpleNamespace(out=lambda s: lines.append(s), event=lambda kind, **kw: events.append((kind, kw)), estop=SimpleNamespace(check=lambda: None), _move_deadline=None, mode=S.DRY, _sim_q=None)
+    me = SimpleNamespace(out=lambda s: lines.append(s), event=lambda kind, **kw: events.append((kind, kw)), estop=SimpleNamespace(check=lambda: None), _move_deadline=None, _sim_move_s=0.0, scale=1.0, mode=S.DRY, _sim_q=None)
     assert S.Session.execute(me, plan) == []
     assert any("WARNING clearance 1.20 mm < 5 mm" in l for l in lines)
     ev = dict(events)["clearance"]

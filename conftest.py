@@ -28,6 +28,63 @@ import numpy as np  # noqa: E402
 import pytest  # noqa: E402
 
 
+def _hardware_header():
+    """One line per fact that can change the last bits of a float: CPU model and flags, SIMD dispatch, BLAS kernel, libc (#556: the same SHA gave different sim results on different GitHub runners). Never raises."""
+    lines = []
+    try:
+        model, flags = "?", ""
+        with open("/proc/cpuinfo") as f:
+            for ln in f:
+                if ln.startswith("model name") and model == "?":
+                    model = ln.split(":", 1)[1].strip()
+                elif ln.startswith("flags") and not flags:
+                    flags = ln.split(":", 1)[1]
+        have = set(flags.split())
+        keys = ("avx", "avx2", "fma", "avx512f", "avx512dq", "avx512vl", "avx512_vnni", "amx_tile")
+        lines.append(f"hw: cpu={model!r} flags={','.join(k for k in keys if k in have)} nproc={os.cpu_count()} affinity={len(os.sched_getaffinity(0))}")
+    except Exception as e:
+        lines.append(f"hw: cpuinfo unavailable ({e!r})")
+    try:
+        from numpy._core._multiarray_umath import __cpu_features__ as feats
+        on = sorted(k for k, v in feats.items() if v)
+        lines.append(f"hw: numpy {np.__version__} SIMD enabled: {','.join(on)}")
+    except Exception as e:
+        lines.append(f"hw: numpy {np.__version__} SIMD info unavailable ({e!r})")
+    try:
+        from threadpoolctl import threadpool_info
+        for d in threadpool_info():
+            lines.append(f"hw: {d.get('user_api')} {d.get('internal_api')} {d.get('version')} core={d.get('architecture')} threads={d.get('num_threads')} layer={d.get('threading_layer')}")
+    except Exception:
+        lines.append("hw: threadpoolctl not installed (BLAS core type unknown)")
+    try:
+        import platform
+        import mujoco
+        lines.append(f"hw: mujoco {mujoco.__version__} libc {' '.join(platform.libc_ver())} python {platform.python_version()}")
+    except Exception as e:
+        lines.append(f"hw: mujoco/libc info unavailable ({e!r})")
+    pins = {k: os.environ[k] for k in ("OPENBLAS_CORETYPE", "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "NPY_DISABLE_CPU_FEATURES", "GLIBC_TUNABLES", "PYTHONHASHSEED", "MUJOCO_GL") if k in os.environ}
+    lines.append(f"hw: env {pins}")
+    return lines
+
+
+def pytest_report_header(config):
+    return _hardware_header()
+
+
+def pytest_sessionstart(session):
+    """ci/run_fast.py runs pytest with -q --no-header, which hides the header above: print the CPU in ONE line that -q does not hide, so every fast-tier log names its hardware (#556)."""
+    try:
+        tr = session.config.pluginmanager.get_plugin("terminalreporter")
+        lines = _hardware_header()
+        cpu = lines[0].split("cpu=", 1)[-1].split(" flags=")[0] if lines else "?"
+        flags = lines[0].split(" flags=", 1)[-1].split(" nproc=")[0] if " flags=" in lines[0] else "?"
+        blas = next((ln.split("core=")[1].split()[0] for ln in lines if "core=" in ln), "?")
+        if tr is not None:
+            tr.write_line(f"hw-line: cpu={cpu} flags={flags} blas-core={blas} env={os.environ.get('OPENBLAS_CORETYPE', '-')}/{'npy-pinned' if os.environ.get('NPY_DISABLE_CPU_FEATURES') else 'npy-unpinned'}")
+    except Exception:      # noqa: BLE001  a header must never break a test run
+        pass
+
+
 @pytest.fixture(autouse=True)
 def _seed_close_figures_and_collect():
     random.seed(0)

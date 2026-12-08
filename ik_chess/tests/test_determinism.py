@@ -19,10 +19,39 @@ def _play(hashseed, extra=()):
     return json.loads(p.stdout.strip().splitlines()[-1])
 
 
+def _canon(plies):
+    """The plies as text: json writes a failed ply's err_mm NaN as the word NaN, so two identical records compare equal (list == list does not: NaN != NaN, #473)."""
+    return [json.dumps(p, sort_keys=True) for p in plies]
+
+
+def _failed(rec):
+    return [f"{p.get('uci')} failed in phase {p.get('phase')}" for p in rec["plies"] if not p["ok"]]
+
+
+def _check_plies(a, b):
+    """A failed ply is a FAILURE, said first and by itself; only a clean pair is then compared for bit-identity (#473)."""
+    assert not _failed(a) and not _failed(b), f"a ply FAILED (this is not nondeterminism): run a {_failed(a)}, run b {_failed(b)}"
+    assert _canon(a["plies"]) == _canon(b["plies"]), (a["plies"], b["plies"])
+
+
+def test_ply_comparison_treats_identical_failed_plies_as_equal_but_as_failures():
+    """#473: the old `a["plies"] == b["plies"]` called two identical traces holding a failed ply (err_mm NaN) 'not bit-identical'."""
+    a, b = (dict(plies=[dict(uci="e7e5", ok=False, phase="grasp", err_mm=float("nan"), sim_s=1.25)]) for _ in range(2))      # two DISTINCT NaN objects (json.loads happens to hand out one shared NaN, which hides the problem; a NaN from arithmetic does not)
+    assert a["plies"] != b["plies"]                       # the old comparison: wrongly "different"
+    assert _canon(a["plies"]) == _canon(b["plies"])       # the new one: equal
+    with pytest.raises(AssertionError, match="FAILED"):
+        _check_plies(a, b)
+    good = dict(plies=[dict(uci="e7e5", ok=True, phase="done", err_mm=1.5, sim_s=1.25)])
+    _check_plies(good, dict(plies=[dict(good["plies"][0])]))
+    with pytest.raises(AssertionError) as e:           # a real difference is still caught, and is not mislabelled a failure
+        _check_plies(good, dict(plies=[dict(good["plies"][0], err_mm=1.500001)]))
+    assert "FAILED" not in str(e.value)
+
+
 def test_same_seed_same_trace_across_interpreters_and_hash_seeds():
     a, b = _play(0), _play(12345)
-    assert a["ticks"] > 100 and all(p["ok"] for p in a["plies"]), a
-    assert a["plies"] == b["plies"], (a["plies"], b["plies"])
+    _check_plies(a, b)
+    assert a["ticks"] > 100, a
     assert a["digest"] == b["digest"], f"the commanded stream differs between two runs of the same seed ({a['ticks']} vs {b['ticks']} ticks)"
 
 
@@ -39,5 +68,5 @@ GAME = "e2e4,e7e5,g1f3,b8c6,f1c4,f8c5,e1g1,d7d6,f3e5,c6e5"      # a quiet openin
 @pytest.mark.skipif(not os.environ.get("SIMTESTS_HEAVY"), reason="a 10-ply game x 2 interpreters, about 10 min: the nightly heavy tier sets SIMTESTS_HEAVY=1")
 def test_a_longer_game_with_a_castle_and_a_capture_is_bit_identical():
     a, b = _play(0, ["--moves", GAME, "--seed", "9"]), _play(777, ["--moves", GAME, "--seed", "9"])
-    assert a["plies"] == b["plies"], (a["plies"], b["plies"])
+    _check_plies(a, b)
     assert a["digest"] == b["digest"]

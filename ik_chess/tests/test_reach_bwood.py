@@ -2,10 +2,12 @@
 Run from ik_chess/ through dibs (one world, about 1 GB)."""
 import gc
 import importlib.util as u
+import sys
 from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))  # reach_bwood imports simul_layouts from scripts/; without this the file fails at collection when run alone (#572)
 SP = u.spec_from_file_location("reach_bwood", Path(__file__).resolve().parents[1] / "scripts" / "reach_bwood.py")
 RB = u.module_from_spec(SP)
 SP.loader.exec_module(RB)
