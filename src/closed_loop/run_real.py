@@ -115,6 +115,7 @@ def perception(args, K, hinge):
     print(f"models warmed up in {time.time() - t0:.1f} s")
     few = int(getattr(args, "few_corners", 0) or 0)
     per.few, per.few_min = few > 0, max(2, few)
+    per.prior = int(getattr(args, "prior_corners", 0) or 0)
     # the real rig's limits (perceive.Perception keeps the simulation's as its defaults)
     per.rms_max = float(getattr(args, "rms_max_px", 3.0))
     per.fk_gate = float(getattr(args, "fk_gate_mm", 45.0)) / 1000
@@ -375,6 +376,10 @@ def main():
                        "difference along the view is the bias)")
         p.add_argument("--jaw-mesh", default=None, help="EXPERIMENTAL: correct the camera-to-jaw calibration from the jaw's outline in "
                        "the frames (file from `python jaw_cal.py export SO101_XML OUT.npz`); off without it")
+        p.add_argument("--prior-corners", type=int, default=0, choices=[0, 1, 2], help="EXPERIMENTAL: a look that pairs 3 to 5 board "
+                       "corners fits all six pose parameters to them, each held to the prediction by how well it is known "
+                       "(perceive.prior_pose). 1: looks after a measured one, before --few-corners' slide. 2: also the first look "
+                       "from FK, after the lattice failed (a crowded board; only on a rig whose FK is within about 10 mm, with --a1)")
         p.add_argument("--few-corners", type=int, default=0, choices=[0, 2, 3], help="EXPERIMENTAL: when a look after a measured one "
                        "pairs too few board corners for a pose (close to the board, a corner square, the far edge), slide the "
                        "predicted pose onto the corners it does see, from this many on (sim: 2; off: such a look is lost and the "
@@ -415,13 +420,13 @@ def main():
                        "higher and the loop starts from it (spring off, 2026-12-06: 38; at h2 that is 74)")
         p.add_argument("--seed-gain", type=float, default=0.0, help="> 0: the first look predicts the camera from FK plus the droop the "
                        "encoders do not see (controller.droop_prior; 1 = spring off as measured 2026-12-06, 0.35 = spring on)")
+        p.add_argument("--seed-retry", action="store_true", help="with --seed-gain 0: the first look still starts from FK as it is, and the droop "
+                       "gains are tried, nearest first, when FK alone finds no pose (a rig whose calibration already holds the sag, 2026-12-07)")
         p.add_argument("--tcp-bias-mm", default="0,0,0", help="x,y,z in the board frame: where the grasp point really ends minus where "
                        "vision puts it, as seen at the rig (2026-12-06, pawn on e5: 5 mm nearer the base and the tips on the board: 0,5,-8)")
         p.add_argument("--pp-imgsz", type=int, default=1280, help="input size of the piece model. 800 on the rig: at 1280 the piece of a close look "
                        "is larger than anything the model was trained on and it is not found (3 of 12 close looks at 1280, 12 of 12 at 800)")
         p.add_argument("--grasp-bias-mm", default="0,0,0", help="u,v,w in the GRIPPER frame (u toward the moving jaw, v along the pads, w): where "
-        p.add_argument("--seed-retry", action="store_true", help="with --seed-gain 0: the first look still starts from FK as it is, and the droop "
-                       "gains are tried, nearest first, when FK alone finds no pose (a rig whose calibration already holds the sag, 2026-12-07)")
                        "the grasp point really is minus where vision puts it. Unlike --tcp-bias-mm it turns with the gripper, as a camera-to-pads "
                        "error does. (0,5,-8) in the board frame at the e5 pick of 2026-12-06 is (-3.9,-1.4,-8.5) here.)")
         p.add_argument("--hinge-mm", type=float, default=None, help="a folding board's gap between ranks 4 and 5 (default: the runner's)")
