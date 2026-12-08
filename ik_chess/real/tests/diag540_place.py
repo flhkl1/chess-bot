@@ -142,7 +142,7 @@ def test_diag_hold_belief():
     from real.config import Config
     from real.safety import EStop
     from real.session import DRY, FULL, Session
-    fen = os.environ.get("DIAG540_FEN", T.AFTER_E4.fen())
+    fen = os.environ.get("DIAG540_FEN", T.AFTER_E4.fen().replace(" ", "_")).replace("_", " ")
     uci = os.environ.get("DIAG540_MOVE", "e7e5")
     mu = float(os.environ.get("DIAG540_MU", T.RIG_JAW_MU))
     cfg = Config(arm="long", setup=dict(T.TEAM_SET, jaw_mu=mu))
