@@ -29,3 +29,45 @@ def test_long_arm_e7e5_with_the_default_camera_delivers_the_pawn_upright_to_e5()
     tilt = float(np.degrees(np.arccos(np.clip(R[2, 2], -1.0, 1.0))))
     assert xy_err < 0.004, f"{pawn} is {1000 * xy_err:.1f} mm from e5"
     assert tilt < 5.0, f"{pawn} is tilted {tilt:.0f} deg"
+
+
+# ---- #540: what a single place does, attempt by attempt --------------------------------------------------------------------------------------------------------------------------------------
+# The retry (ik_chess.placement.replan_for_placement) judges every attempt by the distance of the pawn from e5 and keeps the best, so (a) an attempt must not depend on the attempts before it, and
+# (b) the planner's idea of where the pawn sits in the jaws must be right: a 1.4 mm error there lands in every attempt (4-9 mm per attempt, best of 5 = 3.0-3.9 mm against the 4.0 mm limit, #540).
+def _one_attempt(s, board, mv, avoid=()):
+    """One placement attempt, no retry: plan e7e5 from the exact parking pose with the put-down headings `avoid` (rad) excluded -> (err_mm, pawn xyz, heading deg, hold_log entry)."""
+    tw = s.twin
+    tw.mo.avoid_place_yaws = tuple(avoid)
+    try:
+        with tw._own_jaw_mu():
+            p = tw._plan_move_impl(board, mv, np.asarray(s.home, float).copy(), None)
+    finally:
+        tw.mo.avoid_place_yaws = ()
+    assert p.ok, p.why
+    w = tw.w
+    pawn = next(n for n in w.names if w.where.get(n) == ("sq", "e5"))
+    return float(p.result.err_mm), w.pos(pawn).copy(), tw.mo.place_log[-1]["yaw_deg"], dict(tw.mo.hold_log[-1])
+
+
+@pytest.fixture(scope="module")
+def attempts():
+    board, mv = T.AFTER_E4, chess.Move.from_uci("e7e5")
+    mk = lambda: T.sess(T.FULL, MockDriver(T.sess(T.DRY).ready, lag=1.0, piece_jaw=0.15), input_fn=lambda p: "y")
+    sa = mk()
+    a1 = _one_attempt(sa, board, mv)
+    a2 = _one_attempt(sa, board, mv, (np.deg2rad(a1[2]),))        # the second attempt of a retry sequence: the first heading excluded, run on the session that already did attempt 1
+    b2 = _one_attempt(mk(), board, mv, (np.deg2rad(a1[2]),))      # the same attempt on a FRESH session
+    return a1, a2, b2
+
+
+def test_a_retry_attempt_is_bit_identical_to_the_same_attempt_on_a_fresh_session(attempts):
+    a1, a2, b2 = attempts
+    assert a2[2] == b2[2] != a1[2], "the second attempt must use a different heading than the first"
+    assert a2[0] == b2[0], f"attempt 2 lands {a2[0]!r} mm from e5 after attempt 1 but {b2[0]!r} mm on a fresh session: state carried from the first attempt"
+    assert np.array_equal(a2[1], b2[1]), f"pawn pose differs: {a2[1]!r} vs {b2[1]!r}"
+
+
+def test_the_pawns_believed_hold_pose_matches_where_it_sits_in_the_jaws(attempts):
+    h = attempts[0][3]
+    assert h["typ"] == "pawn"
+    assert abs(h["axial_used_mm"]) < 0.5, f"the planner believes the pawn sits {h['axial_used_mm']} mm (along the jaw axis) from where it is in the jaws; the jaws' own gap says {h['axial_gap_mm']} mm"
