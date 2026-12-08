@@ -1,0 +1,18 @@
+{
+ "order": 3,
+ "coef": [
+  0.001642,
+  0.003476,
+  0.002645,
+  0.000673,
+  -0.000111,
+  -0.000149,
+  9.6e-05,
+  0.000434,
+  0.000712,
+  -1e-06,
+  0.0,
+  0.0
+ ],
+ "method": "droop feed-forward 2026-12-07 (#542): lift compliance 0.0244 rad/Nm + c0 -4.2 mm (23 ruler holds), predicted at each square's grasp pose, clamped >= 0, Legendre order 3"
+}

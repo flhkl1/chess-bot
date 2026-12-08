@@ -74,7 +74,25 @@
   "trim_keep_close": true,
   "_trim_1207": "2026-12-07 (#542): at b1 (full reach) the hold trim froze after 12 ticks with the elbow 1.66 deg off (stiction) and, given 60, got it to 0.36 deg then bled the correction off (back to 1.41 deg). free_hold_window 60 = the grasp's window; trim_keep_close: a stall within max(0.5 deg, half the start error; f1 came from 1.63 to 0.75 deg) keeps the correction",
   "preclose_settle_ticks": 150,
-  "_preclose_1207": "2026-12-07 (#542): knight b1c3 closed with the elbow 0.87 deg off (the plan's own pre-close hold too short for the trim at full reach) and the jaw went onto the board; without a camera look the schedule now waits for the trim before a close (<= 150 ticks = 3 s; ends at 0.3 deg or after 60 ticks without improvement)"
+  "_preclose_1207": "2026-12-07 (#542): knight b1c3 closed with the elbow 0.87 deg off (the plan's own pre-close hold too short for the trim at full reach) and the jaw went onto the board; without a camera look the schedule now waits for the trim before a close (<= 150 ticks = 3 s; ends at 0.3 deg or after 60 ticks without improvement)",
+  "surface": {
+   "order": 3,
+   "coef": [
+    0.001642,
+    0.003476,
+    0.002645,
+    0.000673,
+    -0.000111,
+    -0.000149,
+    9.6e-05,
+    0.000434,
+    0.000712,
+    -1e-06,
+    0.0,
+    0.0
+   ],
+   "method": "droop feed-forward 2026-12-07 (#542): lift compliance 0.0244 rad/Nm + c0 -4.2 mm (23 ruler holds), predicted at each square's grasp pose, clamped >= 0, Legendre order 3"
+  }
  },
  "shoulder_lift_min_deg": -6.31,
  "shoulder_lift_max_deg": 75.69,
