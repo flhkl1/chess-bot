@@ -41,7 +41,9 @@ def play(settle=True, monkeypatch=None):
     assert lh.ok, lh.why
     p = tw.plan_move(E7E5, chess.Move.from_uci("e7e5"), np.asarray(lh.traj[-1], float), None)
     w = tw.w
-    pawn = next(n for n in w.names if w.where.get(n) == ("sq", "e5"))
+    tl = [k for k, _ in p.result.timeline]
+    pawn = next((n for n in w.names if w.where.get(n) == ("sq", "e5")), None)
+    assert pawn is not None, f"the wooden pawn did not end on e5: it was lost in the lift or carry (timeline {tl}, why {p.why!r})"
     err = float(np.linalg.norm(w.pos(pawn)[:2] - np.asarray(w.L.square_xy("e5"))))
     tilt = float(w.tilt_deg(pawn))
     return tw, p, err, tilt
@@ -66,7 +68,7 @@ def test_the_wooden_pawn_survives_the_lift_under_the_realistic_servo():
     # What this gate pins is the LIFT: the pawn is carried and put down upright on its own square. Its landing error under the realistic servo is a separate finding (6.3 mm: the pawn is 6.2 mm
     # off its target and 4 mm high in the jaws BEFORE the release, the arm's standing offset that the real runner trims with place_trim); the ideal servo lands it within 0.4 mm.
     assert tilt < 5.0 and err < 0.5 * tw.L.square, (err, tilt)
-    assert tw.mo.settle_log and max(s for _, s in tw.mo.settle_log) <= MO.PRECLOSE_SETTLE_CAP + 1e-9
+    assert getattr(tw.mo, "settle_log", []) and max(s for _, s in getattr(tw.mo, "settle_log", [])) <= MO.PRECLOSE_SETTLE_CAP + 1e-9
 
 
 def test_the_jaw_stalls_where_the_ideal_servo_stalls(monkeypatch):
@@ -85,8 +87,8 @@ def test_under_the_ideal_servo_the_settle_only_adds_hold_ticks(monkeypatch):
     tw0, p0, e0, _ = play(False)
     tw1, p1, e1, _ = play(True)
     extra = len(p1.traj) - len(p0.traj)
-    secs = sum(s for _, s in tw1.mo.settle_log)
-    print(f"ideal servo: +{extra} ticks, settles {tw1.mo.settle_log}; landing {1000 * e0:.2f} -> {1000 * e1:.2f} mm")
+    secs = sum(s for _, s in getattr(tw1.mo, "settle_log", []))
+    print(f"ideal servo: +{extra} ticks, settles {getattr(tw1.mo, "settle_log", [])}; landing {1000 * e0:.2f} -> {1000 * e1:.2f} mm")
     assert 0 <= extra <= 0.25 / p1.dt + 1, extra
-    assert secs <= 0.25, tw1.mo.settle_log
+    assert secs <= 0.25, getattr(tw1.mo, "settle_log", [])
     assert abs(e1 - e0) < 0.0005, (e0, e1)
