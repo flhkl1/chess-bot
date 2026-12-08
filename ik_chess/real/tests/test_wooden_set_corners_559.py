@@ -23,8 +23,9 @@ def test_a_lone_wooden_piece_moves_one_square_from(piece, uci, tw):
     mv = chess.Move.from_uci(uci)
     b = chess.Board(None)
     b.set_piece_at(mv.from_square, chess.Piece(chess.QUEEN if piece == "queen" else chess.KING, chess.BLACK))
-    for sq in (chess.E4, chess.E5):                                   # two kings far from every tested square (a board needs them; the planner does not care which)
-        b.set_piece_at(sq, chess.Piece(chess.KING, chess.WHITE if sq == chess.E4 else chess.BLACK))
+    b.set_piece_at(chess.E4, chess.Piece(chess.KING, chess.WHITE))     # kings far from every tested square (a board needs them; the planner does not care which)
+    if piece == "queen":
+        b.set_piece_at(chess.E5, chess.Piece(chess.KING, chess.BLACK))
     b.turn = chess.BLACK
     lh = tw.plan_leave_home(np.array(tw.w.home_q[0], float), chess.Board(None))
     assert lh.ok, lh.why
