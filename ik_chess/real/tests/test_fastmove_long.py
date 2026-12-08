@@ -144,3 +144,45 @@ def test_moves_on_both_ranks_still_plan_at_the_wooden_set_heights(long_twin, fen
     cfg, tw = long_twin
     p = _plan(cfg, tw, fen, uci)
     assert len(p.kinds) == len(p.traj) and p.checkpoints
+
+
+# ---- #579: every tick of a plan that plans, scanned against the standing pieces --------------------------------------------------------------
+# fastmove._clear checks a few ticks and skips the ones in between by how far the arm can travel in the room the last reading showed. The
+# reading is capped at the floor's 50 mm when no piece is in the arm geoms' 20 mm contact margin, so a skip could run over a piece standing
+# 21-50 mm away. 12-08: d1e2 (the jaw 3.6 mm into the white king over 5 ticks of the carry), found by this scan.
+SCAN_CASES = [
+    (chess.STARTING_FEN, "e2e4"),
+    (chess.STARTING_FEN, "g1f3"),
+    ("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "d7d5"),
+    ("rnbqkbnr/pppppppp/8/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 1", "b8c6"),
+    ("rnbqkbnr/pppppppp/8/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 1", "g8f6"),
+    ("rnbqk2r/pppp1ppp/5n2/2b1p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 3 3", "h8f8"),
+    ("rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3", "d1e2"),
+    ("4k3/8/8/8/3Q4/4q3/8/7K b - - 0 1", "e3d4"),
+]
+
+
+def _moved_bodies(tw, board, mv):
+    """The bodies a plan of `mv` carries (the planner ignores them in its clearance checks): the mover, and the captured piece."""
+    sq2 = tw.player.sq2name
+    names = [sq2[chess.square_name(mv.from_square)]]
+    if board.is_capture(mv):
+        vsq = mv.to_square if not board.is_en_passant(mv) else chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square))
+        names.append(sq2[chess.square_name(vsq)])
+    return tuple(names)
+
+
+@pytest.mark.parametrize("fen,uci", SCAN_CASES)
+def test_a_plan_that_plans_keeps_the_arm_clear_of_every_standing_piece_at_every_tick(long_twin, fen, uci):
+    cfg, tw = long_twin
+    board, mv = chess.Board(fen), chess.Move.from_uci(uci)
+    p = _plan(cfg, tw, fen, uci)
+    ign = _moved_bodies(tw, board, mv)
+    worst = (1e9, None, None)
+    for i, q in enumerate(p.traj):
+        d, who = tw.mo.cl.min_dist(q, ignore=ign, detail=True, floor=False, statics=False)       # the arm and jaw against the pieces only
+        if d < worst[0]:
+            worst = (d, i, who)
+    d, i, who = worst
+    assert d >= FM.MIN_CLEAR, (f"{uci}: tick {i} of {len(p.traj)} ({p.kinds[i]}) is {1000 * d:.2f} mm from "
+                               f"{who[2] + ' / ' + who[3] if who else '?'}; the planner's bound is {1000 * FM.MIN_CLEAR:.1f} mm")
