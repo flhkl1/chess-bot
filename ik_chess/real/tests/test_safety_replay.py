@@ -606,3 +606,62 @@ def test_plan_phases_synthetic_pick_and_place_covers_close_lift_carry_place_rele
     got = set(ph)
     assert {"approach", "descent", "close", "lift", "carry", "place", "release", "retreat"} <= got, got
     assert ph[0] == "approach" and ph[-1] == "retreat"
+
+
+# ---- #310: the per-move deadline is SIMULATED time in a dry run, wall clock on the real arm. Every test goes through the public entry point a game uses: Session.robot_move ------------
+def _fake_wall(monkeypatch, step):
+    """real.safety's wall clock jumps `step` seconds at every reading (a hopelessly slow machine)."""
+    from types import SimpleNamespace
+    from real import safety
+    t = [0.0]
+
+    def mono():
+        t[0] += step
+        return t[0]
+    monkeypatch.setattr(safety, "time", SimpleNamespace(monotonic=mono))
+
+
+def _session(mode, move_timeout_s, plan_s, dt=0.05):
+    """A real Session object (every method is the real one) with only the sim twin, the rest-pose planner and the hover helpers replaced by stubs that cost nothing: each move 'plans' one segment of plan_s seconds."""
+    from types import SimpleNamespace
+    from real import session as S
+    me = object.__new__(S.Session)
+    me.cfg, me.mode, me.scale, me.rig, me.rec, me.view, me.driver = Config(move_timeout_s=move_timeout_s), mode, 1.0, {}, None, None, None
+    me.out, me.estop, me._sim_q, me._move_deadline = (lambda s: None), EStop(use_keyboard=False, use_signal=False), np.zeros(6), None
+    seg = lambda: Plan(name="seg", traj=np.zeros((int(round(plan_s / dt)), 6)), dt=dt)
+    me.twin = SimpleNamespace(plan_move=lambda board, mv, q0, offsets: seg())
+    me.plan_to_rest = lambda board=None: None
+    me.squares_of_move = lambda board, mv: []
+    me.go_ready = me.go_home = lambda board=None: None
+    me.hover_squares = lambda board, sqs: me.execute(seg())        # a hover move's plans go through execute, where the deadline is checked
+    return me
+
+
+def _move(me):
+    import chess
+    return me.robot_move(chess.Board(), chess.Move.from_uci("e2e4"))
+
+
+@pytest.mark.parametrize("wall_step", [0.0, 5000.0])         # an idle machine and a hopelessly slow one: the same verdict
+def test_dry_move_longer_than_its_sim_time_limit_aborts_every_time(monkeypatch, wall_step):
+    _fake_wall(monkeypatch, wall_step)
+    with pytest.raises(SafetyAbort, match="timeout: move e2e4"):
+        _move(_session("dry-run", move_timeout_s=3.0, plan_s=5.0))          # 5 s of simulated time against a 3 s limit
+
+
+def test_dry_move_never_aborts_on_the_wall_clock(monkeypatch):
+    _fake_wall(monkeypatch, 5000.0)                # every reading is 5000 s later than the last; the limit is 600 s
+    rep = _move(_session("dry-run", move_timeout_s=600.0, plan_s=2.0))
+    assert rep.mode == "dry-run" and rep.plan.ok
+
+
+def test_dry_deadline_restarts_with_each_move():
+    me = _session("dry-run", move_timeout_s=10.0, plan_s=8.0)
+    for _ in range(3):                             # three moves of 8 s each: none is over 10 s
+        _move(me)
+
+
+def test_hover_move_still_aborts_on_the_wall_clock(monkeypatch):
+    _fake_wall(monkeypatch, 5000.0)
+    with pytest.raises(SafetyAbort, match="timeout: move e2e4"):
+        _move(_session("hover", move_timeout_s=600.0, plan_s=1.0))

@@ -186,11 +186,16 @@ class EStop:
 
 
 class Deadline:
-    def __init__(self, seconds: float, what: str):
-        self.t_end, self.what = time.monotonic() + seconds, what
+    """clock: seconds as a callable. None = the wall clock (time.monotonic), for the real arm. A dry run passes its SIMULATED time (#310), so the verdict never depends on how loaded the machine is."""
+    def __init__(self, seconds: float, what: str, clock=None):
+        self.clock = clock
+        self.t_end, self.what = self._now() + seconds, what
+
+    def _now(self):
+        return (self.clock or time.monotonic)()
 
     def check(self):
-        if time.monotonic() > self.t_end:
+        if self._now() > self.t_end:
             raise SafetyAbort(f"timeout: {self.what}")
 
 
