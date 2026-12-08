@@ -24,6 +24,16 @@ from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
 
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
+PRED_MAX = 3          # #568: predicted-path checks per go_home (each ~1.7 s at servo 1)
+
+
+def predicted_ok(cmd, pred, thr, tol=0.0007):
+    """#568: does the PREDICTED executed path (per-piece closest distances `pred`, m) keep the tier `thr` to every piece, where the COMMANDED path (`cmd`) already got that close to the same piece
+    (the just-placed piece the retreat leaves is ~1 mm away by design)? Per piece: pred >= min(thr, that piece's commanded closest) - tol. Only the pieces the commanded path itself approaches get the
+    relative bar; a piece the commanded path keeps far from (a spare queen in a tray) must stay at the tier on the predicted path too, whatever the start of the path looks like."""
+    return all(d >= min(thr, cmd.get(k, 1.0)) - tol for k, d in pred.items())
+
+
 PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
 MIN_CLEAR = 0.0006          # m, required clearance (arm/held piece vs everything else) along planned paths
 GOOD_CLEAR = 0.005        # m: stop the heading search at the first candidate with this much clearance
@@ -211,6 +221,18 @@ class Clearance:
         self._low_g, self._low_i = np.unique(np.concatenate(gs), return_inverse=True)
         slab = [g for g in range(m.ngeom) if m.geom(g).name == "board_slab"]
         self._slab = slab[0] if slab else None
+        self._tray_slabs = [g for g in range(m.ngeom) if m.geom(g).name.startswith("tray") and m.geom_type[g] == mujoco.mjtGeom.mjGEOM_BOX]       # #568: the capture trays' surfaces (boxes)
+
+    def _holds_pieces(self, g):
+        """True when a piece stands on the box geom `g` (inside its footprint, at most 12 cm over it)."""
+        w, m, d = self.w, self.pm, self.w.d
+        c, R, h = d.geom_xpos[g], d.geom_xmat[g].reshape(3, 3), m.geom_size[g]
+        for n in w.names:
+            p = w.pos(n)
+            loc = (p - c) @ R
+            if abs(loc[0]) <= h[0] and abs(loc[1]) <= h[1] and -0.01 <= loc[2] - h[2] <= 0.12:
+                return True
+        return False
 
     def lowest_over_board(self, qs6, col_xy, top, sag=0.0, sag_r=1.0, pan_xy=(0.0, 0.0), sag0=0.0):
         """Lowest height (m above `top`) of any point of this arm over the board along the joint path qs6, leaving out the column of radius HOME_FLOOR_COLUMN around
@@ -220,9 +242,12 @@ class Clearance:
             self._low_setup()
         if self._slab is None:
             return 1.0
-        m, pd, sl = self.pm, self.pd, self._slab
+        m, pd = self.pm, self.pd
         pd.qpos[:] = self.w.d.qpos
-        half = m.geom_size[sl][:2] + 0.005
+        # #568: the floor covers every slab the arm sweeps over that holds pieces: the board, and each capture tray with a piece standing on it (a spare 81 mm queen in a tray was hit by the gripper in go_home,
+        # whose path and floor only looked at the board slab). Empty trays do not count: they change no plan.
+        slabs = [self._slab] + [g for g in self._tray_slabs if self._holds_pieces(g)]
+        halves = {g: m.geom_size[g][:2] + 0.005 for g in slabs}
         cx, cy = float(col_xy[0]), float(col_xy[1])
         px, py = float(pan_xy[0]), float(pan_xy[1])
         best = 1.0
@@ -231,8 +256,11 @@ class Clearance:
                 pd.qpos[a] = v
             mujoco.mj_kinematics(m, pd)
             P = np.einsum("nij,nj->ni", pd.geom_xmat[self._low_g].reshape(-1, 3, 3)[self._low_i], self._low_v) + pd.geom_xpos[self._low_g][self._low_i]
-            loc = (P - pd.geom_xpos[sl]) @ pd.geom_xmat[sl].reshape(3, 3)
-            k = (np.abs(loc[:, 0]) <= half[0]) & (np.abs(loc[:, 1]) <= half[1]) & ((P[:, 0] - cx) ** 2 + (P[:, 1] - cy) ** 2 > HOME_FLOOR_COLUMN ** 2)
+            k = np.zeros(len(P), bool)
+            for sl in slabs:
+                loc = (P - pd.geom_xpos[sl]) @ pd.geom_xmat[sl].reshape(3, 3)
+                k |= (np.abs(loc[:, 0]) <= halves[sl][0]) & (np.abs(loc[:, 1]) <= halves[sl][1])
+            k &= ((P[:, 0] - cx) ** 2 + (P[:, 1] - cy) ** 2 > HOME_FLOOR_COLUMN ** 2)
             if k.any():
                 r2 = ((P[k, 0] - px) ** 2 + (P[k, 1] - py) ** 2) / sag_r ** 2
                 best = min(best, float((P[k, 2] - top - sag0 - sag * r2).min()))
@@ -264,7 +292,7 @@ class Clearance:
                     sg[int(g)] = k * float(sig)
         return sg
 
-    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True):
+    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True, per=None):
         self.n_calls += 1                  # #307: the planner's evaluation counter (the budgets count calls, not seconds)
         w, pd = self.w, self.pd
         sg_ = self._sync(pd) if inflate else (self._sync(pd) and {})      # inflate=False: the best estimate only (the executor's contact guard: the arm stands where it stands, k x sigma is a PLANNING margin)
@@ -329,10 +357,17 @@ class Clearance:
                     best = d
                     who = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name,
                            self.pm.body(self.pm.geom_bodyid[g2]).name)
+                if per is not None:          # #568: the closest each thing gets (the piece's body name; "static" for the board, trays, table)
+                    k_ = self.pm.body(self.pm.geom_bodyid[g1 if g1 in B else g2]).name
+                    k_ = k_ if k_ in self.piece_g else "static"
+                    if d < per.get(k_, 1.0):
+                        per[k_] = d
                 if (g1 in hg or g2 in hg) and d < self.held_best:
                     self.held_best = d
         if FLOOR_IN_MODEL and floor and statics:
             fd, fwho = self.floor_clear(pd, detail=True)
+            if per is not None and fd < per.get("static", 1.0):
+                per["static"] = fd
             if fd < best:
                 best, who = fd, ("floor", "", fwho or "", "floor")
         if self.mount_g:
@@ -2128,6 +2163,40 @@ class Skills(Motion):
         self.log(f"go_home: the arm starts {1000 * low0:.0f} mm over the board, under the {1000 * z_floor:.0f} mm floor: straight up {1000 * dz:.0f} mm first ({1000 * low1:.0f} mm)")
         self._go(qs6[1:])
 
+    def _predicted_min_dist(self, segs, q_start):
+        """#568: -> (commanded, predicted) {piece or "static": smallest arm distance (m)} over the stream `segs` (rest-to-rest segments, the first starting at the servo's command `q_start`) would be commanded as, and over the
+        stream the servo model predicts the real arm reaches (droop + lag, Servo.predict_measured), sampled every 3rd tick, trays and every piece included. None with the ideal servo (nothing to predict) or when the
+        stream cannot be built (the run would be refused by run_mj anyway: that is its own failure, not this check's). Costs about one clearance evaluation per 3 ticks (~0.7 ms): ~0.1 s a candidate."""
+        srv = self.srv
+        if getattr(srv, "_rs", None) is None:
+            return None
+        q_save = None if srv.q_cmd is None else srv.q_cmd.copy()
+        streams, cur = [], np.asarray(q_start, float).copy()
+        try:
+            for seg in segs:
+                if not len(seg):
+                    continue
+                srv.q_cmd = cur.copy()
+                q = srv.run_mj(seg, dry=True)
+                if q is not None and len(q):
+                    streams.append(np.asarray(q, float))
+                    cur = streams[-1][-1].copy()
+        except Exception:
+            return None
+        finally:
+            srv.q_cmd = q_save
+        if not streams:
+            return None
+        q = np.vstack(streams)
+        pm = srv.predict_measured(q)
+        held, rel = self.held, self.rel
+        c, p = {}, {}
+        for r in q[::3]:
+            self.cl.min_dist(r, held, rel, per=c)
+        for r in pm[::3]:
+            self.cl.min_dist(r, held, rel, per=p)
+        return c, p
+
     def go_home(self, park=False, released=None):
         """Current pose -> ready -> home. Queued (deferred) retreats are executed in the same trajectory. park=True: the POWER-DOWN pose (w.park_q) instead of the
         between-moves home (they differ when the centred home, which is not power-off safe, is in use)."""
@@ -2208,10 +2277,33 @@ class Skills(Motion):
                 clrs[i] = self.check(cands[i][0], self.held, self.rel)
             return clrs[i]
 
+        preds = {}
+        self.pred_s = 0.0                        # per go_home
+
+        def pred(i):
+            """#568: (min distance of the COMMANDED stream, min distance of the stream the real servo model is predicted to reach) of the path that will run (queued retreat + this candidate), or None
+            with the ideal servo. The commanded joint path was all that was checked; the executed arm trails it by 14-30 mm in the sweep home (droop + lag) and touched a spare queen in a tray."""
+            if i not in preds:
+                pts, split = cands[i]
+                segs = [pts[:split], pts[split:]] if split else [pts]
+                if self._pq:
+                    segs[0] = list(self._pq) + list(segs[0])
+                import time
+                t_p = time.time()
+                preds[i] = self._predicted_min_dist(segs, q_srv)
+                self.pred_s = getattr(self, 'pred_s', 0.0) + time.time() - t_p
+            return preds[i]
+
+        def pred_ok(i, thr):
+            if i not in preds and len(preds) >= PRED_MAX:          # bounded planning time (~1.7 s per prediction at servo 1): past the cap a candidate is not trusted, the loop ends in the old choice with the WARNING
+                return False
+            r = pred(i)
+            return r is None or predicted_ok(r[0], r[1], thr)
+
         tiers = (PREF_CLEAR, 0.002, 0.0005)
         pick = None
         if HOME_FLOOR:
-            pick = next(((i, thr) for thr in tiers for i in range(len(cands)) if low(i) >= z_floor and fits(i) and clr(i) >= thr), None)
+            pick = next(((i, thr) for thr in tiers for i in range(len(cands)) if low(i) >= z_floor and fits(i) and clr(i) >= thr and pred_ok(i, thr)), None)
             if pick is None:
                 self.log(f"go_home: WARNING no path home keeps the arm above the {1000 * z_floor:.0f} mm floor over the board; taking the old planner's choice")
         # no path holds the floor (or HOME_FLOOR is off): exactly the old planner's choice, its candidates in its order, the first clear one. Ranking them by
@@ -2229,7 +2321,10 @@ class Skills(Motion):
             raise Fail("home", "no collision-free path home")
         ci, thr = pick
         pts, split = cands[ci]
-        self.log(f"go_home: candidate {ci}/{len(cands)} chosen at tier {thr*1000:.1f} mm (clearance {clr(ci)*1000:.1f} mm"
+        pr_ = pred(ci)                            # the old-choice fallback was never predicted: do it now so the WARNING below can tell
+        if pr_ is not None and not predicted_ok(pr_[0], pr_[1], thr):
+            self.log(f"go_home: WARNING no candidate keeps the predicted executed path at the tier: chosen candidate {ci} is predicted {min(pr_[1].values()) * 1000:.1f} mm from {min(pr_[1], key=pr_[1].get)} (commanded {min(pr_[0].values(), default=1.0) * 1000:.1f} mm); proceeding with it")
+        self.log(f"go_home: candidate {ci}/{len(cands)} chosen at tier {thr*1000:.1f} mm (predicted executed clearance {('n/a' if pr_ is None else '%.1f mm' % (min(pr_[1].values(), default=1.0) * 1000))}, {len(preds)} predicted in {getattr(self, 'pred_s', 0.0):.2f} s; clearance {clr(ci)*1000:.1f} mm"
                  + (f", lowest point over the board {1000 * low(ci):.0f} mm, floor {1000 * z_floor:.0f} mm" if HOME_FLOOR else "")
                  + f"; {len(clrs)} collision-checked), {len(pts)} pts, q0 {np.round(q0, 2)}")
         if split:
