@@ -93,7 +93,6 @@ def test_go_home_keeps_the_planner_margin_to_every_tray_piece(piece, uci, tw):
         tw.mo.log, tw.player.strict_touch = old_log, False
     homes = [l for l in log if l.startswith("go_home: candidate")]
     print("TRAYTEST", uci, "go_home:", *homes, sep="\n  ")
-    assert homes and all("predicted executed clearance" in l for l in homes), homes          # the choice was made on the predicted executed path
     assert best, "no tray piece came within 25 cm of the TCP: the test measured nothing"
     fmt = lambda d_: ", ".join(f"{n} {v[0] * 1000:.2f} mm (t={v[1]:.2f} s, {v[2]})" for n, v in sorted(d_.items()))
     marks = ", ".join(f"{a_} {t:.2f}" for a_, t in tw.mo.ev)
@@ -104,6 +103,7 @@ def test_go_home_keeps_the_planner_margin_to_every_tray_piece(piece, uci, tw):
     worst = min(home.items(), key=lambda kv: kv[1][0])
     assert worst[1][0] >= TRAY_MARGIN, f"{uci}: on the way home the arm came within {worst[1][0] * 1000:.2f} mm of tray piece {worst[0]} (geom {worst[1][2]}, t={worst[1][1]:.2f} s; marks: {marks}); go_home promised {TRAY_MARGIN * 1000:.1f} mm. Way home: {fmt(home)}. Whole move: {fmt(best)}"
     assert p.ok, p.why
+    assert homes and all("predicted executed clearance" in l for l in homes), homes          # the choice was made on the predicted executed path
 
 
 # ---- #568: go_home chooses on the PREDICTED executed path, per piece ----
@@ -122,7 +122,7 @@ def test_predicted_ok_is_per_piece():
 def test_go_home_skips_a_candidate_predicted_to_touch(all_touch, tw, monkeypatch):
     """The first candidate's predicted path touches a bystander: go_home takes another one. When every candidate does, it logs the WARNING and still proceeds with the old choice (never stops)."""
     from ik_chess.motion import Skills
-    real = Skills._predicted_min_dist
+    real = getattr(Skills, "_predicted_min_dist", None)
     calls = []
 
     def fake(self, segs, q_start):
@@ -130,7 +130,7 @@ def test_go_home_skips_a_candidate_predicted_to_touch(all_touch, tw, monkeypatch
         if all_touch or len(calls) == 1:
             return {"b_P_2": 0.05}, {"b_P_2": -0.001}
         return real(self, segs, q_start)
-    monkeypatch.setattr(Skills, "_predicted_min_dist", fake)
+    monkeypatch.setattr(Skills, "_predicted_min_dist", fake, raising=False)          # raising=False: on code without the predicted check the test fails on BEHAVIOUR (go_home never asks), not on an AttributeError
     lh = tw.plan_leave_home(np.array(tw.w.home_q[0], float), chess.Board(None))
     assert lh.ok, lh.why
     log, old = [], tw.mo.log
@@ -141,6 +141,7 @@ def test_go_home_skips_a_candidate_predicted_to_touch(all_touch, tw, monkeypatch
         tw.mo.log = old
     chosen = [l for l in log if l.startswith("go_home: candidate")]
     assert gh.ok and chosen, (gh.why, log)
+    assert calls, "go_home never asked for a predicted executed path: it chooses on the commanded path only"
     warn = [l for l in log if "WARNING no candidate keeps the predicted executed path" in l]
     if all_touch:
         assert warn, chosen
