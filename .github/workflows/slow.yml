@@ -27,7 +27,8 @@ permissions:
   contents: read
 concurrency:
   # keyed by PR number for PR runs (a label event on a merged PR has github.ref = main; see heavy.yml #547)
-  group: slow-${{ github.event.pull_request.number || github.ref }}
+  # an unrelated label event (it is skipped by the plan job) gets its own group so it cannot cancel the real run: 6 labels were added at once on #565 and cancelled each other
+  group: slow-${{ github.event.pull_request.number || github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name != 'slow-ci' && format('noise-{0}', github.event.label.name) || 'run' }}
   cancel-in-progress: true
 env:
   MUJOCO_GL: osmesa
@@ -36,7 +37,7 @@ env:
 jobs:
   plan:
     name: plan
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'slow-ci')
+    if: github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'slow-ci') && (github.event.action != 'labeled' || github.event.label.name == 'slow-ci'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
