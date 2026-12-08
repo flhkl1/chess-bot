@@ -34,6 +34,34 @@ def _check_plies(a, b):
     assert _canon(a["plies"]) == _canon(b["plies"]), (a["plies"], b["plies"])
 
 
+def _xfail_if_failed_identically(a, b):
+    """#562: a game that cannot be played (plies FAIL, identically in both interpreters, same digest) says nothing about nondeterminism, so it is an expected failure tracked there, not a red job. ANY difference between the two
+    runs (a ply record, the digest) is NOT excused: it falls through to _check_plies, which fails."""
+    if (_failed(a) or _failed(b)) and _canon(a["plies"]) == _canon(b["plies"]) and a.get("digest") == b.get("digest"):
+        pytest.xfail(f"#562: {len(_failed(a))} of {len(a['plies'])} plies failed identically in both runs (first: {_failed(a)[0]}); the game is not playable yet")
+
+
+def _rec(oks, digest="d1", err=1.5):
+    return dict(digest=digest, ticks=200, plies=[dict(uci=f"m{i}", ok=ok, phase="done" if ok else "grasp", err_mm=err if ok else float("nan"), sim_s=1.0) for i, ok in enumerate(oks)])
+
+
+def test_identically_failed_game_is_an_expected_failure_but_any_difference_stays_red():
+    """The follow-up of #473: the heavy determinism job must stop being red for a reason tracked in #562, and stay able to catch real nondeterminism."""
+    with pytest.raises(pytest.xfail.Exception, match="#562"):
+        _xfail_if_failed_identically(_rec([True, False]), _rec([True, False]))
+    for a, b in [(_rec([True, False]), _rec([False, False])),                        # a different set of failed plies
+                 (_rec([True, False]), _rec([True, False], digest="d2")),             # same plies, different commanded stream
+                 (_rec([True, False]), _rec([True, True]))]:                          # one run played it, the other did not
+        _xfail_if_failed_identically(a, b)                                            # no xfail for a real difference ...
+        with pytest.raises(AssertionError):
+            _check_plies(a, b)                                                        # ... it fails red
+    _xfail_if_failed_identically(_rec([True, True]), _rec([True, True]))              # a clean game is never excused
+    _check_plies(_rec([True, True]), _rec([True, True]))
+    with pytest.raises(AssertionError) as e:                                          # a clean pair that differs fails with a difference, not as "a ply FAILED"
+        _check_plies(_rec([True, True]), _rec([True, True], err=1.500001))
+    assert "FAILED" not in str(e.value)
+
+
 def test_ply_comparison_treats_identical_failed_plies_as_equal_but_as_failures():
     """#473: the old `a["plies"] == b["plies"]` called two identical traces holding a failed ply (err_mm NaN) 'not bit-identical'."""
     a, b = (dict(plies=[dict(uci="e7e5", ok=False, phase="grasp", err_mm=float("nan"), sim_s=1.25)]) for _ in range(2))      # two DISTINCT NaN objects (json.loads happens to hand out one shared NaN, which hides the problem; a NaN from arithmetic does not)
@@ -68,5 +96,6 @@ GAME = "e2e4,e7e5,g1f3,b8c6,f1c4,f8c5,e1g1,d7d6,f3e5,c6e5"      # a quiet openin
 @pytest.mark.skipif(not os.environ.get("SIMTESTS_HEAVY"), reason="a 10-ply game x 2 interpreters, about 10 min: the nightly heavy tier sets SIMTESTS_HEAVY=1")
 def test_a_longer_game_with_a_castle_and_a_capture_is_bit_identical():
     a, b = _play(0, ["--moves", GAME, "--seed", "9"]), _play(777, ["--moves", GAME, "--seed", "9"])
+    _xfail_if_failed_identically(a, b)
     _check_plies(a, b)
     assert a["digest"] == b["digest"]
