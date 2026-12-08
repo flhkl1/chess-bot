@@ -231,6 +231,30 @@ def test_a_carry_in_which_the_held_piece_overlaps_a_standing_piece_is_not_planne
     assert any("-5.0 mm" in w for w in FM.WHY), f"refused for another reason: {FM.WHY[-3:]}"
 
 
+NEAR_BASE = [
+    ("rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPPQPPP/RNB1KB1R b KQkq - 1 3", "d8f6"),
+    ("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2", "f8c5"),
+]
+
+
+@pytest.mark.parametrize("fen,uci", NEAR_BASE)
+def test_the_rank_8_moves_next_to_the_base_plan_and_stay_clear_within_15_deg(long_twin, monkeypatch, fen, uci):
+    """#578: the queen and the bishop next to the long arm's base plan once the search backtracks over the grasp poses (the first pose that
+    grasps cannot always lift). Every tick keeps the arm and the carried piece clear of the standing pieces, and the jaw stays within 15 deg
+    (0.05 deg of IK rounding) on every tick but the transit."""
+    monkeypatch.setattr(FM, "PLAN_BUDGET_S", 400.0)        # d8f6 takes ~20 s of search on a cold memo; the rig's 2.5 s budget is not tested here
+    cfg, tw = long_twin
+    board, mv = chess.Board(fen), chess.Move.from_uci(uci)
+    p = _plan(cfg, tw, fen, uci)
+    ign = _moved_bodies(tw, board, mv)
+    d = min(tw.mo.cl.min_dist(q, ignore=ign, floor=False, statics=False) for q in p.traj)
+    assert d >= FM.MIN_CLEAR, f"{uci}: the arm is {1000 * d:.2f} mm from a standing piece"
+    hd, hk, hwho = _carried_gap(tw, p, ign[0], ign[1:], seen=True)
+    assert hd >= FM.MIN_CLEAR, f"{uci}: the carried {ign[0]} is {1000 * hd:.2f} mm from {hwho[2] + ' / ' + hwho[3] if hwho else '?'} at tick {hk}"
+    tilt = max(abs(tw.kin.tilt_yaw_deg(q[:5])[0]) for q, k in zip(p.traj, p.kinds) if k != "move")
+    assert tilt <= 15.05, f"{uci}: the jaw tilts {tilt:.2f} deg"
+
+
 @pytest.mark.parametrize("fen,uci", SCAN_CASES)
 def test_a_plan_that_plans_keeps_the_arm_clear_of_every_standing_piece_at_every_tick(long_twin, fen, uci):
     cfg, tw = long_twin
