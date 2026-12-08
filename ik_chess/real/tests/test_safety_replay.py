@@ -606,3 +606,63 @@ def test_plan_phases_synthetic_pick_and_place_covers_close_lift_carry_place_rele
     got = set(ph)
     assert {"approach", "descent", "close", "lift", "carry", "place", "release", "retreat"} <= got, got
     assert ph[0] == "approach" and ph[-1] == "retreat"
+
+
+# ---- #310: the per-move deadline is SIMULATED time in a dry run, wall clock on the real arm ------------------------------------------------------------------------------------
+def _session_stub(mode, move_timeout_s):
+    from types import SimpleNamespace
+    from real import session as S
+    me = SimpleNamespace(out=lambda s: None, event=lambda kind, **kw: None, estop=SimpleNamespace(check=lambda: None), mode=mode, scale=1.0, cfg=Config(move_timeout_s=move_timeout_s),
+                         _move_deadline=None, _sim_move_s=0.0, _sim_q=None)
+    return S, me
+
+
+def _plan(seconds, dt=0.05):
+    n = int(round(seconds / dt))
+    return Plan(name="seg", traj=np.zeros((n, 6)), dt=dt)
+
+
+def _fake_wall(monkeypatch, step):
+    """real.safety's wall clock jumps `step` seconds at every reading."""
+    from types import SimpleNamespace
+    from real import safety
+    t = [0.0]
+
+    def mono():
+        t[0] += step
+        return t[0]
+    monkeypatch.setattr(safety, "time", SimpleNamespace(monotonic=mono))
+
+
+@pytest.mark.parametrize("wall_step", [0.0, 5000.0])         # an idle machine and a hopelessly slow one: the same verdict
+def test_dry_move_over_its_sim_time_limit_aborts_every_time(monkeypatch, wall_step):
+    _fake_wall(monkeypatch, wall_step)
+    S, me = _session_stub("dry-run", 10.0)
+    S.Session._start_move_deadline(me, "move e2e4")
+    S.Session.execute(me, _plan(5.0))              # 5 s of simulated time
+    S.Session.execute(me, _plan(5.0))              # 10 s: at the limit, not over it
+    with pytest.raises(SafetyAbort, match="timeout: move e2e4"):
+        S.Session.execute(me, _plan(1.0))          # 11 s
+
+
+def test_dry_move_never_aborts_on_the_wall_clock(monkeypatch):
+    _fake_wall(monkeypatch, 5000.0)                # every reading is 5000 s later than the last (limit 600 s)
+    S, me = _session_stub("dry-run", 600.0)
+    S.Session._start_move_deadline(me, "move e2e4")
+    for _ in range(3):
+        assert S.Session.execute(me, _plan(2.0)) == []
+
+
+def test_dry_deadline_restarts_with_each_move():
+    S, me = _session_stub("dry-run", 10.0)
+    for _ in range(3):                             # three moves of 8 s each: no single one is over 10 s
+        S.Session._start_move_deadline(me, "move")
+        S.Session.execute(me, _plan(8.0))
+
+
+def test_hover_move_still_aborts_on_the_wall_clock(monkeypatch):
+    _fake_wall(monkeypatch, 5000.0)
+    S, me = _session_stub("hover", 600.0)
+    S.Session._start_move_deadline(me, "move e2e4")
+    with pytest.raises(SafetyAbort, match="timeout: move e2e4"):
+        S.Session.execute(me, _plan(1.0))
