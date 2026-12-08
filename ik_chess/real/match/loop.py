@@ -144,7 +144,15 @@ class Match:
             self.event("robot_stuck", uci=mv.uci(), why=played.why)
             self.human.do(Task(f"The arm stopped mid-move ({played.why}). Take any piece out of the gripper and keep your hands clear; "
                                "the arm then goes back to rest."))
-            self.hands.recover(board, mv)
+            lost = self.hands.recover(board, mv)
+            if lost:                                           # no way back found: the arm holds where it is; say so, wait, try once more
+                self.event("robot_recover", uci=mv.uci(), ok=False, why=lost)
+                self.human.do(Task(f"The arm could not find its way back to rest ({lost}). It holds where it is: clear its way, "
+                                   "then it tries once more."))
+                lost = self.hands.recover(board, mv)
+                if lost:
+                    self.event("robot_recover", uci=mv.uci(), ok=False, why=lost)
+                    self.human.say(f"  the arm is still not at rest ({lost}): the next move starts from where it stands")
         total_s = max(self.now() - t0, read_s + engine_s + played.plan_s + played.motion_s)   # a dry run only pretends to move
         if not played.done:
             self.event("robot_by_hand", uci=mv.uci(), why=played.why)

@@ -637,30 +637,42 @@ def transit(tw, board: chess.Board, q_from, q_to, where=None, ignore=()) -> Plan
     return p
 
 
+def _in_column(tw, q):
+    """The jaw is down among the pieces: its TCP under the hover height over the board's highest point (a grasp, a place, a column)."""
+    p = np.asarray(tw.kin.fk(np.asarray(q, float)[:5])[0], float)
+    return bool(p[2] - tw.L.top_max < HOVER_Z - 0.005)
+
+
 def escape(tw, board: chess.Board, q_now, q_to, where=None, ignore=(), open_to=None) -> Plan:
-    """Out of a stopped grasp (the jaw closed on nothing, or a stop the human has cleared): open the jaw where the arm stands, rise
-    COLUMN + 3 cm along the approach axis, then a checked joint-space move to q_to (6). The pieces on the squares in `ignore` (the one
-    the jaw was around) are not checked. -> Plan or FastPlanError."""
+    """Back to q_to (6) from a stop. Out of a grasp (the jaw down among the pieces: it closed on nothing, or a stop the human has cleared):
+    open the jaw where the arm stands and rise COLUMN + 3 cm along the approach axis first. Then, and from anywhere above the hover height
+    straight away, a checked joint-space move to q_to (_to_pose: it rises 6 or 12 cm first when the direct one touches something). 12-07,
+    2. c4: a #538 stall in the transit home (the move done, the jaw empty) asked for the rise up there, at the edge of the reach it had no IK,
+    and the game died; a rise without IK now falls back to that checked move too. The pieces on the squares in `ignore` (the one the jaw
+    was around) are not checked. -> Plan or FastPlanError."""
     t0 = time.time()
     q_now = np.asarray(q_now, float)
     tw._offsets = {k: tuple(map(float, v)) for k, v in (where or {}).items()}
     tw._begin(q_now, board)
     ign = tuple(tw.player.sq2name[s] for s in ignore if s in tw.player.sq2name)
-    g_wide = float(open_to) if open_to is not None else max(float(q_now[5]), float(tw.mo.g_for_gap(0.045)))
-    n_open = max(2, int(np.ceil(max(g_wide - q_now[5], 0.05) / OPEN_RATE / DT)))
-    rows = [np.r_[q_now[:5], g] for g in np.linspace(q_now[5], g_wide, n_open)]
-    p = np.asarray(tw.kin.fk(q_now[:5])[0], float)
-    tilt, yaw = tw.kin.tilt_yaw_deg(q_now[:5])
-    a = _axis(tw, p[:2], tilt)
-    qu = _ik_path(tw, _line(p, _up(p, a, COLUMN + 0.03), 0.01), yaw, q_now, tilt=tilt)
-    if qu is None:
-        raise FastPlanError("no straight way up out of the grasp: " + IK_FAIL[0])
-    up = _section([q_now[:5]] + qu)
-    rows += [np.r_[q, g_wide] for q in up[1:]]
+    rows, no_rise = [q_now], ""
+    if _in_column(tw, q_now):
+        g_wide = float(open_to) if open_to is not None else max(float(q_now[5]), float(tw.mo.g_for_gap(0.045)))
+        n_open = max(2, int(np.ceil(max(g_wide - q_now[5], 0.05) / OPEN_RATE / DT)))
+        rows += [np.r_[q_now[:5], g] for g in np.linspace(q_now[5], g_wide, n_open)][1:]
+        p = np.asarray(tw.kin.fk(q_now[:5])[0], float)
+        tilt, yaw = tw.kin.tilt_yaw_deg(q_now[:5])
+        a = _axis(tw, p[:2], tilt)
+        qu = _ik_path(tw, _line(p, _up(p, a, COLUMN + 0.03), 0.01), yaw, q_now, tilt=tilt)
+        if qu is None:
+            no_rise = f"no straight way up out of the grasp ({IK_FAIL[0]}); "
+        else:
+            up = _section([q_now[:5]] + qu)
+            rows += [np.r_[q, g_wide] for q in up[1:]]
     rest, why = _to_pose(tw, rows[-1], q_to, ign)
     if rest is None:
-        raise FastPlanError(f"no clear way back to rest: {why}")
-    traj = np.vstack([q_now[None]] + [np.asarray(rows)] + [rest])
+        raise FastPlanError(f"{no_rise}no clear way back to rest: {why}")
+    traj = np.vstack([np.asarray(rows), rest])
     pl = Plan("fast escape", traj, DT, checkpoints=[], kinds=["move"] * len(traj))
     pl.plan_s = time.time() - t0
     return pl
