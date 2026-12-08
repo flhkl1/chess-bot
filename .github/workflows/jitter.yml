@@ -1,5 +1,5 @@
 name: jitter
-run-name: "jitter ${{ inputs.ref || 'main' }} seeds ${{ inputs.seeds || '1 2 3' }} amp ${{ inputs.amp || '1e-9' }}"
+run-name: "jitter ${{ inputs.ref || 'main' }} seeds ${{ inputs.seeds || '1' }} amp ${{ inputs.amp || '1e-9' }}"
 # #556 NIGHTLY JITTER CHECK, phase 1. REPORT-ONLY: never a required check, never blocks a merge.
 # The gating fast tier is run again with IK_JITTER=<seed>:<amp> (a tiny perturbation of the sim's START pose, ik_chess/world.py start_jitter) for each seed; any test whose OUTCOME differs from the un-jittered run
 # has zero margin. The baseline is main's own push `tests` run when its head SHA is the one checked, else an un-jittered pass of this workflow.
@@ -14,7 +14,7 @@ on:
         description: branch, tag or SHA to check
         default: main
       seeds:
-        description: jitter seeds, space separated
+        description: jitter seeds, space separated (the NIGHTLY schedule runs seed 1 only; main's decision 2026-12-08, 3 seeds only after a week of seed-1 nights shows the flip rate is worth it)
         default: "1 2 3"
       amp:
         description: jitter amplitude in rad (1e-9, then 1e-6, then 1e-4)
@@ -42,7 +42,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REF: ${{ inputs.ref || 'main' }}
-          SEEDS: ${{ inputs.seeds || '1 2 3' }}
+          SEEDS: ${{ inputs.seeds || '1' }}
         run: |
           sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$REF" --jq .sha)
           base_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&event=push&per_page=30" --jq '[.workflow_runs[]|select(.name=="tests" and .conclusion=="success")][0].id // empty')
@@ -143,7 +143,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           POST: ${{ inputs.post || 'true' }}
-          SEEDS: ${{ inputs.seeds || '1 2 3' }}
+          SEEDS: ${{ inputs.seeds || '1' }}
           AMP: ${{ inputs.amp || '1e-9' }}
           SHA: ${{ needs.plan.outputs.sha }}
         run: |

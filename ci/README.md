@@ -48,7 +48,7 @@ Pinned code is NOT bit-identical to an unpinned run, to a different numpy/scipy/
 
 ## Nightly jitter check (#556, tracking issue #586)
 
-`.github/workflows/jitter.yml` (09:30 UTC and dispatch; report-only, never a required check) re-runs the fast tier with `IK_JITTER=<seed>:<amp>`, a tiny perturbation of the sim's START pose (`world.start_jitter`; unset = byte-identical, only the sim reads it), for seeds 1 2 3, and compares per-test OUTCOMES with the un-jittered run (main's push `tests` run when its head SHA matches, else its own un-jittered pass) with `ci/jitter_report.py`. A test whose outcome flips has zero margin. It posts one comment on #586, only when something flips. Amplitude ladder when a night is clean: `gh workflow run jitter.yml -f amp=1e-6`, then `-f amp=1e-4`. Phase 1 compares outcomes only; millimetre spreads are not parsed.
+`.github/workflows/jitter.yml` (09:30 UTC and dispatch; report-only, never a required check) re-runs the fast tier with `IK_JITTER=<seed>:<amp>`, a tiny perturbation of the sim's START pose (`world.start_jitter`; unset = byte-identical, only the sim reads it), for seed 1 each night (manual dispatch defaults to seeds 1 2 3; 3 nightly seeds only after a week of seed-1 nights shows the flip rate is worth it), and compares per-test OUTCOMES with the un-jittered run (main's push `tests` run when its head SHA matches, else its own un-jittered pass) with `ci/jitter_report.py`. A test whose outcome flips has zero margin. It posts one comment on #586, only when something flips. Amplitude ladder when a night is clean: `gh workflow run jitter.yml -f amp=1e-6`, then `-f amp=1e-4`. Phase 1 compares outcomes only; millimetre spreads are not parsed.
 
 ## Parity: GitHub vs the local machine
 
