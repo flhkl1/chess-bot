@@ -442,7 +442,22 @@ class Servo:
     TORQUE_LIMITED = True
     MINJERK = True            # reference-style timing: min-jerk over the whole path, T = 0.30 + 1.05 sqrt(L) (scaled up only if a limit needs it)
 
-    def run_mj(self, Q6, tcp_len=None, t_scale=1.0):
+    def predict_measured(self, q):
+        """#568: the pose stream the REAL servo model would reach for the commanded stream `q` (rows of 6, as run_mj returns with dry=True): plan minus its lag (droop + velocity lag + play), tick by tick from the
+        servo's present state, on a COPY (nothing changes). None when the servo is ideal (IK_REAL_SERVO=0): the executed path is the commanded one."""
+        if self._rs is None:
+            return None
+        import copy
+        rs = copy.deepcopy(self._rs)
+        tm = self._torque_model()
+        out = np.array(q, float)
+        z5 = np.zeros(5)
+        for i, row in enumerate(out):
+            tau = tm.tau(row[:5], z5, z5) if tm is not None else z5
+            out[i, :5] = rs.target(row[:5], tau, self.dt)
+        return out
+
+    def run_mj(self, Q6, tcp_len=None, t_scale=1.0, dry=False):
         """Execute a joint path (list of 6-vectors AFTER the current command) as one rest-to-rest minimum-jerk trajectory:
         position along the path s(t) = 10 t^3 - 15 t^4 + 6 t^5 (t normalised), duration T = 0.30 + 1.05 sqrt(L) with L the TCP path
         length (m) (or 0.35 m/rad x the largest joint travel for joint-space moves). T is stretched only if the joint speed limit
@@ -615,6 +630,8 @@ class Servo:
         # the wrist-roll stop). Clamp the final stream, whichever interpolant produced it.
         q = np.array(q, float)
         q[:, :5] = np.clip(q[:, :5], lo, hi)
+        if dry:
+            return q                    # #568: the commanded stream this path would be sent as (every refusal above applies), without ticking the sim
         if __import__("os").environ.get("IK_STAGELOG"):
             print(f"STAGELOG run_mj: {len(pts)} waypoints, pan {pts[:, 0].min():.2f}..{pts[:, 0].max():.2f} | smoothed spline pan {sp(sdn)[:, 0].min():.2f}..{sp(sdn)[:, 0].max():.2f} "
                   f"(dev {getattr(self, 'last_spline_dev', -1):.2f}, fallback {getattr(self, 'last_spline_fallback', None)}) | after the time law pan {q[:, 0].min():.2f}..{q[:, 0].max():.2f} "
