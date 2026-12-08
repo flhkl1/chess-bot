@@ -256,6 +256,21 @@ def test_the_rank_8_moves_next_to_the_base_plan_and_stay_clear_within_15_deg(lon
     assert tilt <= 15.05, f"{uci}: the jaw tilts {tilt:.2f} deg"
 
 
+def test_d8f6_plans_inside_the_rigs_search_budget_and_stays_clear(long_twin, monkeypatch):
+    """#578: with the grasp poses that lift tried first (calib/fastmove_poses_long.json) the queen's d8f6 plans inside the rig's 2.5 s search budget
+    (cold grasp-IK memo), every tick clean for the arm and the carried piece. Its motion time is reported against the 10 s cap in the message."""
+    fen, uci = NEAR_BASE[0]
+    monkeypatch.setattr(FM, "PLAN_BUDGET_S", 2.5)
+    FM._IK_MEMO.clear()
+    cfg, tw = long_twin
+    board, mv = chess.Board(fen), chess.Move.from_uci(uci)
+    p = _plan(cfg, tw, fen, uci)
+    ign = _moved_bodies(tw, board, mv)
+    d = min(tw.mo.cl.min_dist(q, ignore=ign, floor=False, statics=False) for q in p.traj)
+    hd, hk, hwho = _carried_gap(tw, p, ign[0], ign[1:], seen=True)
+    assert d >= FM.MIN_CLEAR and hd >= FM.MIN_CLEAR, f"{uci}: arm {1000 * d:.2f} mm, carried piece {1000 * hd:.2f} mm from a standing piece (motion {p.duration_s:.1f} s, cap {FM.CAP_S:.0f} s)"
+
+
 @pytest.mark.parametrize("fen,uci", SCAN_CASES)
 def test_a_plan_that_plans_keeps_the_arm_clear_of_every_standing_piece_at_every_tick(long_twin, fen, uci):
     cfg, tw = long_twin

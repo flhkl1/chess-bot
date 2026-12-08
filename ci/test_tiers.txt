@@ -91,3 +91,4 @@ ik_chess/real/tests/test_long_arm_plan_limits.py slow
 ik_chess/tests/test_verify_identity.py slow
 ik_chess/tests/test_yaw_order_roll.py slow
 ik_chess/real/tests/test_sag_spring.py slow
+ik_chess/real/tests/test_pose_table.py slow
