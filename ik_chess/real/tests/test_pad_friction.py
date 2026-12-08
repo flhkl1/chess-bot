@@ -46,7 +46,13 @@ def _lift_after_collar_grasp(mu, accel, yaw_deg=None):
     if yaw_deg is not None:
         w.put(name, np.asarray(w.pos(name), float)[:2], np.deg2rad(yaw_deg))
         mujoco.mj_forward(w.m, w.d)
+    # The grasp is only the PRECONDITION of this test (the friction physics is what it pins): seat the pawn in the closed jaws with the ideal servo, so the open-loop grasp cannot miss on a runner (#523, #556: the
+    # realistic servo's standing offset put it on the miss margin and the same SHA passed or failed by runner), then put the realistic servo (the default, #478) back for the lift, where the pad has to hold the pawn.
+    rs, mo.srv._rs = mo.srv._rs, None
     plan = mo.pick(name, np.asarray(w.L.square_xy("e7"), float))
+    if rs is not None:
+        rs.reset(mo.srv.q()[:5])
+        mo.srv._rs = rs
     site = mo.rb["site"]
     tcp0, z0 = w.d.site_xpos[site].copy(), float(w.pos(name)[2])
     _, _, j = mo.kin.tilt_yaw(mo.q_now()[:5])
@@ -72,6 +78,7 @@ def _lift_after_collar_grasp(mu, accel, yaw_deg=None):
     for q in qs:
         mo.srv.tick(np.append(q, g))
     mo.srv.wait(0.3)
+    print(f"FRICTION mu {mu} accel {accel}: pawn rose {1000 * float(w.pos(name)[2] - z0):.1f} of {1000 * float(w.d.site_xpos[site][2] - tcp0[2]):.1f} mm, tilt {float(w.tilt_deg(name)):.1f} deg")
     return float(w.pos(name)[2] - z0), float(w.d.site_xpos[site][2] - tcp0[2]), float(w.tilt_deg(name))
 
 
