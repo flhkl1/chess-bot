@@ -30,12 +30,21 @@ def test_diag(monkeypatch):
     tr = T.attach(w, skills, 3, pl)
     loads = []
 
+    pz = []
+
     def _load_hook(srv):
         h = skills[0].held
         loads.append((skills[0]._board_load(h) if h is not None else 0.0, int(w.d.ncon)))
+        pz.append((h, w.pos(h).copy(), float(w.tilt_deg(h))) if h is not None else (None, None, 0.0))
     skills[0].srv.hooks.append(_load_hook)
     res = pl.play(b, case.move)
     a = tr.arrays()
+    if os.environ.get("DIAG_CARRY"):
+        for r in range(0, len(pz), 5):
+            h, pp, tl = pz[r]
+            if h is not None and r < len(a["tcp"]):
+                d = (pp - a["tcp"][r]) * 1000
+                print(f"CARRY row {r} {h} piece-tcp dx {d[0]:+7.2f} dy {d[1]:+7.2f} dz {d[2]:+7.2f} tilt {tl:6.1f} tcp z {1000 * a['tcp'][r][2]:7.2f} g_meas {a['q'][r][5]:.3f}", flush=True)
     print("DIAG result ok", res.ok, res.phase, res.why, flush=True)
     for k in sorted(set(a["arm"].tolist())):
         rows = np.flatnonzero(a["arm"] == k)
