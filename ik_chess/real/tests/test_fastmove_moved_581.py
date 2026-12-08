@@ -53,14 +53,14 @@ def _rest(tw):
     return q
 
 
-def _jobs(tw, board, mv):
+def _jobs(tw, board, mv, tray_idx=None):
     """[(name, destination (x, y, z))] of the plan's jobs, in order: derived here from the move, not from the planner."""
     L = tw.L
     sq = lambda s: chess.square_name(s)
     out = []
     if board.is_capture(mv):
         vsq = mv.to_square if not board.is_en_passant(mv) else chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square))
-        slot = np.asarray(L.tray_slot(0, tw.w.tray_next[0]), float)
+        slot = np.asarray(L.tray_slot(0, tw.w.tray_next[0] if tray_idx is None else tray_idx), float)
         out.append((tw.player.sq2name[sq(vsq)], slot))
     to = np.asarray(L.square_xy(sq(mv.to_square)), float)
     out.append((tw.player.sq2name[sq(mv.from_square)], np.r_[to, L.top_at(to)]))
@@ -98,15 +98,15 @@ def true_world_clearance(tw, board, mv, p, jobs):
     return res
 
 
-def _check(long_twin, fen, uci):
+def _check(long_twin, fen, uci, tray_idx=None):
     cfg, tw = long_twin
     board = chess.Board(fen)
     mv = chess.Move.from_uci(uci)
     try:
-        p = FM.plan(tw, board, mv, _rest(tw), cfg, q_end=_rest(tw), cap_s=None)
+        p = FM.plan(tw, board, mv, _rest(tw), cfg, tray_idx=tray_idx, q_end=_rest(tw), cap_s=None)
     except FM.FastPlanError as e:
         pytest.fail(f"no fast plan for {uci}: {str(e)[:1500]}")
-    jobs = _jobs(tw, board, mv)
+    jobs = _jobs(tw, board, mv, tray_idx)
     rows = true_world_clearance(tw, board, mv, p, jobs)
     bad = [r for r in rows if r[1] < FM.MIN_CLEAR]
     return rows, bad, p
@@ -123,3 +123,24 @@ def test_the_rook_leg_of_a_castle_keeps_clear_of_the_king_on_its_new_square(long
     rook = next(r for r in rows if r[0].startswith("job 1"))
     assert rook[1] >= FM.MIN_CLEAR, f"the rook leg of e1g1 against the king on g1: {1000 * rook[1]:+.1f} mm at tick {rook[2]} ({rook[3]}); all: {_report(rows)}"
     assert not bad, f"below {1000 * FM.MIN_CLEAR:.1f} mm: {_report(bad)}"
+
+
+@pytest.mark.parametrize("fen,uci,tray_idx", [          # measured 12-08: these plan and clear before and after the fix (guards, not RED)
+    ("rnbqkbnr/pppppppp/6P1/8/8/8/PPPPPP1P/RNBQKBNR b KQkq - 0 1", "f7g6", 2),     # a capture next to the trays: the taken pawn on g6 to slot 2, the pawn ends on g6
+    ("rnbqkbnr/pppppppp/6P1/8/8/8/PPPPPP1P/RNBQKBNR b KQkq - 0 1", "h7g6", 5),
+    ("rnbqkbnr/pppppppp/5P2/8/8/8/PPPPP1PP/RNBQKBNR b KQkq - 0 1", "e7f6", 2),
+    ("rnbqkbnr/pppppp1p/7P/8/8/8/PPPPPPP1/RNBQKBNR b KQkq - 0 1", "f8h6", 2),      # the bishop ends beside the trays
+    ("rnbqkbnr/1ppppppp/8/p7/P7/8/1PPPPPPP/RNBQKBNR b KQkq - 0 2", "a8a7", None),   # an a8a7-like return to rest: the rook just put on a7
+    ("rnbqkbnr/ppppppp1/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1", "h8h7", None),
+])
+def test_captures_and_the_return_to_rest_keep_clear_of_the_pieces_just_put_down(long_twin, fen, uci, tray_idx):
+    rows, bad, _ = _check(long_twin, fen, uci, tray_idx)
+    assert not bad, f"below {1000 * FM.MIN_CLEAR:.1f} mm: {_report(bad)}"
+
+
+def test_planning_leaves_the_twin_as_it_was(long_twin):
+    """The moved pieces are modelled in the clearance object's own data: nothing is left behind (no override, no moved piece in the twin's world)."""
+    cfg, tw = long_twin
+    _check(long_twin, OPEN_W, "e1g1")
+    assert getattr(tw, "_moved", {}) == {}
+    assert "_sync" not in vars(tw.mo.cl)
