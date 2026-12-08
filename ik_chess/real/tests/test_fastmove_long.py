@@ -186,3 +186,33 @@ def test_a_plan_that_plans_keeps_the_arm_clear_of_every_standing_piece_at_every_
     d, i, who = worst
     assert d >= FM.MIN_CLEAR, (f"{uci}: tick {i} of {len(p.traj)} ({p.kinds[i]}) is {1000 * d:.2f} mm from "
                                f"{who[2] + ' / ' + who[3] if who else '?'}; the planner's bound is {1000 * FM.MIN_CLEAR:.1f} mm")
+
+
+def test_the_visible_range_is_the_contact_margin_less_the_perception_inflation(long_twin):
+    """What a path check may trust of a reading (#579): the arm geoms' contact margin, and k x sigma less when pieces are perceived."""
+    cfg, tw = long_twin
+    cl, w = tw.mo.cl, tw.w
+    assert cl.visible_range() == pytest.approx(cl.contact_margin) and cl.contact_margin == pytest.approx(0.02)
+    saved = getattr(w, "perceived", None)
+    try:
+        w.perceived, w.perceived_k = {"b_K_0": (0.0, 0.0, 0.003), "b_Q_0": (0.0, 0.0, 0.001)}, 2.0
+        assert cl.visible_range() == pytest.approx(0.02 - 2.0 * 0.003)
+        assert cl.visible_range(inflate=False) == pytest.approx(0.02)
+        w.perceived = {"b_K_0": (0.0, 0.0, 0.02)}
+        assert cl.visible_range() == 0.0                               # never negative
+    finally:
+        w.perceived = saved
+
+
+@pytest.mark.parametrize("floor_in_model", [True, False], ids=["floor_on", "floor_off"])
+def test_d1e2_keeps_clear_of_the_king_with_the_floor_on_or_off(long_twin, monkeypatch, floor_in_model):
+    """With IK_FLOOR_IN_MODEL=0 a reading far from every piece is 1.0, not the floor's 0.05: the skip must not run to the end of the path."""
+    from ik_chess import motion
+    monkeypatch.setattr(motion, "FLOOR_IN_MODEL", floor_in_model)
+    cfg, tw = long_twin
+    fen, uci = SCAN_CASES[6]
+    board, mv = chess.Board(fen), chess.Move.from_uci(uci)
+    p = _plan(cfg, tw, fen, uci)
+    ign = _moved_bodies(tw, board, mv)
+    d = min(tw.mo.cl.min_dist(q, ignore=ign, floor=False, statics=False) for q in p.traj)
+    assert d >= FM.MIN_CLEAR, f"{uci}: {1000 * d:.2f} mm from a piece"
