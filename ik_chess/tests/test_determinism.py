@@ -36,14 +36,12 @@ def _check_plies(a, b):
 
 def test_ply_comparison_treats_identical_failed_plies_as_equal_but_as_failures():
     """#473: the old `a["plies"] == b["plies"]` called two identical traces holding a failed ply (err_mm NaN) 'not bit-identical'."""
-    nan = float("nan")
-    ply = dict(uci="e7e5", ok=False, phase="grasp", err_mm=nan, sim_s=1.25)
-    a, b = (json.loads(json.dumps(dict(plies=[ply]))) for _ in range(2))      # as _play returns them: each parse makes its OWN NaN object (list == list short-cuts on identical objects)
+    a, b = (dict(plies=[dict(uci="e7e5", ok=False, phase="grasp", err_mm=float("nan"), sim_s=1.25)]) for _ in range(2))      # two DISTINCT NaN objects (json.loads happens to hand out one shared NaN, which hides the problem; a NaN from arithmetic does not)
     assert a["plies"] != b["plies"]                       # the old comparison: wrongly "different"
     assert _canon(a["plies"]) == _canon(b["plies"])       # the new one: equal
     with pytest.raises(AssertionError, match="FAILED"):
         _check_plies(a, b)
-    good = dict(plies=[dict(ply, ok=True, phase="done", err_mm=1.5)])
+    good = dict(plies=[dict(uci="e7e5", ok=True, phase="done", err_mm=1.5, sim_s=1.25)])
     _check_plies(good, dict(plies=[dict(good["plies"][0])]))
     with pytest.raises(AssertionError) as e:           # a real difference is still caught, and is not mislabelled a failure
         _check_plies(good, dict(plies=[dict(good["plies"][0], err_mm=1.500001)]))
