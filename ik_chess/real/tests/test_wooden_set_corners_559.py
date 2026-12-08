@@ -88,6 +88,7 @@ def test_go_home_keeps_the_planner_margin_to_every_tray_piece(piece, uci, tw):
         tw.srv.hooks.remove(hook)
         tw.mo.log, tw.player.strict_touch = old_log, False
     homes = [l for l in log if l.startswith("go_home: candidate")]
+    print("TRAYTEST", uci, "go_home:", *homes, sep="\n  ")
     assert homes and all("predicted executed clearance" in l for l in homes), homes          # the choice was made on the predicted executed path
     assert best, "no tray piece came within 25 cm of the TCP: the test measured nothing"
     worst = min(best.items(), key=lambda kv: kv[1][0])
