@@ -1,9 +1,17 @@
 import numpy as np
+from ik_chess import motion as MO
+_LOG = []
+_orig = MO.Skills._settle
+def _spy(self, why):
+    t = _orig(self, why)
+    _LOG.append((why, round(float(t), 3)))
+    return t
+MO.Skills._settle = _spy
 from real.tests.test_play_sim import game_run  # noqa: F401  (module fixture)
 
 def test_probe(game_run):
     s, g, plans = game_run
-    log = list(getattr(s.twin.mo, "settle_log", []))
+    log = list(_LOG)
     secs = [x for _, x in log]
     pre = [x for w, x in log if w.startswith("before the slide")]
     post = [x for w, x in log if w.startswith("after")]
