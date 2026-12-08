@@ -71,3 +71,4 @@ def test_the_pawns_believed_hold_pose_matches_where_it_sits_in_the_jaws(attempts
     h = attempts[0][3]
     assert h["typ"] == "pawn"
     assert abs(h["axial_used_mm"]) < 0.5, f"the planner believes the pawn sits {h['axial_used_mm']} mm (along the jaw axis) from where it is in the jaws; the jaws' own gap says {h['axial_gap_mm']} mm"
+
