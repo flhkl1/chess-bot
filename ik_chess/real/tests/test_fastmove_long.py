@@ -1,0 +1,120 @@
+"""The fast mover on the long rig's own config (calib/ik_real_long.json: the 42 mm board and the wooden set, its queen 81 mm and king 73 mm
+measured in #558). The hover and the carry come from that set, and a queen carried over a standing king keeps its base above the king: 12-07
+19:26, a fast d6 -> d8 carried the queen over the king on d7 with the plastic set's constants (tallest 55 mm), its base at ~67 mm, and the king
+went missing from the overhead read. Builds the real twin (MuJoCo)."""
+import os
+from pathlib import Path
+
+import chess
+import numpy as np
+import pytest
+
+from real import fastmove as FM
+
+ROOT = Path(__file__).resolve().parents[3]
+CFG = ROOT / "calib" / "ik_real_long.json"
+pytestmark = pytest.mark.skipif(not (ROOT / "calib" / "piece_profiles_long.json").exists(), reason="needs the long rig's wooden-set profiles")
+
+
+@pytest.fixture(scope="module")
+def long_twin():
+    from real.boardlayout import load_model
+    from real.config import Config
+    from real.twin import Twin
+    cwd = os.getcwd()
+    os.chdir(ROOT)                                  # the rig's config names its files relative to the repo root
+    try:
+        cfg = Config.load(str(CFG))
+        tw = Twin(cfg, load_model(cfg.board_model))
+    finally:
+        os.chdir(cwd)
+    FM.set_speeds(cfg)
+    yield cfg, tw
+    FM.set_speeds(None)
+
+
+@pytest.fixture(autouse=True)
+def _no_budget(monkeypatch):
+    monkeypatch.setattr(FM, "PLAN_BUDGET_S", 120.0)       # a cold grasp-IK memo on a shared runner: the rig's 2.5 s search budget is not tested here
+
+
+def _rest(tw):
+    q = np.asarray(tw.ready_q(), float).copy()
+    q[4] = 0.0                                             # FastHands' rest pose
+    return q
+
+
+def _plan(cfg, tw, fen, uci):
+    try:
+        return FM.plan(tw, chess.Board(fen), chess.Move.from_uci(uci), _rest(tw), cfg, q_end=_rest(tw), cap_s=None)
+    except FM.FastPlanError as e:
+        pytest.fail(f"no fast plan for {uci} at the wooden set's heights (hover {1000 * FM.hover_z(tw):.0f} mm): {str(e)[:1500]}")
+
+
+def _held_base(tw, p, name):
+    """The held piece's base (n, 3) from the grasp checkpoint to the release: gh under the TCP along the approach axis."""
+    c = p.checkpoints[0][0]
+    g = p.traj[:, 5]
+    rel = next(k for k in range(c + 1, len(p.traj)) if g[k] > g[k - 1] + 1e-4)          # the jaw begins to open
+    gh = float(tw.mo.spec(name)[1])
+    out = []
+    for q in p.traj[c:rel]:
+        tcp = np.asarray(tw.kin.fk(q[:5])[0], float)
+        tilt, _ = tw.kin.tilt_yaw_deg(q[:5])
+        out.append(tcp + gh * FM._axis(tw, tcp[:2], tilt))
+    return np.array(out)
+
+
+def test_the_hover_and_the_carry_heights_come_from_the_wooden_set(long_twin):
+    cfg, tw = long_twin
+    assert tw.L.tallest == pytest.approx(0.081, abs=1e-6)
+    assert FM.tallest_m(tw) == pytest.approx(0.081, abs=1e-6)
+    assert FM.hover_z(tw) == pytest.approx(0.081 + FM.HOVER_CLEAR, abs=1e-6)
+
+
+def test_a_queen_carried_over_a_standing_king_keeps_its_base_above_the_king(long_twin):
+    cfg, tw = long_twin
+    p = _plan(cfg, tw, "8/3k4/3q4/8/8/8/8/4K3 b - - 0 1", "d6d8")     # the 19:26 move: d6 -> d8 over the king on d7
+    queen, king = tw.player.sq2name["d6"], tw.player.sq2name["d7"]
+    base = _held_base(tw, p, queen)
+    k_xy = np.asarray(tw.L.square_xy("d7"), float)
+    king_top = float(tw.L.top_at(k_xy)) + float(tw.mo.spec(king)[3])
+    assert float(tw.mo.spec(king)[3]) == pytest.approx(0.073, abs=1e-6)
+    over = np.linalg.norm(base[:, :2] - k_xy, axis=1) < 0.030               # the queen's foot (r 12 mm) over the king's (r 12 mm), 6 mm to spare
+    assert over.any(), "the carry does not pass over d7"
+    gap = float(base[over, 2].min()) - king_top
+    assert gap > 0.006, f"the queen's base passes {1000 * gap:.1f} mm over the king's top (CARRY_CLEAR {1000 * FM.CARRY_CLEAR:.0f} mm)"
+
+
+def test_a_carry_to_the_tray_stays_level_over_the_board(long_twin):
+    """A capture's victim rides to the robot's tray on the table, ~25 mm under the board top: its carry stays at the board's height
+    until it is over the tray (it used to slope down towards the table across the board's edge)."""
+    cfg, tw = long_twin
+    p = _plan(cfg, tw, "4k3/8/8/8/3Q4/4q3/8/4K3 b - - 0 1", "e3d4")      # the white queen on d4 goes to the tray first
+    victim = tw.player.sq2name["d4"]
+    base = _held_base(tw, p, victim)
+    top = float(tw.L.top_max)
+    on_board = np.array([tw.L.square_of_xy(b[:2]) is not None for b in base])
+    high = base[:, 2] > top + FM.tallest_m(tw)
+    assert on_board.any() and high.any()
+    i0 = int(np.argmax(high))                                               # up at the carry height over d4
+    off = np.flatnonzero(~on_board[i0:])
+    i1 = i0 + (int(off[0]) if len(off) else len(base))                      # off the squares, towards the tray
+    assert i1 > i0 and high[i0:i1].all(), (f"the carried queen dips to {1000 * (base[i0:i1, 2].min() - top):.0f} mm over the board top before it "
+                                           f"leaves the squares (the tallest piece: {1000 * FM.tallest_m(tw):.0f} mm)")
+
+
+@pytest.mark.parametrize("fen,uci", [
+    (chess.STARTING_FEN, "e2e4"),
+    (chess.STARTING_FEN, "g1f3"),
+    ("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "d7d5"),
+    ("rnbqkbnr/pppppppp/8/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 1", "b8c6"),
+    ("rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3", "d1e2"),
+    ("rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPPQPPP/RNB1KB1R b KQkq - 1 3", "d8f6"),
+])
+def test_moves_on_both_ranks_still_plan_at_the_wooden_set_heights(long_twin, fen, uci):
+    """The raised hover (103 mm) and carries (the queen's base 93 mm up) must still reach the back ranks: rank 8 next to the base, rank 1 at full
+    reach."""
+    cfg, tw = long_twin
+    p = _plan(cfg, tw, fen, uci)
+    assert len(p.kinds) == len(p.traj) and p.checkpoints

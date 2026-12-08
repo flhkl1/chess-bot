@@ -53,7 +53,7 @@ def _fake_plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=Fal
 
 def _plan_twin():
     sq2name = {chess.square_name(s): f"p_{chess.square_name(s)}" for s in chess.SQUARES}
-    L = types.SimpleNamespace(top_max=0.0, tray_slot=lambda rk, idx: (0.1, 0.4, 0.0))
+    L = types.SimpleNamespace(top_max=0.0, tallest=0.053, tray_slot=lambda rk, idx: (0.1, 0.4, 0.0))
     kin = types.SimpleNamespace(fk=lambda q5: (np.array([0.0, 0.2, 0.3 * q5[1]]),), pan_xy=np.zeros(2))
     return types.SimpleNamespace(L=L, kin=kin, _begin=lambda q, b: None, w=types.SimpleNamespace(tray_next=[0]),
                                  player=types.SimpleNamespace(sq2name=sq2name))
@@ -192,7 +192,7 @@ class _Kin:
 
 def _escape_twin(reach_z=None, blocked=lambda row: False):
     cl = types.SimpleNamespace(min_dist=lambda row, ignore=(), detail=False: ((-0.002, ("", "", "arm", "w_P_2")) if blocked(row) else (0.05, None)))
-    return types.SimpleNamespace(kin=_Kin(reach_z), L=types.SimpleNamespace(top_max=0.0), _begin=lambda q, b: None,
+    return types.SimpleNamespace(kin=_Kin(reach_z), L=types.SimpleNamespace(top_max=0.0, tallest=0.053), _begin=lambda q, b: None,
                                  mo=types.SimpleNamespace(g_for_gap=lambda gap: 0.6, cl=cl), player=types.SimpleNamespace(sq2name={}))
 
 

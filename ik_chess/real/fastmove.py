@@ -23,9 +23,10 @@ from .twin import Plan
 DT = 0.02
 V_PEAK = 1.5             # rad/s peak joint speed (the long config's cap, max_speed_rad_s, is 1.6: retime() never stretches a fast move)
 CAP_S = 10.0             # the hard cap: planning + the planned motion
-HOVER_Z = 0.075          # m over the board top: the empty jaw's tips (~6 mm under the TCP) clear the king (53 mm) by ~15 mm
-TALLEST = 0.055          # m: the tallest piece standing anywhere
-CARRY_CLEAR = 0.012      # m: the carried piece's bottom over TALLEST
+HOVER_Z = 0.075          # m over the board top: the lowest hover (the nov21 plastic set: the empty jaw's tips, ~6 mm under the TCP, ~15 mm over its 53 mm king)
+HOVER_CLEAR = 0.022      # m: the hover's TCP over the tallest piece of the session's set (hover_z)
+TALLEST = 0.055          # m: the lowest "tallest piece" a carry clears (the plastic set's king; tallest_m)
+CARRY_CLEAR = 0.012      # m: the carried piece's bottom over the tallest piece
 COLUMN = 0.03            # m: the last part of a descent (and the first of a lift) is straight along the column
 PUSH_MARGIN = 0.004      # m: the fixed pad's stand-off from the piece before the close
 OPEN_EXTRAS = (0.014, 0.011, 0.008, 0.006, 0.004)   # m: jaw opening beyond the piece, the widest that clears the neighbours (27 mm squares: 14 mm hit
@@ -44,6 +45,19 @@ HEADS_DEG = (45, 135, -45, -135, 0, 90, 180, -90)    # jaw headings relative to 
 
 class FastPlanError(RuntimeError):
     pass
+
+
+def tallest_m(tw):
+    """Height (m) of the tallest piece of the session's set (the twin's layout: the measured profiles, setup.piece_profiles). 12-07, the
+    wooden set: queen 81 mm, king 73; the constants here were the plastic set's (TALLEST 55 mm), and a queen carried d6 -> d8 ran its base
+    at ~67 mm over the board, through the 73 mm king on d7. The set's tallest, not the tallest piece on the board: the wooden bishop,
+    knight and rook (~62 / 50 / 48 mm) still have the plastic profiles (36 / 40 / 33 mm) in the twin, so only the set's tallest bounds them."""
+    return max(TALLEST, float(tw.L.tallest))
+
+
+def hover_z(tw):
+    """The hover (m, the TCP over the board top under it): the empty jaw crosses the board there and the columns start there."""
+    return max(HOVER_Z, tallest_m(tw) + HOVER_CLEAR)
 
 
 def _minjerk(n):
@@ -249,7 +263,7 @@ HEADS15 = (45, 135, -135, -45, 30, 60, 120, 150, -150, -120, -60, -30, 15, 75, 1
 def _far(tw, q):
     """The arm stands well above the hover height (the match's rest pose): the first move leaves it by a joint-space section, not a line."""
     p = np.asarray(tw.kin.fk(np.asarray(q, float)[:5])[0], float)
-    return bool(p[2] - tw.L.top_max > HOVER_Z + 0.04)
+    return bool(p[2] - tw.L.top_max > hover_z(tw) + 0.04)
 
 
 def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
@@ -273,7 +287,9 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
     g_pinch = float(tw.mo.g_for_gap(2 * rg))
     g_deep = max(g_pinch - 0.12, -0.17)
     g_hold = g_pinch - SQUEEZE
-    carry_z = max(HOVER_Z, TALLEST + CARRY_CLEAR + gh)
+    hover = hover_z(tw)
+    carry_z = max(hover, tallest_m(tw) + CARRY_CLEAR + gh)   # the held piece hangs gh under the TCP: its base CARRY_CLEAR over the tallest piece
+    top_c = max(float(L.top_max), top_src, top_dst)            # ... standing anywhere on the board (a tray slot is lower: the carry stays level)
     q_s = np.asarray(q_start, float)
     p0 = np.asarray(tw.kin.fk(q_s[:5])[0], float)
     tilt0, yaw0 = tw.kin.tilt_yaw_deg(q_s[:5])
@@ -351,7 +367,7 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
                     return None
                 tag = f"pick {hd}/{oe * 1000:.0f}mm/t{tp:+.0f}"
                 ap = _axis(tw, c_src, tp)
-                h_src = _up(g_pt, ap, HOVER_Z - gh)
+                h_src = _up(g_pt, ap, hover - gh)
                 column = _line(h_src, _up(g_pt, ap, COLUMN), 0.02) + _line(_up(g_pt, ap, COLUMN), g_pt, 0.01)
                 if joint_start:                                     # from the rest pose: joint space to the hover, then down the column
                     sol = _grasp_ik(tw, g_pt, ap, gh, yaw, tp, (ready, q_s))
@@ -399,8 +415,8 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
             # the jaw keeps the pick's tilt and heading only along the two columns (COLUMN long); up to the carry height, across and down to the
             # place column it turns and re-tilts gradually (f8: the tilted pick column could not climb to the carry height near the base)
             col_s, col_d = _up(g_pt, ap, COLUMN), _up(p_pt, ad, COLUMN)
-            k_src = np.r_[col_s[:2], top_src + carry_z]
-            h_dst = np.r_[col_d[:2], top_dst + carry_z]
+            k_src = np.r_[col_s[:2], top_c + carry_z]
+            h_dst = np.r_[col_d[:2], top_c + carry_z]
             b_pts = _line(g_pt, col_s, 0.01)
             nb0 = len(b_pts)
             mid = _line(col_s, k_src, 0.02) + _line(k_src, h_dst, 0.04) + _line(h_dst, col_d, 0.02)
@@ -418,7 +434,7 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
             if qb is None:
                 WHY.append(f"{tag}: IK ({IK_FAIL[0]}; lift {nb0}, carry to {nb1})")
                 continue
-            qc = _ik_path(tw, _line(p_pt, _up(p_pt, ad, HOVER_Z - gh), 0.01), yaw, qb[-1], tilt=td)
+            qc = _ik_path(tw, _line(p_pt, _up(p_pt, ad, hover - gh), 0.01), yaw, qb[-1], tilt=td)
             if qc is None:
                 WHY.append(f"{tag}: IK of the retreat")
                 continue
@@ -456,12 +472,14 @@ def _aligned(tw, seed, p, yaw):
 def _grasp_ik(tw, g_pt, ap, gh, yaw, tilt, seeds):
     """(hover [q5], column [q5, q5]) of the grasp at g_pt (heading yaw, tilt deg), or None. Tried from the first seed turned toward the
     target (_aligned), then from each seed as it is; the first two (the ready pose's) results are remembered."""
-    key = (tuple(np.round(np.asarray(g_pt, float) / 0.00025).astype(int)), round(float(yaw), 3), round(float(tilt), 2), round(float(gh), 4))
+    hover = hover_z(tw)
+    key = (tuple(np.round(np.asarray(g_pt, float) / 0.00025).astype(int)), round(float(yaw), 3), round(float(tilt), 2), round(float(gh), 4),
+           round(hover, 4))
     if key in _IK_MEMO:
         return _IK_MEMO[key]                                # solved, or known to have no solution from the ready pose's branches
-    seeds = [_aligned(tw, seeds[0], _up(g_pt, ap, HOVER_Z - gh), yaw)] + list(seeds)
+    seeds = [_aligned(tw, seeds[0], _up(g_pt, ap, hover - gh), yaw)] + list(seeds)
     for k, seed in enumerate(seeds):
-        qh = _ik_path(tw, [_up(g_pt, ap, HOVER_Z - gh)], yaw, seed, tilt=tilt, free_first=True)
+        qh = _ik_path(tw, [_up(g_pt, ap, hover - gh)], yaw, seed, tilt=tilt, free_first=True)
         qg = _ik_path(tw, [_up(g_pt, ap, COLUMN), g_pt], yaw, qh[0], tilt=tilt) if qh is not None else None
         sol = None if qg is None else (qh, qg)
         if sol is not None:
@@ -640,7 +658,7 @@ def transit(tw, board: chess.Board, q_from, q_to, where=None, ignore=()) -> Plan
 def _in_column(tw, q):
     """The jaw is down among the pieces: its TCP under the hover height over the board's highest point (a grasp, a place, a column)."""
     p = np.asarray(tw.kin.fk(np.asarray(q, float)[:5])[0], float)
-    return bool(p[2] - tw.L.top_max < HOVER_Z - 0.005)
+    return bool(p[2] - tw.L.top_max < hover_z(tw) - 0.005)
 
 
 def escape(tw, board: chess.Board, q_now, q_to, where=None, ignore=(), open_to=None) -> Plan:
@@ -693,7 +711,7 @@ def memo_key(cfg) -> str:
     for f in (cfg.board_model, cfg.joint_residual):
         if f and Path(f).exists():
             h.update(Path(f).read_bytes())
-    h.update(json.dumps([HOVER_Z, COLUMN, PUSH_MARGIN, OPEN_EXTRAS, TILTS, HEADS15]).encode())
+    h.update(json.dumps([HOVER_Z, HOVER_CLEAR, COLUMN, PUSH_MARGIN, OPEN_EXTRAS, TILTS, HEADS15]).encode())
     return h.hexdigest()[:16]
 
 
