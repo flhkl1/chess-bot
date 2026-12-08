@@ -135,3 +135,28 @@ def test_diag_e7e5_place_decomposition():
                 p2 = t2._plan_move_impl(board, mv, np.asarray(s2.home, float).copy(), None)
             e2 = None if p2.result is None else float(p2.result.err_mm)
             print(f"DIAG540 RESET attempt {k + 1}: in-sequence err_mm={rows[k]['err_raw']!r} fresh-session err_mm={e2!r} diff={None if e2 is None or rows[k]['err_raw'] is None else e2 - rows[k]['err_raw']!r} yaw fresh={(t2.mo.place_log[-1:] or [{}])[-1].get('yaw_deg')}")
+
+
+def test_diag_hold_belief():
+    """One placement attempt of DIAG540_MOVE on DIAG540_FEN at jaw mu DIAG540_MU: what the planner BELIEVES about the piece in the jaws after the close (nominal radius vs the measured jaw gap), and where it lands."""
+    from real.config import Config
+    from real.safety import EStop
+    from real.session import DRY, FULL, Session
+    fen = os.environ.get("DIAG540_FEN", T.AFTER_E4.fen())
+    uci = os.environ.get("DIAG540_MOVE", "e7e5")
+    mu = float(os.environ.get("DIAG540_MU", T.RIG_JAW_MU))
+    cfg = Config(arm="long", setup=dict(T.TEAM_SET, jaw_mu=mu))
+    mk = lambda mode, drv=None, **kw: Session(cfg, T.BM, mode, driver=drv, out=lambda *a: None, sleep=T.NOSLEEP, estop=EStop(use_keyboard=False, use_signal=False), **kw)
+    s0 = mk(DRY)
+    s = mk(FULL, MockDriver(s0.ready, lag=1.0, piece_jaw=0.15), input_fn=lambda p: "y")
+    board, mv = chess.Board(fen), chess.Move.from_uci(uci)
+    tw = s.twin
+    mo, w = tw.mo, tw.w
+    print("DIAG540 WRIST", len(w.L.wrist_geoms), w.L.wrist_mass, len(w.L.wrist_contacts))
+    with tw._own_jaw_mu():
+        p = tw._plan_move_impl(board, mv, np.asarray(s.home, float).copy(), None)
+    hl = mo.hold_log[-1] if mo.hold_log else {}
+    pl = mo.place_log[-1] if mo.place_log else {}
+    print("DIAG540 HOLD " + json.dumps(dict(move=uci, mu=mu, gap_types=os.environ.get("IK_HOLD_GAP_TYPES", "default"), ok=bool(p.ok), why=getattr(p, "why", ""), typ=hl.get("typ"), axial_nominal=hl.get("axial_nominal_mm"), axial_gap=hl.get("axial_gap_mm"),
+                                          axial_used=hl.get("axial_used_mm"), trans=hl.get("trans_mm"), z=hl.get("z_mm"), tilt=hl.get("tilt_deg"), err_mm=None if p.result is None else round(float(p.result.err_mm), 2),
+                                          err_in_jaws=pl.get("err_in_jaws_mm"), kick=pl.get("open_shift_mm"), yaw=pl.get("yaw_deg"))))
