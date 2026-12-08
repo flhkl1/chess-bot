@@ -28,7 +28,7 @@ Branch `jack/queen-grasp` (this PR). Data: `results/queen_grasp_1207/`. Scripts:
   - One view only, so heights are ±3 mm: a piece off-centre along the line of sight reads taller or shorter. Widths are ±1 mm.
   - Check: the d2 pawn reads 35 mm; main measured 34.4.
 
-![side views](../results/queen_grasp_1207/queen_king_side_views.jpg)
+The rectified side views (from the rig's overhead camera) are kept on the rig PC (`chess-bot-long-arm/runs/queen_king_side_views_1207.jpg`), not committed: the repo is public and camera images need Jack's OK.
 
 | piece (square, Jack's setup) | height | profile (diameter, mm) | centre of mass (uniform wood) |
 |---|---|---|---|
