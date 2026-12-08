@@ -135,6 +135,7 @@ class Clearance:
                 x = m.body_parentid[x]
         self.arm_g = np.flatnonzero(np.isin(m.geom_bodyid, list(arm_bodies)) & (m.geom_contype > 0))
         m.geom_margin[self.arm_g] = margin
+        self.contact_margin = float(margin)      # min_dist sees a piece or a solid only through a contact, and the arm geoms make one from this far (#579)
         self.pd = mujoco.MjData(m)
         self.n_calls = 0                 # #167: clearance evaluations so far; the planner's search budgets count these (deterministic), never the wall clock
         self.piece_g = {n: np.flatnonzero(m.geom_bodyid == w.bid[n]) for n in w.names}
@@ -258,6 +259,18 @@ class Clearance:
                 for g in self.piece_g[n]:
                     sg[int(g)] = k * float(sig)
         return sg
+
+    def visible_range(self, inflate=True):
+        """How far (m) from the arm a piece or solid is guaranteed to be seen by min_dist (#579). It gets those distances from contacts
+        only, and the arm geoms make a contact from `contact_margin`: beyond it a reading is 1.0, or the floor's 0.05 cap, whatever stands
+        there. A piece the planner only perceives counts k x sigma closer than its estimate, and min_dist applies that only to a piece
+        that makes a contact: one just outside the margin can be that much nearer than the margin shows. A path check may therefore
+        take no more of a reading than this: slack = min(d, visible_range) - MIN_CLEAR."""
+        infl = 0.0
+        per = getattr(self.w, "perceived", None) if inflate else None
+        if per:
+            infl = float(getattr(self.w, "perceived_k", 2.0)) * max(float(v[2]) for v in per.values())
+        return max(self.contact_margin - infl, 0.0)
 
     def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True):
         self.n_calls += 1                  # #307: the planner's evaluation counter (the budgets count calls, not seconds)
