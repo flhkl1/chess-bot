@@ -91,6 +91,7 @@ jobs:
             /ci/
             /tools/
             /conftest.py
+            /.gitignore
             /pyproject.toml
             /hardware/so101_long_print/
             /docs/LEGACY_NAMES.md
