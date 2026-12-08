@@ -35,6 +35,11 @@ def _cam_variant():
 
 def test_diag_e7e5_place_decomposition():
     cam = _cam_variant()
+    try:
+        cpu = [l.split(':')[1].strip() for l in open('/proc/cpuinfo') if l.startswith('model name')][0]
+    except Exception:      # noqa: BLE001
+        cpu = '?'
+    print('DIAG540 CPU', cpu)
     s0 = T.sess(T.DRY)
     s = T.sess(T.FULL, MockDriver(s0.ready, lag=1.0, piece_jaw=0.15), input_fn=lambda p: "y")
     board, mv = T.AFTER_E4, chess.Move.from_uci("e7e5")
@@ -65,11 +70,11 @@ def test_diag_e7e5_place_decomposition():
         return r
     mo._seat = seat
 
-    gh0 = mo.go_home
+    gh0 = mo.flush
 
     def go_home(*a, _o=gh0, **k):
-        nm = mo._placed if getattr(mo, "_placed", None) else None
-        if nm is None:
+        nm = mo._placed if getattr(mo, "_placed", None) and mo.held is None else None
+        if nm is None or "inj_mm" not in cur or w.where.get(nm, ("",))[0] != "sq":
             return _o(*a, **k)
         tgt = np.asarray(w.L.square_xy("e5"), float)
         p0 = w.pos(nm)[:2].copy()
@@ -91,10 +96,10 @@ def test_diag_e7e5_place_decomposition():
             r = _o(*a, **k)
         finally:
             mo.srv.hooks.remove(hk)
-        cur["go_home"] = dict(moved_mm=round(float(np.linalg.norm(w.pos(nm)[:2] - p0)) * 1000, 2), **ev)
+        cur.setdefault("flushes", []).append(dict(moved_mm=round(float(np.linalg.norm(w.pos(nm)[:2] - p0)) * 1000, 2), **ev))
         cur["err_before_go_home"] = round(float(np.linalg.norm(p0 - tgt)) * 1000, 2)
         return r
-    mo.go_home = go_home
+    mo.flush = go_home
 
     impl0 = tw._plan_move_impl
     rows = []
@@ -104,7 +109,7 @@ def test_diag_e7e5_place_decomposition():
         p = _o(b, m, q, off)
         pl = mo.place_log[-1] if mo.place_log else {}
         hl = mo.hold_log[-1] if getattr(mo, "hold_log", None) else {}
-        rows.append(dict(cur, ok=bool(p.ok), err_mm=None if p.result is None else round(float(p.result.err_mm), 2),
+        rows.append(dict(cur, ok=bool(p.ok), err_mm=None if p.result is None else round(float(p.result.err_mm), 2), err_raw=None if p.result is None else float(p.result.err_mm),
                          hold={k: hl.get(k) for k in ("axial_used_mm", "trans_mm", "z_mm", "tilt_deg", "axial_gap_mm", "half_gap_mm")},
                          place={k: pl.get(k) for k in ("err_in_jaws_mm", "tilt_in_jaws", "open_shift_mm", "err_released_mm", "height_mm", "yaw_deg", "tcp_move_open_mm")}))
         return p
@@ -129,4 +134,4 @@ def test_diag_e7e5_place_decomposition():
             with t2._own_jaw_mu():
                 p2 = t2._plan_move_impl(board, mv, np.asarray(s2.home, float).copy(), None)
             e2 = None if p2.result is None else float(p2.result.err_mm)
-            print(f"DIAG540 RESET attempt {k + 1}: in-sequence err_mm={rows[k]['err_mm']} fresh-session err_mm={e2} diff={None if e2 is None or rows[k]['err_mm'] is None else round(e2 - rows[k]['err_mm'], 6)} yaw fresh={(t2.mo.place_log[-1:] or [{}])[-1].get('yaw_deg')}")
+            print(f"DIAG540 RESET attempt {k + 1}: in-sequence err_mm={rows[k]['err_raw']!r} fresh-session err_mm={e2!r} diff={None if e2 is None or rows[k]['err_raw'] is None else e2 - rows[k]['err_raw']!r} yaw fresh={(t2.mo.place_log[-1:] or [{}])[-1].get('yaw_deg')}")
