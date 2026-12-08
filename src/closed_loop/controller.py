@@ -61,6 +61,8 @@ class LoopConfig:
     z_tol: float = 0.002              # a level counts as converged within this height error (m)
     tol_along_mm: float = 0.0         # > 0: the xy tolerance is ACROSS the jaw axis (the narrow pads) and this one along it (the opening)
     seed_gain: float = 0.0            # > 0: the first look's prediction is FK moved by droop_prior(gain); other gains are tried when it finds no pose
+    seed_retry: bool = False          # the same retries with seed_gain 0: the first look starts from FK as it is (a rig whose calibration holds the
+                                      # sag) and tries the droop gains, nearest first, only when FK alone finds no pose
     tcp_bias: tuple = (0.0, 0.0, 0.0) # m, board frame: where the grasp point really is minus where vision puts it (seen at the rig)
     grasp_bias: tuple = (0.0, 0.0, 0.0)   # m, GRIPPER frame (u toward the moving jaw, v along the pads, w): the same kind of correction, but it
                                       # turns with the gripper. A camera-to-pads error is fixed in this frame; tcp_bias is right for one heading only
@@ -266,7 +268,10 @@ class WristServo:
         the 45 mm gate take at a long reach. Predict with the droop model at the current gain; without a pose, at other gains."""
         base = self.w.base_B
         tried = []
-        for g in [self.seed_g] + [v for v in (1.0, 0.35, 1.4, 0.7, 1.8, 0.0, 2.3) if abs(v - self.seed_g) > 0.12]:
+        others = [v for v in (1.0, 0.35, 1.4, 0.7, 1.8, 0.0, 2.3) if abs(v - self.seed_g) > 0.12]
+        if self.c.seed_retry:                # nearest first: from a calibrated FK (gain 0) the small droops before the large ones
+            others.sort(key=lambda v: abs(v - self.seed_g))
+        for g in [self.seed_g] + others:
             pred = droop_prior(pred0, base, *SEED_DEFAULT, gain=g)
             bp = self.per.board_pose(img, pred, trusted=False)
             tried.append(round(float(g), 2))
@@ -284,7 +289,7 @@ class WristServo:
         self.last_read = None
         img = self.w.frame(tag)
         pred = self.predict_cam()
-        seed = self.c.seed_gain > 0 and self.n_fix == 0 and not self.trusted and hasattr(self.w, "base_B")
+        seed = (self.c.seed_gain > 0 or self.c.seed_retry) and self.n_fix == 0 and not self.trusted and hasattr(self.w, "base_B")
         pred0 = pred
         if seed:
             pred, bp = self.seeded_pose(img, pred0)
