@@ -11,4 +11,3 @@ find "$Y/src" -name __pycache__ -prune -exec rm -rf {} +
 for f in go.sh cl.sh run_bg.sh summ.py; do cp "$HERE/$f" "$Y/$f"; done
 chmod +x "$Y/go.sh" "$Y/cl.sh" "$Y/run_bg.sh"
 echo "deployed $(git -C "$SRC" log -1 --format='%h %s' 2>/dev/null | cut -c1-90) -> $Y"
-[ -e "$Y/ik_real_long.wristonly.json" ] || echo "MISSING $Y/ik_real_long.wristonly.json: a copy of chess-bot-long-arm/calib/ik_real_long.json without the overhead camera (go.sh's CL_CFG)"
