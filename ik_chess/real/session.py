@@ -66,6 +66,7 @@ class Session:
             self.replayer.free_hold_window = int(st_.get("free_hold_window", 12))       # free-space holds: ticks without progress before the trim freezes
             self.replayer.trim_keep_close = bool(st_.get("trim_keep_close", False))     # a stall within 0.5 deg keeps the correction (no bleed-off)
             self.replayer.preclose_settle_ticks = int(st_.get("preclose_settle_ticks", 0))   # no camera look: the schedule still waits for the trim before a close
+            self.replayer.trim_pan_roll = bool(st_.get("trim_pan_roll", False))       # 12-07 queen d1: the pan and roll trim through the grasp descent (replay.Replayer._trim)
         if driver is not None and mode == FULL:
             preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection
         self.out("  " + self.twin.grasp_heights_line)

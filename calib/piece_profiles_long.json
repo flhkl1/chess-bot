@@ -1,0 +1,308 @@
+{
+ "_source": "2026-12-07 (#542, queen grasp): the LONG rig's pieces (the 42 mm board's wooden set). queen and king measured from the overhead camera (see their notes); pawn = the rig's file (main 2026-12-06: Jack's 28 mm pawn scaled to the measured 34.4 mm wooden pawn); bishop, knight and rook are STILL the nov21 plastic set (36 / 40 / 33 mm) although the wooden ones stand ~62 / ~50 / ~48 mm tall (same frame): measure them before trusting their grasp heights or clearances.",
+ "measured": {
+  "pawn": {
+   "h": 0.0344,
+   "r": [
+    11.62,
+    11.56,
+    10.31,
+    8.28,
+    6.44,
+    6.12,
+    5.15
+   ],
+   "mass": 0.0185,
+   "n": 1,
+   "h_spread_mm": [
+    34.4,
+    34.4
+   ],
+   "note": "scaled x1.229 from Jack's 28 mm pawn to the 42 mm board's 34.4 mm wooden pawn (main 2026-12-06); Jack's in calib/main42/piece_profiles.jack.json"
+  },
+  "knight": {
+   "h": 0.04,
+   "r": [
+    11.77,
+    10.64,
+    9.53,
+    8.78,
+    8.47,
+    5.15,
+    5.1,
+    4.26
+   ],
+   "mass": 0.01,
+   "n": 1,
+   "h_spread_mm": [
+    40.0,
+    40.0
+   ]
+  },
+  "bishop": {
+   "h": 0.036,
+   "r": [
+    10.66,
+    9.79,
+    7.2,
+    8.05,
+    6.75,
+    6.19,
+    4.51,
+    4.51
+   ],
+   "mass": 0.01,
+   "n": 1,
+   "h_spread_mm": [
+    36.0,
+    36.0
+   ]
+  },
+  "rook": {
+   "h": 0.033,
+   "r": [
+    11.2,
+    10.08,
+    6.76,
+    8.2,
+    7.86,
+    7.52,
+    6.66
+   ],
+   "mass": 0.01,
+   "n": 1,
+   "h_spread_mm": [
+    33.0,
+    33.0
+   ]
+  },
+  "queen": {
+   "h": 0.081,
+   "r": [
+    12.0,
+    10.75,
+    9.75,
+    9.0,
+    8.5,
+    7.75,
+    6.75,
+    6.5,
+    9.17,
+    8.69,
+    6.88,
+    6.75,
+    8.75,
+    8.31,
+    5.75,
+    4.75,
+    1.5
+   ],
+   "mass": 0.0116,
+   "n": 1,
+   "h_spread_mm": [
+    81.0,
+    81.0
+   ],
+   "note": "wooden 42 mm-board set, the piece Jack stands on d1 (the start position's queen); one overhead frame (runs/read_start_171004/read_001.jpg, 2026-12-07 17:10) rectified onto the vertical plane through d1's centre (scripts/long_arm/queen_grasp/rectify_piece.py), widths read by eye at 10 px/mm (diameter_mm), sampled at z = 5 k for the team convention; height +-3 mm (one view: the piece's offset along the line of sight), widths +-1 mm; uniform-wood volume 16.6 cm3 x 0.7 g/cm3 (mass ESTIMATED), centre of mass (uniform) 32.3 mm",
+   "diameter_mm": [
+    [
+     0,
+     24
+    ],
+    [
+     2,
+     23.5
+    ],
+    [
+     5,
+     21.5
+    ],
+    [
+     10,
+     19.5
+    ],
+    [
+     15,
+     18
+    ],
+    [
+     20,
+     17
+    ],
+    [
+     25,
+     15.5
+    ],
+    [
+     30,
+     13.5
+    ],
+    [
+     35,
+     13
+    ],
+    [
+     38,
+     17
+    ],
+    [
+     41,
+     19
+    ],
+    [
+     44,
+     18
+    ],
+    [
+     48,
+     15.5
+    ],
+    [
+     52,
+     12
+    ],
+    [
+     55,
+     13.5
+    ],
+    [
+     58,
+     16.5
+    ],
+    [
+     62,
+     18.5
+    ],
+    [
+     66,
+     16
+    ],
+    [
+     70,
+     11.5
+    ],
+    [
+     75,
+     9.5
+    ],
+    [
+     79,
+     6
+    ],
+    [
+     81,
+     0
+    ]
+   ]
+  },
+  "king": {
+   "h": 0.073,
+   "r": [
+    12.0,
+    11.25,
+    10.25,
+    9.5,
+    8.25,
+    7.0,
+    6.25,
+    7.5,
+    9.33,
+    8.25,
+    7.75,
+    8.25,
+    8.75,
+    8.25,
+    3.83
+   ],
+   "mass": 0.0115,
+   "n": 1,
+   "h_spread_mm": [
+    73.0,
+    73.0
+   ],
+   "note": "wooden 42 mm-board set, the piece Jack stands on e1 (the start position's king); one overhead frame (runs/read_start_171004/read_001.jpg, 2026-12-07 17:10) rectified onto the vertical plane through e1's centre (scripts/long_arm/queen_grasp/rectify_piece.py), widths read by eye at 10 px/mm (diameter_mm), sampled at z = 5 k for the team convention; height +-3 mm (one view: the piece's offset along the line of sight), widths +-1 mm; uniform-wood volume 16.5 cm3 x 0.7 g/cm3 (mass ESTIMATED), centre of mass (uniform) 30.1 mm",
+   "diameter_mm": [
+    [
+     0,
+     24
+    ],
+    [
+     2,
+     24
+    ],
+    [
+     5,
+     22.5
+    ],
+    [
+     10,
+     20.5
+    ],
+    [
+     15,
+     19
+    ],
+    [
+     20,
+     16.5
+    ],
+    [
+     25,
+     14
+    ],
+    [
+     30,
+     12.5
+    ],
+    [
+     35,
+     15
+    ],
+    [
+     38,
+     19
+    ],
+    [
+     41,
+     18.5
+    ],
+    [
+     45,
+     16.5
+    ],
+    [
+     50,
+     15.5
+    ],
+    [
+     55,
+     16.5
+    ],
+    [
+     60,
+     17.5
+    ],
+    [
+     65,
+     16.5
+    ],
+    [
+     67,
+     10
+    ],
+    [
+     69,
+     9
+    ],
+    [
+     72,
+     5
+    ],
+    [
+     73,
+     0
+    ]
+   ]
+  }
+ }
+}
