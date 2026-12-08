@@ -2772,16 +2772,6 @@ class Skills(Motion):
         f_start = f
         weight = float(self.w.m.body_mass[self.w.bid[name]]) * 9.81          # a piece resting on the board and carried by it alone loads it with its weight: that is "unloaded" (more is the arm pressing, less is the arm lifting it)
         f_free = weight + UNLOAD_FORCE
-        if os.environ.get("IK_UNLOAD_DIAG"):
-            w_ = self.w
-            f6_ = np.zeros(6)
-            for i_ in range(w_.d.ncon):
-                c_ = w_.d.contact[i_]
-                mujoco.mj_contactForce(w_.m, w_.d, i_, f6_)
-                if abs(f6_[0]) > 1e-3:
-                    n1 = w_.m.geom(int(c_.geom1)).name or w_.m.body(w_.m.geom_bodyid[int(c_.geom1)]).name
-                    n2 = w_.m.geom(int(c_.geom2)).name or w_.m.body(w_.m.geom_bodyid[int(c_.geom2)]).name
-                    print(f"UNLOAD contact {n1} / {n2}: N {f6_[0]:.3f} dist {1000 * float(c_.dist):.3f} mm", flush=True)
         qc = np.asarray(self.srv.q_cmd, float)
         while f > f_free and raised < UNLOAD_MAX:
             tcp = np.asarray(self.kin.fk(qc[:5])[0], float) + np.array([0.0, 0.0, UNLOAD_STEP])      # (qc is the last pose commanded here)
@@ -2792,11 +2782,6 @@ class Skills(Motion):
             self._go([qc])
             raised += UNLOAD_STEP
             f = self._board_load_window(name)
-            if os.environ.get("IK_UNLOAD_DIAG"):
-                print(f"UNLOAD  iter raised {raised * 1000:.2f} mm: load {f:.3f} N, cmd z {1000 * float(self.kin.fk(np.asarray(self.srv.q_cmd, float)[:5])[0][2]):.3f} mm (asked {1000 * float(tcp[2]):.3f}), tcp z {1000 * float(self.srv.d.site_xpos[self.rb['site']][2]):.3f}", flush=True)
-        if os.environ.get("IK_UNLOAD_DIAG"):
-            print(f"UNLOAD ncon {self.w.d.ncon} srv.d is w.d: {self.srv.d is self.w.d}", flush=True)
-            print(f"UNLOAD {name} board load {f_start:.3f} N -> {f:.3f} N, raised {raised * 1000:.2f} mm, tcp z err {1000 * (float(self.srv.d.site_xpos[self.rb['site']][2]) - float(self.kin.fk(np.asarray(self.srv.q_cmd, float)[:5])[0][2])):.3f} mm", flush=True)
         if raised > 0.0:
             self.log(f"release: {name}: put-down preload removed, command raised {raised * 1000:.2f} mm (board load {f_start:.2f} -> {f:.2f} N)")
             self.srv.wait(0.1)
@@ -3017,8 +3002,6 @@ class Skills(Motion):
         zb_ = w.L.top_at(target_xy)
         # the open moving jaw still touches the released piece (g_open is only just wider than it): the retreat would drag it up and over (h6 pawn, ply 16).
         # Open further, step by step, until the jaw is clear of it (or fully open).
-        if os.environ.get("IK_UNLOAD_DIAG"):
-            print(f"RELEASE_DIAG {name}: after the first opening height above board {1000 * float(w.pos(name)[2] - zb_):.2f} mm, tilt {w.tilt_deg(name):.1f}, touches {self._robot_touches(name)}, TCP z {1000 * float(self.srv.d.site_xpos[self.rb['site']][2]):.2f}, board top {1000 * zb_:.2f}, piece xy {np.round(w.pos(name)[:2] * 1000, 2)} target {np.round(np.asarray(target_xy)[:2] * 1000, 2)}", flush=True)
         for _ in range(8):
             if not self._robot_touches(name) or self.srv.q_cmd[5] >= float(self._ga.max()) - 1e-3:
                 break
@@ -3028,8 +3011,6 @@ class Skills(Motion):
             self._open(g_next, rate=RELEASE_RATE)
             self.srv.wait(0.15)
             self.log(f"release: {name} still touches the open jaw {self._robot_touches(name)}: opened to {self.srv.q_cmd[5]:.3f}")
-        if os.environ.get("IK_UNLOAD_DIAG"):
-            print(f"RELEASE_DIAG {name}: after the touch loop height {1000 * float(w.pos(name)[2] - zb_):.2f} mm, tilt {w.tilt_deg(name):.1f}, touches {self._robot_touches(name)}, g_cmd {float(self.srv.q_cmd[5]):.3f}", flush=True)
         if w.pos(name)[2] > zb_ + 0.006:                 # still hanging in the jaws (a wedged knight head): open fully, then wiggle the wrist roll
             self.log(f"release: {name} still {1000*(w.pos(name)[2]-zb_):.0f} mm above the board after opening: opening fully and wiggling")
             if self.log_ik:
