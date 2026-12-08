@@ -2757,6 +2757,16 @@ class Skills(Motion):
             return
         raised, f = 0.0, self._board_load(name)
         f_start = f
+        if os.environ.get("IK_UNLOAD_DIAG"):
+            w_ = self.w
+            f6_ = np.zeros(6)
+            for i_ in range(w_.d.ncon):
+                c_ = w_.d.contact[i_]
+                mujoco.mj_contactForce(w_.m, w_.d, i_, f6_)
+                if abs(f6_[0]) > 1e-3:
+                    n1 = w_.m.geom(int(c_.geom1)).name or w_.m.body(w_.m.geom_bodyid[int(c_.geom1)]).name
+                    n2 = w_.m.geom(int(c_.geom2)).name or w_.m.body(w_.m.geom_bodyid[int(c_.geom2)]).name
+                    print(f"UNLOAD contact {n1} / {n2}: N {f6_[0]:.3f} dist {1000 * float(c_.dist):.3f} mm", flush=True)
         qc = np.asarray(self.srv.q_cmd, float)
         while f > UNLOAD_FORCE and raised < UNLOAD_MAX:
             tcp = np.asarray(self.kin.fk(qc[:5])[0], float) + np.array([0.0, 0.0, UNLOAD_STEP])      # (qc is the last pose commanded here)
