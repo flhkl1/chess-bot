@@ -2770,6 +2770,8 @@ class Skills(Motion):
             return None
         raised, f = 0.0, self._board_load_window(name)
         f_start = f
+        weight = float(self.w.m.body_mass[self.w.bid[name]]) * 9.81          # a piece resting on the board and carried by it alone loads it with its weight: that is "unloaded" (more is the arm pressing, less is the arm lifting it)
+        f_free = weight + UNLOAD_FORCE
         if os.environ.get("IK_UNLOAD_DIAG"):
             w_ = self.w
             f6_ = np.zeros(6)
@@ -2781,7 +2783,7 @@ class Skills(Motion):
                     n2 = w_.m.geom(int(c_.geom2)).name or w_.m.body(w_.m.geom_bodyid[int(c_.geom2)]).name
                     print(f"UNLOAD contact {n1} / {n2}: N {f6_[0]:.3f} dist {1000 * float(c_.dist):.3f} mm", flush=True)
         qc = np.asarray(self.srv.q_cmd, float)
-        while f > UNLOAD_FORCE and raised < UNLOAD_MAX:
+        while f > f_free and raised < UNLOAD_MAX:
             tcp = np.asarray(self.kin.fk(qc[:5])[0], float) + np.array([0.0, 0.0, UNLOAD_STEP])      # (qc is the last pose commanded here)
             q5, e_, te_, he_ = self.kin.solve(tcp, plan["yaw"], plan["tilt"], qc[:5], iters=60, tol=1e-6)          # tight tolerance: ik_path accepts a 0.3 mm error, which returns the seed for a step this small
             if e_ > 1e-4 or te_ > 0.5 or abs(he_) > 0.02:
