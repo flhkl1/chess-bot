@@ -1537,7 +1537,7 @@ KNIGHT_GAP_TOL = float(_os_mod.environ.get("IK_KNIGHT_GAP_TOL", "0.003"))
 PLACE_FACING = _os_mod.environ.get("IK_KNIGHT_PLACE_FACING", "0") == "1"     # a robot-moved knight is put down facing the way it was picked (inside the prior)
 FIXED_PAD_TYPES = tuple(t for t in _os_mod.environ.get("IK_FIXED_PAD_TYPES", "pawn,bishop,rook").split(",") if t)     # piece types gripped fixed-pad-first (queen and king stay off until their short/over slide is explained)
 FIXED_PAD_TOUCH = float(_os_mod.environ.get("IK_FIXED_PAD_TOUCH_MM", "0.4")) / 1000.0     # m: gap left between the fixed pad and the piece after the slide
-HOLD_GAP_TYPES = tuple(t for t in _os_mod.environ.get("IK_HOLD_GAP_TYPES", "knight").split(",") if t)     # believed hold pose from the measured jaw gap, for these types (refit at jaw mu 0.3, noslip 5, fixed-pad-first)
+HOLD_GAP_TYPES = tuple(t for t in _os_mod.environ.get("IK_HOLD_GAP_TYPES", "knight,pawn").split(",") if t)     # believed hold pose from the measured jaw gap, for these types (knight: refit at jaw mu 0.3, noslip 5, fixed-pad-first; pawn #540: the nominal radius left the pawn 1.3-1.5 mm off the believed pose along the jaw axis at the rig's mu 0.8, the measured gap 0.0-0.1 mm)
 HOLD_AXIAL_OFFSET_MM = {"knight": 1.1}     # mm, mean (true - measured-gap estimate) along the jaw axis, mu 0.3 noslip 5, seeds 1-4 (the earlier offsets were fitted at mu 2.2 and are not used)
 FLOOR_IN_MODEL = _os_mod.environ.get("IK_FLOOR_IN_MODEL", "1") == "1"     # Clearance includes the floor plane for the distal arm geoms (gripper, jaws, wrist housing, camera)
 PARK_AT_HOME_ROLL = _os_mod.environ.get("IK_PARK_HOME_ROLL", "1") == "1"     # go_home parks at the home pose's wrist roll (not the leftover roll)

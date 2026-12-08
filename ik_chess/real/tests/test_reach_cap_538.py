@@ -4,8 +4,10 @@ send and slows the replay until the prediction is under cfg.stall_margin x the l
 
   * the three real aborts (runner logs 20261206_234426 hover a5, 20261206_235607 carry to d4, 20261207_022429 c6-f6, rows up to the abort in data/stall538_logs.json) are reproduced from cmd / meas, and the cap
     brings the PREDICTED peak of the same command stream under the limit;
-  * paired sim test: a plant whose servo lags 25 % more than the fitted model (the model under-predicts the logged stalls by up to 6 mm: its worst case) driven by the replayer through Session.hover_squares to a5
-    aborts with "stall" when the cap is off (stall_margin = 0) and completes under the 40 mm limit with the default;
+  * paired sim test (#551): a plant whose servo lags 25 % more than the fitted model (the model under-predicts the logged stalls by up to 6 mm: its worst case) driven through Session.execute with the logged c6-f6 command
+    stream (the real abort, run 20261207_022429; the stream does not depend on the Twin's planner) peaks at 47.7 mm without the cap (>= 45 mm asserted: 5 mm over the limit), aborts with "stall" when the cap is off
+    (stall_margin = 0) and completes under the 40 mm limit with the default. The same plant through a fresh hover to a5 peaks at 39.6-40.1 mm uncapped, a coin flip around the limit: on main the hover also ran a go-home
+    round trip first (Session.go_ready), which the long-arm branch dropped (arm already at the ready pose), and that moved the peak; the hover is kept as a cap-on test only;
   * a slow plan is left alone.
 Run from ik_chess/: python -m pytest real/tests/test_reach_cap_538.py -q"""
 import os
@@ -26,6 +28,7 @@ from real.safety import EStop, SafetyAbort
 from real.servo_model import FIT_LONG_538, TrackingState, stall_servo_params
 from real.session import DRY, FULL, Session
 from real.timing import predicted_stall_peak, stall_scale
+from real.twin import Plan
 
 DATA = Path(__file__).parent / "data"
 LOGS = json.loads((DATA / "stall538_logs.json").read_text())
@@ -104,18 +107,24 @@ class Plant(MockDriver):
         self.q = q
 
 
-def hover_a5(margin):
-    cfg = Config(stall_margin=margin, **RIG)
-    bm = load_model(str(DATA / BOARD["pre_ruler"]))
-    s0 = Session(cfg, bm, DRY, out=lambda *a, **kw: None)
-    plant = Plant(s0.ready, s0.twin.sag.gravity_torque, WORST_CASE)
+def drive(cfg, bm, q0, gt):
+    """A FULL Session on a Plant (worst case) at q0. The plant integrates one send per plan tick over the elapsed time of that send: the plan's tick over the replay scale."""
+    plant = Plant(q0, gt, WORST_CASE)
     s = Session(cfg, bm, FULL, driver=plant, out=lambda *a, **kw: None, sleep=lambda x: None, estop=EStop(use_keyboard=False, use_signal=False))
     run = s.replayer.run
 
     def run_(plan):
-        plant.dt = plan.dt / s.replayer.scale                      # the elapsed time of one send: the plan's tick over the replay scale
+        plant.dt = plan.dt / s.replayer.scale
         return run(plan)
     s.replayer.run = run_
+    return s
+
+
+def hover_a5(margin):
+    cfg = Config(stall_margin=margin, **RIG)
+    bm = load_model(str(DATA / BOARD["pre_ruler"]))
+    s0 = Session(cfg, bm, DRY, out=lambda *a, **kw: None)
+    s = drive(cfg, bm, s0.ready, s0.twin.sag.gravity_torque)
     try:
         s.hover_squares(chess.Board(), ["a5"])
         err = None
@@ -124,16 +133,46 @@ def hover_a5(margin):
     return s, err
 
 
-def test_without_the_cap_the_far_hover_stalls_on_the_worst_case_servo():
-    s, err = hover_a5(margin=0.0)
+def c6f6_stream(twins, margin, stall_guard_mm=40.0):
+    """The logged c6-f6 command stream (uniform ticks: the log's timestamp jitter alone breaks the speed caps) executed on the worst-case plant, with the cap `margin` and the guard `stall_guard_mm`."""
+    d = LOGS["c6f6"]
+    t0, c = np.array(d["t"]), np.array(d["cmd"])
+    t = np.arange(len(t0)) * float(np.median(np.diff(t0)))
+    tt = np.arange(0.0, t[-1], 1.0 / HZ)
+    traj = np.c_[np.stack([np.interp(tt, t, c[:, j]) for j in range(5)], 1), np.zeros(len(tt))]
+    cfg = Config(**dict(RIG, stall_guard_mm=stall_guard_mm), stall_margin=margin)
+    s = drive(cfg, load_model(str(DATA / BOARD[d["board"]])), traj[0], twins[d["board"]].sag.gravity_torque)
+    try:
+        s.execute(Plan("c6f6", traj, 1.0 / HZ))
+        err = None
+    except SafetyAbort as e:
+        err = str(e)
+    return s, err
+
+
+UNCAPPED_FLOOR_MM = 45.0           # the uncapped peak of the c6-f6 stream on the worst-case plant is 47.7 mm on main and on the long-arm branch (c2cbfd46): 7.7 mm over the 40 mm limit; the floor asserted is 5 mm over it
+
+
+def test_without_the_cap_the_logged_far_move_stalls_on_the_worst_case_servo(twins):
+    s, err = c6f6_stream(twins, margin=0.0)
     assert err is not None and err.startswith("stall:"), (err, s.replayer.max_hp_mm)
+    s, err = c6f6_stream(twins, margin=0.0, stall_guard_mm=1000.0)                 # the same run with the guard out of the way: how far over the limit it really is
+    assert err is None, err
+    assert s.replayer.max_hp_mm >= UNCAPPED_FLOOR_MM, s.replayer.max_hp_mm
+
+
+def test_with_the_cap_the_logged_far_move_completes_under_the_unchanged_limit(twins):
+    s, err = c6f6_stream(twins, margin=0.70)
+    assert err is None, err
+    assert s.replayer.max_hp_mm < 40.0, s.replayer.max_hp_mm
+    assert s.cfg.stall_guard_mm == 40.0                            # the limit is not what changed
 
 
 def test_with_the_cap_the_far_hover_completes_under_the_unchanged_limit():
     s, err = hover_a5(margin=0.70)
     assert err is None, err
     assert s.replayer.max_hp_mm < 40.0, s.replayer.max_hp_mm
-    assert s.cfg.stall_guard_mm == 40.0                            # the limit is not what changed
+    assert s.cfg.stall_guard_mm == 40.0
 
 
 def test_stock_arm_default_is_off_and_long_arm_default_is_on():
