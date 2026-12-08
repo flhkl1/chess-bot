@@ -27,6 +27,9 @@ def test_diag(monkeypatch):
                 extra=dict(near_gap=near_gap, hinge_gap=hinge, board_thick=thick, arm_raise=riser, two_robots=True, measured_housing=not long_arm))
     w, mo, pl, b = R.build(case)
     skills = pl.skills if hasattr(pl, "skills") else [mo]
+    if os.environ.get("DIAG_LOG"):
+        for s_ in skills:
+            s_.log = lambda *a: print("LOG", *a, flush=True)
     tr = T.attach(w, skills, 3, pl)
     loads = []
 
