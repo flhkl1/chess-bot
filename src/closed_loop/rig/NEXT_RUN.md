@@ -1,15 +1,18 @@
 # Next rig session: what to run, in order
 
-Written 2026-12-06 for whoever is at the rig, or their agent. It takes about 40 minutes of rig time. Background and the
-list of open problems: [`../README.md`](../README.md), section "Real arm, 2026-12-06".
+Written 2026-12-07 for whoever is at the rig, or their agent. It replaces the sheet of 12-06, whose sections 1 to 4 were
+run that night (results: [`../README.md`](../README.md), section "Real arm, the night of 2026-12-06"). About 40 minutes
+of rig time.
 
-Three things changed since the runs of that night. **None of them has run on the arm.**
+Five things changed since those runs. **None of them has run on the arm.**
 
 | change | what it should cure |
 |---|---|
-| the grasp point is corrected in the gripper frame (`GBIAS`, default `-3.9,-6.5,-8.5`) | the jaw closing on nothing at b7, the pawn held near the edge of the pads |
-| a plan after the release starts next to the last command | the gripper jumping 4 to 7 mm after a release (the pawn placed 17 mm off at e3) |
-| the piece model is retrained for this set and runs at input size 800 (`PPSZ`, `PPW`) | the pawn not found in the close looks, and read as a bishop or a king |
+| `SAG` and `SEED` default to 0; the first look starts from FK and tries the droop model only when FK finds no pose | the rig's calibration of 12-07 holds the sag itself: the old values would add it a second time |
+| `go.sh` reads the runner's config as it is at that moment | its own copy was a day behind the runner's on 12-07 (no `setup.surface`, another shoulder limit) |
+| the look after the release goes low first and ends at the carry height | the runner's move home started with parts of the gripper at 48 to 52 mm, under its floor |
+| a look that pairs only 3 to 5 board corners still gives a pose (`PRIOR`, default 1) | the place on b7: three looks without a pose in n4, two in n2, the pawn released blind |
+| `PIECE=r`, `n`, `b`, `q`, `k` | the other piece types (grasp height, radius and jaw angle per type) |
 
 ## Before the first run
 
@@ -17,11 +20,12 @@ Three things changed since the runs of that night. **None of them has run on the
 - Stop a run from any shell: `touch ~/Desktop/chess/chess-bot-long-arm/ESTOP`. The arm HOLDS its pose with the torque
   on. Remove the file before the next run.
 - One run at a time. The launcher takes the arm lock and refuses to start while another real run holds it.
-- The empty 42 mm board, rank 8 on the arm's side, one dark pawn. Camera auto exposure on.
-- Is the shoulder spring on?
-  - Spring OFF (as on 12-06 after 00:30): the defaults `SAG=38 SEED=1`. Stay on ranks 4 to 8: the shoulder stalled
-    over h2.
-  - Spring ON: put `SAG=12 SEED=0.35` in front of every `go.sh` below.
+- The 42 mm board, rank 8 on the arm's side, empty except for the piece of the run. Camera auto exposure on.
+- **The room's light on.** The rig has no light of its own and the loop sees only through the wrist camera: in a dark
+  room every look ends in `NO POSE`. If the live page's night view (#535) was used before, check that it is off: it
+  sets the wrist camera to a 1 s exposure.
+- The calibration is the one applied on 12-07 at 14:47 (flat top), spring on. If the rig was put back to an older one:
+  `SAG=12 SEED=0.35` in front of every `go.sh` (spring on), `SAG=38 SEED=1` (spring off).
 
 ## 1. Deploy (no arm, 2 minutes)
 
@@ -29,68 +33,86 @@ On the robot PC. This replaces the loop's code in `~/Desktop/chess/yuan-closed-l
 old copy next to it. Nothing in `chess-bot-long-arm` is touched.
 
 ```
-git clone --depth 1 -b closed-loop-wrist https://github.com/flhkl1/chess-bot.git ~/Desktop/chess/yuan-closed-loop/repo   # or: git -C .../repo pull
+git -C ~/Desktop/chess/yuan-closed-loop/repo pull
 ~/Desktop/chess/yuan-closed-loop/repo/src/closed_loop/rig/deploy.sh
 cd ~/Desktop/chess/yuan-closed-loop
-gh release download piecepose-v2-set42 -R flhkl1/chess-bot -D weights && (cd weights && sha256sum -c SHA256SUMS.txt)
 export PPW=~/Desktop/chess/yuan-closed-loop/weights/pose_v2_set42.pt
 ```
 
-Without `gh`: `curl -L -O --output-dir weights https://github.com/flhkl1/chess-bot/releases/download/piecepose-v2-set42/pose_v2_set42.pt`
-(sha256 `f6adbbf3b209b227d587d4d28392a120200216252f1df9826bf30aea22371878`).
-
-Without `PPW` the loop uses the old piece model. That is enough for sections 2 to 4 (one pawn: a piece of any class
-on the square is accepted). Section 5 needs the new one.
-
-`go.sh` reads `ik_real_long.wristonly.json` in that folder. It is there since 12-06: a copy of
-`chess-bot-long-arm/calib/ik_real_long.json` without the overhead camera.
-
-## 2. Dry run (twin only, no arm, 20 seconds)
+## 2. Dry runs (twin only, no arm, 20 seconds each)
 
 ```
-./go.sh b7 e5 n_dry dry && tail -5 out/n_dry.log
+./go.sh b7 e5 n_dry dry && tail -3 out/n_dry.log
+PIECE=k ./go.sh d6 f5 k_dry dry && tail -3 out/k_dry.log
 ```
 
-Expect a `post-release look:` line and `EXIT 0`. Anything else is a fault of the deploy, not of the rig.
+Expect a `post-release look:` line and `EXIT 0` in both. Anything else is a fault of the deploy, not of the rig.
 
-## 3. The grasp point: b7 and e5, four hops
+## 3. The pawn on the new calibration: four hops
 
-b7 is where the jaw closed on nothing on 12-06. Put the pawn on b7, in the middle of the square.
+Put the pawn on b7, in the middle of the square.
 
 ```
 ./go.sh b7 e5 n1 && ./go.sh e5 b7 n2 && ./go.sh b7 e5 n3 && ./go.sh e5 b7 n4
 ```
 
-After each hop read `out/NAME.log` (the per-look summary is at its end) and write down, for the table below:
+After each hop read `out/NAME.log` (the per-look summary is at its end) and write down:
 
-- `jaw closed: commanded -7.0 deg, reads X deg`. X within half a degree of the command means nothing is in the jaw
-  (12-06: -6.7). A held pawn stops the jaw clearly earlier.
-- `post-release look:` `seen_err_mm` is where the loop sees the pawn against the square's centre after the release.
-- From the person at the robot, in words:
-  - at the close, is the pawn in the middle of the pads' length, or toward their tips, or toward the palm? By about
-    how many mm?
-  - did a tip touch the board, or did the pads close above the pawn's collar?
-  - where did the pawn end against the square's centre (a ruler is fine)? `seen_err_mm` has never been checked
-    against a ruler.
+- The first look, `hover0`. A pose at once means FK alone was enough. `NO POSE` there, then `loop stopped`: run the
+  hop once more with `SAG=12 SEED=0.35` and say which of the two found the board.
+- At the hover, are the open jaw's tips clearly above the pawn's top? (With the sag counted twice they would stand
+  higher than on 12-06; with it not counted at all, lower.)
+- `jaw closed: commanded -7.0 deg, reads X deg`. A held pawn read -2.8 to -4.2 on 12-06. X within half a degree of
+  the command means nothing is in the jaw.
+- The looks of the place on b7 (`ppre0`, `pfinal0` in n2 and n4). On 12-06 they had no pose. Now they should show the
+  mode `prior` with 4 or 5 corners, and the pawn should come down on the square, not beside it.
+- `post-release look:` `seen_err_mm`, and the same by ruler.
+- After the release the arm should rise to about 90 mm before the runner moves it home, and the pawn should still
+  stand after that move (it was knocked over once on 12-06, at t09).
 
-If the jaw closes on nothing, or the pawn sits at the pads' edge: repeat the same hop with `GBIAS=-3.9,-1.4,-8.5`
-(that night's value) and with `GBIAS=-3.9,-10,-8.5`, and note which of the three centres the pawn. The second number
-is the one in doubt (somewhere from -5 to -10).
+## 4. One hop per piece type
 
-## 4. A tour: ten hops over ranks 4 to 7
-
-Only when section 3 holds the pawn. Start with the pawn on b7. One hop per command, so that every result is looked at
-before the next one. After a failed hop put the pawn on the next square by hand and go on.
+Never run on the arm with this loop. One piece on the board at a time, in the middle of its square. A capital letter
+is a white piece (`PIECE=R`).
 
 ```
-./go.sh b7 d6 t01    ./go.sh d6 g7 t02    ./go.sh g7 e4 t03    ./go.sh e4 c5 t04    ./go.sh c5 h6 t05
-./go.sh h6 a5 t06    ./go.sh a5 f4 t07    ./go.sh f4 c7 t08    ./go.sh c7 g5 t09    ./go.sh g5 d4 t10
+PIECE=r ./go.sh d6 f5 r1      PIECE=b ./go.sh d6 f5 b1      PIECE=n ./go.sh d6 f5 kn1
+PIECE=k ./go.sh d6 f5 k1      PIECE=q ./go.sh d6 f5 q1
 ```
 
-With the spring ON and the tour clean, the far ranks: `d4 e3`, `e3 c2`, `c2 f2`, `f2 e4`. Run each one with `dry`
-first. a1 and h1 are out of reach for this code (see the README): skip them.
+| piece | height | grasp height (TCP) | jaw command | where the numbers come from |
+|---|---|---|---|---|
+| pawn | 42 (it measures 36 to 37) | 16 | -7 | this loop, 12-06: 14 of 14 held |
+| rook | 41 | 20 | -6 | the open-loop test of 12-07 held it there (jaw -1.8) and set it down standing |
+| bishop | 57 | 22.5 | -6 | the same (jaw -1.8) |
+| knight | 53 | 17.5 | -2 | the same (jaw +2.4) |
+| king | 76 | 37.5 | -4 | the same (jaw -0.2) |
+| queen | 66 | 20 | -5 | a guess. The open-loop test held it at 27.5 (jaw -3.5) and it turned in the jaws |
 
-## 5. Neighbours (optional, needs `PPW`)
+All in mm and degrees. The jaw command is about 4 degrees below where the jaw should stop on the piece, as for the pawn.
+
+For each piece write down:
+
+- `jaw closed: commanded C deg, reads X deg`. If X is less than 2.5 or more than 6 degrees above C, repeat the hop
+  with `CLOSE=` X minus 4.
+- From the person at the robot: where do the pads sit on the piece? Does it lean or turn in the jaws at the lift or on
+  the way? Does it stand after the release, and how far from the square's centre?
+- The queen is the one in doubt. If it turns in the jaws at 20 mm: measure the height of its collar with a ruler and
+  try `GRASP_MM=` that height. If the jaw cannot close because the pads sit on the base: `GRASP_MM=24`.
+- The king, if it leans when the jaw pushes it to the fixed pad: `GRASP_MM=22 CLOSE=-5` (the simulation's steadiest
+  height for a set of this shape; not tried on the arm).
+
+Squares the twin refuses for a tall piece are listed in the README. The loop stops by itself there, before the grasp.
+
+## 5. The far ranks (pawn)
+
+Not run on 12-06. Run each one with `dry` first.
+
+```
+./go.sh e5 d4 f1    ./go.sh d4 e3 f2    ./go.sh e3 c2 f3    ./go.sh c2 f2 f4    ./go.sh f2 e4 f5
+```
+
+## 6. A crowded board (optional)
 
 Never run on the arm. Pawns on d5, e5 and f5; the one on e5 goes to e4.
 
@@ -98,20 +120,24 @@ Never run on the arm. Pawns on d5, e5 and f5; the one on e5 goes to e4.
 FEN="8/8/8/3ppp2/8/8/8/8 w - - 0 1" ./go.sh e5 e4 nb1
 ```
 
-Other piece types are not prepared: `go.sh` carries the pawn's grasp height, radius and jaw angles.
+With many pieces on the board the first look may pair too few corners (the crowd test of 12-07 at b7 stopped before
+the grasp). `PRIOR=2` lets the first look use the same few-corner fit from FK. It leans on the calibration: on the 135
+labelled looks of 12-07 it never took a wrong corner, but a rig whose FK is 30 mm off would. Try it only after section
+3 found the board from FK at the first look.
 
 ## What a stop means
 
 | the log says | what it is | do |
 |---|---|---|
-| `NO POSE` at the first look, then `loop stopped` | the board's lattice was not found; with the spring off the hover is about 30 mm lower than the joints say | check `SAG` / `SEED` against the spring, run it once more |
-| `loop stopped: ... step` or `total` | a limit of the loop's own (`STEP`, default 45 mm; `TOTAL`, default 60 mm), not a fault of the arm | read the look before it: is the pawn where the log says? |
+| `NO POSE` at the first look, then `loop stopped` | the board's lattice was not found from FK or the droop model | check the light, then section 3's `SAG=12 SEED=0.35` |
+| `loop stopped: no orientation with level jaws ...` | the square is too near the base for this grasp height | another square; nothing is wrong with the arm |
+| `loop stopped: ... step` or `total` | a limit of the loop's own (`STEP`, default 45 mm; `TOTAL`, default 60 mm), not a fault of the arm | read the look before it: is the piece where the log says? |
 | a stall or `SafetyAbort` from the runner | out of reach, or the arm is blocked | do not repeat it. The arm holds: support it and park it as the README says |
-| the jaw closes on nothing | the grasp point | section 3's three `GBIAS` values |
+| the jaw closes on nothing | the grasp point | `GBIAS=-3.9,-1.4,-8.5` and `GBIAS=-3.9,-10,-8.5`: which of the three centres the piece on the pads? |
 
 ## What to send back
 
-- A table, one row per hop: name, held or not, the jaw's reading, `seen_err_mm`, the ruler's value, a few words.
+- A table, one row per hop: name, piece, held or not, the jaw's reading, `seen_err_mm`, the ruler's value, a few words.
 - Keep `out/NAME.log` and the folders `out/NAME/` on the robot PC. People walk through the wrist frames, so the
   frames do not go into git; logs and `looks.jsonl` may.
 - Fixes: commit to `closed-loop-wrist` (or a branch off it) with the prefix `cb-9 (#9):`, one cause per commit, and

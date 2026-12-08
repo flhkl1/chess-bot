@@ -136,12 +136,14 @@ holds a copy of `src/`, and Jack's checkout `~/Desktop/chess/chess-bot-long-arm`
 
 ```
 src/closed_loop/rig/go.sh h2 b7 NAME dry          # twin only, 17 s
-SAG=12 SEED=0.35 src/closed_loop/rig/go.sh h2 b7 NAME      # REAL ARM, spring on, someone at the robot
+src/closed_loop/rig/go.sh h2 b7 NAME              # REAL ARM, someone at the robot
+PIECE=r src/closed_loop/rig/go.sh d6 f5 NAME      # another piece type (p r n b q k; not run on the arm)
 ```
 
-`go.sh` puts one pawn on FROM in the FEN, takes the arm lock, and writes `out/NAME.log` and `out/NAME/`. `CL_CFG` is a
-copy of `calib/ik_real_long.json` without the overhead camera. `rig/replay_first.py RUN_DIR...` runs the recorded first
-looks through perception again, with and without the droop model, with no arm and no camera.
+`go.sh` puts one piece on FROM in the FEN, takes the arm lock, and writes `out/NAME.log` and `out/NAME/`. It writes
+`CL_CFG` at every run: the runner's `calib/ik_real_long.json` as it is at that moment, without the two cameras the loop
+does not use. `rig/replay_first.py RUN_DIR...` runs the recorded first looks through perception again, with and without
+the droop model, with no arm and no camera.
 
 Open problems, by what they cost:
 
@@ -154,10 +156,80 @@ Open problems, by what they cost:
   estimate from pixels and must be confirmed on the arm. A proper calibration is to rest the tips on the board and
   read the fixed jaw's tip in the frame: it is rigid with the camera.
 - **Without the shoulder spring the far ranks are out of reach.** e4 (0.50 m from the base) worked, h2 (0.60 m) stalled
-  the shoulder. The numbers in 6 and 7 are for the spring off (`SAG=38 SEED=1`); with the spring on use `SAG=12 SEED=0.35`.
+  the shoulder. The numbers in 6 and 7 are for the spring off (`SAG=38 SEED=1`); with the spring on `SAG=12 SEED=0.35`.
+  Both are for the calibration of that week. Since the calibration of 2026-12-07 the default is 0 (see below).
 - Only a pawn was tried. The piece detector's classes are unreliable on the wooden set (a pawn read as k, b or r), so
   a piece of any class is accepted on its square.
 - The twin's ideal perception returns the prediction itself. A dry run checks reach and plumbing, not the loop.
+
+## Real arm, the night of 2026-12-06 (run from the sheet in `rig/`)
+
+Jack's agent ran sections 1 to 4 of that night's `rig/NEXT_RUN.md` (23:24 to 23:58): one pawn, spring on,
+`SAG=12 SEED=0.35`, the grasp-point correction of item 3 above, PiecePose v2 at input size 800. 16 hops over ranks 4 to 7.
+
+| | |
+|---|---|
+| the jaw closed 14 times | 14 held (the jaw stopped at -2.8 to -4.2 deg, commanded -7) |
+| 13 placements | the loop's own look after the release: 2.6 mm from the square's centre in the mean, 5.0 at most; by eye and ruler within about 2 mm |
+| one hop | 56 to 60 s |
+| 2 hops stopped by the runner | a stall on a fast transit at a long reach (not the loop's part; the runner slows down by reach since #543) |
+| the place on b7 | no board pose in three looks (n4) and in two (n2): five corners at the board's edge. The pawn was released blind |
+| the move home | knocked the placed pawn over once (t09): it started low. The runner's move has a floor since #539 |
+
+Not run: the far ranks, a board with neighbours, any piece but the pawn.
+
+## Changes of 2026-12-07 (none has run on the arm)
+
+The rig's calibration was redone twice that day (the board under power, then a flat board top). What follows is
+checked on recorded looks, in the simulation and on the runner's twin only.
+
+1. **`SAG` and `SEED` default to 0** in `go.sh`, with `--seed-retry`: the first look starts from FK as it is and tries
+   the droop model's gains, nearest first, only when FK finds no pose. On the 135 labelled looks of that day's
+   calibration sweep (empty board, all ranks), FK with the new calibration puts the grasp point 3.2 mm sideways from
+   where the board's corners put it (median; 5.8 at the 90th percentile, 10.0 at most) and 1.7 mm low.
+2. **The look after the release goes low first and ends at the carry height** (`WristServo.post_look`). It used to go up
+   and come back down to 65 mm, and the runner's move home started with parts of the gripper under its floor.
+3. **A pose from 3 to 5 corners** (`Perception.prior_pose`, `--prior-corners`, `PRIOR` in `go.sh`). `--few-corners`
+   slides the predicted pose onto the corners and keeps its height and orientation. At the place on b7 the height was
+   4 to 5 mm off, so the corners disagreed about the slide and all five looks were refused. The new fit moves all six
+   pose parameters and holds each to the prediction by how well the prediction is known (5 mm and 1.5 deg after a
+   measured look, 8 mm and 2.5 deg from FK).
+
+   | recorded looks | the slide | the new fit |
+   |---|---|---|
+   | the 5 looks without a pose at b7 | 0 of 5 | 5 of 5; the height it finds (4.4 to 4.7 mm above the prediction) agrees with the next look's own measurement (4.8 mm) |
+   | 53 looks of that night after a measured look, cut down to 3 corners (424 trials) | a pose in 68 %, grasp point 1.3 mm from the full pose's (median; 8.2 at most) | 100 %, 1.1 mm (4.7 at most) |
+   | the same, 6 corners | 82 %, 1.7 mm (8.8) | 100 %, 1.1 mm (4.2) |
+   | 135 first looks from FK (new calibration), cut down to 4 corners (1620 trials) | not allowed on a first look | 96 %, 1.9 mm (9.5 at most); FK alone 3.2 mm |
+
+   No trial of either method took a wrong lattice point. The limit of the first-look use (`PRIOR=2`): with FK pushed a
+   further 30 mm along the board, 6 to 8 % of the trials took the neighbouring corners; at 25 mm, 0.1 to 0.3 %. Only the
+   square-colour check stands against that, so it is off by default. In the simulation (6 picks, one of each type) the
+   new fit replaced the slide in three looks and the result did not move: 6 of 6 held and placed standing.
+4. **Other piece types** (`PIECE` in `go.sh`). The table of `go.sh` gives each type its height, grasp height, radius and
+   jaw command. Rook, bishop, knight and king take the heights at which the runner's open-loop test of that day held
+   them on the arm and set them down standing. The queen turned in the jaws in that test (held at 27.5 mm); its row
+   (20 mm) is a guess.
+   A grasp simulation on this set's outlines (`src/pieces/yolo/canon/set42`; 2250 trials: every height, three shapes,
+   three aim errors, the 9 mm push and a 1 mm step-in, a swing at 0.3 m/s) holds every type at nearly every height
+   and tilts least at low grasps. It does not reproduce the queen's turn, and the outlines come from a product picture
+   that differs from the rig's pieces by several mm (the bishop's collar sits 10 mm lower on the real one). It was
+   therefore not used to choose the heights.
+   **The runner's own piece table (`calib/piece_profiles.json`) is the earlier, smaller set** (king 53 mm; this set's
+   is 76). The loop does not read it: `go.sh` passes every number.
+5. **Reach on the twin with that day's calibration.** Every square as a pick square, the piece set down two files over
+   on the same rank, 64 hops per piece type. The loop stops by itself, before the grasp or before the place, at:
+
+   | piece | hops that run through | the loop stops at |
+   |---|---|---|
+   | pawn, rook, bishop | 59 of 64 | the picks on c8, d8, e8; the places on g1 and h1 |
+   | knight | 60 | the picks on c8, d8, e8; the place on h1 |
+   | queen | 58 | the picks on b8 to f8; the place on g1 |
+   | king | 59 | the picks on b8 to f8 |
+
+   The squares of rank 8 nearest the base: no gripper tilt within 44 deg of vertical reaches both the hover and the grasp
+   there, and a taller piece has a higher hover. The places on g1 and h1 are the far-corner problem of the list above.
+   A clean exit code is not a run that went through: these stops end with `EXIT 0`. Read the log for `loop stopped`.
 
 ## What the loop may and may not do
 
