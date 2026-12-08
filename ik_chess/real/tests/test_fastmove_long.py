@@ -172,12 +172,57 @@ def _moved_bodies(tw, board, mv):
     return tuple(names)
 
 
+def _carried_gap(tw, p, name, ign, seen=False):
+    """The carried piece (in the jaw as the executor holds it: its centre one grip radius from the TCP, against the fixed pad) against the
+    standing ones, tick by tick from the grasp to the start of the release: (smallest gap m, tick, who). A gap below 0 is an overlap (without
+    `seen` the piece geoms carry no contact margin: a near miss reads 1.0)."""
+    import mujoco
+    cl = tw.mo.cl
+    c = p.checkpoints[-1][0]                          # the mover's grasp (a capture takes the victim to the tray first)
+    g = p.traj[:, 5]
+    end = next((k for k in range(c + 1, len(p.traj)) if g[k] > g[k - 1] + 1e-4), len(p.traj) - 1)
+    gb = cl.rb["gbody"]
+    for a, v in zip(cl.rb["qadr"], p.traj[c]):
+        cl.pd.qpos[a] = v
+    mujoco.mj_kinematics(cl.pm, cl.pd)
+    T, Tp = np.eye(4), np.eye(4)
+    T[:3, :3], T[:3, 3] = cl.pd.xmat[gb].reshape(3, 3), cl.pd.xpos[gb]
+    Tp[:3, :3], Tp[:3, 3] = tw.w.mat(name), tw.w.pos(name)
+    tcp = np.asarray(tw.kin.fk(p.traj[c][:5])[0], float)
+    yaw = np.radians(tw.kin.tilt_yaw_deg(p.traj[c][:5])[1])
+    Tp[:2, 3] = tcp[:2] - float(tw.mo.spec(name)[2]) * np.array([np.cos(yaw), np.sin(yaw)])      # pressed against the fixed pad, as the executor believes it holds the piece (motion.py)
+    rel = np.linalg.inv(T) @ Tp
+    worst = (1.0, None, None)
+    for k in range(c, end):
+        _, who = tw.mo.cl.min_dist(p.traj[k], held=name, rel=rel, ignore=(name,) + tuple(ign), statics=False, detail=True, **({"held_seen": True} if seen else {}))
+        if cl.held_best < worst[0]:
+            worst = (cl.held_best, k, who)
+    return worst
+
+
+def test_d1e2_carries_the_queen_the_planners_bound_clear_of_every_standing_piece(long_twin):
+    """With the contact margin on the carried piece (held_seen) a near miss shows as a positive gap: the planner's MIN_CLEAR holds for the piece too."""
+    cfg, tw = long_twin
+    fen, uci = SCAN_CASES[6]
+    board, mv = chess.Board(fen), chess.Move.from_uci(uci)
+    p = _plan(cfg, tw, fen, uci)
+    ign = _moved_bodies(tw, board, mv)
+    margins = tw.mo.cl.pm.geom_margin.copy()
+    hd, hk, hwho = _carried_gap(tw, p, ign[0], ign[1:], seen=True)
+    assert np.array_equal(tw.mo.cl.pm.geom_margin, margins), "the margin on the carried piece must not outlive the reading"
+    assert hd >= FM.MIN_CLEAR, f"{uci}: the carried {ign[0]} is {1000 * hd:.2f} mm from {hwho[2] + ' / ' + hwho[3] if hwho else '?'} at tick {hk}"
+
+
 @pytest.mark.parametrize("fen,uci", SCAN_CASES)
 def test_a_plan_that_plans_keeps_the_arm_clear_of_every_standing_piece_at_every_tick(long_twin, fen, uci):
     cfg, tw = long_twin
     board, mv = chess.Board(fen), chess.Move.from_uci(uci)
     p = _plan(cfg, tw, fen, uci)
     ign = _moved_bodies(tw, board, mv)
+    # the carried piece too (#579): the planner's clearance check has to look at it, not only at the arm
+    hd, hk, hwho = _carried_gap(tw, p, ign[0], ign[1:])
+    assert hd >= 0.0, (f"{uci}: the carried {ign[0]} overlaps {hwho[2] + ' / ' + hwho[3] if hwho else '?'} by {-1000 * hd:.2f} mm at tick {hk} "
+                       f"of {len(p.traj)}")
     worst = (1e9, None, None)
     for i, q in enumerate(p.traj):
         d, who = tw.mo.cl.min_dist(q, ignore=ign, detail=True, floor=False, statics=False)       # the arm and jaw against the pieces only
