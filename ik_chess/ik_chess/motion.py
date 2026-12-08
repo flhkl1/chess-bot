@@ -24,6 +24,9 @@ from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
 
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
+PRED_MAX = 3          # #568: predicted-path checks per go_home (each ~1.7 s at servo 1)
+
+
 def predicted_ok(cmd, pred, thr, tol=0.0007):
     """#568: does the PREDICTED executed path (per-piece closest distances `pred`, m) keep the tier `thr` to every piece, where the COMMANDED path (`cmd`) already got that close to the same piece
     (the just-placed piece the retreat leaves is ~1 mm away by design)? Per piece: pred >= min(thr, that piece's commanded closest) - tol. Only the pieces the commanded path itself approaches get the
@@ -2275,6 +2278,7 @@ class Skills(Motion):
             return clrs[i]
 
         preds = {}
+        self.pred_s = 0.0                        # per go_home
 
         def pred(i):
             """#568: (min distance of the COMMANDED stream, min distance of the stream the real servo model is predicted to reach) of the path that will run (queued retreat + this candidate), or None
@@ -2291,6 +2295,8 @@ class Skills(Motion):
             return preds[i]
 
         def pred_ok(i, thr):
+            if i not in preds and len(preds) >= PRED_MAX:          # bounded planning time (~1.7 s per prediction at servo 1): past the cap a candidate is not trusted, the loop ends in the old choice with the WARNING
+                return False
             r = pred(i)
             return r is None or predicted_ok(r[0], r[1], thr)
 
@@ -2315,7 +2321,7 @@ class Skills(Motion):
             raise Fail("home", "no collision-free path home")
         ci, thr = pick
         pts, split = cands[ci]
-        pr_ = preds.get(ci)
+        pr_ = pred(ci)                            # the old-choice fallback was never predicted: do it now so the WARNING below can tell
         if pr_ is not None and not predicted_ok(pr_[0], pr_[1], thr):
             self.log(f"go_home: WARNING no candidate keeps the predicted executed path at the tier: chosen candidate {ci} is predicted {min(pr_[1].values()) * 1000:.1f} mm from {min(pr_[1], key=pr_[1].get)} (commanded {min(pr_[0].values(), default=1.0) * 1000:.1f} mm); proceeding with it")
         self.log(f"go_home: candidate {ci}/{len(cands)} chosen at tier {thr*1000:.1f} mm (predicted executed clearance {('n/a' if pr_ is None else '%.1f mm' % (min(pr_[1].values(), default=1.0) * 1000))}, {len(preds)} predicted in {getattr(self, 'pred_s', 0.0):.2f} s; clearance {clr(ci)*1000:.1f} mm"

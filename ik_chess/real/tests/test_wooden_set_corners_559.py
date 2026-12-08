@@ -144,5 +144,7 @@ def test_go_home_skips_a_candidate_predicted_to_touch(all_touch, tw, monkeypatch
     warn = [l for l in log if "WARNING no candidate keeps the predicted executed path" in l]
     if all_touch:
         assert warn, chosen
+        from ik_chess.motion import PRED_MAX
+        assert len(calls) <= PRED_MAX + 1, f"{len(calls)} predictions: planning time is bounded at {PRED_MAX} candidates plus the old choice"
     else:
         assert not warn and not chosen[-1].startswith("go_home: candidate 0/"), chosen
