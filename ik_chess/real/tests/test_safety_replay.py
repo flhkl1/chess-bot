@@ -626,7 +626,7 @@ def _session(mode, move_timeout_s, plan_s, dt=0.05):
     from types import SimpleNamespace
     from real import session as S
     me = object.__new__(S.Session)
-    me.cfg, me.mode, me.scale, me.rig, me.rec, me.view = Config(move_timeout_s=move_timeout_s), mode, 1.0, {}, None, None
+    me.cfg, me.mode, me.scale, me.rig, me.rec, me.view, me.driver = Config(move_timeout_s=move_timeout_s), mode, 1.0, {}, None, None, None
     me.out, me.estop, me._sim_q, me._move_deadline = (lambda s: None), EStop(use_keyboard=False, use_signal=False), np.zeros(6), None
     seg = lambda: Plan(name="seg", traj=np.zeros((int(round(plan_s / dt)), 6)), dt=dt)
     me.twin = SimpleNamespace(plan_move=lambda board, mv, q0, offsets: seg())
