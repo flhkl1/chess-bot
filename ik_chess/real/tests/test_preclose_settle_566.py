@@ -32,9 +32,9 @@ def make_twin():
 E7E5 = chess.Board("8/4p3/8/8/8/8/8/8 b - - 0 1")
 
 
-def play(settle=True):
+def play(settle=True, monkeypatch=None):
     """e7e5 on the 42 mm rig board with the wooden set from the parking pose -> (twin, plan, err of the pawn from e5 (m), tilt (deg), jaw angle at the close)."""
-    MO.PRECLOSE_SETTLE = settle
+    MO.PRECLOSE_SETTLE = settle            # (the restore fixture puts it back; raising nothing when main has no such switch yet)
     tw = make_twin()
     tw.mo.place_top_rel = True
     lh = tw.plan_leave_home(np.array(tw.w.home_q[0], float), chess.Board(None))
@@ -49,14 +49,19 @@ def play(settle=True):
 
 @pytest.fixture(autouse=True)
 def restore_switch():
-    keep = MO.PRECLOSE_SETTLE
+    had = hasattr(MO, "PRECLOSE_SETTLE")
+    keep = getattr(MO, "PRECLOSE_SETTLE", None)
     yield
-    MO.PRECLOSE_SETTLE = keep
+    if had:
+        MO.PRECLOSE_SETTLE = keep
+    elif hasattr(MO, "PRECLOSE_SETTLE"):
+        del MO.PRECLOSE_SETTLE
 
 
 def test_the_wooden_pawn_survives_the_lift_under_the_realistic_servo():
     tw, p, err, tilt = play(True)
-    print(f"settles (s): {tw.mo.settle_log}; ok={p.ok} why={p.why!r} err {1000 * err:.2f} mm tilt {tilt:.1f} deg timeline {[k for k, _ in p.result.timeline]}")
+    print(f"place_log {tw.mo.place_log[-1:]}")
+    print(f"settles (s): {getattr(tw.mo, 'settle_log', None)}; ok={p.ok} why={p.why!r} err {1000 * err:.2f} mm tilt {tilt:.1f} deg timeline {[k for k, _ in p.result.timeline]}")
     assert [k for k, _ in p.result.timeline] == ["pick_start", "grasped", "released", "home"], (p.why, p.result.timeline)
     assert err < 0.004 and tilt < 5.0, (err, tilt)
     assert tw.mo.settle_log and max(s for _, s in tw.mo.settle_log) <= MO.PRECLOSE_SETTLE_CAP + 1e-9

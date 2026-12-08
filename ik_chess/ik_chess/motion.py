@@ -2936,6 +2936,7 @@ class Skills(Motion):
             self._go(path + col)
         qs = qs_full                         # the retreat climbs the whole column
         self.srv.wait(0.05)
+        self._settle("before seating the piece")
         self._seat(name, plan, target_xy, qs)
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
         xy_pre = w.pos(name)[:2].copy()
