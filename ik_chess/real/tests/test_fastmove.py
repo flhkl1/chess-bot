@@ -15,7 +15,7 @@ from real.match import hands as H
 from real.match.contracts import Stop
 from real.phases import plan_phases
 from real.safety import SafetyAbort
-from real.tests.test_safety_replay import DroopDriver, StickDriver, tcp_z, trim_replayer
+from real.tests.test_safety_replay import DroopDriver, tcp_z, trim_replayer
 from real.twin import Plan
 
 G_OPEN, G_DEEP, G_HOLD, G_PIECE = 0.3, 0.0, 0.035, 0.12      # rad: the jaw open, the plan's deepest close, its hold, where a piece stops it
@@ -91,11 +91,21 @@ def test_a_fast_capture_plan_carries_a_kind_per_tick_in_the_replayers_layout(mon
     assert "retreat" in ph
 
 
-class _PieceStick(StickDriver):
-    """StickDriver (droop, and stiction 0.4 deg short of the grasp) whose jaw a piece stops at G_PIECE."""
+class _PieceStick(DroopDriver):
+    """Settles `droop` short of the command; at the grasp (from the tick the command comes down to it until the lift takes it 0.1 rad
+    higher) stiction stops joint 1 `stuck` short of the grasp however hard the trim pushes (StickDriver, released for the carry); a piece
+    stops the jaw at G_PIECE."""
+
+    def __init__(self, q0, grasp=0.1, stuck=np.deg2rad(0.4), droop=np.deg2rad(1.66)):
+        super().__init__(q0, droop=droop)
+        self.grasp, self.stuck, self.down, self.left = grasp, stuck, False, False
 
     def send_q(self, q6):
         super().send_q(q6)
+        self.down = self.down or q6[1] <= self.grasp + 1e-9
+        self.left = self.left or (self.down and q6[1] > self.grasp + 0.1)
+        if self.down and not self.left:
+            self.q[1] = min(self.q[1], self.grasp - self.stuck)
         self.q[5] = max(self.q[5], G_PIECE)
         self.history[-1] = self.q.copy()
 
@@ -125,7 +135,7 @@ def test_a_fast_grasp_gets_the_preclose_settle_and_the_grasp_trim(settle):
     q_s = np.r_[_q(0.6), G_OPEN]
     plan = _fast_plan(q_s)
     i_close = _first_close(plan.traj)
-    d = _PieceStick(plan.traj[0], hold=0.1, stuck=np.deg2rad(0.4), engage_below=0.1)
+    d = _PieceStick(plan.traj[0])
     r = trim_replayer(d, grasp_trim=True)
     r.trim_keep_close, r.preclose_settle_ticks = True, settle
     checks = r.run(plan)
