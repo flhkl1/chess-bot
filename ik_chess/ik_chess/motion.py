@@ -2425,7 +2425,7 @@ class Skills(Motion):
                     self._go(self.join_column([self.q_now()], qs, plan["yaw"], plan["tilt"], g_open))
             else:
                 self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_open))   # transport + descent as one trajectory
-            self.srv.wait(0.05)
+            self.srv.wait(float(__import__("os").environ.get("IK_PRECLOSE_WAIT","0.05")))
             if typ in FIXED_PAD_TYPES and plan.get("yaw") is not None:
                 self._seat_fixed_pad(name, plan, rg, g_open)
             g_hold = self._close(g_open)              # close on the piece until the jaw stalls
@@ -2512,7 +2512,7 @@ class Skills(Motion):
             return
         self.log(f"  fixed-pad-first: sliding {move*1000:.1f} mm toward the piece (stand-off {stand*1000:.1f} mm)")
         self._go([np.append(qn[0], g_open)])
-        self.srv.wait(0.1)
+        self.srv.wait(max(0.1, float(__import__("os").environ.get("IK_PRECLOSE_WAIT","0.05"))))
 
     def _grip_watch(self):
         """Log-only grip check (ik_chess.grip_check, the SAME state machine the real recorder runs on the real jaw): fed every tick of the close and the hold; it never changes the motion."""
