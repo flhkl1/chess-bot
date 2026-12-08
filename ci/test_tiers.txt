@@ -101,3 +101,4 @@ ik_chess/tests/test_in_jaw_slip.py slow
 ik_chess/tests/test_wrist_contacts.py slow
 ik_chess/real/tests/test_place_top_rig.py hardware   # needs calib/ik_real_long.json (Jack's rig config, not on main); skips without it. #545's test_place_top_545.py covers the same on main
 ik_chess/real/tests/test_pawn_pushes_parking.py slow
+ik_chess/real/tests/test_wooden_set_corners_559.py slow   # the wooden queen planned from the corners and the d-file ends of the 42 mm rig board
