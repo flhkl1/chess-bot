@@ -28,6 +28,12 @@ def test_diag(monkeypatch):
     w, mo, pl, b = R.build(case)
     skills = pl.skills if hasattr(pl, "skills") else [mo]
     tr = T.attach(w, skills, 3, pl)
+    loads = []
+
+    def _load_hook(srv):
+        h = skills[0].held
+        loads.append((skills[0]._board_load(h) if h is not None else 0.0, int(w.d.ncon)))
+    skills[0].srv.hooks.append(_load_hook)
     res = pl.play(b, case.move)
     a = tr.arrays()
     print("DIAG result ok", res.ok, flush=True)
@@ -41,7 +47,7 @@ def test_diag(monkeypatch):
         for j in np.flatnonzero(opening[1:] & ~opening[:-1] & held[:-1]) + 1:
             print(f"DIAG arm {k} release at row {rows[j]} piece {tr.held[rows[j-1]]}", flush=True)
             for i in range(max(j - 12, 0), min(j + 40, len(rows))):
-                print(f"DIAG  i={i - j:+3d} g_cmd={g[i]:.4f} g_meas={gm[i]:.4f} tcp_z={1000 * z[i]:9.3f} cmd_z={1000 * zc[i]:9.3f} err={1000 * (z[i] - zc[i]):+7.3f} held={held[i]}", flush=True)
+                print(f"DIAG  i={i - j:+3d} g_cmd={g[i]:.4f} g_meas={gm[i]:.4f} tcp_z={1000 * z[i]:9.3f} cmd_z={1000 * zc[i]:9.3f} err={1000 * (z[i] - zc[i]):+7.3f} held={held[i]} load={loads[rows[i]][0]:.3f} ncon={loads[rows[i]][1]}", flush=True)
 
 
 @pytest.mark.skipif(not os.environ.get("DIAG_DIGEST"), reason="diagnostic")
