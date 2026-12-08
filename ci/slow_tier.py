@@ -3,6 +3,7 @@
     python ci/slow_tier.py plan [--only SUBSTR] [--shards 12]       # JSON shard matrix for .github/workflows/slow.yml, from ci/test_tiers.txt (+ ci/slow_durations.json)
     python ci/slow_tier.py run-shard --files JSON [--out out]       # the files of one shard, one pytest + junit each
     python ci/slow_tier.py summarize ART_DIR OUT_DIR [--sha SHA]    # per-file table (summary.md) + per-test outcomes (results.json)
+    python ci/slow_tier.py durations RESULTS.json > ci/slow_durations.json   # rebalance the shards from a run
     python ci/slow_tier.py compare OLD.json NEW.json                # NEW failures / FIXED tests / files that changed state
 
 The matrix is generated from `ci/test_tiers.txt` (tier `slow`), so a new slow file is picked up without editing the workflow.
@@ -245,6 +246,8 @@ def main(argv=None):
     s.add_argument("art")
     s.add_argument("out")
     s.add_argument("--sha", default="")
+    d = sub.add_parser("durations", help="print ci/slow_durations.json content (wall seconds per file) from a results.json")
+    d.add_argument("results")
     c = sub.add_parser("compare")
     c.add_argument("old")
     c.add_argument("new")
@@ -252,6 +255,9 @@ def main(argv=None):
     if a.cmd == "plan":
         rows = plan((ROOT / "ci" / "test_tiers.txt").read_text(), budget(), a.only, a.max_files, durations(), a.shards)
         print(json.dumps(rows))
+    elif a.cmd == "durations":
+        fl = json.load(open(a.results))["files"]
+        print(json.dumps({f: r["wall"] for f, r in sorted(fl.items()) if r.get("wall")}, indent=1))
     elif a.cmd == "run-shard":
         return run_shard(json.loads(a.files), a.out, a.deadline_min * 60)
     elif a.cmd == "summarize":
