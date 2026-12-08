@@ -63,7 +63,9 @@ def test_diag(monkeypatch):
             if h is not None and r < len(a["tcp"]):
                 d = (pp - a["tcp"][r]) * 1000
                 print(f"CARRY row {r} {h} piece-tcp dx {d[0]:+7.2f} dy {d[1]:+7.2f} dz {d[2]:+7.2f} tilt {tl:6.1f} tcp z {1000 * a['tcp'][r][2]:7.2f} g_meas {a['q'][r][5]:.3f}", flush=True)
-    print("DIAG result ok", res.ok, res.phase, res.why, flush=True)
+    print("DIAG result ok", res.ok, res.phase, res.why, "min_clear_mm", res.min_clear_mm, flush=True)
+    for s_ in skills:
+        print("DIAG clear_log", [(k_, c_) for k_, c_ in s_.clear_log if c_ < 3.0], flush=True)
     for k in sorted(set(a["arm"].tolist())):
         rows = np.flatnonzero(a["arm"] == k)
         g, gm, z = a["q_cmd"][rows, 5], a["q"][rows, 5], a["tcp"][rows, 2]
