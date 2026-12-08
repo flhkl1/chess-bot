@@ -19,10 +19,7 @@ def _play(hashseed, extra=()):
     return json.loads(p.stdout.strip().splitlines()[-1])
 
 
-def test_same_seed_same_trace_across_interpreters_and_hash_seeds(monkeypatch):
-    # #261/#466: at the default spring's -7 deg floor the long arm cannot reach e2 on this layout (e2e4 fails in plan_grasp, then e7e5), and two identical failed runs are no determinism test. Pin the fixed spring
-    # mount (-55 deg) like test_lift_soft_limit.py does; the digest game itself is unchanged.
-    monkeypatch.setenv("IK_SPRING", "post")
+def test_same_seed_same_trace_across_interpreters_and_hash_seeds():
     a, b = _play(0), _play(12345)
     assert a["ticks"] > 100 and all(p["ok"] for p in a["plies"]), a
     assert a["plies"] == b["plies"], (a["plies"], b["plies"])
