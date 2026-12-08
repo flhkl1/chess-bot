@@ -137,3 +137,4 @@ ik_chess/tests/test_solve_classify.py                  # 45   (GitHub-measured 2
 ik_chess/tests/test_solver_variants.py                 # 35   (GitHub-measured 2026-12-06)
 tests/test_vision_remote.py                            # 8   (GitHub-measured 2026-12-06)
 ik_chess/real/tests/test_go_home_clears_placed_piece.py   # 90 (#537: 13 recorded rig starts x 2 variants through Twin.plan_go_home)
+tests/test_slow_tier.py                                # 3

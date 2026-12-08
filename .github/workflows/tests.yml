@@ -1,7 +1,6 @@
 name: tests
 # Fast tier: unit tests plus key MuJoCo tests (planner collision gates, grasp-height chooser,
-# safety layer, replay guards, no-dip release). No GPU. The heavy tier (full suites, sim games)
-# runs nightly through dibs: see ci/README.md.
+# safety layer, replay guards, no-dip release). No GPU. The slow tier (every `slow` file of ci/test_tiers.txt) runs on GitHub in slow.yml (nightly, dispatch, PR label `slow-ci`; non-gating): see ci/README.md.
 # THE merge gate (user decision 2026-12-05, reversing 2026-11-22: the repo is public, so hosted runners are free). Runs for PRs into main (draft PRs skip the code tests via `changes`)
 # and pushes to main; per-ref concurrency cancels superseded runs; a PR that touches only docs/results/beads/markdown skips the shards.
 # REQUIRED CHECK: `gate` (one name; skipped matrix jobs would stay pending as required checks). The local dibs CI (tools/ci/local_fast_tier.sh) is the fallback only.
