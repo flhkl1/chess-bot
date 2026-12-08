@@ -402,8 +402,9 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
     if pick is None:
         return None
     rows_a, kinds_a, ck, qa, yaw_p, tp, ap, g_pt, g_open = pick
-    tcp_p = np.asarray(tw.kin.fk(qa[-1][:5])[0], float)           # the piece in the jaw, for the carry's clearance: pressed against the fixed pad
-    rel = tw.mo.cl.grip_rel(qa[-1], name, xy=tcp_p[:2] - rg * np.array([np.cos(yaw_p), np.sin(yaw_p)]))
+    tcp_p = np.asarray(tw.kin.fk(qa[-1][:5])[0], float)           # the piece in the jaw, for the carry's clearance: pressed against the fixed pad, along the jaw
+    yaw_r = np.radians(tw.kin.tilt_yaw_deg(qa[-1][:5])[1])        # heading the grasp pose really has (the IK's yaw error is up to 0.03 rad: 0.5 mm at the pad)
+    rel = tw.mo.cl.grip_rel(qa[-1], name, xy=tcp_p[:2] - rg * np.array([np.cos(yaw_r), np.sin(yaw_r)]))
     for hd in _by_roll(HEADS15, yaw_board, yaw_p, tw.kin.pan_xy, c_src, c_dst):
         yaw = yaw_board + np.radians(hd)
         j = np.array([np.cos(yaw), np.sin(yaw)])
