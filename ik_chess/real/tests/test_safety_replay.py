@@ -1122,7 +1122,7 @@ def test_trim_pan_roll_brings_a_stuck_pan_and_roll_onto_the_grasp(trim_pr, conta
     else:
         assert pan_err > 1.5, f"without trim_pan_roll the pan should still be stuck ({pan_err:.2f} deg)"
     if contact:
-        push = np.degrees(abs(sent[first_close - 1, 1] - plan.traj[first_close - 1, 1]))
+        push = np.degrees(abs(sent[first_close - 1, 1] - 0.1))                  # the grasp pose (the settle's held ticks have no plan index)
         assert push < 0.5, f"the trim pushed {push:.2f} deg into the piece"
     assert np.abs(np.degrees(sent[:, [0, 4]] - plan.traj[0, [0, 4]])).max() <= 4.0 + 1e-6          # the plan's pan / roll are constant; the settle adds held ticks
 
