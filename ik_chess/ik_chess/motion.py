@@ -3017,6 +3017,8 @@ class Skills(Motion):
         zb_ = w.L.top_at(target_xy)
         # the open moving jaw still touches the released piece (g_open is only just wider than it): the retreat would drag it up and over (h6 pawn, ply 16).
         # Open further, step by step, until the jaw is clear of it (or fully open).
+        if os.environ.get("IK_UNLOAD_DIAG"):
+            print(f"RELEASE_DIAG {name}: after the first opening height above board {1000 * float(w.pos(name)[2] - zb_):.2f} mm, tilt {w.tilt_deg(name):.1f}, touches {self._robot_touches(name)}, TCP z {1000 * float(self.srv.d.site_xpos[self.rb['site']][2]):.2f}, board top {1000 * zb_:.2f}, piece xy {np.round(w.pos(name)[:2] * 1000, 2)} target {np.round(np.asarray(target_xy)[:2] * 1000, 2)}", flush=True)
         for _ in range(8):
             if not self._robot_touches(name) or self.srv.q_cmd[5] >= float(self._ga.max()) - 1e-3:
                 break
@@ -3026,6 +3028,8 @@ class Skills(Motion):
             self._open(g_next, rate=RELEASE_RATE)
             self.srv.wait(0.15)
             self.log(f"release: {name} still touches the open jaw {self._robot_touches(name)}: opened to {self.srv.q_cmd[5]:.3f}")
+        if os.environ.get("IK_UNLOAD_DIAG"):
+            print(f"RELEASE_DIAG {name}: after the touch loop height {1000 * float(w.pos(name)[2] - zb_):.2f} mm, tilt {w.tilt_deg(name):.1f}, touches {self._robot_touches(name)}, g_cmd {float(self.srv.q_cmd[5]):.3f}", flush=True)
         if w.pos(name)[2] > zb_ + 0.006:                 # still hanging in the jaws (a wedged knight head): open fully, then wiggle the wrist roll
             self.log(f"release: {name} still {1000*(w.pos(name)[2]-zb_):.0f} mm above the board after opening: opening fully and wiggling")
             if self.log_ik:
