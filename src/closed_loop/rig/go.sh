@@ -3,9 +3,10 @@
 #                              REAL ARM unless the 4th word is "dry" (twin only).
 #   PIECE = p r n b q k (a capital for a white piece; default p). Each type has its own row in the table below: the piece's height, the
 #   TCP height of the grasp, the radius there, the widest radius under the pads, the jaw's closing command. Only the pawn's row has run
-#   on the arm. The others are for the 3 inch set on the 42 mm board (heights and outlines from src/pieces/yolo/canon/set42, jaw
-#   readings from the open-loop test of 2026-12-07) and are NOT run on the arm with this loop. Override one value with PIECE_MM,
-#   GRASP_MM, RADIUS_MM, PAD_MM, CLOSE.
+#   on the arm. The others are for the wooden set on the 42 mm board and are NOT run on the arm with this loop: rook, knight and bishop
+#   from the open-loop test of 2026-12-07 (heights: the larger of two estimates), queen and king from the runner's measurement and
+#   grasps of that night (calib/piece_profiles_long.json on jack/overnight-1207). The same table is in play_loop.py (PIECES).
+#   Override one value with PIECE_MM, GRASP_MM, RADIUS_MM, PAD_MM, CLOSE.
 #   PRIOR (default 1): a look that pairs only 3 to 5 board corners fits the pose with the prediction as a prior (the place on b7 of
 #   2026-12-06 lost three looks to this). 2: also the first look of a run, for a crowded board. 0: off, as run that night. NOT run on the arm.
 #   SAG=0 SEED=0 (defaults since 2026-12-07: the rig's calibration was redone under power and holds the sag at e5's reach; the first look
@@ -22,11 +23,11 @@ from=${1:?from}; to=${2:?to}; i=${3:?name}; mode=${4:-real}
 piece=${PIECE:-p}
 case $(echo "$piece" | tr A-Z a-z) in      # height, grasp height, radius at the grasp, widest radius under the pads (mm), jaw close (deg)
   p) H=42; G=16;   RG=6;   RP=7;    CL=-7 ;;   # as run on the arm 2026-12-06: 14 of 14 held, the jaw stops at -2.8 to -4.2 deg
-  r) H=41; G=20;   RG=6.5; RP=9;    CL=-6 ;;   # the height the open-loop test held it at (jaw -1.8 deg)
+  r) H=48; G=20;   RG=6.5; RP=9;    CL=-6 ;;   # the height the open-loop test held it at (jaw -1.8 deg)
   n) H=53; G=17.5; RG=9.5; RP=12.5; CL=-2 ;;   # the same (jaw +2.4 deg)
-  b) H=57; G=22.5; RG=6.5; RP=9;    CL=-6 ;;   # the same (jaw -1.8 deg): the pads on the collar ring
-  q) H=66; G=20;   RG=7;   RP=11;   CL=-5 ;;   # a GUESS: the open-loop test held it at 27.5 mm (jaw -3.5 deg) and it turned in the jaws
-  k) H=76; G=37.5; RG=7.5; RP=9;    CL=-4 ;;   # the height the open-loop test held it at (jaw -0.2 deg)
+  b) H=62; G=22.5; RG=6.5; RP=9;    CL=-6 ;;   # the same (jaw -1.8 deg): the pads on the collar ring
+  q) H=81; G=52.5; RG=6.9; RP=9.2;  CL=-3 ;;   # 81 mm by the runner's overhead camera, 12-07; its planner held it at 52.5 mm that night (lower, it swung in the jaws)
+  k) H=73; G=55;   RG=8;   RP=8.8;  CL=-3 ;;   # 73 mm, the same source; held at 55 mm
   *) echo "PIECE must be one of p r n b q k (or a capital)"; exit 1 ;;
 esac
 fen=$(python3 - "$from" "$piece" <<'PY'
