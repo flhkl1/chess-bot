@@ -2763,6 +2763,8 @@ class Skills(Motion):
             self.srv.wait(0.04)
             raised += UNLOAD_STEP
             f = self._board_load(name)
+        if os.environ.get("IK_UNLOAD_DIAG"):
+            print(f"UNLOAD {name} board load {f_start:.3f} N -> {f:.3f} N, raised {raised * 1000:.2f} mm, tcp z err {1000 * (float(self.srv.d.site_xpos[self.rb['site']][2]) - float(self.kin.fk(np.asarray(self.srv.q_cmd, float)[:5])[0][2])):.3f} mm", flush=True)
         if raised > 0.0:
             self.log(f"release: {name}: put-down preload removed, command raised {raised * 1000:.2f} mm (board load {f_start:.2f} -> {f:.2f} N)")
             self.srv.wait(0.1)
