@@ -1412,7 +1412,10 @@ class WristServo:
         T_rel = self.last_T_tcp
         self.held = False
         self.piece_est, self.piece_obs, self.piece_reads = np.asarray(centre, float).copy(), [], []
-        for i, z in enumerate((z_up, 0.065)):
+        # low first, then up: the arm comes from the release height and ends at z_up. (Until 2026-12-07 it went up to z_up and back down
+        # to 65 mm, and the runner's move home started with parts of the gripper at 48-52 mm, under its height floor over the board.)
+        z_low = max(0.065, self.h_est + 0.020)       # a tall piece is read from above its head, not from between the jaws
+        for i, z in enumerate((z_low, z_up) if z_low < z_up - 0.004 else (z_up,)):
             self.go(z)
             self.look(f"post{i}", piece=True)
         if not self.piece_obs or T_rel is None:
