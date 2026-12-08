@@ -36,7 +36,9 @@ def test_a_lone_wooden_piece_moves_one_square_from(piece, uci, tw):
 
 # ---- #568: go_home's height floor only counts arm points over the board slab; pieces standing in the capture trays were not protected ----
 TRAY_MOVES = [("queen", "a8a7"), ("queen", "h8h7"), ("queen", "d8d7"), ("king", "h8h7")]
-TRAY_MARGIN = 0.0006                       # m: the planner's own piece margin (motion.MIN_CLEAR): the arm may come no nearer than this to any piece, a tray piece included
+from ik_chess.motion import PREF_CLEAR  # noqa: E402
+
+TRAY_MARGIN = PREF_CLEAR                   # m (5 mm): the tier go_home reports choosing ("tier 5.0 mm") - the clearance it promises must hold when the move RUNS, to a tray piece too
 
 
 def _watch_tray_clearance(tw):
@@ -84,5 +86,5 @@ def test_go_home_keeps_the_planner_margin_to_every_tray_piece(piece, uci, tw):
         tw.srv.hooks.remove(hook)
     assert best, "no tray piece came within 25 cm of the TCP: the test measured nothing"
     worst = min(best.items(), key=lambda kv: kv[1][0])
-    assert worst[1][0] >= TRAY_MARGIN, f"{uci}: the arm came within {worst[1][0] * 1000:.2f} mm of tray piece {worst[0]} (geom {worst[1][2]}, t={worst[1][1]:.2f} s); the planner's margin is {TRAY_MARGIN * 1000:.1f} mm. All: " + ", ".join(f"{n} {d * 1000:.2f} mm" for n, (d, _, _) in best.items())
+    assert worst[1][0] >= TRAY_MARGIN, f"{uci}: the arm came within {worst[1][0] * 1000:.2f} mm of tray piece {worst[0]} (geom {worst[1][2]}, t={worst[1][1]:.2f} s); go_home promised {TRAY_MARGIN * 1000:.1f} mm. All: " + ", ".join(f"{n} {d * 1000:.2f} mm" for n, (d, _, _) in best.items())
     assert p.ok, p.why
