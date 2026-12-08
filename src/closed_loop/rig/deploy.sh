@@ -8,6 +8,6 @@ mkdir -p "$Y/out" "$Y/weights"
 mkdir -p "$Y/src"
 cp -r "$SRC/closed_loop" "$SRC/board" "$Y/src/"
 find "$Y/src" -name __pycache__ -prune -exec rm -rf {} +
-for f in go.sh cl.sh run_bg.sh summ.py; do cp "$HERE/$f" "$Y/$f"; done
-chmod +x "$Y/go.sh" "$Y/cl.sh" "$Y/run_bg.sh"
+for f in go.sh game.sh cl.sh run_bg.sh summ.py; do cp "$HERE/$f" "$Y/$f"; done
+chmod +x "$Y/go.sh" "$Y/game.sh" "$Y/cl.sh" "$Y/run_bg.sh"
 echo "deployed $(git -C "$SRC" log -1 --format='%h %s' 2>/dev/null | cut -c1-90) -> $Y"

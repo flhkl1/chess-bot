@@ -83,11 +83,11 @@ PIECE=k ./go.sh d6 f5 k1      PIECE=q ./go.sh d6 f5 q1
 | piece | height | grasp height (TCP) | jaw command | where the numbers come from |
 |---|---|---|---|---|
 | pawn | 42 (it measures 36 to 37) | 16 | -7 | this loop, 12-06: 14 of 14 held |
-| rook | 41 | 20 | -6 | the open-loop test of 12-07 held it there (jaw -1.8) and set it down standing |
-| bishop | 57 | 22.5 | -6 | the same (jaw -1.8) |
+| rook | 48 | 20 | -6 | the open-loop test of 12-07 held it there (jaw -1.8) and set it down standing |
+| bishop | 62 | 22.5 | -6 | the same (jaw -1.8) |
 | knight | 53 | 17.5 | -2 | the same (jaw +2.4) |
-| king | 76 | 37.5 | -4 | the same (jaw -0.2) |
-| queen | 66 | 20 | -5 | a guess. The open-loop test held it at 27.5 (jaw -3.5) and it turned in the jaws |
+| king | 73 | 55 | -3 | measured by the runner's overhead camera on 12-07; its planner held the king there that night |
+| queen | 81 | 52.5 | -3 | the same. Gripped lower (27.5) it turned in the jaws |
 
 All in mm and degrees. The jaw command is about 4 degrees below where the jaw should stop on the piece, as for the pawn.
 
@@ -97,10 +97,8 @@ For each piece write down:
   with `CLOSE=` X minus 4.
 - From the person at the robot: where do the pads sit on the piece? Does it lean or turn in the jaws at the lift or on
   the way? Does it stand after the release, and how far from the square's centre?
-- The queen is the one in doubt. If it turns in the jaws at 20 mm: measure the height of its collar with a ruler and
-  try `GRASP_MM=` that height. If the jaw cannot close because the pads sit on the base: `GRASP_MM=24`.
-- The king, if it leans when the jaw pushes it to the fixed pad: `GRASP_MM=22 CLOSE=-5` (the simulation's steadiest
-  height for a set of this shape; not tried on the arm).
+- Queen and king are gripped high (52.5 and 55 mm), where the runner's planner held them on 12-07. The jaw command
+  (-3) is computed from their measured outlines, not read on the arm: use the rule above after the first close.
 
 Squares the twin refuses for a tall piece are listed in the README. The loop stops by itself there, before the grasp.
 
@@ -124,6 +122,42 @@ With many pieces on the board the first look may pair too few corners (the crowd
 the grasp). `PRIOR=2` lets the first look use the same few-corner fit from FK. It leans on the calibration: on the 135
 labelled looks of 12-07 it never took a wrong corner, but a rig whose FK is 30 mm off would. Try it only after section
 3 found the board from FK at the first look.
+
+## 7. A whole game (after sections 3 and 4 went through)
+
+Never run on the arm. `game.sh` plays a recorded game with the loop: the same game, the same pauses and the same
+overhead check after every move as `scripts/long_arm/overnight/play_game.py`, but each piece is found by the wrist
+camera before the grasp and set down by the board's lattice. How it works and what the twin showed:
+[`../README.md`](../README.md), section "A whole game".
+
+It needs the overhead camera, so it uses the runner's config as it is. Nothing else may hold the cameras.
+
+```
+./game.sh g_dry dry                       # twin only, 6 minutes: which moves the loop makes, which go to the planner
+MOVES="e7e5,g8f6,f8c5" ./game.sh g_3      # REAL ARM: three moves from the start position, the arm makes each
+./game.sh g_22                            # REAL ARM: WorldChamp1963#22, you play White by hand, the arm Black
+```
+
+It runs in the foreground and asks on stdin. Enter = done or made by hand, `r` = once more with the arm, `q` = stop.
+
+What happens on a stop:
+
+| the log says | then |
+|---|---|
+| `STOPPED at hover` or `at pick`, then `the runner's open-loop planner makes ...` | nothing was touched: the planner makes this one move as on 12-07, the game goes on |
+| `... not for the loop (--open-loop auto)` | a square the loop cannot reach (picks on c8, d8, e8; a queen or king also on b8 and f8; places on g1, h1): the planner makes the move |
+| `PAUSE: the arm holds the ... over the board` | the loop stopped with the piece in the jaw. Take hold of the piece, Enter opens the jaw; then make the move by hand, or put the pieces back and answer `r` |
+| `PAUSE: the loop made the first part of ...; the rest, ..., the planner refuses` | half of a castle is made and neither the loop nor the planner reaches the other piece (twin: the rook on a1). Make the named hop by hand, Enter |
+| `PAUSE: after ply N ... the board does not read as expected` | the overhead camera disagrees: put the board right, Enter |
+| `HOT [...]` | a servo at 50 C or more: the arm waits parked until all are at 42 C or under, then goes on by itself |
+
+For each move write down what `out/NAME.log` says (`PLY N san: loop | runner | hand`), and by eye: did the open jaw
+touch a neighbour on the way down or at the release, and does the piece stand in its square? The last line (`GAME:`)
+counts the moves by who made them; `out/NAME/play_loop.json` has one row per move.
+
+Known limits, all from the twin: the twin still has the plastic set's heights for rook, knight and bishop, so the
+clearance of the camera mount over those is checked against pieces 10 to 25 mm too low. A captured piece is set down
+on the table without a look: from about 5 mm up, it may fall over there.
 
 ## What a stop means
 

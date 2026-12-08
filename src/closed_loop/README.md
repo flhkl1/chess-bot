@@ -14,7 +14,8 @@ simulation only.**
 | `perceive.py` | camera pose from the board's inner corners (`src/board/corners`), piece position from PiecePose |
 | `real_world.py` | the long-arm runner (`ik_chess/real`) as the loop's "world", with its own safety limits |
 | `run_real.py` | the command for the real arm: `dry`, `check`, `pick` |
-| `rig/` | the launchers used on the robot PC on 2026-12-06 (`go.sh FROM TO NAME`), a run summary and an offline replay of first looks |
+| `play_loop.py` | a whole game with the loop: `dry`, `play` (2026-12-08; twin only, not run on the arm) |
+| `rig/` | the launchers used on the robot PC on 2026-12-06 (`go.sh FROM TO NAME`), `game.sh` for a whole game, a run summary and an offline replay of first looks |
 | `sim_pick.py` and the rest | the simulation benchmark (Blender renders + MuJoCo contact) and its figures |
 
 This branch is `jack/long-arm-bringup` (up to 0b493a1d, 12-05 22:53, the runner the real runs of 2026-12-06 used) plus new files only: `src/closed_loop/`, `src/board/corners/`,
@@ -230,6 +231,76 @@ checked on recorded looks, in the simulation and on the runner's twin only.
    The squares of rank 8 nearest the base: no gripper tilt within 44 deg of vertical reaches both the hover and the grasp
    there, and a taller piece has a higher hover. The places on g1 and h1 are the far-corner problem of the list above.
    A clean exit code is not a run that went through: these stops end with `EXIT 0`. Read the log for `loop stopped`.
+
+## A whole game (2026-12-08; the runner's twin only, nothing has run on the arm)
+
+Until now the loop moved one lone piece per command. The games of 12-07 were all played open loop (`play_game.py`,
+`selfplay.py`), because nothing connected the loop to a game. `play_loop.py` does that. It was written and run on the
+twin against `jack/overnight-1207` (35c2cca1); nothing in `ik_chess/` is changed.
+
+The game around the loop is the runner's, as `scripts/long_arm/overnight/play_game.py` runs it: a recorded game, the
+person plays White by hand (`--human-white`), the overhead camera reads the board after every move, and a pause on
+stdin whenever something is off. What is different is how the arm makes its own move:
+
+1. **Each piece goes with the loop** (`run_real.hop`, the body of `pick` as a function). A capture is two hops: the
+   taken piece to the runner's next free table slot, then the mover. Castling is king, then rook. A promotion is the
+   person's.
+2. **A move the loop stops on before its jaw has closed goes to the runner's open-loop planner**
+   (`Session.robot_move`, the call `play_game.py` makes). Nothing was touched, so the game loses only time. The squares
+   the loop is known not to reach go there at once (`--open-loop auto`: picks on c8, d8, e8, a queen or king also on b8
+   and f8, places on g1 and h1).
+3. **A stop with the piece in the jaw is the person's.** The arm lifts and waits. Take hold of the piece, Enter opens
+   the jaw.
+
+A full board needed four things the lone-pawn runs did not:
+
+- **Neighbours at the pick** (`RealWorld.orient_clear`). On the arm the loop took the jaw heading the runner's hover
+  arrived with and a fixed 18 deg opening, whatever stood around. On the start position that heading puts the open jaw
+  0.3 mm inside the pawn next to e7. Now every reachable orientation (the gripper vertical at 13 headings, else tilted
+  with the jaw axis tangential) is checked down the whole descent against the pieces around, with the runner's own
+  collision model (`Clearance.piece_dist`: jaws, gripper body and camera mount against each piece). The first that
+  keeps 5 mm is taken, with a narrower opening if the full one does not fit, and under 2.5 mm the loop stops before it
+  goes down. A piece with nothing within 2.3 squares takes the old path, unchanged.
+- **The place** (`place_options`, `orient_place`). A piece taken with the gripper tilted (near the base and at the far
+  ranks the arm cannot hold it vertical) was set down in whatever orientation the runner's hover ended in, so it would
+  lean by the tilt of the grasp. Now the gripper turns back to the grasp's tilt over the destination. And the grasp is
+  chosen with the destination in mind: a grasp the destination has no room for is not taken (twin: a knight g8 to f6
+  taken from the wrong side put the camera mount 3.4 mm inside the king on e8).
+- **The carry height.** The planner does not know of the held piece. The carry now takes the piece's base 15 mm over
+  the tallest other piece on the board, and a planned way that dips under that is refused before anything moves.
+- **The short carry's limit.** A knight's move is 94 mm; the grasp bias put the grasp point 101 mm from the
+  destination and the carry stopped with the piece in the jaw. The test now measures from where the grasp point stands.
+
+`pick` and `dry` call the same `hop` without any of this (their logs for a pawn and a queen hop are identical before
+and after the change).
+
+**The piece table** (`PIECES` in `play_loop.py`, the same numbers as `rig/go.sh`): the queen is 81 mm and the king
+73 mm, measured by the runner's overhead camera on 12-07, and both are gripped where its planner held them that night
+(52.5 and 55 mm). The earlier rows (66 and 76 mm, grasps at 20 and 37.5) were wrong for this set.
+
+**On the twin** (every look ideal, so this checks the flow and every plan, not the vision), game `WorldChamp1963#22`,
+20 plies, one capture:
+
+| who plays | arm moves | by the loop | to the planner | by hand | time on the twin |
+|---|---|---|---|---|---|
+| the arm plays Black, as on 12-07 | 10 | 8 | 2 (the knight from b8, the bishop from c8) | 0 | 5.5 min |
+| the arm plays both sides | 20 | 17 | 3 (also the bishop from c1: no jaw heading clears the back rank there) | 0 | 11.2 min |
+
+Castling and en passant on set-up positions: en passant runs through (both hops). White's long castle: the king's hop
+runs through, the rook's on a1 stops before the grasp (no level orientation reaches there), and the planner then
+refuses the rook's move alone, so the person finishes it. Black's castles start on e8 and go to the planner whole.
+A planner move costs 50 to 190 s on the twin, most of it planning.
+
+**What the twin cannot say.** The vision on a full board: the looks pair fewer corners among many pieces (the crowd
+test of 12-07 at b7 stopped before the grasp), and a look without a pose is a stop, so on the arm more moves may go to
+the planner than above. The queen, king, rook, knight and bishop have never been in this loop's jaw on the arm. The
+twin still has the plastic set's heights for rook, knight and bishop (33, 40, 36 mm against about 48, 50, 62), so the
+camera mount's clearance over those is checked against pieces that are too low. A captured piece is set down on the
+table without a look, from about 5 mm up, and may fall over there. Main's simulation (#568, 12-08) also found that the
+runner's move home does not count the pieces standing on the table slots in its height floor and touched a queen there;
+the same move home follows every capture here.
+
+How to run it: [`rig/NEXT_RUN.md`](rig/NEXT_RUN.md), section 7 (`game.sh`).
 
 ## What the loop may and may not do
 

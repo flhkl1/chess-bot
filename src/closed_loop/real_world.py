@@ -42,6 +42,11 @@ class LoopAbort(RuntimeError):
     pass
 
 
+def gap_deg(gap_m):
+    """The jaw angle (deg) for a pad-to-pad gap, the long rig's jaw as read on 2026-12-06: gap mm = 1.376 x (deg + 11.44)."""
+    return float(gap_m) * 1000.0 / 1.376 - 11.44
+
+
 def board_frame_real(board_model_path):
     """T_real<-B from board_model_long.json (the four outer corners in the real robot frame, mm; tilted boards included): a rigid fit
     of the corners at (+-4, +-4) squares, z = 0, to the measured ones. Unlike the simulation no turn is applied: the runner's real
@@ -88,6 +93,7 @@ class RealWorld:
         self.n = 0
         self.g_off, self.first_after_offset, self.step_extra = 0.0, False, 0.0
         self.gentle_on = False
+        self.nb = None                  # among neighbours: dict(names, jaws, min, want), see orient_clear
 
     # ---------------------------------------------------------------- geometry
     def T_R_tcp(self, q5):
@@ -250,6 +256,8 @@ class RealWorld:
         """Keep the jaw heading the runner's hover arrived with and hold the gripper VERTICAL for the whole pick: with the approach
         axis vertical the jaw axis is level at any heading, so no turn is needed (the turn to a tangential jaw cost 17 s of the third
         real pick). Where the arm cannot stay vertical down to z_lo over xy (B), falls back to reorient(). True when it turned."""
+        if self.nb is not None:
+            return self.orient_clear(xy, z_lo, z_hi, wrist_max_deg, margin_deg)
         from ik_chess import arm as ARM
         tw, ses = self.ses.twin, self.ses
         q0 = np.asarray(ses.q_now(), float)
@@ -314,6 +322,13 @@ class RealWorld:
         if best is None:
             raise LoopAbort("no orientation with level jaws reaches the grasp height here")
         _, tilt, yaw, qa, qb = best
+        return self.turn_to(xy, tilt, yaw, qa, qb, step_deg)
+
+    def turn_to(self, xy, tilt, yaw, qa, qb, step_deg=8.0, why="jaw axis tangential"):
+        """Turn the gripper where it stands (the TCP held, in steps of step_deg) to approach tilt `tilt` (deg) and jaw heading `yaw`
+        (scene, rad), and keep that orientation for the rest of the pick. qa, qb: the joints IK found at the hover and at the grasp."""
+        tw, ses = self.ses.twin, self.ses
+        q0 = np.asarray(ses.q_now(), float)
         t0, y0 = tw.kin.tilt_yaw_deg(q0[:5])
         dy = (yaw - y0 + np.pi) % (2 * np.pi) - np.pi
         n = int(max(1, np.ceil(abs(np.degrees(dy)) / step_deg), np.ceil(abs(tilt - t0) / step_deg)))
@@ -336,10 +351,258 @@ class RealWorld:
                "wrist_flex_deg_at": [round(float(np.degrees(qa[3])), 1), round(float(np.degrees(qb[3])), 1)],
                "roll_deg_at": [round(float(np.degrees(qa[4])), 1), round(float(np.degrees(qb[4])), 1)], "q": np.round(q, 5).tolist()}
         self.record(rec)
-        self.log(f"  grasp orientation: tilt {tilt:+.0f} deg, jaw axis tangential ({n} steps); reached tilt {t1:+.1f}, jaws {abs(rec['level_deg']):.1f} deg "
+        self.log(f"  grasp orientation: tilt {tilt:+.0f} deg, {why} ({n} steps); reached tilt {t1:+.1f}, jaws {abs(rec['level_deg']):.1f} deg "
                  f"from level; wrist flex {rec['wrist_flex_deg_at'][0]:.0f} deg at the hover, {rec['wrist_flex_deg_at'][1]:.0f} at the grasp")
         self.wait_still()
         return rec
+
+    # ---------------------------------------------------------------- among other pieces (2026-12-08; NOT run on the arm)
+    def clear_m(self, q5, jaw, names):
+        """Smallest distance (m, capped at 50 mm) of the arm at joints q5, the jaw at `jaw` (rad), to the pieces `names` (the twin's
+        body names) where the twin has them: the runner's own collision model (Clearance.piece_dist: every arm solid, the jaws and
+        the camera housing included, against the piece's solids)."""
+        cl = self.ses.twin.mo.cl
+        q6 = np.r_[np.asarray(q5, float)[:5], float(jaw)]
+        return min((float(cl.piece_dist(q6, n)) for n in names), default=0.05)
+
+    def _column(self, xy, zs, yaw, tilt, q0, lo, hi):
+        """The joints down a vertical column over xy (B) at the heights zs, jaw heading yaw (scene, rad), approach tilt (deg); None
+        when it is out of reach. Two passes. First the runner's TCP over xy, held to the joint ranges lo, hi: hold_upright's and
+        reorient's own test of an orientation. Then the GRASP POINT over xy (the TCP g_off from it toward the fixed pad, which
+        depends on the orientation found), held to the arm's own limits as the jogs will be: the joints the jaw really comes down with."""
+        from ik_chess import arm as ARM
+        tw = self.ses.twin
+        p, qs = np.asarray(xy, float), None
+        for it in range(2 if self.g_off else 1):
+            qs, q = [], np.asarray(q0, float)[:5]
+            a, b = (lo, hi) if it == 0 else (ARM.LO, ARM.HI)
+            for z in zs:
+                q, e, t, h = tw.kin.solve(self.scene_of(p, z), yaw, tilt, q, iters=80)
+                if e > 6e-4 or t > 1.0 or abs(h) > 0.035 or (q < a).any() or (q > b).any():
+                    return None
+                qs.append(np.asarray(q, float).copy())
+            if it == 0 and self.g_off:
+                p = np.asarray(xy, float) - ((inv(self.T_RB) @ self.T_R_tcp(qs[-1]))[:3, :3] @ self.T_off()[:3, 3])[:2]
+        return qs
+
+    def orient_clear(self, xy, z_lo, z_hi, wrist_max_deg=88.0, margin_deg=4.0):
+        """hold_upright for a piece that has neighbours (self.nb = dict(names: the twin's body names of the pieces around it, jaws:
+        the jaw openings to choose from in deg, widest first, min, want: clearances in m)). The orientation and the opening are
+        chosen with the neighbours in mind and checked before the arm goes down among them:
+          the gripper VERTICAL at any jaw heading within 90 deg of the hover's (the hover's first, then the nearest), else TILTED with
+          the jaw axis tangential (the only heading with level pads then), the smallest tilt first;
+          for each, the joints down the column from the hover to the grasp height, and the smallest distance of the arm with the OPEN
+          jaw to those pieces along it (clear_m);
+          the widest opening for which some orientation keeps `want` (the first such orientation); else, of everything tried, what
+          keeps most, if that is `min` or more; else LoopAbort: nothing has gone down and the caller hands the move to the
+          runner's planner (which has more tilts and grasp heights to choose from than this loop);
+          with nb["place"], the room the destination leaves for a piece held that way counts the same (see below).
+        The jaw is set to the opening chosen. True when the gripper turned."""
+        from ik_chess import arm as ARM
+        tw, ses, nb = self.ses.twin, self.ses, self.nb
+        q0 = np.asarray(ses.q_now(), float)
+        t0, y0 = (float(v) for v in tw.kin.tilt_yaw_deg(q0[:5]))
+        lo, hi = ARM.LO + np.radians(margin_deg), ARM.HI - np.radians(margin_deg)
+        hi[3], lo[3] = min(hi[3], np.radians(wrist_max_deg)), max(lo[3], -np.radians(wrist_max_deg))
+        rw = float(getattr(ses.cfg, "table_roll_window_deg", 0.0) or 0.0)
+        if rw > 0:
+            lo[4], hi[4] = max(lo[4], -np.radians(rw - 3)), min(hi[4], np.radians(rw - 3))
+        zs = [z_hi, 0.5 * (z_hi + z_lo), z_lo + 0.012, z_lo]      # the hover (reach only), then the heights the clearance is taken at
+        rad = self.scene_of(xy, z_lo)[:2] - np.asarray(tw.kin.pan_xy, float)[:2]
+        phi = float(np.arctan2(rad[1], rad[0]))
+        near = sorted((1, -1), key=lambda sg: abs((phi + sg * np.pi / 2 - y0 + np.pi) % (2 * np.pi) - np.pi))     # the side that turns the gripper less first
+        cands = [(0.0, y0 + float(np.radians(d))) for d in sorted(np.arange(-90.0, 90.1, 15.0), key=abs)]
+        cands += [(float(t), phi + sg * np.pi / 2) for t in sorted(np.arange(-44.0, 44.1, 4.0), key=abs) if abs(t) > 1e-9 for sg in near]
+        cols, later = [], []
+        for k, (tilt, yaw) in enumerate(cands):
+            if tilt != 0.0 and len([c for c in cols if c[0] != 0.0]) >= 4:
+                later = cands[k:]                    # the four smallest tilts that reach: more tilt only leans the gripper further over
+                break
+            qs = self._column(xy, zs, yaw, tilt, q0[:5], lo, hi)
+            if qs is not None:
+                cols.append((tilt, yaw, qs))
+        turn = lambda yaw: float((yaw - y0 + np.pi) % (2 * np.pi) - np.pi)       # noqa: E731
+        # the grasp decides how the piece can be put down (orient_place): a tilted grasp leaves ONE orientation at the destination,
+        # and that one may lean the camera mount on a neighbour there (twin, a knight g8 -> f6 taken at -8 deg: the mount 3.4 mm
+        # inside the king on e8). nb["place"](tilt, heading from the radial direction) says what the destination leaves for it.
+        place, pcache = nb.get("place"), {}
+
+        def at_place(tilt, yaw):
+            if place is None:
+                return None
+            rel = float((yaw - phi + np.pi) % (2 * np.pi) - np.pi)
+            key = (0.0, 0) if tilt == 0.0 else (tilt, 1 if rel > 0 else -1)
+            if key not in pcache:
+                pcache[key] = place(tilt, rel)
+            return pcache[key]
+
+        best, seen = None, []
+        for deg in nb["jaws"]:
+            for tilt, yaw, qs in cols:
+                dk = min(self.clear_m(q, np.radians(deg), nb["names"]) for q in qs[1:])
+                dp = at_place(tilt, yaw)
+                d = dk if dp is None else min(dk, dp)
+                seen.append([round(deg, 1), round(tilt, 1), round(float(np.degrees(turn(yaw))), 1), round(dk * 1000, 1), None if dp is None else round(dp * 1000, 1)])
+                if dk >= nb["min"] and (dp is None or dp >= nb["min"]) and (best is None or d > best[0] + 5e-4):
+                    best = (d, tilt, yaw, qs[0], qs[-1], deg, dk)
+                if dk >= nb["want"] and d >= nb["want"]:
+                    break
+            if best is not None and best[0] >= nb["want"]:
+                break
+        if best is None and place is not None and later and any(r[3] >= nb["min"] * 1000 for r in seen):
+            # the pick has room but the destination takes none of these grasps (a far square the arm reaches only leaning: a queen
+            # a4 -> d1): the larger tilts too, the first that both ends have room for
+            for tilt, yaw in later:
+                dp = at_place(tilt, yaw)
+                if dp is None or dp < nb["min"]:
+                    continue
+                qs = self._column(xy, zs, yaw, tilt, q0[:5], lo, hi)
+                if qs is None:
+                    continue
+                cols.append((tilt, yaw, qs))
+                for deg in nb["jaws"]:
+                    dk = min(self.clear_m(q, np.radians(deg), nb["names"]) for q in qs[1:])
+                    seen.append([round(deg, 1), round(tilt, 1), round(float(np.degrees(turn(yaw))), 1), round(dk * 1000, 1), round(dp * 1000, 1)])
+                    if dk >= nb["min"]:
+                        best = (min(dk, dp), tilt, yaw, qs[0], qs[-1], deg, dk)
+                        break
+                if best is not None:
+                    break
+        rec = {"tag": "orient_clear", "t": round(time.time(), 3), "jaw_tilt_turn_pick_place_mm": seen, "min_mm": round(nb["min"] * 1000, 1),
+               "want_mm": round(nb["want"] * 1000, 1), "q": np.round(q0, 5).tolist()}
+        if not cols:
+            self.record(rec)
+            raise LoopAbort("no orientation with level jaws reaches the grasp height here")
+        if best is None:
+            self.record(rec)
+            ok = [r for r in seen if r[3] >= nb["min"] * 1000]
+            if ok:                               # the pick has room, the place has not
+                raise LoopAbort(f"the destination leaves no room for a piece held the way it can be taken here ({len(cols)} orientations: "
+                                + ("the arm cannot hold their tilt there" if max(r[4] for r in ok) < 0 else f"at most {max(r[4] for r in ok):.1f} mm to a neighbour") + ")")
+            raise LoopAbort(f"no jaw heading clears the neighbours here: the best of {len(cols)} orientations and {len(nb['jaws'])} openings "
+                            f"keeps {max(r[3] for r in seen):.1f} mm (asked {nb['min'] * 1000:.1f})")
+        d, tilt, yaw, qa, qb, deg, dk = best
+        dy = turn(yaw)
+        rec.update(chosen=[round(deg, 1), round(tilt, 1), round(float(np.degrees(dy)), 1), round(dk * 1000, 1), round(d * 1000, 1)])
+        self.record(rec)
+        self.log(f"  among neighbours: tilt {tilt:+.0f} deg, {np.degrees(dy):+.0f} deg from the hover's heading, jaw open {deg:.1f} deg: keeps "
+                 f"{dk * 1000:.1f} mm ({len(cols)} orientations reach)" + ("" if place is None or d >= dk - 1e-6 else f"; the place leaves {d * 1000:.1f} mm"))
+        if abs(deg - nb["jaws"][0]) > 0.05:
+            jr = self.jaw_here(deg)
+            self.record({"tag": "jaw_open", "t": round(time.time(), 3), "deg_cmd": deg, "why": "narrower among the neighbours", **(jr or {})})
+        self.open_deg_now = deg
+        if tilt == 0.0 and abs(dy) < np.radians(1.0):
+            self.tilt_yaw = (0.0, y0)
+            return False
+        self.turn_to(xy, tilt, yaw, qa, qb, 20.0, why="chosen among the neighbours")
+        return True
+
+    def grasp_orientation(self):
+        """How the jaw holds the piece it has just closed on: (approach tilt deg, the jaw heading's angle from the arm's radial
+        direction there, rad). A piece taken with the gripper tilted stands upright again only under the same tilt, the jaw axis
+        tangential on the same side."""
+        tw = self.ses.twin
+        q = np.asarray(self.ses.q_now(), float)
+        tilt, yaw = self.tilt_yaw if self.tilt_yaw is not None else tuple(float(v) for v in tw.kin.tilt_yaw_deg(q[:5]))
+        rad = self.ses.to_scene(np.asarray(tw.tcp_of(q[:5]), float))[:2] - np.asarray(tw.kin.pan_xy, float)[:2]
+        return float(tilt), float((yaw - np.arctan2(rad[1], rad[0]) + np.pi) % (2 * np.pi) - np.pi)
+
+    def place_options(self, xy, z_lo, z_hi, grasp, names, jaws, want_m, wrist_max_deg=88.0, margin_deg=4.0):
+        """How a piece held as `grasp` (grasp_orientation()) can be put down over xy (B): moves nothing.
+          the tilt the piece was taken at, the jaw axis tangential on the same side;
+          a piece taken with the gripper vertical: vertical, at the heading the arm has or the nearest one within 90 deg;
+          where the arm cannot hold that down to z_lo: the nearest tilt it can (the piece then leans by the difference);
+          among neighbours (names): of those, the first that keeps want_m with the widest of the release openings `jaws` (deg),
+          else what keeps most.
+        -> (best: (clearance m, tilt, yaw, joints at z_hi, at z_lo, jaw deg) or None when nothing reaches, the rows tried)."""
+        from ik_chess import arm as ARM
+        tw, ses = self.ses.twin, self.ses
+        q0 = np.asarray(ses.q_now(), float)
+        y0 = float(tw.kin.tilt_yaw_deg(q0[:5])[1])
+        lo, hi = ARM.LO + np.radians(margin_deg), ARM.HI - np.radians(margin_deg)
+        hi[3], lo[3] = min(hi[3], np.radians(wrist_max_deg)), max(lo[3], -np.radians(wrist_max_deg))
+        rw = float(getattr(ses.cfg, "table_roll_window_deg", 0.0) or 0.0)
+        if rw > 0:
+            lo[4], hi[4] = max(lo[4], -np.radians(rw - 3)), min(hi[4], np.radians(rw - 3))
+        zs = [z_hi, z_lo + 0.012, z_lo]
+        rad = self.scene_of(xy, z_lo)[:2] - np.asarray(tw.kin.pan_xy, float)[:2]
+        phi = float(np.arctan2(rad[1], rad[0]))
+        tg, rel = grasp
+        sides = ((1,) if rel > 0 else (-1,)) if abs(tg) >= 1.0 else \
+            sorted((1, -1), key=lambda sg: abs((phi + sg * np.pi / 2 - y0 + np.pi) % (2 * np.pi) - np.pi))      # the side that turns the gripper less first
+        cands = [(0.0, y0 + float(np.radians(d))) for d in sorted(np.arange(-90.0, 90.1, 15.0), key=abs)] if abs(tg) < 1.0 else []
+        cands += [(float(t), phi + sg * np.pi / 2) for t in sorted(np.arange(-44.0, 44.1, 4.0), key=lambda t: abs(t - tg))
+                  if abs(t) > 1e-9 for sg in sides]
+        cols = []
+        for tilt, yaw in cands:
+            if cols and abs(tilt - tg) > abs(cols[0][0] - tg) + 0.5:
+                break                                # only the orientations as near the grasp's tilt as the arm reaches
+            qs = self._column(xy, zs, yaw, tilt, q0[:5], lo, hi)
+            if qs is None and np.linalg.norm(np.asarray(xy, float) - self.tcp_B(raw=True)[:2, 3]) > 0.03:
+                qs = self._column(xy, zs, yaw, tilt, np.asarray(ses.ready, float)[:5], lo, hi)      # asked from far away (at the pick): another start for the IK
+            if qs is not None:
+                cols.append((tilt, yaw, qs))
+        best, seen = None, []
+        for deg in (jaws if names else jaws[:1]):
+            for tilt, yaw, qs in cols:
+                d = min(self.clear_m(q, np.radians(deg), names) for q in qs[1:]) if names else 0.05
+                seen.append([round(deg, 1), round(tilt, 1), round(float(np.degrees((yaw - y0 + np.pi) % (2 * np.pi) - np.pi)), 1), round(d * 1000, 1)])
+                if best is None or d > best[0] + 5e-4:
+                    best = (d, tilt, yaw, qs[0], qs[-1], deg)
+                if d >= want_m:
+                    break
+            if best is not None and best[0] >= want_m:
+                break
+        return best, seen
+
+    def orient_place(self, xy, z_lo, z_hi, grasp, names, jaws, min_m, want_m):
+        """Before the place, at the carry height over xy (B), the piece in the jaw. The runner's hover ends in an orientation of its
+        own (vertical where it can): a piece that was taken with the gripper tilted would be set down leaning by that tilt. And the
+        jaw opens at the release, among whatever stands around the destination. So the gripper turns to the best of place_options.
+        Nothing stops here: the piece is in the jaw, and a release that keeps less than min_m is logged.
+        -> (the jaw angle to release with, its clearance in m or None, whether the gripper turned)."""
+        tw, ses = self.ses.twin, self.ses
+        q0 = np.asarray(ses.q_now(), float)
+        t0, y0 = (float(v) for v in tw.kin.tilt_yaw_deg(q0[:5]))
+        tg = grasp[0]
+        best, seen = self.place_options(xy, z_lo, z_hi, grasp, names, jaws, want_m)
+        rec = {"tag": "orient_place", "t": round(time.time(), 3), "grasp_tilt_deg": round(tg, 1), "from": [round(t0, 1), round(float(np.degrees(y0)), 1)]}
+        if best is None:
+            self.record({**rec, "why": "nothing reaches"})
+            self.log(f"  place orientation: none of the grasp's kind reaches here: kept as the hover left it (tilt {t0:+.0f}, the grasp's {tg:+.0f})")
+            return jaws[0], None, False
+        d, tilt, yaw, qa, qb, deg = best
+        dy = float((yaw - y0 + np.pi) % (2 * np.pi) - np.pi)
+        self.record({**rec, "jaw_tilt_turn_clear": seen, "chosen": [round(deg, 1), round(tilt, 1), round(float(np.degrees(dy)), 1), round(d * 1000, 1)]})
+        self.log(f"  place orientation: tilt {tilt:+.0f} deg (the grasp's {tg:+.0f}), {np.degrees(dy):+.0f} deg from the hover's heading"
+                 + (f"; release at {deg:.1f} deg keeps {d * 1000:.1f} mm to the neighbours" if names else "")
+                 + (" (UNDER the minimum: it may touch one)" if names and d < min_m else ""))
+        if abs(tilt - t0) < 1.0 and abs(dy) < np.radians(1.0):
+            self.tilt_yaw = (tilt, y0)
+            return deg, (d if names else None), False
+        self.turn_to(xy, tilt, yaw, qa, qb, 20.0, why="for the place")
+        return deg, (d if names else None), True
+
+    def release_deg(self, open_deg, r_pad, names, min_m=0.0025):
+        """The jaw angle to release with, among the pieces `names`: the full opening when the open jaw keeps min_m to them where the
+        arm stands (clear_m), else the piece's width under the pads + 14 mm, else + 9 mm (the narrowest even if it does not clear).
+        -> (deg, clearance m)."""
+        q = np.asarray(self.ses.q_now(), float)
+        opts = [float(open_deg)] + [g for g in (gap_deg(2 * r_pad + 0.014), gap_deg(2 * r_pad + 0.009)) if g < open_deg - 0.5]
+        deg, d = opts[0], 0.05
+        for deg in opts:
+            d = self.clear_m(q[:5], np.radians(deg), names)
+            if d >= min_m:
+                break
+        self.record({"tag": "release_deg", "t": round(time.time(), 3), "deg": round(deg, 1), "clear_mm": round(d * 1000, 1), "full_deg": open_deg})
+        return deg, d
+
+    def set_down(self, z):
+        """Straight down (or up) to z above the board top where the grasp point stands, with no floor: beside the board the table is
+        below the board top (a captured piece is set down there). No sideways move."""
+        T = self.tcp_B()
+        self._jog(np.r_[T[:2, 3], float(z)], True)
+        self.wait_still()
 
     def carry(self, xy, z, seg=0.2):
         """A short carry with the piece in the jaw: straight up to z, then straight over xy (B, the grasp point), in the orientation
