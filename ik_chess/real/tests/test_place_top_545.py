@@ -24,7 +24,9 @@ RIG = dict(arm="long", stall_guard_mm=40.0, pace_mm=0.0, cross_track_mm=0.0, joi
            home_q_deg=(60.0, -4.0, 72.0, -90.0, 0.0, 17.0), grip_squeeze_deg=2.0,
            workspace_xy_m=(-0.4, 0.4, -0.03, 0.7), workspace_z_m=(0.002, 0.45), shoulder_lift_max_deg=75.0, joint_margin_deg=0.5, planner_margin_deg=2.5)
 
-SETUP = {"piece_profiles": str(ROOT / "calib" / "piece_profiles.json"), "grasp_h_pref": {"queen": 0.6, "pawn": 0.7}, "jaw_mu": 0.8, "hinge_gap": 0.0, "arm_raise": 0.0, "jaw_shift": 0.0045}
+from real.tests.rig42_setup import WOODEN      # noqa: E402
+
+SETUP = {**WOODEN, "grasp_h_pref": {"queen": 0.6, "pawn": 0.7}, "jaw_mu": 0.8, "hinge_gap": 0.0, "arm_raise": 0.0, "jaw_shift": 0.0045}
 
 
 def make_twin():
@@ -54,6 +56,7 @@ def test_e7e5_plans_and_places_on_the_corrected_board(tw):
     # (the real one, calib/ik_real_long.json, lives on jack/long-arm-bringup) the sim's pawn tips over after the release (invariant: base 11 mm up, tilted 104 deg);
     # test_place_top_rig.py (Jack's agent, rig config) asserts the placed pawn within 4 mm once that file is on main.
     assert "infeasible" not in p.why, p.why
+    print(f"e7e5 on the corrected rig board: ok={p.ok} landing error {getattr(p.result, 'err_mm', float('nan')):.2f} mm, {len(p.traj)} ticks, why={p.why!r}")
     assert [k for k, _ in p.result.timeline] == ["pick_start", "grasped", "released", "home"], (p.why, p.result.timeline)
 
 
