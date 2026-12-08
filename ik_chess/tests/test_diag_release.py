@@ -41,6 +41,10 @@ def test_diag(monkeypatch):
     if os.environ.get("DIAG_LOG"):
         for s_ in skills:
             s_.log = lambda *a: print("LOG", *a, flush=True)
+    if os.environ.get("DIAG_NO_TRACE"):
+        res = pl.play(b, case.move)
+        print("DIAG notrace result ok", res.ok, res.phase, res.why, flush=True)
+        return
     tr = T.attach(w, skills, 3, pl)
     loads = []
 
