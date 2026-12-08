@@ -36,7 +36,7 @@ def test_diag(monkeypatch):
     skills[0].srv.hooks.append(_load_hook)
     res = pl.play(b, case.move)
     a = tr.arrays()
-    print("DIAG result ok", res.ok, flush=True)
+    print("DIAG result ok", res.ok, res.phase, res.why, flush=True)
     for k in sorted(set(a["arm"].tolist())):
         rows = np.flatnonzero(a["arm"] == k)
         g, gm, z = a["q_cmd"][rows, 5], a["q"][rows, 5], a["tcp"][rows, 2]
