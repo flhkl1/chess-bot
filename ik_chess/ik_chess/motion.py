@@ -471,7 +471,6 @@ class Motion:
         self.clear_alts = []             # #232: per grasp / put-down that had less than PREF_CLEAR: what was tried and which won (logged by the runner)
         self.rg_upper = _os_env("IK_RG_UPPER", "1") == "1"       # grasp contract: stand-off + opening from the descent upper-bound radius
         self.grasp_log = []              # per grasp: target margin and neighbour clearance, logged separately
-        self.settle_log = []             # #566: (where, seconds) of every pre-close settle (_settle)
         import os as _os
         self.hold_oracle = _os.environ.get("IK_HOLD_ORACLE", "0") == "1"     # FLAGGED shortcut: the held piece's pose relative to the gripper is read from the simulator (wrist mode); the wrist camera cannot yet measure the transverse offset in the jaws (knights: 23 mm placement error)
         self.rank_neighbours = True      # choose the grasp heading by the clearance to the neighbours, not to the grasped piece itself
@@ -1565,9 +1564,6 @@ def release_outcome(height, tilt_deg, touches_jaw, limit=0.006):
     return "held" if touches_jaw else "lost"
 
 
-PRECLOSE_SETTLE = _os_mod.environ.get("IK_PRECLOSE_SETTLE", "1").strip().lower() not in ("0", "off", "false")     # #559/#566: wait for the arm to stop moving before the fixed-pad slide and before the close (default ON)
-PRECLOSE_SETTLE_TOL = float(_os_mod.environ.get("IK_PRECLOSE_SETTLE_TOL", "0.0002"))      # rad per tick (20 ms) on every one of joints 1-5: "stopped" (0.0002 rad/tick = 0.6 deg/s)
-PRECLOSE_SETTLE_CAP = float(_os_mod.environ.get("IK_PRECLOSE_SETTLE_CAP", "1.0"))         # s: never wait longer; the cap is logged
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
 GUARDED_PLACE = _os_mod.environ.get("IK_GUARDED_PLACE", "0") == "1"       # #261 (OPT-IN, off): final millimetres of the put-down descent slow and guarded, the descent stops at the first contact seen in the joint tracking error
 GUARD_ZONE = float(_os_mod.environ.get("IK_GUARD_ZONE", "0.010"))         # m: the guarded stretch starts this far above the planned put-down TCP height
@@ -2430,7 +2426,6 @@ class Skills(Motion):
             else:
                 self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_open))   # transport + descent as one trajectory
             self.srv.wait(0.05)
-            self._settle("before the slide / close")
             if typ in FIXED_PAD_TYPES and plan.get("yaw") is not None:
                 self._seat_fixed_pad(name, plan, rg, g_open)
             g_hold = self._close(g_open)              # close on the piece until the jaw stalls
@@ -2493,28 +2488,6 @@ class Skills(Motion):
         self._ev("grasped")
         return plan
 
-    def _settle(self, why):
-        """#559 / #566: hold the last command until the measured joints 1-5 have stopped moving (every one within PRECLOSE_SETTLE_TOL rad per tick for 3 ticks in a row), at most PRECLOSE_SETTLE_CAP s.
-        The realistic servo (#478) lags its command by tens of ms and settles on a standing offset, so |q - q_cmd| never goes to zero: it is the MOTION that must stop. Closing after a fixed 0.05 s / 0.1 s
-        closed the jaws while the arm was still 1 mm off and 0.6 mm high; the jaw stalled 2 deg further on the wooden pawn's thin neck and the pawn was squeezed out in the lift. The real runner
-        settles before every close the same way (replay preclose_settle_ticks). Under the ideal servo the arm is still at once: a few ticks. IK_PRECLOSE_SETTLE=0 restores the old timing."""
-        if not PRECLOSE_SETTLE:
-            return 0.0
-        srv = self.srv
-        t0, prev, still = srv.t, srv.q()[:5].copy(), 0
-        n_max = int(PRECLOSE_SETTLE_CAP / srv.dt)
-        for _ in range(n_max):
-            srv.tick(srv.q_cmd)
-            q = srv.q()[:5]
-            still = still + 1 if float(np.abs(q - prev).max()) < PRECLOSE_SETTLE_TOL else 0
-            prev = q.copy()
-            if still >= 3:
-                break
-        else:
-            self.log(f"  settle {why}: cap {PRECLOSE_SETTLE_CAP:.2f} s reached, the arm is still moving ({float(np.abs(srv.q()[:5] - prev).max()):.5f} rad/tick)")
-        self.settle_log.append((why, round(srv.t - t0, 3)))
-        return srv.t - t0
-
     def _seat_fixed_pad(self, name, plan, rg, g_open):
         """Fixed-pad-first: the descent stands the fixed pad off the piece by (upper-bound radius - radius at the grip) + GRIP_MARGIN (the jaw column passes the crown); before closing, slide the
         TCP horizontally toward the piece until the fixed pad is FIXED_PAD_TOUCH from it, so the moving jaw does not push the piece (up to 12 mm per close at the old stand-off, which became
@@ -2540,7 +2513,6 @@ class Skills(Motion):
         self.log(f"  fixed-pad-first: sliding {move*1000:.1f} mm toward the piece (stand-off {stand*1000:.1f} mm)")
         self._go([np.append(qn[0], g_open)])
         self.srv.wait(0.1)
-        self._settle("after the fixed-pad slide")
 
     def _grip_watch(self):
         """Log-only grip check (ik_chess.grip_check, the SAME state machine the real recorder runs on the real jaw): fed every tick of the close and the hold; it never changes the motion."""
@@ -2936,7 +2908,6 @@ class Skills(Motion):
             self._go(path + col)
         qs = qs_full                         # the retreat climbs the whole column
         self.srv.wait(0.05)
-        self._settle("before seating the piece")
         self._seat(name, plan, target_xy, qs)
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
         xy_pre = w.pos(name)[:2].copy()
