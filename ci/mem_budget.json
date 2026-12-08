@@ -742,5 +742,9 @@
  "ik_chess/real/tests/test_camera_plan.py": {
   "mem": "2G",
   "est": "4m"
+ },
+ "ik_chess/real/tests/test_pawn_pushes_parking.py": {
+  "mem": "2G",
+  "est": "20m"
  }
 }
