@@ -42,36 +42,34 @@ TRAY_MARGIN = PREF_CLEAR                   # m (5 mm): the tier go_home reports 
 
 
 def _watch_tray_clearance(tw):
-    """Per-tick smallest arm-to-piece distance (m) to every piece standing in a capture tray, over everything the twin simulates. Measured on a private copy of the data (a measurement on the
-    live data changes what the planner's hooks read, #261)."""
+    """Per-tick smallest arm-to-piece distance (m) to every piece standing in a capture tray, over everything the twin simulates, kept twice: over the whole move (`best`), and over the way home only
+    (`home`: from the planner's own 'released' phase mark in `mo.ev`, the same marks the move's timeline reports). Measured on a private copy of the data (a measurement on the live data changes what
+    the planner's hooks read, #261)."""
     import mujoco
     w, cl = tw.w, tw.mo.cl
     m, d2, ft = w.m, mujoco.MjData(w.m), np.zeros(6)
     arm = [int(g) for g in cl.arm_g]
-    best, st = {}, {"held": False, "released": False}
+    best, home = {}, {}
 
     def hook(s):
-        if tw.mo.held is not None:                     # only the way home counts (go_home's promise): from the first release on. The pick's approach to a corner square legitimately comes nearer than 5 mm to the tray
-            st["held"] = True
-        elif st["held"]:
-            st["released"] = True
-        if not st["released"]:
-            return
         trays = [n for n in w.names if w.where.get(n, ("",))[0] == "tray"]
         site = w.d.site_xpos[tw.mo.rb["site"]]
         near = [n for n in trays if np.linalg.norm(w.pos(n)[:2] - site[:2]) < 0.25]
         if not near:
             return
+        t_rel = next((t for a_, t in tw.mo.ev if a_ == "released"), None)
         mujoco.mj_copyData(d2, m, w.d)
         mujoco.mj_kinematics(m, d2)
         for n in near:
             for g2 in cl.piece_g[n]:
                 for g1 in arm:
                     dist = mujoco.mj_geomDistance(m, d2, g1, int(g2), 0.05, ft)
-                    if dist < best.get(n, (1.0,))[0]:
-                        best[n] = (float(dist), float(w.d.time), m.geom(g1).name or m.body(int(m.geom_bodyid[g1])).name)
+                    rec = (float(dist), float(tw.srv.t), m.geom(g1).name or m.body(int(m.geom_bodyid[g1])).name)
+                    for d_ in ((best, home) if t_rel is not None and tw.srv.t >= t_rel else (best,)):
+                        if dist < d_.get(n, (1.0,))[0]:
+                            d_[n] = rec
     tw.srv.hooks.append(hook)
-    return best, hook
+    return best, home, hook
 
 
 @pytest.mark.parametrize("piece,uci", TRAY_MOVES)
@@ -85,7 +83,7 @@ def test_go_home_keeps_the_planner_margin_to_every_tray_piece(piece, uci, tw):
     b.turn = chess.BLACK
     lh = tw.plan_leave_home(np.array(tw.w.home_q[0], float), chess.Board(None))
     assert lh.ok, lh.why
-    best, hook = _watch_tray_clearance(tw)
+    best, home, hook = _watch_tray_clearance(tw)
     log, old_log, tw.player.strict_touch = [], tw.mo.log, True            # strict: a move in which any arm geom touches a piece it is not handling fails ('touch'), even when the piece moved less than 5 mm
     tw.mo.log = lambda *a: log.append(" ".join(str(x) for x in a))
     try:
@@ -97,8 +95,14 @@ def test_go_home_keeps_the_planner_margin_to_every_tray_piece(piece, uci, tw):
     print("TRAYTEST", uci, "go_home:", *homes, sep="\n  ")
     assert homes and all("predicted executed clearance" in l for l in homes), homes          # the choice was made on the predicted executed path
     assert best, "no tray piece came within 25 cm of the TCP: the test measured nothing"
-    worst = min(best.items(), key=lambda kv: kv[1][0])
-    assert worst[1][0] >= TRAY_MARGIN, f"{uci}: the arm came within {worst[1][0] * 1000:.2f} mm of tray piece {worst[0]} (geom {worst[1][2]}, t={worst[1][1]:.2f} s); go_home promised {TRAY_MARGIN * 1000:.1f} mm. All: " + ", ".join(f"{n} {d * 1000:.2f} mm" for n, (d, _, _) in best.items())
+    fmt = lambda d_: ", ".join(f"{n} {v[0] * 1000:.2f} mm (t={v[1]:.2f} s, {v[2]})" for n, v in sorted(d_.items()))
+    marks = ", ".join(f"{a_} {t:.2f}" for a_, t in tw.mo.ev)
+    print("TRAYTEST", uci, "phase marks (s):", marks)
+    print("TRAYTEST", uci, "whole-move minimum per tray piece:", fmt(best))
+    print("TRAYTEST", uci, "way-home minimum per tray piece:", fmt(home))
+    assert home, f"{uci}: no tray piece within 25 cm of the TCP after the 'released' mark ({marks}): the test measured nothing"
+    worst = min(home.items(), key=lambda kv: kv[1][0])
+    assert worst[1][0] >= TRAY_MARGIN, f"{uci}: on the way home the arm came within {worst[1][0] * 1000:.2f} mm of tray piece {worst[0]} (geom {worst[1][2]}, t={worst[1][1]:.2f} s; marks: {marks}); go_home promised {TRAY_MARGIN * 1000:.1f} mm. Way home: {fmt(home)}. Whole move: {fmt(best)}"
     assert p.ok, p.why
 
 
