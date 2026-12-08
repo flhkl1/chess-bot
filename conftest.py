@@ -71,6 +71,20 @@ def pytest_report_header(config):
     return _hardware_header()
 
 
+def pytest_sessionstart(session):
+    """ci/run_fast.py runs pytest with -q --no-header, which hides the header above: print the CPU in ONE line that -q does not hide, so every fast-tier log names its hardware (#556)."""
+    try:
+        tr = session.config.pluginmanager.get_plugin("terminalreporter")
+        lines = _hardware_header()
+        cpu = lines[0].split("cpu=", 1)[-1].split(" flags=")[0] if lines else "?"
+        flags = lines[0].split(" flags=", 1)[-1].split(" nproc=")[0] if " flags=" in lines[0] else "?"
+        blas = next((ln.split("core=")[1].split()[0] for ln in lines if "core=" in ln), "?")
+        if tr is not None:
+            tr.write_line(f"hw-line: cpu={cpu} flags={flags} blas-core={blas} env={os.environ.get('OPENBLAS_CORETYPE', '-')}/{'npy-pinned' if os.environ.get('NPY_DISABLE_CPU_FEATURES') else 'npy-unpinned'}")
+    except Exception:      # noqa: BLE001  a header must never break a test run
+        pass
+
+
 @pytest.fixture(autouse=True)
 def _seed_close_figures_and_collect():
     random.seed(0)
