@@ -63,6 +63,7 @@ ik_chess/tests/test_heavy_report.py             # 2
 ik_chess/tests/test_housing_clearance.py        # 60
 ik_chess/tests/test_clearance_search.py         # 6   (#232 selection logic, runner log)
 ik_chess/tests/test_hw_pins.py                  # 3   (#556 numerics pins: golden numpy digests on GitHub)
+ik_chess/tests/test_start_jitter.py             # 2   (#556 IK_JITTER start-pose perturbation: unset = no-op; ci/jitter_report.py)
 ik_chess/tests/test_belief.py                   # 120 (#170 truth vs belief)
 ik_chess/tests/test_perceived.py                # 45 (cb-rix3: the planner's perceived piece poses)
 ik_chess/tests/test_retry_real_state.py         # 110 (#88 retry from the real state, no teleport)

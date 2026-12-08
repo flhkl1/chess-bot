@@ -391,6 +391,10 @@
   "mem": "1.5G",
   "est": "2m"
  },
+ "ik_chess/tests/test_start_jitter.py": {
+  "mem": "300M",
+  "est": "1m"
+ },
  "ik_chess/tests/test_thermal.py": {
   "mem": "307M",
   "est": "2m"

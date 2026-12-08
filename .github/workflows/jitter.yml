@@ -1,0 +1,162 @@
+name: jitter
+run-name: "jitter ${{ inputs.ref || 'main' }} seeds ${{ inputs.seeds || '1 2 3' }} amp ${{ inputs.amp || '1e-9' }}"
+# #556 NIGHTLY JITTER CHECK, phase 1. REPORT-ONLY: never a required check, never blocks a merge.
+# The gating fast tier is run again with IK_JITTER=<seed>:<amp> (a tiny perturbation of the sim's START pose, ik_chess/world.py start_jitter) for each seed; any test whose OUTCOME differs from the un-jittered run
+# has zero margin. The baseline is main's own push `tests` run when its head SHA is the one checked, else an un-jittered pass of this workflow.
+# One comment on the tracking issue, only when something flips (never an issue per flip). Phase 1 compares outcomes only (the fast tier's -q output carries no millimetre numbers).
+# Scale ladder (main's decision): the schedule runs 1e-9 rad; when it reports no flips dispatch again with amp 1e-6, then 1e-4:  gh workflow run jitter.yml -f amp=1e-6
+on:
+  schedule:
+    - cron: "30 9 * * *"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: branch, tag or SHA to check
+        default: main
+      seeds:
+        description: jitter seeds, space separated
+        default: "1 2 3"
+      amp:
+        description: jitter amplitude in rad (1e-9, then 1e-6, then 1e-4)
+        default: "1e-9"
+      post:
+        description: post the tracking-issue comment when something flips
+        default: "true"
+concurrency:
+  group: jitter
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  JITTER_ISSUE: "586"          # the dedicated tracking issue (set when it is filed)
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.p.outputs.sha }}
+      base_run: ${{ steps.p.outputs.base_run }}
+      cells: ${{ steps.p.outputs.cells }}
+    steps:
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref || 'main' }}
+          SEEDS: ${{ inputs.seeds || '1 2 3' }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$REF" --jq .sha)
+          base_run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&event=push&per_page=30" --jq '[.workflow_runs[]|select(.name=="tests" and .conclusion=="success")][0].id // empty')
+          python3 - "$SEEDS" "$base_run" >> "$GITHUB_OUTPUT" <<'EOF2'
+          import json, re, sys
+          seeds, base_run = sys.argv[1].split(), sys.argv[2]
+          assert 1 <= len(seeds) <= 5 and all(re.fullmatch(r"\d+", s) for s in seeds), "seeds: 1 to 5 integers"
+          names = seeds + ([] if base_run else ["base"])
+          print("cells=" + json.dumps([{"seed": n, "shard": i} for n in names for i in range(12)]))
+          EOF2
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "base_run=$base_run" >> "$GITHUB_OUTPUT"
+          echo "checked $sha; baseline: ${base_run:-an un-jittered pass of this run}" | tee -a "$GITHUB_STEP_SUMMARY"
+  run:
+    needs: plan
+    name: seed ${{ matrix.cell.seed }} shard ${{ matrix.cell.shard }}/12
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 8            # leaves runners for PR checks and agent runs
+      matrix:
+        cell: ${{ fromJSON(needs.plan.outputs.cells) }}
+    env:
+      MUJOCO_GL: osmesa
+      PYOPENGL_PLATFORM: osmesa
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          sparse-checkout: |
+            /.github/
+            /ik_chess/
+            /src/
+            /tests/
+            /calib/
+            /ci/
+            /tools/
+            /conftest.py
+            /pyproject.toml
+            /hardware/so101_long_print/
+            /docs/LEGACY_NAMES.md
+            /hardware/simul_rail/
+            /dataset/tools/
+            /docs/act_teleop/
+            /results/pieces/reader2/
+            /results/structural/
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/setup-ci
+      - name: Fast tier shard (jittered unless seed is base)
+        env:
+          SEED: ${{ matrix.cell.seed }}
+          AMP: ${{ inputs.amp || '1e-9' }}
+        run: |
+          mkdir -p out
+          if [ "$SEED" != base ]; then export IK_JITTER="$SEED:$AMP"; fi
+          python ci/run_fast.py --shard ${{ matrix.cell.shard }}/12 2>&1 | tee "out/${{ matrix.cell.shard }}.log"; rc=${PIPESTATUS[0]}
+          echo "seed $SEED shard ${{ matrix.cell.shard }}: rc=$rc IK_JITTER=${IK_JITTER:-unset}" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 0                 # report-only: a red shard is data, the report compares it to the baseline
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jitter-${{ matrix.cell.seed }}-${{ matrix.cell.shard }}
+          path: out/
+          retention-days: 14
+  report:
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write              # ONLY this job may comment (main's decision)
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /ci/
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+      - name: Baseline logs from main's push tests run
+        if: needs.plan.outputs.base_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_RUN: ${{ needs.plan.outputs.base_run }}
+        run: |
+          mkdir -p art/jitter-base-0
+          for s in 0 1 2 3 4 5 6 7 8 9 10 11; do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BASE_RUN/jobs?per_page=100" --jq ".jobs[]|select(.name==\"fast (shard $s/12)\")|.id")
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$id/logs" > "art/jitter-base-0/$s.log"
+          done
+      - name: Compare outcomes
+        id: cmp
+        env:
+          GH_TOKEN: ${{ github.token }}
+          POST: ${{ inputs.post || 'true' }}
+          SEEDS: ${{ inputs.seeds || '1 2 3' }}
+          AMP: ${{ inputs.amp || '1e-9' }}
+          SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          mkdir -p cmp
+          for d in art/jitter-*-*; do n=$(basename "$d"); seed=$(echo "$n" | cut -d- -f2); mkdir -p "cmp/seed-$seed"; cp "$d"/*.log "cmp/seed-$seed/" 2>/dev/null || true; done
+          base=cmp/seed-base          # either this run's own un-jittered artifacts (jitter-base-<shard>) or main's push-run logs (art/jitter-base-0)
+          [ -d "$base" ] || { echo "no baseline logs"; exit 1; }
+          seeds=$(ls -d cmp/seed-* | grep -v seed-base)
+          python ci/jitter_report.py "$base" $seeds | tee report.md
+          {
+            echo "### jitter check: $SHA, seeds $SEEDS, amplitude $AMP rad"; cat report.md
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '^FLIPS' report.md && [ "$POST" = true ] && [ "$JITTER_ISSUE" != 0 ]; then
+            { echo "jitter check on \`$SHA\`, seeds $SEEDS, amplitude $AMP rad (run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID): these tests change outcome under a start-pose perturbation, so they have no margin."; echo; cat report.md; } > comment.md
+            gh issue comment "$JITTER_ISSUE" -R "$GITHUB_REPOSITORY" --body-file comment.md
+          fi
