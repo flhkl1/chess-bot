@@ -174,13 +174,11 @@ def _moved_bodies(tw, board, mv):
 
 def _carried_gap(tw, p, name, ign, seen=False):
     """The carried piece (in the jaw as the executor holds it: its centre one grip radius from the TCP, against the fixed pad) against the
-    standing ones, tick by tick from the grasp to the start of the release: (smallest gap m, tick, who). A gap below 0 is an overlap (without
+    standing ones, tick by tick over the mover's carry ticks (lift, carry, down, release): (smallest gap m, tick, who). A gap below 0 is an overlap (without
     `seen` the piece geoms carry no contact margin: a near miss reads 1.0)."""
     import mujoco
     cl = tw.mo.cl
     c = p.checkpoints[-1][0]                          # the mover's grasp (a capture takes the victim to the tray first)
-    g = p.traj[:, 5]
-    end = next((k for k in range(c + 1, len(p.traj)) if g[k] > g[k - 1] + 1e-4), len(p.traj) - 1)
     gb = cl.rb["gbody"]
     for a, v in zip(cl.rb["qadr"], p.traj[c]):
         cl.pd.qpos[a] = v
@@ -193,7 +191,7 @@ def _carried_gap(tw, p, name, ign, seen=False):
     Tp[:2, 3] = tcp[:2] - float(tw.mo.spec(name)[2]) * np.array([np.cos(yaw), np.sin(yaw)])      # pressed against the fixed pad, as the executor believes it holds the piece (motion.py)
     rel = np.linalg.inv(T) @ Tp
     worst = (1.0, None, None)
-    for k in range(c, end):
+    for k in (k for k in range(c, len(p.traj)) if p.kinds[k] == "carry"):       # the ticks the planner checks the piece on
         _, who = tw.mo.cl.min_dist(p.traj[k], held=name, rel=rel, ignore=(name,) + tuple(ign), statics=False, detail=True, **({"held_seen": True} if seen else {}))
         if cl.held_best < worst[0]:
             worst = (cl.held_best, k, who)
