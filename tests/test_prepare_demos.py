@@ -23,8 +23,9 @@ def sim_demos(tmp_path_factory):
     pytest.importorskip("mujoco")
     home = tmp_path_factory.mktemp("lerobot")
     env = {**os.environ, "HF_LEROBOT_HOME": str(home), "MUJOCO_GL": os.environ.get("MUJOCO_GL", "egl"), "PYTHONPATH": str(VLA)}
-    subprocess.run([sys.executable, "-m", "chess.sim.collect", "demo4", "--n", "4", "--seed", "7000",
-                    "--style", "reach", "--workers", "4"], cwd=VLA, env=env, check=True, capture_output=True)
+    r = subprocess.run([sys.executable, "-m", "chess.sim.collect", "demo4", "--n", "4", "--seed", "7000",
+                        "--style", "reach", "--workers", "4"], cwd=VLA, env=env, capture_output=True, text=True)
+    assert r.returncode == 0, "chess.sim.collect failed (rc %d), stderr tail:\n%s" % (r.returncode, r.stderr[-3000:])
     return home / "local" / "demo4"
 
 
