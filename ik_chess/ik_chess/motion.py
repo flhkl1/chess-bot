@@ -1564,7 +1564,7 @@ def release_outcome(height, tilt_deg, touches_jaw, limit=0.006):
     return "held" if touches_jaw else "lost"
 
 
-RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
+RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "0.3"))     # rad/s: jaw-opening speed at the release (#261: 1.5 let the squeezed pads spring the piece onto the board and the arm jumped, then dropped: release dips 0.1-3 mm)
 GUARDED_PLACE = _os_mod.environ.get("IK_GUARDED_PLACE", "0") == "1"       # #261 (OPT-IN, off): final millimetres of the put-down descent slow and guarded, the descent stops at the first contact seen in the joint tracking error
 GUARD_ZONE = float(_os_mod.environ.get("IK_GUARD_ZONE", "0.010"))         # m: the guarded stretch starts this far above the planned put-down TCP height
 GUARD_BELOW = float(_os_mod.environ.get("IK_GUARD_BELOW", "0.006"))       # m: and may go this far below it (a piece that hangs high in the jaws touches down below the plan)
