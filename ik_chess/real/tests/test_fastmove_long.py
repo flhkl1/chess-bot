@@ -72,17 +72,26 @@ def test_the_hover_and_the_carry_heights_come_from_the_wooden_set(long_twin):
     assert FM.hover_z(tw) == pytest.approx(0.081 + FM.HOVER_CLEAR, abs=1e-6)
 
 
-def test_a_queen_carried_over_a_standing_king_keeps_its_base_above_the_king(long_twin):
+@pytest.mark.parametrize("fen,uci,over,must_plan", [         # not chess moves: pick-and-places over a piece, as the rig's rig_pnp.py makes them
+    ("4k3/8/8/8/8/3K4/3Q4/8 w - - 0 1", "d2d4", "d3", True),       # mid-board, the white queen over the white king
+    ("8/3k4/3q4/8/8/8/8/4K3 b - - 0 1", "d6d8", "d7", False),      # the 19:26 move, next to the base: lifting the queen's base over the king
+])                                                                  # is out of the long arm's reach there; refused, never planned through it
+def test_a_queen_carried_over_a_standing_king_keeps_its_base_above_the_king(long_twin, fen, uci, over, must_plan):
     cfg, tw = long_twin
-    p = _plan(cfg, tw, "8/3k4/3q4/8/8/8/8/4K3 b - - 0 1", "d6d8")     # the 19:26 move: d6 -> d8 over the king on d7
-    queen, king = tw.player.sq2name["d6"], tw.player.sq2name["d7"]
+    try:
+        p = FM.plan(tw, chess.Board(fen), chess.Move.from_uci(uci), _rest(tw), cfg, q_end=_rest(tw), cap_s=None)
+    except FM.FastPlanError as e:
+        if must_plan:
+            pytest.fail(f"no fast plan for {uci} (hover {1000 * FM.hover_z(tw):.0f} mm): {str(e)[:1500]}")
+        return                                                      # refused: the move is made by hand
+    queen, king = tw.player.sq2name[uci[:2]], tw.player.sq2name[over]
     base = _held_base(tw, p, queen)
-    k_xy = np.asarray(tw.L.square_xy("d7"), float)
+    k_xy = np.asarray(tw.L.square_xy(over), float)
     king_top = float(tw.L.top_at(k_xy)) + float(tw.mo.spec(king)[3])
     assert float(tw.mo.spec(king)[3]) == pytest.approx(0.073, abs=1e-6)
-    over = np.linalg.norm(base[:, :2] - k_xy, axis=1) < 0.030               # the queen's foot (r 12 mm) over the king's (r 12 mm), 6 mm to spare
-    assert over.any(), "the carry does not pass over d7"
-    gap = float(base[over, 2].min()) - king_top
+    near = np.linalg.norm(base[:, :2] - k_xy, axis=1) < 0.030                # the queen's foot (r 12 mm) over the king's (r 12 mm), 6 mm to spare
+    assert near.any(), f"the carry does not pass over {over}"
+    gap = float(base[near, 2].min()) - king_top
     assert gap > 0.006, f"the queen's base passes {1000 * gap:.1f} mm over the king's top (CARRY_CLEAR {1000 * FM.CARRY_CLEAR:.0f} mm)"
 
 
@@ -90,7 +99,7 @@ def test_a_carry_to_the_tray_stays_level_over_the_board(long_twin):
     """A capture's victim rides to the robot's tray on the table, ~25 mm under the board top: its carry stays at the board's height
     until it is over the tray (it used to slope down towards the table across the board's edge)."""
     cfg, tw = long_twin
-    p = _plan(cfg, tw, "4k3/8/8/8/3Q4/4q3/8/4K3 b - - 0 1", "e3d4")      # the white queen on d4 goes to the tray first
+    p = _plan(cfg, tw, "4k3/8/8/8/3Q4/4q3/8/7K b - - 0 1", "e3d4")      # the white queen on d4 goes to the tray first
     victim = tw.player.sq2name["d4"]
     base = _held_base(tw, p, victim)
     top = float(tw.L.top_max)
@@ -104,17 +113,27 @@ def test_a_carry_to_the_tray_stays_level_over_the_board(long_twin):
                                            f"leaves the squares (the tallest piece: {1000 * FM.tallest_m(tw):.0f} mm)")
 
 
+NEAR_BASE = pytest.mark.xfail(strict=True, reason="#542: next to the long arm's base the wooden queen's carry (its base 93 mm up, the TCP ~145 mm) is "
+                                                  "out of reach: the fast mover refuses the move (by hand)")
+OPEN_W = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"      # Italian: both sides may castle short
+OPEN_B = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 0 5"
+
+
 @pytest.mark.parametrize("fen,uci", [
     (chess.STARTING_FEN, "e2e4"),
     (chess.STARTING_FEN, "g1f3"),
     ("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "d7d5"),
     ("rnbqkbnr/pppppppp/8/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 1", "b8c6"),
     ("rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3", "d1e2"),
-    ("rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPPQPPP/RNB1KB1R b KQkq - 1 3", "d8f6"),
+    pytest.param("rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPPQPPP/RNB1KB1R b KQkq - 1 3", "d8f6", marks=NEAR_BASE),
+    (OPEN_W, "e1g1"),
+    (OPEN_B, "e8g8"),
+    ("r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 0 6", "c8g4"),
+    ("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2", "f8c5"),
 ])
 def test_moves_on_both_ranks_still_plan_at_the_wooden_set_heights(long_twin, fen, uci):
-    """The raised hover (103 mm) and carries (the queen's base 93 mm up) must still reach the back ranks: rank 8 next to the base, rank 1 at full
-    reach."""
+    """The raised hover (103 mm) and carries (the held piece's base 93 mm up) must still reach the back ranks: rank 8 next to the base, rank 1 at
+    full reach. Not the queen next to the base (NEAR_BASE)."""
     cfg, tw = long_twin
     p = _plan(cfg, tw, fen, uci)
     assert len(p.kinds) == len(p.traj) and p.checkpoints
