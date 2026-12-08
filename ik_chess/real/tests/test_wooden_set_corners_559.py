@@ -48,9 +48,15 @@ def _watch_tray_clearance(tw):
     w, cl = tw.w, tw.mo.cl
     m, d2, ft = w.m, mujoco.MjData(w.m), np.zeros(6)
     arm = [int(g) for g in cl.arm_g]
-    best = {}
+    best, st = {}, {"held": False, "released": False}
 
     def hook(s):
+        if tw.mo.held is not None:                     # only the way home counts (go_home's promise): from the first release on. The pick's approach to a corner square legitimately comes nearer than 5 mm to the tray
+            st["held"] = True
+        elif st["held"]:
+            st["released"] = True
+        if not st["released"]:
+            return
         trays = [n for n in w.names if w.where.get(n, ("",))[0] == "tray"]
         site = w.d.site_xpos[tw.mo.rb["site"]]
         near = [n for n in trays if np.linalg.norm(w.pos(n)[:2] - site[:2]) < 0.25]
