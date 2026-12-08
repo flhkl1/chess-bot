@@ -11,6 +11,10 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_t
 
 PRE_RELEASE_DEG = 0.25    # the pre-release hold ends once the arm is this close to the place pose...
 PRE_RELEASE_TICKS = 30    # ...or after this many ticks (was 75: up to 1.5 s at every place, 12-05 tour: place phases 1.5-2.9 s)
+PAN_ROLL = (0, 4)         # shoulder pan, wrist roll: no gravity torque, and a jaw resting on the board or a piece does not load them (trim_pan_roll)
+PR_STILL = 2e-4           # rad per tick: a pan / roll command this still is holding (a vertical grasp column keeps both constant; its IK wobbles by < 1e-4)
+PR_DEADBAND = np.deg2rad(0.15)   # the pan / roll trim stops integrating this close to the plan, or once the joint has moved past it, and keeps its correction:
+                                 # an integral pushing a joint out of stiction overshoots, and pushing it back would hunt (stuck -> past -> stuck)
 GRASP_CHECK_S = 0.25      # the jaw's settle before the grasp check reads it (was 0.4 s)
 
 
@@ -100,7 +104,16 @@ class Replayer:
         # elbow 0.7-1.25 deg of steady droop at table level), so the fixed pad never reached the piece and one jaw pushed it away. With grasp_trim
         # the trim also runs in the pre-close hold (same guards: load, convergence, 3 mm downward cap) and holds its correction through the close.
         at_grasp = getattr(self, "grasp_trim", False) and phase in ("descent", "close") and kinds[min(i, len(kinds) - 1)] == "approach"
+        # 2026-12-07, queen d1 (long arm, rank 1): the pan stood 1.7 deg short from the hover on (a 1.5 deg pan move never broke its stiction): 18 mm
+        # sideways at 570 mm reach, along the jaw axis, so the moving jaw came down onto the piece. The pre-close hold could not fix it: the load guard
+        # (the roll's own effort, then the wrist flex on the piece) froze every joint. With trim_pan_roll the pan and the roll trim through the whole
+        # grasp descent, wherever their own command is still, and the lift / elbow / flex load guard does not stop them.
+        pr = bool(getattr(self, "trim_pan_roll", False)) and at_grasp and qm is not None and prev_q is not None and jaw_still
+        if not at_grasp:
+            self._pr_state = {}                                 # per grasp: which of pan / roll is still being trimmed (the sign of its first error)
         if at_grasp and not (holding and jaw_still):
+            if pr:
+                self._trim_pan_roll(q, prev_q, qm, corr, target_off)
             return self._apply_corr(q_send, corr)              # the jaw is closing or the arm still moving: keep the correction, do not integrate or bleed it
         # 2026-12-03 (long arm): every place stood 4-6 mm ABOVE its plan (runs 220351, 222217, 225338: no trim runs at a place), so the piece dropped
         # that far when the jaw opened. place_mode "hold": the replayer holds the schedule at the last place tick and the trim integrates (the same
@@ -124,17 +137,45 @@ class Replayer:
                     frozen = True                                      # not converging: something is in the way (or the model is wrong); stop pushing
             if self.load_of is not None and hasattr(self.d, "read_load"):
                 over = np.abs(np.asarray(self.d.read_load(), float)[:5]) - np.abs(self.load_of(q[:5])) > self.hold_load_margin
+                if pr:
+                    over[list(PAN_ROLL)] = False                   # their load is their own push on their own error, not contact
                 if over.any():
                     frozen = True
             if not frozen and not stalled:
-                corr[:5] = np.clip(corr[:5] + self.hold_gain * e, -self.hold_correction, self.hold_correction)
+                upd = np.clip(corr[:5] + self.hold_gain * e, -self.hold_correction, self.hold_correction)
+                if pr:
+                    upd[list(PAN_ROLL)] = corr[list(PAN_ROLL)]    # the pan / roll go by _trim_pan_roll's rule
+                corr[:5] = upd
+            if pr:
+                self._trim_pan_roll(q, prev_q, qm, corr, target_off)
         else:
             err_hist.clear()
+        keep = corr[list(PAN_ROLL)].copy() if pr else None
         if frozen:
             corr *= 0.9
         elif not holding:
             corr *= 0.9
+        if keep is not None:
+            corr[list(PAN_ROLL)] = keep                            # a lift / elbow / flex guard never bleeds the pan / roll correction
         return self._apply_corr(q_send, corr, self.place_down_cap if place_mode == "hold" else None)
+
+    def _trim_pan_roll(self, q, prev_q, qm, corr, target_off=None):
+        """The integral trim on the pan and the wrist roll alone, each while its own command is still (PR_STILL), within hold_correction: until the joint
+        is within PR_DEADBAND of the plan or has moved past it (its error changed sign); then that joint keeps its correction for the rest of the grasp. Only a joint
+        that stands still (measured) is pushed: one still arriving gets no integral."""
+        st = self.__dict__.setdefault("_pr_state", {})
+        qm_prev, st["qm"] = st.get("qm"), np.asarray(qm, float).copy()
+        for j in PAN_ROLL:
+            if abs(q[j] - prev_q[j]) > PR_STILL or st.get(j) == 0.0:
+                continue
+            if qm_prev is None or abs(qm[j] - qm_prev[j]) > PR_STILL:
+                continue                                        # the joint is still catching up by itself: an integral now would only make it overshoot
+            e = q[j] - qm[j] + (float(target_off[j]) if target_off is not None else 0.0)
+            s0 = st.setdefault(j, float(np.sign(e)) if abs(e) > PR_DEADBAND else 0.0)
+            if s0 == 0.0 or np.sign(e) != s0 or abs(e) <= PR_DEADBAND:
+                st[j] = 0.0
+                continue
+            corr[j] = float(np.clip(corr[j] + self.hold_gain * e, -self.hold_correction, self.hold_correction))
 
     def _apply_corr(self, q_send, corr, cap=None):
         out = np.clip(q_send + corr, self.lim.lo, self.lim.hi)

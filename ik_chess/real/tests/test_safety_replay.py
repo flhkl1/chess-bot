@@ -1074,3 +1074,65 @@ def test_ticks_after_a_grasp_check_keep_their_pace():
              clock=lambda: t[0], log=lambda *a: None).run(plan_of(traj, [(39, 0.1, "grasp P")]))
     gaps = np.diff(sent_at[41:])
     assert len(gaps) > 30 and gaps.min() >= 0.9 * DT
+
+
+
+class PanRollStickDriver(DroopDriver):
+    """12-07 queen d1 (long arm, rank 1): the pan stood 1.7 deg short and the wrist roll 3.4 deg off from the hover on, the roll loaded 17 % by its own
+    push. Each sticks until the push (command - position) exceeds its band (pan 2.5, roll 3.6 deg), then moves to within `band_k` of the command; each
+    reports 5 % load per degree of push (no gravity on either). `contact`: joint 1 is blocked 0.5 deg above the grasp (a jaw resting on the piece), 90 % load."""
+
+    def __init__(self, q0, pan_off=-1.7, roll_off=3.4, bands=(2.5, 3.6), band_k=0.25, contact=False, **kw):
+        super().__init__(q0, droop=0.0, floor=(None if not contact else 0.1 + np.deg2rad(0.5)), **kw)
+        self.q[0] += np.deg2rad(pan_off)
+        self.q[4] += np.deg2rad(roll_off)
+        self.bands, self.band_k = np.deg2rad(bands), np.deg2rad(band_k)
+        self.pr = self.q[[0, 4]].copy()
+
+    def send_q(self, q6):
+        q6 = np.asarray(q6, float)
+        super().send_q(q6)
+        for k, j in enumerate((0, 4)):
+            push = q6[j] - self.pr[k]
+            if abs(push) > self.bands[k]:
+                self.pr[k] = q6[j] - np.sign(push) * self.band_k
+        self.q[[0, 4]] = self.pr
+        self.history[-1] = self.q.copy()
+        self.load = self.load.copy()
+        self.load[[0, 4]] = 5.0 * np.degrees(q6[[0, 4]] - self.pr)
+
+
+@pytest.mark.parametrize("trim_pr", [False, True])
+@pytest.mark.parametrize("contact", [False, True])
+def test_trim_pan_roll_brings_a_stuck_pan_and_roll_onto_the_grasp(trim_pr, contact):
+    """d1: the roll's own push (17 % against a 0 % gravity prediction, margin 15) or a jaw resting on the piece (contact) froze the whole grasp trim and
+    the jaw closed with the pan 1.7 deg off (18 mm sideways). With trim_pan_roll the pan and the roll are trimmed through the descent and the pre-close
+    hold while their commands are still, the load guard still holds the vertical joints (no push into the piece), and the jaw closes with both within
+    0.8 deg (the pan's break-away overshoots; the trim stops there instead of hunting back)."""
+    plan, k = _grasp_hold_plan(n_hold=8)
+    d = PanRollStickDriver(plan.traj[0], contact=contact)
+    r = trim_replayer(d, grasp_trim=True, load_of=lambda q5: np.zeros(5))
+    r.trim_keep_close, r.preclose_settle_ticks, r.trim_pan_roll = True, 150, trim_pr
+    r.run(plan)
+    sent, hist = np.array(d.sent), np.array(d.history)
+    first_close = int(np.argmax(sent[:, 5] < 0.3 - 1e-6))
+    pan_err, roll_err = np.degrees(np.abs(plan.traj[0, [0, 4]] - hist[first_close - 1, [0, 4]]))
+    if trim_pr:
+        assert pan_err < 0.8 and roll_err < 0.8, f"the jaw closed with the pan {pan_err:.2f} / roll {roll_err:.2f} deg off"
+    else:
+        assert pan_err > 1.5, f"without trim_pan_roll the pan should still be stuck ({pan_err:.2f} deg)"
+    if contact:
+        push = np.degrees(abs(sent[first_close - 1, 1] - plan.traj[first_close - 1, 1]))
+        assert push < 0.5, f"the trim pushed {push:.2f} deg into the piece"
+    assert np.abs(np.degrees(sent[:, [0, 4]] - plan.traj[:len(sent), [0, 4]])).max() <= 4.0 + 1e-6
+
+
+def test_trim_pan_roll_leaves_a_pan_that_is_on_its_plan_alone():
+    """A pan / roll that arrive on the plan (within the dead band) get no correction at all: nothing changes for the grasps that were fine."""
+    plan, k = _grasp_hold_plan(n_hold=8)
+    d = PanRollStickDriver(plan.traj[0], pan_off=0.1, roll_off=-0.1)
+    r = trim_replayer(d, grasp_trim=True, load_of=lambda q5: np.zeros(5))
+    r.trim_keep_close, r.preclose_settle_ticks, r.trim_pan_roll = True, 150, True
+    r.run(plan)
+    sent = np.array(d.sent)
+    assert np.abs(sent[:, [0, 4]] - plan.traj[:len(sent), [0, 4]]).max() < 1e-9
