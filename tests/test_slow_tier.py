@@ -72,3 +72,17 @@ def test_file_status_timeout_and_crash():
     assert st.file_status({"rc": 1, "junit": False, "tests": {}}) == "crashed"
     assert st.file_status({"rc": 0, "junit": True, "tests": {"a": "pass"}}) == "pass"
     assert st.file_status({"rc": 1, "junit": True, "tests": {"a": "error"}}) == "error"
+
+
+def test_split_file_becomes_parts_that_fit_shards_and_merge_back():
+    spl = {"a/test_x.py": st.make_split("a/test_x.py", [f"a/test_x.py::t{i}" for i in range(6)], 3, {f"a/test_x.py::t{i}": 10 * (i + 1) for i in range(6)})}
+    assert sorted(len(g["nodes"]) for g in spl["a/test_x.py"]) == [2, 2, 2] and {g["weight"] for g in spl["a/test_x.py"]} == {70.0}
+    rows = st.plan(TIERS, {}, dur={"a/test_x.py": 3 * 3600, "c/test_z.py": 60}, shards=3, spl=spl)
+    parts = [f for r in rows for f in r["files"] if f["file"] == "a/test_x.py"]
+    assert len(parts) == 3 and all(len(p["nodes"]) == 2 for p in parts) and len({p["name"] for p in parts}) == 3
+    assert max(r["expected_min"] for r in rows) <= 61  # each part expects 1 h
+    a = {"rc": 0, "wall": 5, "junit": True, "tests": {"x::a": "pass"}, "times": {}, "first_error": {}}
+    b = {"rc": 1, "wall": 7, "junit": True, "tests": {"x::b": "fail"}, "times": {}, "first_error": {"x::b": "e"}}
+    m = st.merge_parts(a, b)
+    assert m["wall"] == 12 and set(m["tests"]) == {"x::a", "x::b"} and st.file_status(m) == "fail"
+    assert st.merge_parts(a, {**b, "rc": 124})["rc"] == 124

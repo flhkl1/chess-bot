@@ -28,6 +28,7 @@ RUN_BY_HEAVY = {
 SHARDS = 12  # at most 12 jobs for the whole tier (#565 review): one job per file filled GitHub's shared runner pool
 SHARD_TIMEOUT = 355  # minutes (GitHub's hard limit is 360); the files of a shard run one after the other inside it
 SETUP_MIN = 12  # minutes kept back for checkout + dependency install when sizing the in-job deadline
+SPLIT_ABOVE_S = 60 * 60  # a file expected longer than this is split across shards by node id (ci/slow_splits.json)
 MIN_FILE_S, MAX_FILE_S = 20 * 60, 300 * 60  # per-file timeout (s)
 TIMEOUT_FACTOR = 3  # per-file timeout = 3x its expected seconds
 
@@ -66,6 +67,12 @@ def durations():
     return json.loads(p.read_text()) if p.exists() else {}
 
 
+def splits():
+    """ci/slow_splits.json: {file: [{"nodes": [pytest node ids], "weight": w}, ...]}. A file listed here runs as one unit per group (own shard slot), so no shard needs a file longer than a shard."""
+    p = ROOT / "ci" / "slow_splits.json"
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
 def expected_s(f, bud, dur):
     """Seconds a file is expected to take on GitHub: the measured value, else 3x the local est (GitHub is several times slower), default 10m."""
     return dur[f] if f in dur else 3 * 60 * est_minutes(bud.get(f, {}).get("est") or "10m")
@@ -81,19 +88,46 @@ def pack(items, n):
     return [b[1] for b in sorted(bins, key=lambda b: -b[0])]
 
 
-def plan(tiers_text, bud, only=None, max_files=None, dur=None, shards=SHARDS):
-    """Shard matrix [{shard, name, timeout, files: [{file, name, timeout_s}]}] for every slow file not run by heavy.yml. Pure.
-    Files are packed by expected seconds (measured in ci/slow_durations.json, else the local est x3)."""
-    dur = dur or {}
+def plan(tiers_text, bud, only=None, max_files=None, dur=None, shards=SHARDS, spl=None):
+    """Shard matrix [{shard, name, timeout, files: [{file, name, timeout_s, nodes?}]}] for every slow file not run by heavy.yml. Pure.
+    Units are packed by expected seconds (measured in ci/slow_durations.json, else the local est x3). A file in `spl` becomes one unit per group
+    of node ids, each expecting its weight share of the file's seconds; the summary merges the parts back into one row per file."""
+    dur, spl = dur or {}, spl or {}
     fl = [f for f in slow_files(tiers_text) if f not in RUN_BY_HEAVY and not (only and only not in f)]
     if max_files:
         fl = fl[:max_files]
-    sec = {f: expected_s(f, bud, dur) for f in fl}
+    units = {}
+    for f in fl:
+        base, sec = f.removesuffix(".py").replace("/", "__"), expected_s(f, bud, dur)
+        if f in spl and len(spl[f]) > 1:
+            tot = sum(g["weight"] for g in spl[f]) or 1
+            for i, g in enumerate(spl[f]):
+                u = sec * g["weight"] / tot
+                units[f"{base}__part{i}"] = {"file": f, "name": f"{base}__part{i}", "nodes": g["nodes"], "sec": u}
+        else:
+            units[base] = {"file": f, "name": base, "sec": sec}
     out = []
-    for i, names in enumerate(pack([(f, sec[f]) for f in fl], shards)):
-        files = [{"file": f, "name": f.removesuffix(".py").replace("/", "__"), "timeout_s": int(max(MIN_FILE_S, min(MAX_FILE_S, TIMEOUT_FACTOR * sec[f])))} for f in names]
-        out.append({"shard": i, "name": f"shard{i:02d}", "timeout": SHARD_TIMEOUT, "expected_min": round(sum(sec[f] for f in names) / 60), "files": files})
+    for i, names in enumerate(pack([(n, u["sec"]) for n, u in units.items()], shards)):
+        files = []
+        for n in names:
+            u = units[n]
+            e = {"file": u["file"], "name": u["name"], "timeout_s": int(max(MIN_FILE_S, min(MAX_FILE_S, TIMEOUT_FACTOR * u["sec"])))}
+            if "nodes" in u:
+                e["nodes"] = u["nodes"]
+            files.append(e)
+        out.append({"shard": i, "name": f"shard{i:02d}", "timeout": SHARD_TIMEOUT, "expected_min": round(sum(units[n]["sec"] for n in names) / 60), "files": files})
     return out
+
+
+def make_split(file, nodes, parts, times=None):
+    """Groups {"nodes", "weight"} for `file`: `nodes` (collect-only ids) dealt into `parts` groups balanced by `times` {node id: seconds} (1 each when unknown). Pure."""
+    times = times or {}
+    bins = [{"nodes": [], "weight": 0.0} for _ in range(max(1, min(parts, len(nodes))))]
+    for n in sorted(nodes, key=lambda n: (-times.get(n, 1.0), n)):
+        b = min(bins, key=lambda b: (b["weight"], len(b["nodes"])))
+        b["nodes"].append(n)
+        b["weight"] += times.get(n, 1.0)
+    return [b for b in bins if b["nodes"]]
 
 
 def run_shard(files, out_dir, deadline_s, extra=("--timeout=1800",)):
@@ -111,8 +145,8 @@ def run_shard(files, out_dir, deadline_s, extra=("--timeout=1800",)):
             rc = 125
         else:
             env = dict(os.environ, PYTHONPATH="")
-            cmd = ["timeout", "-k", "60", str(min(f["timeout_s"], left)), sys.executable, "-m", "pytest", f["file"], "-q", "--no-header", "-p", "no:cacheprovider",
-                   "-rfEsx", *extra, f"--junitxml={d}/junit.xml"]
+            cmd = ["timeout", "-k", "60", str(min(f["timeout_s"], left)), sys.executable, "-m", "pytest", *(f.get("nodes") or [f["file"]]), "-q", "--no-header", "-p", "no:cacheprovider",
+                   "-rfEsx", "--durations=10", *extra, f"--junitxml={d}/junit.xml"]
             with open(d / "pytest.log", "w") as log:
                 rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, env=env).returncode
         wall = int(time.time() - start)
@@ -122,6 +156,11 @@ def run_shard(files, out_dir, deadline_s, extra=("--timeout=1800",)):
         if os.environ.get("GITHUB_STEP_SUMMARY"):
             open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(line + "\n")
     return 0
+
+
+def junit_times(path):
+    """{test id: seconds} from one junit.xml."""
+    return {(tc.get("classname") or "") + "::" + (tc.get("name") or ""): float(tc.get("time") or 0) for tc in ET.parse(path).iter("testcase")}
 
 
 def parse_junit(path):
@@ -167,6 +206,14 @@ def file_status(rec):
     return "pass" if rec.get("rc") in (0, None) or not rec["tests"] else "fail"
 
 
+def merge_parts(a, b):
+    """Merge two part records of one split file into one row: tests/times/errors united, wall summed, rc = timeout(124) > notrun(125) > any failure(1) > 0, junit only if both have one. Pure."""
+    rcs = [a.get("rc"), b.get("rc")]
+    rc = 124 if 124 in rcs else 125 if 125 in rcs else 1 if any(r not in (0, None) for r in rcs) else 0 if all(r == 0 for r in rcs) else None
+    return {"rc": rc, "wall": (a.get("wall") or 0) + (b.get("wall") or 0), "junit": bool(a["junit"] and b["junit"]), "tests": {**a["tests"], **b["tests"]},
+            "times": {**a.get("times", {}), **b.get("times", {})}, "first_error": {**a["first_error"], **b["first_error"]}}
+
+
 def summarize(art, out_dir, sha=""):
     res = {"sha": sha, "files": {}}
     ds = sorted(os.path.dirname(p) for p in glob.glob(os.path.join(art, "slow-*", "**", "result.json"), recursive=True))
@@ -175,9 +222,11 @@ def summarize(art, out_dir, sha=""):
         meta = json.load(open(os.path.join(d, "result.json")))
         junit = os.path.join(d, "junit.xml")
         rec = {"rc": meta.get("rc"), "wall": meta.get("wall"), "junit": os.path.exists(junit), "tests": parse_junit(junit) if os.path.exists(junit) else {}}
-        rec["status"] = file_status(rec)
+        rec["times"] = junit_times(junit) if rec["junit"] else {}
         rec["first_error"] = {t: first_error(junit, t) for t, v in rec["tests"].items() if v in ("fail", "error")} if rec["junit"] else {}
-        res["files"][meta["file"]] = rec
+        res["files"][meta["file"]] = merge_parts(res["files"][meta["file"]], rec) if meta["file"] in res["files"] else rec
+    for rec in res["files"].values():
+        rec["status"] = file_status(rec)
     res["shards_without_results"] = [os.path.basename(d) for d in shard_dirs if not glob.glob(os.path.join(d, "**", "result.json"), recursive=True)]
     os.makedirs(out_dir, exist_ok=True)
     json.dump(res, open(os.path.join(out_dir, "results.json"), "w"), indent=1, sort_keys=True)
@@ -248,13 +297,33 @@ def main(argv=None):
     s.add_argument("--sha", default="")
     d = sub.add_parser("durations", help="print ci/slow_durations.json content (wall seconds per file) from a results.json")
     d.add_argument("results")
+    m = sub.add_parser("make-split", help="add FILE's node ids (collect-only -q output) to ci/slow_splits.json as N balanced groups")
+    m.add_argument("file")
+    m.add_argument("nodes", help="text file from `pytest FILE --collect-only -q`")
+    m.add_argument("--parts", type=int, required=True)
+    m.add_argument("--times", help="results.json whose per-test seconds weight the groups (optional)")
     c = sub.add_parser("compare")
     c.add_argument("old")
     c.add_argument("new")
     a = ap.parse_args(argv)
     if a.cmd == "plan":
-        rows = plan((ROOT / "ci" / "test_tiers.txt").read_text(), budget(), a.only, a.max_files, durations(), a.shards)
+        rows = plan((ROOT / "ci" / "test_tiers.txt").read_text(), budget(), a.only, a.max_files, durations(), a.shards, splits())
         print(json.dumps(rows))
+    elif a.cmd == "make-split":
+        nodes = [l.strip() for l in open(a.nodes) if "::" in l and l.strip().startswith(a.file)]
+        times = None
+        if a.times:
+            rec = json.load(open(a.times))["files"].get(a.file, {})
+            times = {}
+            for n in nodes:  # node id path/to/file.py::test[param] <-> junit classname::name
+                cls, name = a.file.removesuffix(".py").replace("/", "."), n.split("::", 1)[1]
+                if cls + "::" + name in rec.get("times", {}):
+                    times[n] = rec["times"][cls + "::" + name]
+        p = ROOT / "ci" / "slow_splits.json"
+        cur = json.loads(p.read_text()) if p.exists() else {}
+        cur[a.file] = make_split(a.file, nodes, a.parts, times)
+        p.write_text(json.dumps(cur, indent=1, sort_keys=True) + "\n")
+        print(a.file, [len(g["nodes"]) for g in cur[a.file]], "nodes per group")
     elif a.cmd == "durations":
         fl = json.load(open(a.results))["files"]
         print(json.dumps({f: r["wall"] for f, r in sorted(fl.items()) if r.get("wall")}, indent=1))
