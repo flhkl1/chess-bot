@@ -1,5 +1,5 @@
-"""#559: the wooden set's 81 mm queen on the far squares of the 42 mm rig board. test_wooden_set_559 checks every square's grasp / transport heights by IK alone; here the full queen move (pick, carry, place, retreat) is
-planned on the twin from each corner and from the two d-file ends, the squares where the taller carry heights bite first (the far rank, the corners nearest the arm's base).
+"""#559: the wooden set's 81 mm queen and 73 mm king on the far squares of the 42 mm rig board. test_wooden_set_559 checks every square's grasp / transport heights by IK alone; here the full queen move (pick, carry, place, retreat) is
+planned on the twin from each corner, g1 and the two d-file ends, the squares where the taller carry heights bite first (the far rank, the corners nearest the arm's base).
 A square that does not plan is a finding for #559: it is reported by the failing parameter, not hidden. Run from ik_chess/: python -m pytest real/tests/test_wooden_set_corners_559.py -q"""
 import os
 os.environ.setdefault("MUJOCO_GL", "osmesa")
@@ -10,7 +10,7 @@ import pytest
 
 from real.tests.test_wooden_set_559 import make_twin
 
-MOVES = ["a1a2", "h1h2", "a8a7", "h8h7", "d1d2", "d8d7"]
+MOVES = [("queen", m) for m in ("a1a2", "g1g2", "h1h2", "a8a7", "h8h7", "d1d2", "d8d7")] + [("king", m) for m in ("g1g2", "h1h2", "h8h7")]
 
 
 @pytest.fixture(scope="module")
@@ -18,11 +18,11 @@ def tw():
     return make_twin()
 
 
-@pytest.mark.parametrize("uci", MOVES)
-def test_a_lone_wooden_queen_moves_one_square_from(uci, tw):
+@pytest.mark.parametrize("piece,uci", MOVES)
+def test_a_lone_wooden_piece_moves_one_square_from(piece, uci, tw):
     mv = chess.Move.from_uci(uci)
     b = chess.Board(None)
-    b.set_piece_at(mv.from_square, chess.Piece(chess.QUEEN, chess.BLACK))
+    b.set_piece_at(mv.from_square, chess.Piece(chess.QUEEN if piece == "queen" else chess.KING, chess.BLACK))
     for sq in (chess.E4, chess.E5):                                   # two kings far from every tested square (a board needs them; the planner does not care which)
         b.set_piece_at(sq, chess.Piece(chess.KING, chess.WHITE if sq == chess.E4 else chess.BLACK))
     b.turn = chess.BLACK

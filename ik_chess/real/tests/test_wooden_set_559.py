@@ -137,9 +137,19 @@ def test_transit_height_is_unchanged_on_the_nov21_set():
     assert TransitPlanner(t).top_z == pytest.approx(t.L.board_top + 0.053 + PIECE_MARGIN, abs=1e-9)
 
 
-def test_every_square_grasps_within_15_deg_at_the_wooden_sets_heights(tw):
+def test_every_square_grasps_within_15_deg_at_the_wooden_sets_grasp_heights(tw):
+    """The "all squares green" requirement at the grip heights the set gives (queen 52.5 mm, king 55 mm, ...): on the rig board every square grasps at <= 15 deg tilt (GitHub run on b58f3275: no square needs more)."""
     from ik_chess.reach import check_reach
-    heights = sorted({round(tw.grasp_report[t]["height_m"], 4) for t in tw.grasp_report} | {round(tw.mo.z_top, 4)})
+    heights = sorted({round(tw.grasp_report[t]["height_m"], 4) for t in tw.grasp_report})
     rep = check_reach(tw.w, 0, 15.0, heights=heights)
-    print("reach heights (m over the square):", heights, "worst tilt", rep["worst_tilt"], "bad", rep["bad"])
+    print("grasp heights (m over the square):", heights, "worst tilt", rep["worst_tilt"], "bad", rep["bad"])
     assert rep["ok"], f"squares that need more than 15 deg at the heights {heights}: {rep['bad']}"
+
+
+def test_the_taller_descent_start_costs_at_most_g1_and_h1_their_top_rung(tw):
+    """Motion.z_top (the TCP height where vertical descents start) is the tallest piece + 29 mm: 110 mm for the wooden set (82 mm for the nov21 set). At that height g1 and h1, the squares nearest the arm's base, need 20 deg
+    of tilt (h1 already needed 20 deg at 82 mm); every other square is within 15 deg. The planner's LOW_LADDER rungs take over there: test_wooden_set_corners_559 plans the queen and the king from g1 and h1."""
+    from ik_chess.reach import check_reach
+    rep = check_reach(tw.w, 0, 15.0, heights=[tw.mo.z_top])
+    print("descent start", round(1000 * tw.mo.z_top, 1), "mm: needs more than 15 deg at", rep["bad"])
+    assert {sq for sq, _ in rep["bad"]} <= {"g1", "h1"}, rep["bad"]
