@@ -1536,6 +1536,7 @@ KNIGHT_COLLAR_GAP = float(_os_mod.environ.get("IK_KNIGHT_COLLAR_GAP", "0.0245"))
 KNIGHT_GAP_TOL = float(_os_mod.environ.get("IK_KNIGHT_GAP_TOL", "0.003"))
 PLACE_FACING = _os_mod.environ.get("IK_KNIGHT_PLACE_FACING", "0") == "1"     # a robot-moved knight is put down facing the way it was picked (inside the prior)
 FIXED_PAD_TYPES = tuple(t for t in _os_mod.environ.get("IK_FIXED_PAD_TYPES", "pawn,bishop,rook").split(",") if t)     # piece types gripped fixed-pad-first (queen and king stay off until their short/over slide is explained)
+PAD_CENTRE = _os_mod.environ.get("IK_PAD_CENTRE", "1") != "0"      # #555: _seat_fixed_pad also centres the TCP on the piece along the pad (0 = the old slide along the closing axis only)
 FIXED_PAD_TOUCH = float(_os_mod.environ.get("IK_FIXED_PAD_TOUCH_MM", "0.4")) / 1000.0     # m: gap left between the fixed pad and the piece after the slide
 HOLD_GAP_TYPES = tuple(t for t in _os_mod.environ.get("IK_HOLD_GAP_TYPES", "knight,pawn").split(",") if t)     # believed hold pose from the measured jaw gap, for these types (knight: refit at jaw mu 0.3, noslip 5, fixed-pad-first; pawn #540: the nominal radius left the pawn 1.3-1.5 mm off the believed pose along the jaw axis at the rig's mu 0.8, the measured gap 0.0-0.1 mm)
 HOLD_AXIAL_OFFSET_MM = {"knight": 1.1}     # mm, mean (true - measured-gap estimate) along the jaw axis, mu 0.3 noslip 5, seeds 1-4 (the earlier offsets were fitted at mu 2.2 and are not used)
@@ -2500,9 +2501,17 @@ class Skills(Motion):
         move = stand - FIXED_PAD_TOUCH                              # stop a hair short of contact
         if move < 5e-4 or move > 0.02:
             self.log(f"  fixed-pad-first: stand-off {stand*1000:.1f} mm, no slide")
+            move = 0.0
+        # #555: the TCP is also off the piece ALONG the pad (the stiff servo sags 2-5 mm sideways at the descent bottom, by heading): the pawn then sits near a pad end, slides out of the jaws in the first
+        # 0.2 s of the carry (d7d5, h7h5, a7a5), or the pad lands on it and shoves it (b7b5, c7c5, f7f5). Centre the TCP on the piece along the pad in the same slide.
+        n = np.array([-j[1], j[0]])
+        lat = float((tcp[:2] - c) @ n) if PAD_CENTRE else 0.0
+        if abs(lat) < 5e-4 or abs(lat) > 0.01:
+            lat = 0.0
+        if move == 0.0 and lat == 0.0:
             return
         tcp_n = tcp.copy()
-        tcp_n[:2] -= move * j
+        tcp_n[:2] -= move * j + lat * n
         qn = self.ik_path([tcp_n], [plan["yaw"]], [plan["tilt"]], self.q_now()[:5])
         if qn is None:
             self.log("  fixed-pad-first: IK failed, no slide")
@@ -2510,7 +2519,7 @@ class Skills(Motion):
         if self.check(self.with_g(qn, g_open), ignore=(name,)) < max(self.nb_min, 0.0006):
             self.log("  fixed-pad-first: the slide would meet a neighbour, no slide")
             return
-        self.log(f"  fixed-pad-first: sliding {move*1000:.1f} mm toward the piece (stand-off {stand*1000:.1f} mm)")
+        self.log(f"  fixed-pad-first: sliding {move*1000:.1f} mm toward the piece (stand-off {stand*1000:.1f} mm), {-lat*1000:.1f} mm along the pad")
         self._go([np.append(qn[0], g_open)])
         self.srv.wait(0.1)
 
