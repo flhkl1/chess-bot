@@ -1600,6 +1600,8 @@ GUARD_DETECTOR = TrackingErrorDetector
 UNLOAD_BEFORE_RELEASE = _os_mod.environ.get("IK_UNLOAD_BEFORE_RELEASE", "1") == "1"     # #261: before the jaw opens, back the put-down command off until the piece no longer presses on the board
 UNLOAD_STEP = float(_os_mod.environ.get("IK_UNLOAD_STEP", "0.00005"))      # m: command raise per unload step
 UNLOAD_MAX = float(_os_mod.environ.get("IK_UNLOAD_MAX", "0.003"))         # m: furthest the command is raised (more is a wedged piece, not a preload)
+UNLOAD_PROBE = float(_os_mod.environ.get("IK_UNLOAD_PROBE", "0.0003"))      # m: the first raise of an unload (it measures how fast the board load falls with the raise)
+UNLOAD_ITERS = int(_os_mod.environ.get("IK_UNLOAD_ITERS", "4"))          # moves an unload may take at most
 UNLOAD_FORCE = float(_os_mod.environ.get("IK_UNLOAD_FORCE", "0.02"))      # N: the piece-board normal force that counts as unloaded
 SEAT = _os_mod.environ.get("IK_SEAT", "0") == "1"                         # lower the held piece onto the board (contact) before the release
 SEAT_SENSE = _os_mod.environ.get("IK_SEAT_SENSE", "oracle")               # "oracle": the simulator's piece height and piece-board contact; "load": only what the real servos report (present load / tracking error of the descending joints)
@@ -2764,7 +2766,7 @@ class Skills(Motion):
 
     def _unload_before_release(self, name, plan):
         """#261: the put-down command is a little below where the piece meets the board (it stands higher in the jaws / tilted than the believed pose), so the arm presses the piece onto the board and, when
-        the jaw opens, relaxes down by that much (invariant no_release_dip: TCP may not go down while the jaw opens). Raise the command in small steps, through IK like any pose, until the board no longer
+        the jaw opens, relaxes down by that much (invariant no_release_dip: TCP may not go down while the jaw opens). Raise the command in a few moves (a probe, then a secant on the board load), through IK like any pose, until the board no longer
         carries the piece (the servo keeps its holding torque; a command equal to the present joints would zero it), THEN open the jaw."""
         if not UNLOAD_BEFORE_RELEASE or GUARDED_PLACE:
             return None
@@ -2773,15 +2775,26 @@ class Skills(Motion):
         weight = float(self.w.m.body_mass[self.w.bid[name]]) * 9.81          # a piece resting on the board and carried by it alone loads it with its weight: that is "unloaded" (more is the arm pressing, less is the arm lifting it)
         f_free = weight + UNLOAD_FORCE
         qc = np.asarray(self.srv.q_cmd, float)
-        while f > f_free and raised < UNLOAD_MAX:
-            tcp = np.asarray(self.kin.fk(qc[:5])[0], float) + np.array([0.0, 0.0, UNLOAD_STEP])      # (qc is the last pose commanded here)
-            q5, e_, te_, he_ = self.kin.solve(tcp, plan["yaw"], plan["tilt"], qc[:5], iters=60, tol=1e-6)          # tight tolerance: ik_path accepts a 0.3 mm error, which returns the seed for a step this small
+        p0 = np.asarray(self.kin.fk(qc[:5])[0], float)
+        hist = [(0.0, f)]
+        for _ in range(UNLOAD_ITERS):
+            if f <= f_free or raised >= UNLOAD_MAX:
+                break
+            # ONE move to the next raise (a move costs ~0.4 s whatever its length, so 0.05 mm steps cost 8 s per mm): a short probe first, then the secant of (raise, load) aimed 10 % short of the free load
+            if len(hist) < 2 or hist[-2][1] - hist[-1][1] <= 1e-6:
+                target = raised + UNLOAD_PROBE
+            else:
+                slope = (hist[-2][1] - hist[-1][1]) / (hist[-1][0] - hist[-2][0])          # N per m of raise
+                target = raised + max(UNLOAD_STEP, 0.9 * (f - f_free) / slope)
+            target = min(target, UNLOAD_MAX)
+            q5, e_, te_, he_ = self.kin.solve(p0 + np.array([0.0, 0.0, target]), plan["yaw"], plan["tilt"], qc[:5], iters=60, tol=1e-6)          # tight tolerance: ik_path accepts a 0.3 mm error, which returns the seed for a step this small
             if e_ > 1e-4 or te_ > 0.5 or abs(he_) > 0.02:
                 break
             qc = np.append(q5, float(self.srv.q_cmd[5]))
             self._go([qc])
-            raised += UNLOAD_STEP
+            raised = target
             f = self._board_load_window(name)
+            hist.append((raised, f))
         if raised > 0.0:
             self.log(f"release: {name}: put-down preload removed, command raised {raised * 1000:.2f} mm (board load {f_start:.2f} -> {f:.2f} N)")
             self.srv.wait(0.1)
