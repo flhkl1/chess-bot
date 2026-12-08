@@ -25,11 +25,13 @@ def _cam_variant():
     v = os.environ.get("DIAG540_CAM", "full")
     if v == "full":
         return v
-    import ik_chess.wristrig as wr
-    wr.geoms = lambda: ()
-    if v == "none":
-        wr.contacts = lambda: ()
-        wr.mass = lambda: ()
+    import real.twin as rt
+    orig = rt.layout_from_board_model
+
+    def f(*a, **k):
+        lay = orig(*a, **k)
+        return lay.with_(wrist_geoms=()) if v == "nobox" else lay.with_(wrist_geoms=(), wrist_contacts=(), wrist_mass=())
+    rt.layout_from_board_model = f
     return v
 
 
