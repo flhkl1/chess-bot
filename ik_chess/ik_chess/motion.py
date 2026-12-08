@@ -2759,11 +2759,11 @@ class Skills(Motion):
         f_start = f
         qc = np.asarray(self.srv.q_cmd, float)
         while f > UNLOAD_FORCE and raised < UNLOAD_MAX:
-            tcp = np.asarray(self.kin.fk(qc[:5])[0], float) + np.array([0.0, 0.0, UNLOAD_STEP])
-            qn = self.ik_path([tcp], [plan["yaw"]], [plan["tilt"]], qc[:5])
-            if qn is None:
+            tcp = np.asarray(self.kin.fk(qc[:5])[0], float) + np.array([0.0, 0.0, UNLOAD_STEP])      # (qc is the last pose commanded here)
+            q5, e_, te_, he_ = self.kin.solve(tcp, plan["yaw"], plan["tilt"], qc[:5], iters=60, tol=1e-6)          # tight tolerance: ik_path accepts a 0.3 mm error, which returns the seed for a step this small
+            if e_ > 1e-4 or te_ > 0.5 or abs(he_) > 0.02:
                 break
-            qc = np.append(qn[0], float(self.srv.q_cmd[5]))
+            qc = np.append(q5, float(self.srv.q_cmd[5]))
             self._go([qc])
             self.srv.wait(0.04)
             raised += UNLOAD_STEP
