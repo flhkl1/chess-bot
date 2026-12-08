@@ -10,6 +10,7 @@ from real.safety import EStop
 from real.tests.test_place_top_545 import RIG, SETUP
 from real.tests.test_preclose_settle_566 import WOODEN
 from real.tests.test_play_sim import LINE, Engine
+from real.tests.test_probe_castle import EV
 
 def test_probe(tmp_path):
     bm = load_model(str(Path(__file__).parent / "data" / "board_model_rig42_ruler.json"))
@@ -42,3 +43,4 @@ def test_probe(tmp_path):
     pk = [round(a + b, 3) for a, b in zip(pre, post)] if len(pre) == len(post) else None
     md = lambda v: float(np.median(v)) if v else 0.0
     print(f"RIGGAME tol={os.environ.get('IK_PRECLOSE_SETTLE_TOL','default')}: {len(log)} settles; per-settle median {md(secs):.3f} max {max(secs or [0]):.3f}; before-close median {md(pre):.3f} max {max(pre or [0]):.3f}; after-slide median {md(post):.3f} max {max(post or [0]):.3f}; per-pick sums {pk}; capped(>=0.99 s) {sum(1 for x in secs if x >= 0.99)}; plans {plans}")
+    for e in EV[-14:]: print('GAME-EV', e)
