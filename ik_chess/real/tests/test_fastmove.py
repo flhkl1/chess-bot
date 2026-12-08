@@ -53,9 +53,10 @@ def _fake_plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=Fal
 
 def _plan_twin():
     sq2name = {chess.square_name(s): f"p_{chess.square_name(s)}" for s in chess.SQUARES}
-    L = types.SimpleNamespace(top_max=0.0, tallest=0.053, tray_slot=lambda rk, idx: (0.1, 0.4, 0.0))
+    L = types.SimpleNamespace(top_max=0.0, tallest=0.053, tray_slot=lambda rk, idx: (0.1, 0.4, 0.0), square_xy=lambda sq: np.zeros(2), top_at=lambda xy: 0.0)
     kin = types.SimpleNamespace(fk=lambda q5: (np.array([0.0, 0.2, 0.3 * q5[1]]),), pan_xy=np.zeros(2))
-    return types.SimpleNamespace(L=L, kin=kin, _begin=lambda q, b: None, w=types.SimpleNamespace(tray_next=[0]),
+    return types.SimpleNamespace(L=L, kin=kin, _begin=lambda q, b: None, w=types.SimpleNamespace(tray_next=[0], qadr={}),
+                                 mo=types.SimpleNamespace(cl=types.SimpleNamespace(_sync=lambda pd: {})),      # plan() models the moved pieces in the clearance (#581)
                                  player=types.SimpleNamespace(sq2name=sq2name))
 
 
