@@ -56,14 +56,14 @@ Adding a test: put its path (or node id) in `ci/fast_tests.txt` with a `# second
 
 ## Slow tier on GitHub (`slow.yml`, #563)
 
-Every file `ci/test_tiers.txt` marks `slow` runs in its own job (timeout = 4x its `est` in the budgets, 45..355 min; a hung file is recorded as `timeout`, rc 124), except `test_matrix_smoke.py` and `test_determinism.py`, which `heavy.yml` runs. The matrix is built by `python ci/slow_tier.py plan` from `ci/test_tiers.txt`, so a new slow file needs no workflow edit (give it a `ci/budgets/*.json` for a sensible timeout; default 10m -> 55 min).
-**Non-gating**: every job exits 0; the run summary lists each file (pass/fail/error/timeout/crashed, counts, wall time) and the first error line of each red test. Which files gate is a later decision.
+Every file `ci/test_tiers.txt` marks `slow` runs, except `test_matrix_smoke.py` and `test_determinism.py`, which `heavy.yml` runs. The files are packed into at most 12 shard jobs, balanced by expected seconds (`ci/slow_durations.json` = measured GitHub wall time per file from a baseline `results.json`; files not in it use 3x their `est` in the budgets). Inside a shard each file is its own pytest run with its own timeout (3x expected, 20..300 min), `junit.xml` and `result.json`; a hung file is recorded `timeout` (rc 124), a file the shard ran out of time for is `notrun` (rc 125). The matrix is built by `python ci/slow_tier.py plan` from `ci/test_tiers.txt`, so a new slow file needs no workflow edit (refresh `ci/slow_durations.json` from a new `results.json` now and then to rebalance).
+**Non-gating**: every job exits 0; the run summary lists each file (pass/fail/error/timeout/notrun/crashed, counts, wall time) and the first error line of each red test. Which files gate is a later decision.
 
     nightly 10:00 UTC (schedule, default branch only) | gh workflow run slow.yml --ref main -f ref=<sha> -f only=<path substring> -f max_parallel=6 | label a PR `slow-ci`
     gh run download <id> -n slow-summary -D slow_new/                     # results.json + summary.md
     python ci/slow_tier.py compare slow_old/results.json slow_new/results.json   # NEW / FIXED tests and file state changes; exit 1 on NEW
 
-At most 6 jobs run at once by default so PR fast tiers keep their runners. Baseline and red-file issues: #563.
+At most 12 shard jobs, 6 at once by default, so PR fast tiers keep their runners. Baseline and red-file issues: #563.
 
 ## Heavy tier (old dibs runner; the nightly now runs on GitHub, see above)
 

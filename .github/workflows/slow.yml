@@ -1,10 +1,11 @@
 name: slow
-# Slow tier on GitHub (#563): every file `ci/test_tiers.txt` marks `slow`, one job per file, each with a timeout and a junit artifact.
+# Slow tier on GitHub (#563): every file `ci/test_tiers.txt` marks `slow`, packed into at most 12 shard jobs balanced by measured duration (ci/slow_durations.json);
+# inside a shard each file is its own pytest run with its own timeout, junit.xml and result.json, so the summary is still a per-file table.
 # NON-GATING at first (like heavy's servo 1): failures are listed in the run summary and NEVER fail the run or a PR. A later decision picks the files that gate.
 # The matrix comes from `python ci/slow_tier.py plan`, so a new slow file in ci/test_tiers.txt is picked up without editing this workflow.
 # Not run here, because heavy.yml already runs them: ik_chess/tests/test_matrix_smoke.py and ik_chess/tests/test_determinism.py (RUN_BY_HEAVY in ci/slow_tier.py).
 # Triggers: nightly at 10:00 UTC (a quiet hour; PR fast tiers need the ~20 concurrent runners), workflow_dispatch, and PRs labelled `slow-ci`.
-# Capacity: max-parallel is 6 by default (input `max_parallel`, 1..12); a newer run for the same ref cancels the older one.
+# Capacity: 12 shard jobs at most, max-parallel 6 by default (input `max_parallel`, 1..12), so PR fast tiers keep runners; a newer run for the same ref cancels the older one.
 # Compare two runs: python ci/slow_tier.py compare old/results.json new/results.json   (artifact `slow-summary` of each run).
 on:
   schedule:
@@ -61,13 +62,14 @@ jobs:
           mp = int(os.environ["MP"]); assert 1 <= mp <= 12, "max_parallel must be 1..12"
           cmd = ["python3", "ci/slow_tier.py", "plan"] + (["--only", os.environ["ONLY"]] if os.environ["ONLY"] else [])
           rows = json.loads(subprocess.check_output(cmd))
-          assert 1 <= len(rows) <= 256, f"{len(rows)} files (matrix limit 256)"
+          assert 1 <= len(rows) <= 12, f"{len(rows)} shards (max 12)"
+          n = sum(len(r["files"]) for r in rows)
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write("files=" + json.dumps(rows) + f"\ncount={len(rows)}\nmax_parallel={mp}\n")
-          print(len(rows), "slow files")
+              f.write("files=" + json.dumps(rows) + f"\ncount={n}\nmax_parallel={mp}\n")
+          print(n, "slow files in", len(rows), "shards:", [(r["name"], r["expected_min"]) for r in rows])
           EOF
   run:
-    name: ${{ matrix.f.name }}
+    name: ${{ matrix.f.name }} (${{ matrix.f.expected_min }} min expected)
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.f.timeout }}
@@ -105,21 +107,11 @@ jobs:
       - uses: ./_ci/.github/actions/setup-ci
       - name: Runner size
         run: nproc; free -g; git rev-parse HEAD
-      - name: ${{ matrix.f.file }}
-        # Always exits 0 (non-gating). A step budget below the job timeout makes a hung file a recorded `timeout` (rc 124) instead of a cancelled job without artifacts.
+      - name: Files of this shard
+        # Always exits 0 (non-gating). run-shard keeps a deadline below the job timeout, so a hung file is a recorded `timeout` (rc 124) and a file that never started is `notrun` (rc 125), with artifacts either way.
         env:
-          FILE: ${{ matrix.f.file }}
-          BUDGET: ${{ matrix.f.timeout }}
-        run: |
-          mkdir -p out
-          start=$(date +%s)
-          set +e
-          PYTHONPATH= timeout -k 60 $(( (BUDGET - 12) * 60 )) python -m pytest "$FILE" -q --no-header -p no:cacheprovider -rfEsx --timeout=1800 --junitxml=out/junit.xml 2>&1 | tee out/pytest.log
-          rc=${PIPESTATUS[0]}
-          wall=$(( $(date +%s) - start ))
-          printf '{"file": "%s", "rc": %s, "wall": %s}\n' "$FILE" "$rc" "$wall" > out/result.json
-          echo "$FILE: wall $wall s, pytest rc=$rc (non-gating)" | tee -a "$GITHUB_STEP_SUMMARY"
-          exit 0
+          FILES: ${{ toJSON(matrix.f.files) }}
+        run: python ci/slow_tier.py run-shard --files "$FILES" --out out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -145,7 +137,7 @@ jobs:
       - name: Per-file table, red tests, results.json
         run: |
           python3 ci/slow_tier.py summarize art summary --sha "$(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "matrix jobs: ${{ needs.plan.outputs.count }}, run result: ${{ needs.run.result }} (non-gating: this job always succeeds)"
+          echo "slow files planned: ${{ needs.plan.outputs.count }}, run result: ${{ needs.run.result }} (non-gating: this job always succeeds)"
       - uses: actions/upload-artifact@v4
         with:
           name: slow-summary

@@ -12,21 +12,49 @@ spec.loader.exec_module(st)
 TIERS = "# header\na/test_x.py slow  # c\nb/test_y.py hardware\nik_chess/tests/test_matrix_smoke.py slow\nik_chess/tests/test_determinism.py slow\nc/test_z.py slow\n"
 
 
+def _files(rows):
+    return [f["file"] for r in rows for f in r["files"]]
+
+
 def test_plan_takes_slow_only_and_skips_heavy_yml_files():
-    rows = st.plan(TIERS, {"a/test_x.py": {"est": "30m"}})
-    assert [r["file"] for r in rows] == ["a/test_x.py", "c/test_z.py"]
-    assert rows[0]["name"] == "a__test_x" and rows[0]["timeout"] == 135 and rows[1]["timeout"] == 55
+    rows = st.plan(TIERS, {"a/test_x.py": {"est": "30m"}}, shards=2)
+    assert sorted(_files(rows)) == ["a/test_x.py", "c/test_z.py"]
+    assert rows[0]["files"][0]["file"] == "a/test_x.py"  # the long file is alone in the heaviest shard
+    assert rows[0]["files"][0]["name"] == "a__test_x" and rows[0]["files"][0]["timeout_s"] == 3 * 3 * 30 * 60
 
 
-def test_timeout_is_clamped():
-    assert st.job_timeout("1m") == st.MIN_TIMEOUT and st.job_timeout("5h") == st.MAX_TIMEOUT
+def test_pack_balances_by_seconds():
+    bins = st.pack([("a", 100), ("b", 60), ("c", 50), ("d", 40), ("e", 10)], 2)
+    assert sorted(sum(x) for x in ([{"a": 100, "b": 60, "c": 50, "d": 40, "e": 10}[n] for n in b] for b in bins)) == [120, 140]
+    assert len(st.pack([("a", 1)], 12)) == 1
 
 
-def test_real_matrix_covers_every_slow_file():
+def test_measured_durations_override_estimates():
+    rows = st.plan(TIERS, {"a/test_x.py": {"est": "30m"}}, dur={"a/test_x.py": 60, "c/test_z.py": 600}, shards=2)
+    assert rows[0]["files"][0]["file"] == "c/test_z.py"
+
+
+def test_real_matrix_covers_every_slow_file_in_at_most_12_shards():
     tiers = (ROOT / "ci" / "test_tiers.txt").read_text()
-    rows = st.plan(tiers, st.budget())
-    assert {r["file"] for r in rows} | set(st.RUN_BY_HEAVY) == set(st.slow_files(tiers))
-    assert len({r["name"] for r in rows}) == len(rows) <= 256
+    rows = st.plan(tiers, st.budget(), dur=st.durations())
+    assert len(rows) <= 12
+    fl = _files(rows)
+    assert set(fl) | set(st.RUN_BY_HEAVY) == set(st.slow_files(tiers)) and len(fl) == len(set(fl))
+
+
+def test_run_shard_records_per_file_results_and_summary(tmp_path):
+    ok, bad, late = tmp_path / "test_ok.py", tmp_path / "test_bad.py", tmp_path / "test_late.py"
+    late.write_text("def test_c():\n    pass\n")
+    ok.write_text("def test_a():\n    assert True\n")
+    bad.write_text("def test_b():\n    assert 1 == 2\n")
+    files = [{"file": str(ok), "name": "ok", "timeout_s": 120}, {"file": str(bad), "name": "bad", "timeout_s": 120}, {"file": str(late), "name": "late", "timeout_s": 120}]
+    out = tmp_path / "art" / "slow-shard00"
+    assert st.run_shard(files[:2], out, 600, extra=()) == 0
+    assert st.run_shard(files[2:], tmp_path / "art" / "slow-shard01", 10, extra=()) == 0  # deadline too short: not run
+    st.summarize(str(tmp_path / "art"), str(tmp_path / "sum"))
+    res = __import__("json").load(open(tmp_path / "sum" / "results.json"))["files"]
+    assert res[str(ok)]["status"] == "pass" and res[str(late)]["status"] == "notrun" and res[str(bad)]["status"] == "fail"
+    assert "assert 1 == 2" in (tmp_path / "sum" / "summary.md").read_text()
 
 
 def _res(**tests):

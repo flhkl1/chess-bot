@@ -1,6 +1,7 @@
 """Slow tier on GitHub (#563): plan the matrix, summarise the junit files, compare two runs.
 
-    python ci/slow_tier.py plan [--only SUBSTR] [--max-files N]     # JSON matrix for .github/workflows/slow.yml, from ci/test_tiers.txt
+    python ci/slow_tier.py plan [--only SUBSTR] [--shards 12]       # JSON shard matrix for .github/workflows/slow.yml, from ci/test_tiers.txt (+ ci/slow_durations.json)
+    python ci/slow_tier.py run-shard --files JSON [--out out]       # the files of one shard, one pytest + junit each
     python ci/slow_tier.py summarize ART_DIR OUT_DIR [--sha SHA]    # per-file table (summary.md) + per-test outcomes (results.json)
     python ci/slow_tier.py compare OLD.json NEW.json                # NEW failures / FIXED tests / files that changed state
 
@@ -23,8 +24,11 @@ RUN_BY_HEAVY = {
     "ik_chess/tests/test_matrix_smoke.py": "heavy.yml matrix (5 cells x 2 servo modes)",
     "ik_chess/tests/test_determinism.py": "heavy.yml determinism",
 }
-MIN_TIMEOUT, MAX_TIMEOUT = 45, 355  # job timeout in minutes (GitHub's hard limit is 360)
-TIMEOUT_FACTOR = 4  # GitHub's 4-vCPU osmesa runners are several times slower than the local est in ci/mem_budget.json
+SHARDS = 12  # at most 12 jobs for the whole tier (#565 review): one job per file filled GitHub's shared runner pool
+SHARD_TIMEOUT = 355  # minutes (GitHub's hard limit is 360); the files of a shard run one after the other inside it
+SETUP_MIN = 12  # minutes kept back for checkout + dependency install when sizing the in-job deadline
+MIN_FILE_S, MAX_FILE_S = 20 * 60, 300 * 60  # per-file timeout (s)
+TIMEOUT_FACTOR = 3  # per-file timeout = 3x its expected seconds
 
 
 def slow_files(tiers_text):
@@ -45,11 +49,6 @@ def est_minutes(est):
     return int(m.group(1) or 0) * 60 + int(m.group(2) or 0)
 
 
-def job_timeout(est):
-    """Job timeout in minutes for a file whose local estimate is `est` (default 10m). Clamped to MIN..MAX_TIMEOUT."""
-    return max(MIN_TIMEOUT, min(MAX_TIMEOUT, TIMEOUT_FACTOR * est_minutes(est or "10m") + 15))
-
-
 def budget():
     """Per-file budgets: ci/mem_budget.json overridden by ci/budgets/*.json (same rule as ci/heavy.py)."""
     p = ROOT / "ci" / "mem_budget.json"
@@ -60,14 +59,68 @@ def budget():
     return out
 
 
-def plan(tiers_text, bud, only=None, max_files=None):
-    """Matrix entries {file, name, timeout} for every slow file not run by heavy.yml. Pure."""
-    rows = []
-    for f in slow_files(tiers_text):
-        if f in RUN_BY_HEAVY or (only and only not in f):
-            continue
-        rows.append({"file": f, "name": f.removesuffix(".py").replace("/", "__"), "timeout": job_timeout(bud.get(f, {}).get("est"))})
-    return rows[:max_files] if max_files else rows
+def durations():
+    """Measured GitHub wall seconds per file, ci/slow_durations.json (from a baseline run's results.json)."""
+    p = ROOT / "ci" / "slow_durations.json"
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
+def expected_s(f, bud, dur):
+    """Seconds a file is expected to take on GitHub: the measured value, else 3x the local est (GitHub is several times slower), default 10m."""
+    return dur[f] if f in dur else 3 * 60 * est_minutes(bud.get(f, {}).get("est") or "10m")
+
+
+def pack(items, n):
+    """Greedy longest-first packing of [(name, seconds)] into at most n bins, balanced by total seconds. Returns lists of names, heaviest bin first. Pure."""
+    bins = [[0.0, []] for _ in range(max(1, min(n, len(items))))]
+    for name, sec in sorted(items, key=lambda x: (-x[1], x[0])):
+        b = min(bins, key=lambda b: (b[0], len(b[1])))
+        b[0] += sec
+        b[1].append(name)
+    return [b[1] for b in sorted(bins, key=lambda b: -b[0])]
+
+
+def plan(tiers_text, bud, only=None, max_files=None, dur=None, shards=SHARDS):
+    """Shard matrix [{shard, name, timeout, files: [{file, name, timeout_s}]}] for every slow file not run by heavy.yml. Pure.
+    Files are packed by expected seconds (measured in ci/slow_durations.json, else the local est x3)."""
+    dur = dur or {}
+    fl = [f for f in slow_files(tiers_text) if f not in RUN_BY_HEAVY and not (only and only not in f)]
+    if max_files:
+        fl = fl[:max_files]
+    sec = {f: expected_s(f, bud, dur) for f in fl}
+    out = []
+    for i, names in enumerate(pack([(f, sec[f]) for f in fl], shards)):
+        files = [{"file": f, "name": f.removesuffix(".py").replace("/", "__"), "timeout_s": int(max(MIN_FILE_S, min(MAX_FILE_S, TIMEOUT_FACTOR * sec[f])))} for f in names]
+        out.append({"shard": i, "name": f"shard{i:02d}", "timeout": SHARD_TIMEOUT, "expected_min": round(sum(sec[f] for f in names) / 60), "files": files})
+    return out
+
+
+def run_shard(files, out_dir, deadline_s, extra=("--timeout=1800",)):
+    """Run each file as its own pytest (own junit.xml + result.json under out_dir/<name>/), one after the other, within deadline_s seconds in total.
+    Each file gets min(its timeout, time left); a file that never started gets rc 125 (skipped-for-time) and no junit. Always returns 0 (non-gating)."""
+    import subprocess
+    import time
+    t0 = time.time()
+    for f in files:
+        d = Path(out_dir) / f["name"]
+        d.mkdir(parents=True, exist_ok=True)
+        left = int(deadline_s - (time.time() - t0))
+        start = time.time()
+        if left < 120:
+            rc = 125
+        else:
+            env = dict(os.environ, PYTHONPATH="")
+            cmd = ["timeout", "-k", "60", str(min(f["timeout_s"], left)), sys.executable, "-m", "pytest", f["file"], "-q", "--no-header", "-p", "no:cacheprovider",
+                   "-rfEsx", *extra, f"--junitxml={d}/junit.xml"]
+            with open(d / "pytest.log", "w") as log:
+                rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, env=env).returncode
+        wall = int(time.time() - start)
+        (d / "result.json").write_text(json.dumps({"file": f["file"], "rc": rc, "wall": wall}))
+        line = f"{f['file']}: wall {wall} s, rc={rc} (non-gating)"
+        print(line, flush=True)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(line + "\n")
+    return 0
 
 
 def parse_junit(path):
@@ -97,10 +150,12 @@ def first_error(path, tid_to_find):
 
 
 def file_status(rec):
-    """pass | fail | error | timeout | crashed from one file's record {rc, tests, junit}. Pure.
-    timeout = rc 124 (our `timeout` wrapper); crashed = no junit.xml (runner lost, collection died, cancelled)."""
+    """pass | fail | error | timeout | notrun | crashed from one file's record {rc, tests, junit}. Pure.
+    timeout = rc 124 (our `timeout` wrapper); notrun = rc 125, the shard ran out of time before this file; crashed = no junit.xml (runner lost, collection died, cancelled)."""
     if rec.get("rc") == 124:
         return "timeout"
+    if rec.get("rc") == 125:
+        return "notrun"
     if not rec.get("junit"):
         return "crashed"
     t = rec["tests"].values()
@@ -113,14 +168,16 @@ def file_status(rec):
 
 def summarize(art, out_dir, sha=""):
     res = {"sha": sha, "files": {}}
-    for d in sorted(glob.glob(os.path.join(art, "slow-*"))):
-        res_path = os.path.join(d, "result.json")
-        meta = json.load(open(res_path)) if os.path.exists(res_path) else {"file": os.path.basename(d)[len("slow-"):], "rc": None, "wall": None}
+    ds = sorted(os.path.dirname(p) for p in glob.glob(os.path.join(art, "slow-*", "**", "result.json"), recursive=True))
+    shard_dirs = sorted(glob.glob(os.path.join(art, "slow-shard*")))
+    for d in ds:
+        meta = json.load(open(os.path.join(d, "result.json")))
         junit = os.path.join(d, "junit.xml")
         rec = {"rc": meta.get("rc"), "wall": meta.get("wall"), "junit": os.path.exists(junit), "tests": parse_junit(junit) if os.path.exists(junit) else {}}
         rec["status"] = file_status(rec)
         rec["first_error"] = {t: first_error(junit, t) for t, v in rec["tests"].items() if v in ("fail", "error")} if rec["junit"] else {}
         res["files"][meta["file"]] = rec
+    res["shards_without_results"] = [os.path.basename(d) for d in shard_dirs if not glob.glob(os.path.join(d, "**", "result.json"), recursive=True)]
     os.makedirs(out_dir, exist_ok=True)
     json.dump(res, open(os.path.join(out_dir, "results.json"), "w"), indent=1, sort_keys=True)
     md = render(res)
@@ -135,12 +192,14 @@ def render(res):
         counts[r["status"]] = counts.get(r["status"], 0) + 1
     ntests = sum(len(r["tests"]) for r in files.values())
     lines = [f"## Slow tier ({len(files)} files, {ntests} tests)  sha {res.get('sha') or '?'}", "",
-             "files: " + ", ".join(f"{k} {counts[k]}" for k in ("pass", "fail", "error", "timeout", "crashed") if k in counts), "",
+             "files: " + ", ".join(f"{k} {counts[k]}" for k in ("pass", "fail", "error", "timeout", "notrun", "crashed") if k in counts), "",
              "| file | status | pass | fail | error | skip | xfail | wall s |", "|---|---|---|---|---|---|---|---|"]
-    order = {"crashed": 0, "timeout": 1, "error": 2, "fail": 3, "pass": 4}
+    order = {"crashed": 0, "notrun": 1, "timeout": 2, "error": 3, "fail": 4, "pass": 5}
     for f, r in sorted(files.items(), key=lambda kv: (order[kv[1]["status"]], -(kv[1].get("wall") or 0))):
         n = {k: sum(1 for v in r["tests"].values() if v == k) for k in ("pass", "fail", "error", "skip", "xfail")}
         lines.append(f"| `{f}` | {r['status']} | {n['pass']} | {n['fail']} | {n['error']} | {n['skip']} | {n['xfail']} | {r.get('wall') if r.get('wall') is not None else '-'} |")
+    if res.get("shards_without_results"):
+        lines += ["", "Shard jobs with NO result (cancelled or crashed): " + ", ".join(res["shards_without_results"])]
     bad = [(f, t, e) for f, r in sorted(files.items()) for t, e in r["first_error"].items()]
     if bad:
         lines += ["", "### Red tests (first error line)"] + [f"- `{f}` `{t}`: {e}" for f, t, e in bad]
@@ -177,6 +236,11 @@ def main(argv=None):
     p = sub.add_parser("plan")
     p.add_argument("--only")
     p.add_argument("--max-files", type=int)
+    p.add_argument("--shards", type=int, default=SHARDS)
+    r = sub.add_parser("run-shard")
+    r.add_argument("--files", required=True, help="JSON list of {file, name, timeout_s}")
+    r.add_argument("--out", default="out")
+    r.add_argument("--deadline-min", type=int, default=SHARD_TIMEOUT - SETUP_MIN - 8)
     s = sub.add_parser("summarize")
     s.add_argument("art")
     s.add_argument("out")
@@ -186,8 +250,10 @@ def main(argv=None):
     c.add_argument("new")
     a = ap.parse_args(argv)
     if a.cmd == "plan":
-        rows = plan((ROOT / "ci" / "test_tiers.txt").read_text(), budget(), a.only, a.max_files)
+        rows = plan((ROOT / "ci" / "test_tiers.txt").read_text(), budget(), a.only, a.max_files, durations(), a.shards)
         print(json.dumps(rows))
+    elif a.cmd == "run-shard":
+        return run_shard(json.loads(a.files), a.out, a.deadline_min * 60)
     elif a.cmd == "summarize":
         summarize(a.art, a.out, a.sha)
     else:
