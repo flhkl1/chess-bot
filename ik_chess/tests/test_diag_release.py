@@ -25,6 +25,17 @@ def test_diag(monkeypatch):
     fen, uci = (M.BLACK_MOVES if cell.endswith("black") else M.MOVES)[move]
     case = Case(seed=11, arm=arm, square=sq, border=border, piece_set=pset, offset_frac=0.10, fen=fen, uci=uci,
                 extra=dict(near_gap=near_gap, hinge_gap=hinge, board_thick=thick, arm_raise=riser, two_robots=True, measured_housing=not long_arm))
+    if os.environ.get("DIAG_NO_MASS"):
+        from ik_chess import wristrig
+        monkeypatch.setattr(wristrig, "mass", lambda: ())
+    if os.environ.get("DIAG_OLD_BOX"):
+        from real import wrist_housing as wh
+        orig = wh.housing_geoms
+
+        def _old(he, spec, *a, **k):
+            spec = {**spec, "box_cam_mm": list(spec["box_cam_mm"][:4]) + [-26] + list(spec["box_cam_mm"][5:])}
+            return orig(he, spec, *a, **k)
+        monkeypatch.setattr(wh, "housing_geoms", _old)
     w, mo, pl, b = R.build(case)
     skills = pl.skills if hasattr(pl, "skills") else [mo]
     if os.environ.get("DIAG_LOG"):
