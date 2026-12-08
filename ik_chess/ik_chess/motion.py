@@ -211,6 +211,18 @@ class Clearance:
         self._low_g, self._low_i = np.unique(np.concatenate(gs), return_inverse=True)
         slab = [g for g in range(m.ngeom) if m.geom(g).name == "board_slab"]
         self._slab = slab[0] if slab else None
+        self._tray_slabs = [g for g in range(m.ngeom) if m.geom(g).name.startswith("tray") and m.geom_type[g] == mujoco.mjtGeom.mjGEOM_BOX]       # #568: the capture trays' surfaces (boxes)
+
+    def _holds_pieces(self, g):
+        """True when a piece stands on the box geom `g` (inside its footprint, at most 12 cm over it)."""
+        w, m, d = self.w, self.pm, self.w.d
+        c, R, h = d.geom_xpos[g], d.geom_xmat[g].reshape(3, 3), m.geom_size[g]
+        for n in w.names:
+            p = w.pos(n)
+            loc = (p - c) @ R
+            if abs(loc[0]) <= h[0] and abs(loc[1]) <= h[1] and -0.01 <= loc[2] - h[2] <= 0.12:
+                return True
+        return False
 
     def lowest_over_board(self, qs6, col_xy, top, sag=0.0, sag_r=1.0, pan_xy=(0.0, 0.0), sag0=0.0):
         """Lowest height (m above `top`) of any point of this arm over the board along the joint path qs6, leaving out the column of radius HOME_FLOOR_COLUMN around
@@ -220,9 +232,12 @@ class Clearance:
             self._low_setup()
         if self._slab is None:
             return 1.0
-        m, pd, sl = self.pm, self.pd, self._slab
+        m, pd = self.pm, self.pd
         pd.qpos[:] = self.w.d.qpos
-        half = m.geom_size[sl][:2] + 0.005
+        # #568: the floor covers every slab the arm sweeps over that holds pieces: the board, and each capture tray with a piece standing on it (a spare 81 mm queen in a tray was hit by the gripper in go_home,
+        # whose path and floor only looked at the board slab). Empty trays do not count: they change no plan.
+        slabs = [self._slab] + [g for g in self._tray_slabs if self._holds_pieces(g)]
+        halves = {g: m.geom_size[g][:2] + 0.005 for g in slabs}
         cx, cy = float(col_xy[0]), float(col_xy[1])
         px, py = float(pan_xy[0]), float(pan_xy[1])
         best = 1.0
@@ -231,8 +246,11 @@ class Clearance:
                 pd.qpos[a] = v
             mujoco.mj_kinematics(m, pd)
             P = np.einsum("nij,nj->ni", pd.geom_xmat[self._low_g].reshape(-1, 3, 3)[self._low_i], self._low_v) + pd.geom_xpos[self._low_g][self._low_i]
-            loc = (P - pd.geom_xpos[sl]) @ pd.geom_xmat[sl].reshape(3, 3)
-            k = (np.abs(loc[:, 0]) <= half[0]) & (np.abs(loc[:, 1]) <= half[1]) & ((P[:, 0] - cx) ** 2 + (P[:, 1] - cy) ** 2 > HOME_FLOOR_COLUMN ** 2)
+            k = np.zeros(len(P), bool)
+            for sl in slabs:
+                loc = (P - pd.geom_xpos[sl]) @ pd.geom_xmat[sl].reshape(3, 3)
+                k |= (np.abs(loc[:, 0]) <= halves[sl][0]) & (np.abs(loc[:, 1]) <= halves[sl][1])
+            k &= ((P[:, 0] - cx) ** 2 + (P[:, 1] - cy) ** 2 > HOME_FLOOR_COLUMN ** 2)
             if k.any():
                 r2 = ((P[k, 0] - px) ** 2 + (P[k, 1] - py) ** 2) / sag_r ** 2
                 best = min(best, float((P[k, 2] - top - sag0 - sag * r2).min()))
