@@ -46,7 +46,13 @@ def _lift_after_collar_grasp(mu, accel, yaw_deg=None):
     if yaw_deg is not None:
         w.put(name, np.asarray(w.pos(name), float)[:2], np.deg2rad(yaw_deg))
         mujoco.mj_forward(w.m, w.d)
+    # The grasp is only the PRECONDITION of this test (the friction physics is what it pins): seat the pawn in the closed jaws with the ideal servo, so the open-loop grasp cannot miss on a runner (#523, #556: the
+    # realistic servo's standing offset put it on the miss margin and the same SHA passed or failed by runner), then put the realistic servo (the default, #478) back for the lift, where the pad has to hold the pawn.
+    rs, mo.srv._rs = mo.srv._rs, None
     plan = mo.pick(name, np.asarray(w.L.square_xy("e7"), float))
+    if rs is not None:
+        rs.reset(mo.srv.q()[:5])
+        mo.srv._rs = rs
     site = mo.rb["site"]
     tcp0, z0 = w.d.site_xpos[site].copy(), float(w.pos(name)[2])
     _, _, j = mo.kin.tilt_yaw(mo.q_now()[:5])
@@ -72,6 +78,7 @@ def _lift_after_collar_grasp(mu, accel, yaw_deg=None):
     for q in qs:
         mo.srv.tick(np.append(q, g))
     mo.srv.wait(0.3)
+    print(f"FRICTION mu {mu} accel {accel}: pawn rose {1000 * float(w.pos(name)[2] - z0):.1f} of {1000 * float(w.d.site_xpos[site][2] - tcp0[2]):.1f} mm, tilt {float(w.tilt_deg(name)):.1f} deg")
     return float(w.pos(name)[2] - z0), float(w.d.site_xpos[site][2] - tcp0[2]), float(w.tilt_deg(name))
 
 
@@ -80,13 +87,12 @@ def _noslip(monkeypatch):
     monkeypatch.setenv("IK_NOSLIP", "5")
 
 
-@pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480: real stock tip error 4-12 mm vs ~2 mm tolerance); the jaws close beside the piece")
 def test_bare_printed_pads_eject_the_pawn_gripped_on_its_collar():
     up, tcp_up, _ = _lift_after_collar_grasp(0.3, 8.0, SMOKE_YAW)
     assert up < 0.1 * tcp_up, f"the pawn rose {1000 * up:.1f} mm of {1000 * tcp_up:.1f}: bare printed pads (mu 0.3) should have slipped off the collar"
 
 
-@pytest.mark.parametrize("mu,accel", [pytest.param(0.5, 8.0, marks=pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480: real stock tip error 4-12 mm vs ~2 mm tolerance); the jaws close beside the piece")), (0.8, 32.0)])
+@pytest.mark.parametrize("mu,accel", [(0.5, 8.0), (0.8, 32.0)])
 def test_higher_friction_pads_hold_the_collar_gripped_pawn_even_at_a_much_higher_acceleration(mu, accel):
     up, tcp_up, tilt = _lift_after_collar_grasp(mu, accel, SMOKE_YAW)
     assert up > 0.95 * tcp_up and tilt < 15.0, f"mu {mu} at {accel} m/s2: the pawn rose {1000 * up:.1f} of {1000 * tcp_up:.1f} mm, tilt {tilt:.0f} deg"
