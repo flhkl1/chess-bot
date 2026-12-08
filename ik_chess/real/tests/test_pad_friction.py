@@ -80,7 +80,6 @@ def _noslip(monkeypatch):
     monkeypatch.setenv("IK_NOSLIP", "5")
 
 
-@pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480: real stock tip error 4-12 mm vs ~2 mm tolerance); the jaws close beside the piece")
 def test_bare_printed_pads_eject_the_pawn_gripped_on_its_collar():
     up, tcp_up, _ = _lift_after_collar_grasp(0.3, 8.0, SMOKE_YAW)
     assert up < 0.1 * tcp_up, f"the pawn rose {1000 * up:.1f} mm of {1000 * tcp_up:.1f}: bare printed pads (mu 0.3) should have slipped off the collar"
