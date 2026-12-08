@@ -38,6 +38,7 @@ class MoveResult:
     grasps: list = field(default_factory=list)
     place: list = field(default_factory=list)          # per release: error in the jaws before it, error after it, in-jaw tilt (deg), height, open shift
     touches: dict = field(default_factory=dict)
+    arm_touched: dict = field(default_factory=dict)      # #568: bystander piece -> deepest arm contact (mm, negative = overlap) any arm geom made with it during the move, whether or not the piece moved
     drag: dict = field(default_factory=dict)
     place_tries: list = field(default_factory=list)          # #373: the put-down re-plan's attempts (heading, error), empty when none was needed
     tray_tilted: list = field(default_factory=list)
@@ -62,6 +63,7 @@ CASTLE_ADJUST = float(__import__("os").environ.get("IK_CASTLE_ADJUST", "0.005"))
 CASTLE_GRASP_HIGH_FIRST = __import__("os").environ.get("IK_CASTLE_HIGH_FIRST", "1") == "1"     # castle rook: try the standard grasp height first (default ON: the low grasp loses the black O-O-O rook at jaw mu 0.3; all four castles pass high-first)
 
 class Player:
+    strict_touch = False        # #568: True (tests): a move during which any arm geom touched a piece it was not handling FAILS (phase 'touch'); the planner only prefers paths without one and never stops the arm
     def __init__(self, world, skills, mode="oracle", refiner=None):
         """skills: one Skills (single robot) or a list, one per robot (index = robot k of the layout)."""
         self.w, self.mode, self.refiner = world, mode, refiner
@@ -221,6 +223,31 @@ class Player:
         return rec["adjusted"]
 
     # ---- one move ------------------------------------------------------------------------------------
+    def _arm_touch_monitor(self, involved):
+        """#568: (dict, hook): the hook, run every servo tick, records into the dict the deepest contact (m, <= 0) between any ARM geom of the working robot and any piece that is not `involved` (the mover, its victim,
+        the castling rook; the live set, which the move fills in as it goes): the knock check only sees a piece that MOVED more than 5 mm, and the twin's go_home touched a spare queen by 2 mm without that."""
+        w, cl = self.w, self.mo.cl
+        arm = set(int(g) for g in cl.arm_g)
+        owner = {int(g): n for n, gs in cl.piece_g.items() for g in gs}
+        out = {}
+
+        def hook(srv):
+            d = w.d
+            for i in range(d.ncon):
+                c = d.contact[i]
+                g1, g2 = int(c.geom1), int(c.geom2)
+                if g1 in arm and g2 in owner:
+                    n = owner[g2]
+                elif g2 in arm and g1 in owner:
+                    n = owner[g1]
+                else:
+                    continue
+                if n in involved or n == self.mo.held or c.dist > 0.0:
+                    continue
+                if c.dist < out.get(n, 1.0):
+                    out[n] = float(c.dist)
+        return out, hook
+
     def play(self, board: chess.Board, mv: chess.Move) -> MoveResult:
         w = self.w
         kind = move_kind(board, mv)
@@ -256,6 +283,8 @@ class Player:
         ctx["mover"] = mover
         involved = {mover} | set(getattr(self, "recentred", ()))      # a j'adoube'd piece is not a knock victim of the move check (the tilt / centring invariants still apply to it)
         phase = "start"
+        touched, touch_hook = self._arm_touch_monitor(involved)
+        w.srv.hooks.append(touch_hook)
         try:
             if ctx.get("committed"):          # a retry after the commit point: only the go_home leg runs again (never pick/place: that would be a second move)
                 phase = "go_home"
@@ -342,6 +371,10 @@ class Player:
             res.phase, res.why = e.phase, e.why
         except SimOverflow as e:                 # #432: a MuJoCo arena / stack overflow outside a trajectory run (a settle step): the same clear failed move
             res.phase, res.why = "sim_overflow", str(e)
+        finally:
+            if touch_hook in w.srv.hooks:
+                w.srv.hooks.remove(touch_hook)
+        res.arm_touched = {n: round(d * 1000, 2) for n, d in touched.items()}
         if res.ok:
             occ = w.truth_squares()
             if t not in occ:
@@ -361,6 +394,8 @@ class Player:
             if viol:
                 res.ok, res.phase, res.why = False, "invariant", "; ".join(viol[:4])
                 self.emit("invariant_violation", self.rk, None, None, res.why)
+        if res.arm_touched and self.strict_touch and res.ok:
+            res.ok, res.phase, res.why = False, "touch", f"the arm touched {sorted(res.arm_touched)} ({res.arm_touched}) without moving them 5 mm"
         res.knocked = w.knocked(before, {n for n in involved if n})
         if res.knocked:
             res.ok = False

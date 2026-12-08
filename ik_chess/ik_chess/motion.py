@@ -2146,6 +2146,37 @@ class Skills(Motion):
         self.log(f"go_home: the arm starts {1000 * low0:.0f} mm over the board, under the {1000 * z_floor:.0f} mm floor: straight up {1000 * dz:.0f} mm first ({1000 * low1:.0f} mm)")
         self._go(qs6[1:])
 
+    def _predicted_min_dist(self, segs, q_start):
+        """#568: -> (commanded, predicted) smallest arm-to-anything distance (m) over the stream `segs` (rest-to-rest segments, the first starting at the servo's command `q_start`) would be commanded as, and over the
+        stream the servo model predicts the real arm reaches (droop + lag, Servo.predict_measured), sampled every 3rd tick, trays and every piece included. None with the ideal servo (nothing to predict) or when the
+        stream cannot be built (the run would be refused by run_mj anyway: that is its own failure, not this check's). Costs about one clearance evaluation per 3 ticks (~0.7 ms): ~0.1 s a candidate."""
+        srv = self.srv
+        if getattr(srv, "_rs", None) is None:
+            return None
+        q_save = None if srv.q_cmd is None else srv.q_cmd.copy()
+        streams, cur = [], np.asarray(q_start, float).copy()
+        try:
+            for seg in segs:
+                if not len(seg):
+                    continue
+                srv.q_cmd = cur.copy()
+                q = srv.run_mj(seg, dry=True)
+                if q is not None and len(q):
+                    streams.append(np.asarray(q, float))
+                    cur = streams[-1][-1].copy()
+        except Exception:
+            return None
+        finally:
+            srv.q_cmd = q_save
+        if not streams:
+            return None
+        q = np.vstack(streams)
+        pm = srv.predict_measured(q)
+        held, rel = self.held, self.rel
+        c = min(self.cl.min_dist(r, held, rel) for r in q[::3])
+        p = min(self.cl.min_dist(r, held, rel) for r in pm[::3])
+        return float(c), float(p)
+
     def go_home(self, park=False, released=None):
         """Current pose -> ready -> home. Queued (deferred) retreats are executed in the same trajectory. park=True: the POWER-DOWN pose (w.park_q) instead of the
         between-moves home (they differ when the centred home, which is not power-off safe, is in use)."""
@@ -2226,10 +2257,30 @@ class Skills(Motion):
                 clrs[i] = self.check(cands[i][0], self.held, self.rel)
             return clrs[i]
 
+        preds = {}
+
+        def pred(i):
+            """#568: (min distance of the COMMANDED stream, min distance of the stream the real servo model is predicted to reach) of the path that will run (queued retreat + this candidate), or None
+            with the ideal servo. The commanded joint path was all that was checked; the executed arm trails it by 14-30 mm in the sweep home (droop + lag) and touched a spare queen in a tray."""
+            if i not in preds:
+                pts, split = cands[i]
+                segs = [pts[:split], pts[split:]] if split else [pts]
+                if self._pq:
+                    segs[0] = list(self._pq) + list(segs[0])
+                import time
+                t_p = time.time()
+                preds[i] = self._predicted_min_dist(segs, q_srv)
+                self.pred_s = getattr(self, 'pred_s', 0.0) + time.time() - t_p
+            return preds[i]
+
+        def pred_ok(i, thr):
+            r = pred(i)
+            return r is None or r[1] >= min(thr, r[0]) - 0.0007         # not worse than the commanded stream (or the tier) by more than the clearance model's own tolerance
+
         tiers = (PREF_CLEAR, 0.002, 0.0005)
         pick = None
         if HOME_FLOOR:
-            pick = next(((i, thr) for thr in tiers for i in range(len(cands)) if low(i) >= z_floor and fits(i) and clr(i) >= thr), None)
+            pick = next(((i, thr) for thr in tiers for i in range(len(cands)) if low(i) >= z_floor and fits(i) and clr(i) >= thr and pred_ok(i, thr)), None)
             if pick is None:
                 self.log(f"go_home: WARNING no path home keeps the arm above the {1000 * z_floor:.0f} mm floor over the board; taking the old planner's choice")
         # no path holds the floor (or HOME_FLOOR is off): exactly the old planner's choice, its candidates in its order, the first clear one. Ranking them by
@@ -2247,7 +2298,10 @@ class Skills(Motion):
             raise Fail("home", "no collision-free path home")
         ci, thr = pick
         pts, split = cands[ci]
-        self.log(f"go_home: candidate {ci}/{len(cands)} chosen at tier {thr*1000:.1f} mm (clearance {clr(ci)*1000:.1f} mm"
+        pr_ = preds.get(ci)
+        if pr_ is not None and pr_[1] < min(thr, pr_[0]) - 0.0007:
+            self.log(f"go_home: WARNING no candidate keeps the predicted executed path at the tier: chosen candidate {ci} is predicted {pr_[1] * 1000:.1f} mm from something (commanded {pr_[0] * 1000:.1f} mm); proceeding with it")
+        self.log(f"go_home: candidate {ci}/{len(cands)} chosen at tier {thr*1000:.1f} mm (predicted executed clearance {('n/a' if pr_ is None else '%.1f mm' % (pr_[1] * 1000))}, {len(preds)} predicted in {getattr(self, 'pred_s', 0.0):.2f} s; clearance {clr(ci)*1000:.1f} mm"
                  + (f", lowest point over the board {1000 * low(ci):.0f} mm, floor {1000 * z_floor:.0f} mm" if HOME_FLOOR else "")
                  + f"; {len(clrs)} collision-checked), {len(pts)} pts, q0 {np.round(q0, 2)}")
         if split:

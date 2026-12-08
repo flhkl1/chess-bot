@@ -80,10 +80,15 @@ def test_go_home_keeps_the_planner_margin_to_every_tray_piece(piece, uci, tw):
     lh = tw.plan_leave_home(np.array(tw.w.home_q[0], float), chess.Board(None))
     assert lh.ok, lh.why
     best, hook = _watch_tray_clearance(tw)
+    log, old_log, tw.player.strict_touch = [], tw.mo.log, True            # strict: a move in which any arm geom touches a piece it is not handling fails ('touch'), even when the piece moved less than 5 mm
+    tw.mo.log = lambda *a: log.append(" ".join(str(x) for x in a))
     try:
         p = tw.plan_move(b, mv, np.asarray(lh.traj[-1], float), None)
     finally:
         tw.srv.hooks.remove(hook)
+        tw.mo.log, tw.player.strict_touch = old_log, False
+    homes = [l for l in log if l.startswith("go_home: candidate")]
+    assert homes and all("predicted executed clearance" in l for l in homes), homes          # the choice was made on the predicted executed path
     assert best, "no tray piece came within 25 cm of the TCP: the test measured nothing"
     worst = min(best.items(), key=lambda kv: kv[1][0])
     assert worst[1][0] >= TRAY_MARGIN, f"{uci}: the arm came within {worst[1][0] * 1000:.2f} mm of tray piece {worst[0]} (geom {worst[1][2]}, t={worst[1][1]:.2f} s); go_home promised {TRAY_MARGIN * 1000:.1f} mm. All: " + ", ".join(f"{n} {d * 1000:.2f} mm" for n, (d, _, _) in best.items())
