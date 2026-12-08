@@ -32,3 +32,14 @@ def test_a_lone_wooden_piece_moves_one_square_from(piece, uci, tw):
     p = tw.plan_move(b, mv, np.asarray(lh.traj[-1], float), None)
     assert p.ok, p.why
     assert [k for k, _ in p.result.timeline][:3] == ["pick_start", "grasped", "released"], p.result.timeline
+
+
+# ---- #568: the same tray test for all four tray moves (the fast tier runs queen-a8a7 from test_go_home_tray_568.py) ----
+from real.tests.test_go_home_tray_568 import run_tray_case  # noqa: E402
+
+TRAY_MOVES = [("queen", "a8a7"), ("queen", "h8h7"), ("queen", "d8d7"), ("king", "h8h7")]
+
+
+@pytest.mark.parametrize("piece,uci", TRAY_MOVES)
+def test_go_home_keeps_the_planner_margin_to_every_tray_piece(piece, uci, tw):
+    run_tray_case(piece, uci, tw)
