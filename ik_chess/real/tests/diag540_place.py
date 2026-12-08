@@ -1,0 +1,88 @@
+"""#540 DIAGNOSTIC (temporary, not part of the suite): decompose a single place's error in the e7e5 flow of test_camera_plan, per placement attempt.
+
+Per attempt, in the jaw frame (j = closing axis, n = along the pad) and in mm:
+  hold_*   after the grasp: the pawn's TRUE pose in the jaws minus the planner's BELIEVED hold pose (mo.hold_log: axial_used, trans, z, tilt)
+  slip     at the end of the place column (before the release): true pawn xy - believed xy (believed = the gripper's ACTUAL pose x mo.rel): what the jaws let go of during the carry
+  track    believed xy at that moment (actual gripper) - target square centre: what the servo's tracking + the plan's aim leave
+  inj      true pawn xy - target (= slip + track), the number place_log calls err_in_jaws
+  kick     the jaw opening's shift (place_log open_shift_mm), rel      = err_released_mm (after the release)
+  err      MoveResult.err_mm, the number replan_for_placement judges
+Variants (env DIAG540_CAM): full (default) | nobox (planner box off, camera mass/contacts kept) | none (no housing, no mass, no contacts).
+Run: python -m pytest ik_chess/real/tests/diag540_place.py -q -s   (IK_SERVO=ff for the realistic servo)"""
+import os
+
+os.environ.setdefault("MUJOCO_GL", "osmesa")
+import json
+
+import chess
+import numpy as np
+
+from real.driver import MockDriver
+import real.tests.test_session as T
+
+
+def _cam_variant():
+    v = os.environ.get("DIAG540_CAM", "full")
+    if v == "full":
+        return v
+    import ik_chess.wristrig as wr
+    wr.geoms = lambda: ()
+    if v == "none":
+        wr.contacts = lambda: ()
+        wr.mass = lambda: ()
+    return v
+
+
+def test_diag_e7e5_place_decomposition():
+    cam = _cam_variant()
+    s0 = T.sess(T.DRY)
+    s = T.sess(T.FULL, MockDriver(s0.ready, lag=1.0, piece_jaw=0.15), input_fn=lambda p: "y")
+    board, mv = T.AFTER_E4, chess.Move.from_uci("e7e5")
+    tw = s.twin
+    mo, w = tw.mo, tw.w
+    seat0 = mo._seat
+    cur = {}
+
+    def seat(name, plan, target_xy, qs, _o=seat0):
+        r = _o(name, plan, target_xy, qs)
+        try:
+            j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
+            n = np.array([-j[1], j[0]])
+            gb = mo.rb["gbody"]
+            Tg = np.eye(4)
+            Tg[:3, :3], Tg[:3, 3] = w.d.xmat[gb].reshape(3, 3), w.d.xpos[gb]
+            bel = (Tg @ mo.rel)[:3, 3]
+            true = w.pos(name)
+            tgt = np.asarray(target_xy, float)[:2]
+            sl, tr, inj = true[:2] - bel[:2], bel[:2] - tgt, true[:2] - tgt
+            f = lambda v: [round(float(v @ j) * 1000, 2), round(float(v @ n) * 1000, 2)]
+            q_act, q_cmd = np.asarray(mo.srv.q(), float)[:5], np.asarray(mo.srv.q_cmd, float)[:5]
+            tcp_a, tcp_c = np.asarray(mo.kin.fk(q_act)[0], float), np.asarray(mo.kin.fk(q_cmd)[0], float)
+            cur.update(slip_jn=f(sl), slip_z=round(float(true[2] - bel[2]) * 1000, 2), track_jn=f(tr), inj_jn=f(inj), inj_mm=round(float(np.linalg.norm(inj)) * 1000, 2),
+                       servo_lag_tcp_jn=f((tcp_a - tcp_c)[:2]), servo_lag_tcp_z=round(float(tcp_a[2] - tcp_c[2]) * 1000, 2), yaw=round(float(np.degrees(plan["yaw"]))), tilt_plan=plan["tilt"])
+        except Exception as ex:      # noqa: BLE001
+            cur["diag_error"] = repr(ex)
+        return r
+    mo._seat = seat
+
+    impl0 = tw._plan_move_impl
+    rows = []
+
+    def impl(b, m, q, off=None, _o=impl0):
+        cur.clear()
+        p = _o(b, m, q, off)
+        pl = mo.place_log[-1] if mo.place_log else {}
+        hl = mo.hold_log[-1] if getattr(mo, "hold_log", None) else {}
+        rows.append(dict(cur, ok=bool(p.ok), err_mm=None if p.result is None else round(float(p.result.err_mm), 2),
+                         hold={k: hl.get(k) for k in ("axial_used_mm", "trans_mm", "z_mm", "tilt_deg", "axial_gap_mm", "half_gap_mm")},
+                         place={k: pl.get(k) for k in ("err_in_jaws_mm", "tilt_in_jaws", "open_shift_mm", "err_released_mm", "height_mm", "yaw_deg", "tcp_move_open_mm")}))
+        return p
+    tw._plan_move_impl = impl
+
+    q0 = np.asarray(s.home, float).copy()
+    plan = tw.plan_move(board, mv, q0, None)
+    pawn = next(n for n in w.names if w.where.get(n) == ("sq", "e5"))
+    xy_err = float(np.linalg.norm(w.pos(pawn)[:2] - np.asarray(w.L.square_xy("e5")))) * 1000
+    print(f"DIAG540 cam={cam} servo={os.environ.get('IK_SERVO', 'stiff')} ok={plan.ok} final_err={xy_err:.2f} mm attempts={len(rows)}")
+    for i, r in enumerate(rows, 1):
+        print(f"DIAG540 attempt {i}: " + json.dumps(r))
