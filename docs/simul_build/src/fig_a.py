@@ -100,19 +100,21 @@ ax.add_patch(Rectangle(((TL.JOINT - 10.5)*IN, zb + 2), TL.SISTER*IN, zt - zb - 4
 for c in TL.JC: ax.add_patch(Rectangle((c*IN - TL.T*IN/2, zb), TL.T*IN, zt - zb, fc="none", ec=(0.4, 0.3, 0.1), lw=0.8, ls=":"))
 for lx in legx: ax.add_patch(Rectangle((lx*IN, 0), TL.H*IN, zt, fc=(0.55, 0.35, 0.2), ec="k", zorder=5))
 for sx_, jf in ((+1, TL.faces(TL.JC[1])[1] + TL.H), (-1, TL.faces(TL.JC[-2])[0] - TL.H)):
-    th = 62.0; r = affinity_rect = None
+    th = 55.0; r = affinity_rect = None
     import numpy as np
     from shapely import affinity
     from shapely.geometry import box as sb
     rect = affinity.rotate(sb(0, 0, TL.BRACE, TL.H), th if sx_ > 0 else 180 - th, origin=(0, 0))
-    rect = affinity.translate(rect, jf - rect.bounds[0] if sx_ > 0 else jf - rect.bounds[2], 14.4)
+    low = min(rect.exterior.coords, key=lambda c: c[1])                                       # mitre: sawn vertical through the lowest corner (audit 1 M3)
+    rect = rect.intersection(sb(low[0], -50, 100, 100) if sx_ > 0 else sb(-100, -50, low[0], 100))
+    rect = affinity.translate(rect, jf - rect.bounds[0] if sx_ > 0 else jf - rect.bounds[2], 14.9)
     ax.add_patch(MPoly([(x*IN, z*IN) for x, z in list(rect.exterior.coords)], fc=(0.35, 0.7, 0.35), ec="k", lw=0.8, zorder=6))
 ax.text(1524, -45, "View from OUTSIDE the near rail: legs and braces are on its inner face (seen through); the sister board (pink) is on the outside. Floor to rail top 29-1/2 in, OSB 7/16 in on top, legs 29-1/2 in, joist ends dotted.", ha="center", va="top", fontsize=9)
 # =============================================================== legend
 leg = (f"Geometry file: layout_10ft_D.json rev {REV} (geom10, PR #594, {LAY['status']}). Boards, panels (green), captured slots (blue squares, 44 mm pads at 52 mm pitch in the end margins (332 mm left, 294 mm right)), platform and travel are read from it; the saddle x list (124 + 400 k, symmetric about 1524) is the table agent's and is now the file's too.\n"
        "PANEL A: grey tubes at y = +-41 with orange saddles, black end stops (x 0-30 and 3018-3048, each on an end joist). 20 in boards, 57 mm squares, near edge 75 mm from the rail line. Platform shown at both stops (trucks at the file's platform x; + = pan axis, offset 48 mm NOT measured).  PANEL B (frame, top removed, built upside down): the frame is 120 in, FLUSH with the top.  "
        "1 rail joints, STAGGERED: rail A (-y) 92-1/4 in board + 27-3/4 in piece, joint at 92-1/4; rail B (+y) turned end for end, joint at 27-3/4; each joint butted ON a joist moved 1/4 in to centre on it, with a 21 in sister board on the outside face (pink).  2 joists 44-3/4 in on edge, centres 12, 27-3/4, 44, 60, 76, 92-1/4, 108 in plus an end joist at each end (seams at 12 and 108 in lie on the seam joists).  "
-       "3 stringer blocks, 8 per tube line (cut to the joist gaps: 6 interior 14-1/4 to 14-3/4 in + 2 end blocks of 9-3/4 in), one saddle per block, orange dots = the 32 saddle screws.  4 middle legs against the middle joist.  5 corner legs against the seam joists, with one across brace (flat on the joist face) and one along brace (flat on the rail face, about 62 degrees) per corner; the middle legs have an across brace.  6 top seams.  7 end joist under the stop.\n"
+       "3 stringer blocks, 8 per tube line (cut to the joist gaps: 6 interior 14-1/4 to 14-3/4 in + 2 end blocks of 9-3/4 in), one saddle per block, orange dots = the 32 saddle screws.  4 middle legs against the middle joist.  5 corner legs against the seam joists, with one across brace (flat on the joist face) and one along brace (flat on the rail face, 55 degrees, lower end mitred flat on the leg) per corner; the middle legs have an across brace.  6 top seams.  7 end joist under the stop.\n"
        "Sources: S7 7.1 (top, strips; its travel limits and frame length are superseded), table_layout.py (this sheet's frame numbers and the checks), geom10 file (rev above), carriage rev 5 (trucks, via the file), RS board_centres, CH (panels). Nothing here is built or tested.")
 leg = "\n".join(textwrap.fill(par, 215) for par in leg.split("\n"))
 fig.text(0.02, 0.005, leg, fontsize=10, va="bottom", ha="left")
