@@ -40,9 +40,12 @@ SWITCHES = {"hover_settle_ticks": 150, "trim_load_per_deg": 10.5, "fast_column_d
 
 
 def _init():
-    d = f"/home/andrew/.cache/claude-scratch/fastgrasp/tmp/w{os.getpid()}"
-    os.makedirs(d, exist_ok=True)
-    os.environ["TMPDIR"] = d
+    import atexit
+    import shutil
+    import tempfile
+    d = tempfile.mkdtemp(prefix=f"exec_sim_{os.getpid()}_")                          # its own mesh cache: workers sharing one race on it
+    os.environ["TMPDIR"] = tempfile.tempdir = d
+    atexit.register(shutil.rmtree, d, True)
     os.environ.setdefault("MUJOCO_GL", "egl")
 
 
@@ -192,10 +195,12 @@ def _run_one(uci, fen, variant):
     out_blocks = []
     for st, b in mine:
         n = len(b["rows"])
-        planned = worst(b["rows"], range(n), b, "plan")
-        sel = [(i - st, qm) for i, qm, _ in samples if st <= i < st + n]
-        executed = worst([qm for _, qm in sel], [k for k, _ in sel], b, "exec") if sel else None
-        saved = dict(tw._moved)
+        tw._moved = dict(b["moved"])                  # the pieces the earlier jobs of the plan moved stand at their NEW poses for this block (#581)
+        with FM._moved_at(tw):
+            planned = worst(b["rows"], range(n), b, "plan")
+            sel = [(i - st, qm) for i, qm, _ in samples if st <= i < st + n]
+            executed = worst([qm for _, qm in sel], [k for k, _ in sel], b, "exec") if sel else None
+        saved = {}
         out_blocks.append(dict(start=st, ticks=n, held=b["held"], planned=planned, executed=executed, samples=len(sel)))
         tw._moved = saved
     lag = np.zeros(5)
