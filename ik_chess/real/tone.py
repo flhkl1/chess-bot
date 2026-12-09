@@ -207,5 +207,16 @@ class ToneCorrector:
     # -- apply --
     def __call__(self, bgr, empty=None):
         """The corrected frame (uint8, same shape). `empty`: squares known to be empty; None = unknown: the frame is returned unchanged."""
-        self.last = dict(applied=False, reason="RED stub: identity", gamma=1.0)
-        return bgr
+        self.last = info = self.fit(bgr, empty) if empty is not None else dict(applied=False, reason="no known-empty squares given", gamma=1.0)
+        if not info["applied"]:
+            return bgr
+        h, w = bgr.shape[:2]
+        gy, gx = np.mgrid[0:h:8, 0:w:8]
+        pts = np.stack([gx.ravel(), gy.ravel()], 1).astype(np.float32)
+        xy = cv2.perspectiveTransform(pts[None], self.H)[0]
+        G = (255.0 / self._m(info, xy)).reshape(gx.shape).astype(np.float32)           # light squares -> 1 after the gain
+        G = cv2.resize(G, (w, h), interpolation=cv2.INTER_LINEAR)
+        v = bgr.astype(np.float32) * (G / 255.0)[..., None]
+        k = np.arange(4096, dtype=np.float32) / 1024.0                                   # v1 in [0, 4)
+        lut = np.clip(self.s.light * k ** info["gamma"], 0, 255).round().astype(np.uint8)
+        return lut[np.minimum((v * 1024.0).astype(np.int32), 4095)]

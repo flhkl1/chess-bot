@@ -10,6 +10,7 @@ reference (its empty squares): the same information the game has when it reads t
     scripts/long_arm/ik_py.sh scripts/long_arm/replay_reader_tone.py --config calib/ik_real_long.json --cases cases.jsonl
     scripts/long_arm/ik_py.sh scripts/long_arm/replay_reader_tone.py --config calib/ik_real_long.json --dir runs/<run>/reads --fen "<FEN>"
 
+Daytime levels first: add --levels (no model) on DAYTIME frames to get the light and dark targets for setup "tone_correct".
 Per mode (tone correction off, on) it prints per-square counts: right empty / right piece (type and colour) / missed (a piece read
 as empty) / false (an empty square read as a piece) / wrong colour / wrong type, the confusion counts "truth -> read" (. = empty),
 and, for the correction, how many frames it was applied to and the level of the light squares before (its fit) and after (the target).
@@ -38,6 +39,7 @@ ap.add_argument("--config", default="calib/ik_real_long.json")
 ap.add_argument("--cases", help="JSON lines {frame, fen}")
 ap.add_argument("--dir", help="a folder of frames that all show --fen")
 ap.add_argument("--fen")
+ap.add_argument("--levels", action="store_true", help="no model: print the median level of the empty light and dark squares on these frames (run it on DAYTIME frames: main sets setup tone_correct light/dark from it)")
 ap.add_argument("--dark", type=float, default=None, help=f"dark squares' target level (default {T.DARK}, a placeholder)")
 ap.add_argument("--light", type=float, default=None, help=f"light squares' target level (default {T.LIGHT})")
 a = ap.parse_args()
@@ -53,6 +55,21 @@ if not cases:
     sys.exit("no frames: give --cases or --dir with --fen")
 
 cfg = Config.load(a.config)
+if a.levels:
+    tc, L, D, n = T.ToneCorrector.from_config(cfg), [], [], 0
+    for case in cases:
+        img = cv2.imread(case["frame"])
+        if img is None:
+            continue
+        n += 1
+        lv = tc.levels(img, [chess.square_name(q) for q in chess.SQUARES if chess.Board(case["fen"]).piece_at(q) is None])
+        ok = {q: v for q, v in lv.items() if v[0] < T.CLIP}
+        L.append(np.median([v[0] for q, v in ok.items() if T.is_light(q)] or [np.nan]))
+        D.append(np.median([v[0] for q, v in ok.items() if not T.is_light(q)] or [np.nan]))
+    print(f"{n} frames: empty light squares' level (brightest channel, of 255) median {np.nanmedian(L):.1f} (per-frame range {np.nanmin(L):.0f}-{np.nanmax(L):.0f}); "
+          f"empty dark squares' level median {np.nanmedian(D):.1f} (range {np.nanmin(D):.0f}-{np.nanmax(D):.0f})")
+    print(f'-> setup "tone_correct": {{"light": {np.nanmedian(L):.0f}, "dark": {np.nanmedian(D):.0f}}}')
+    sys.exit(0)
 pp = PP._model(dict(getattr(cfg, "recogniser", None) or {}))             # one model for both readers
 cfg.recogniser = {**(cfg.recogniser or {}), "warmup": False}
 
