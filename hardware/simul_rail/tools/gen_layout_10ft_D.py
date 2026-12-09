@@ -9,8 +9,9 @@ import json
 import math
 from pathlib import Path
 
-REV = 5
+REV = 6
 CHANGELOG = [
+    "rev 6 (2026-12-08, geom10): FREEZE CANDIDATE content: ALL 8 BOARDS SLIDE +19 mm in x (centres 586/1224/1862/2500; end margins 332 left, 294 right) so the +-105 deg slot wedge still holds 34 slots per left end side; pan limit +-105 deg in ONE constant (platform.pan_limit_deg; slot wedge tan 15 deg, left-end slots re-laid), table_top_z_world 760.4 (table agent: 29-1/2 in legs + 7/16 in OSB), idler spacers (one M5 insert each), servo cradle holes (3 x M4), rear truck towers (carriage rev 5).",
     "rev 5 (2026-12-08, geom10): carriage item H: bigger printed Pi box (x -258.7..-202.7, y +-63, z 75..181), servo 45.4 x 24.8 x 39.6, front truck towers (9 mm above the plank, x 204..268, |y| 24..58), belt anchor posts on the end joist (x 15 and 3033, 26 x 30 footprint, z 0..44), and the recessed-servo OPTION R recorded (not adopted; reach10 compares).",
     "rev 4 (2026-12-08, geom10): left-end slots re-laid inside the wedge the +-110 deg pan range can serve from the pan minimum (reach10 executed smoke: a slot may lie at most 0.364 x its lateral offset behind the pan axis); left spare tiles T1a, T1b moved into the void beside the rail strip (x 55, y +-175, portrait).",
     "rev 3 (2026-12-08, geom10): FRONT-DRIVE platform (carriage rev 5; main: working design): servo cradle, pulley and idlers ahead of the base, plank 525 x 150 (x -227..298), trucks at -72.2 and +236.0, belt anchors at table x 15 and 3033; travel platform centre 134.2..2750.0, pan axis 182.2..2798.0 (board 0 corner reachable kinematically; board 3 needs only 2371). Slot stations follow the new travel.",
@@ -19,7 +20,7 @@ CHANGELOG = [
 ]
 
 TABLE_X1, TABLE_HALF_Y = 3048.0, 609.6
-TOP_Z = 737.0                       # table top above the floor (layout_Bwood, 12 mm top on 725 mm legs): sim z origin of the table surface
+TOP_Z = 760.4                       # table top above the floor (layout_Bwood, 12 mm top on 725 mm legs): sim z origin of the table surface
 TUBE_Y = 41.0
 END_STOP = 30.0
 # carriage rev 3 (PR #591 tools/carriage_layout.py): trucks 64 long, centres below, platform frame x = 0 at the plank centre
@@ -27,7 +28,8 @@ TRUCK_X = [-72.2, 236.0]
 TRUCK_LEN = 64.0
 PAN_OFFSET = 48.0                   # pan axis minus platform centre (carriage: free in [-32, +49]; 48 = what the reach scans used; NOT measured)
 BOARD_MM, SQUARE_MM, BORDER_MM = 508.0, 57.0, 26.0
-BOARD_CX = [567.0, 1205.0, 1843.0, 2481.0]
+BOARD_SHIFT_X = 19.0                # all 8 boards slide +x together (rev 6): the left end margin 313 -> 332 gives the +-105 deg wedge 35 slots per side; the right margin 294 still holds 5 columns. Also widens board 0's corner window by 19 mm
+BOARD_CX = [567.0 + BOARD_SHIFT_X, 1205.0 + BOARD_SHIFT_X, 1843.0 + BOARD_SHIFT_X, 2481.0 + BOARD_SHIFT_X]
 NEAR = 75.0
 BOARD_THICK = 20.0                  # assumed (reach10 harness)
 STATION_DX = -170.0                 # the user's station rule: pan axis = board centre - 170
@@ -36,7 +38,7 @@ SADDLE_X = [124.0 + 400.0 * k for k in range(8)]   # table agent, 2026-12-08: sy
 SLOT_PITCH = 54.8                    # widest base 42.8 (fide_c02) + 12 mm for the fingers, as graveyard_slots_Bwood.json
 SLOT_COLS, SLOT_ROWS = 5, 7          # per end side: 35 slots; 2 boards x 17 (2 spare queens + 15 captures: the robot takes only the opponent's non-king pieces) = 34, 1 free
 PER_BOARD = 17
-PAN_RANGE_DEG = 110.0               # +-110 deg, reach10's executed harness (the real arm's range is NOT checked)
+PAN_LIMIT_DEG = 105.0               # the ONE named pan limit: +-105 deg = 110 minus a 5 deg margin, as reach10's executed runs use (main 12-08; the real range is unconfirmed, #400 D). The slot wedge and its test read it from the file (platform.pan_limit_deg)
 WEDGE_MARGIN = 15.0
 END_MARGIN = 10.0                    # slot field starts this far from the table end and from the board edge
 RAIL_STRIP = 85.0                    # slot field starts this far from the rail line (platform is +-75)
@@ -91,16 +93,23 @@ def build():
         for side in "LR":
             boards_here = (0, 1) if side == "L" else (3, 2)       # the board nearer that end takes the first PER_BOARD slots
             cand = []
+            x_inner = BOARD_CX[0] - BOARD_MM / 2 - END_MARGIN - SLOT_PITCH / 2          # centre of the column next to board 0
             for r in range(9 if side == "L" else SLOT_ROWS):
-                for c in range(SLOT_COLS):
-                    xx = x_first + c * SLOT_PITCH
-                    x = xx if side == "L" else TABLE_X1 - xx
-                    y = sgn * (RAIL_STRIP + SLOT_PITCH / 2 + r * SLOT_PITCH)
-                    if side == "L" and x < pan_min - math.tan(math.radians(PAN_RANGE_DEG - 90.0)) * abs(y) + WEDGE_MARGIN:
-                        continue
-                    if side == "L" and x - SLOT_PITCH / 2 < 55.0 + TILE_W / 2 and abs(y) - SLOT_PITCH / 2 < RAIL_STRIP + TILE_L:
-                        continue                 # the spare tile T1a / T1b sits here
-                    cand.append((x, y))
+                y = sgn * (RAIL_STRIP + SLOT_PITCH / 2 + r * SLOT_PITCH)
+                rowc = []
+                for c in range(SLOT_COLS + 1):
+                    x = (x_inner - c * SLOT_PITCH) if side == "L" else TABLE_X1 - (END_MARGIN + SLOT_PITCH / 2 + c * SLOT_PITCH)
+                    if c >= SLOT_COLS and side == "R":
+                        break
+                    if side == "L":
+                        if x < END_MARGIN + SLOT_PITCH / 2 - 1e-6:
+                            continue
+                        if x < pan_min - math.tan(math.radians(PAN_LIMIT_DEG - 90.0)) * abs(y) + WEDGE_MARGIN:
+                            continue
+                        if x - SLOT_PITCH / 2 < 55.0 + TILE_W / 2 and abs(y) - SLOT_PITCH / 2 < RAIL_STRIP + TILE_L:
+                            continue             # the spare tile T1a / T1b sits here
+                    rowc.append((x, y))
+                cand += sorted(rowc)
             assert len(cand) >= 2 * PER_BOARD, (side, len(cand))
             for k, (x, y) in enumerate(cand[: 2 * PER_BOARD]):
                 bi = boards_here[k // PER_BOARD]
@@ -126,18 +135,20 @@ def build():
                      "arm_base_x": [-13.2, 73.8], "arm_base_y": [-55.3, 55.3], "arm_base_frame": {"x": [-18.5, 79.1], "y": [-60.6, 60.6]}, "arm_facing": "+x (pan 0 points along +x; carriage rev 4, from so101_long.xml)",
                      "lugs": {"front": {"x": 78.8, "y": [-40.0, 40.0]}, "rear": {"x": -23.2, "y": [-35.0, 35.0]}, "boss_radius": 9.0}, "pan_axis_offset": PAN_OFFSET, "pan_axis_offset_range_feasible": [-32.0, 49.0],
                      "pan_axis_offset_note": "from carriage rev 3 (free in [-32, +49] by plank length); 48 is what every reach scan used; NOT measured",
-                     "keepout_radius_about_pan_axis": 79.6, "tower_slots": {"rear": [-105.2, -39.2], "front": [203.0, 269.0], "width_y": [38.0, 44.0]},
+                     "keepout_radius_about_pan_axis": 79.6, "pan_limit_deg": PAN_LIMIT_DEG,
+                     "rear_truck_towers": {"x": [TRUCK_X[0] - TRUCK_LEN / 2, TRUCK_X[0] + TRUCK_LEN / 2], "abs_y": [24.0, 58.0], "height_above_plank": 9.0, "slot_x": [-105.2, -39.2], "source": "carriage rev 5: truck centre -72.2 +- 32, tower y +-17 about the tube axis"},
+                     "idler_hangers": {"inserts": [[126.0, 8.0], [190.0, 8.0]], "bolt": "M5 x 30 up into a flanged M5 insert in the plank underside, one per idler (no fork)", "idler": "20T GT2 smooth, OD 16, flange 18, 11 high", "idler_z_below_plank_underside": [-14.7, -3.7], "spacer": {"od": 7.6, "id": 5.4, "length": 3.7, "flange_od": 12.0, "qty": 4}, "source": "hardware/simul_rail/manual/rev3_parts.py (PR #591)"}, "tower_slots": {"rear": [-105.2, -39.2], "front": [203.0, 269.0], "width_y": [38.0, 44.0]},
                      "mast": {"post_x": -190.0, "post_y": 0.0, "post_size": 25.4, "z0": 62.0, "z1": 697.0, "camera_head": {"x0": -380.0, "x1": -170.0, "y0": -90.0, "y1": 90.0, "z0": 697.0, "z1": 703.0},
                               "pi_box": {"x0": -258.7, "x1": -202.7, "y0": -63.0, "y1": 63.0, "z0": 75.0, "z1": 181.0}},
                      "front_truck_towers": {"x": [204.0, 268.0], "abs_y": [24.0, 58.0], "height_above_plank": 9.0},
                      "belt_anchor_posts": {"x_centres": [15.0, 3033.0], "y": 0.0, "footprint": [26.0, 30.0], "y_half": 15.0, "z": [0.0, 44.0], "on": "end joist between the tubes"},
                      "option_R_recessed_servo": {"adopted": False, "plank_pocket": {"x": [122.8, 168.2], "y": [-17.5, 7.3]}, "no_box_above_plank": True, "pulley_axis": [158.0, -5.1], "belt_z_above_table": 15.0, "idlers_hung_lower": True, "anchor_post_z": 15.0, "source": "carriage item H, 2026-12-08"},
-                     "servo_cradle": {"x0": 128.0, "x1": 188.0, "y0": -24.0, "y1": 14.0, "height_above_plank_max": 40.0, "servo_size": [45.4, 24.8, 39.6], "servo_axis": [158.0, -5.1], "note": "IN FRONT of the base, outside the keep-out by 0.4 mm: reach10 to collision-check the arm sweeping over x 128..188, y -24..14, z 62..102"},
+                     "servo_cradle": {"x0": 128.0, "x1": 188.0, "y0": -24.0, "y1": 14.0, "height_above_plank_max": 40.0, "servo_size": [45.4, 24.8, 39.6], "holes": {"m4_clearance_mm": 4.5, "counterbore": [8.5, 3.0], "positions": [[134.0, -24.6], [182.0, -24.6], [158.0, 14.4]], "into": "owned M4 x 10 inserts in the plank", "pocket": "PLACEHOLDER until the servo is measured (#400)"}, "servo_axis": [158.0, -5.1], "note": "IN FRONT of the base, outside the keep-out by 0.4 mm: reach10 to collision-check the arm sweeping over x 128..188, y -24..14, z 62..102"},
                      "pulley": {"axis": [158.0, -5.1], "flange_radius": 21.0}, "idlers": [{"x": 126.0, "y": 8.0, "r": 8.0}, {"x": 190.0, "y": 8.0, "r": 8.0}], "belt_anchor_x": [15.0, 3033.0], "belt_y": 0.0, "belt_z_above_table": 35.0,
                      "source": "carriage rev 3 message to geom10, 2026-12-08 (PR #591 hardware/simul_rail/tools/carriage_layout.py)"},
         "travel": {"platform_centre_x": [c_lo, c_hi], "pan_axis_x": [c_lo + PAN_OFFSET, c_hi + PAN_OFFSET], "stroke_mm": c_hi - c_lo,
                    "rule": "platform centre: tube end + 30 mm stop + truck extent (rear truck -104.2, front +268.0); pan axis = platform centre + pan_axis_offset"},
-        "boards": boards, "board_station_dx": STATION_DX,
+        "boards": boards, "board_station_dx": STATION_DX, "board_shift_x": BOARD_SHIFT_X, "board_base_centres_x": [567.0, 1205.0, 1843.0, 2481.0],
         "charuco": {"dictionary": "DICT_4X4_250", "tile_w_x": TILE_W, "tile_l_y": TILE_L, "panels": panels, "tiles": tiles},
         "captured_slots": {"pitch": SLOT_PITCH, "per_board": PER_BOARD, "spare_queens": 2, "captures_per_board": PER_BOARD - 2, "order": "n = 0 the robot's own-colour spare queen, n = 1 the other colour's (Layout.spare_slot), n >= 2 captures in order", "slots": slots,
                            "note": "15 captures + 2 spare queens per board (the robot takes only the opponent's non-king pieces; main 12-08: 15 is right). 30 captures per board do NOT fit: see PR #594. Candidate: reach NOT yet checked (reach10)."},

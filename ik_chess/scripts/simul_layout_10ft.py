@@ -131,8 +131,9 @@ def carriage_boxes(J, parts=("plank", "cradle", "mast", "head", "pi", "towers"))
         q = m["pi_box"]
         box(q["x0"], q["x1"], q["y0"], q["y1"], q["z0"], q["z1"])
     if "towers" in parts:                                  # the front trucks' towers stand above the plank (carriage item H)
-        t = P["front_truck_towers"]
-        for sgn in (-1, 1):
-            ys = sorted((sgn * t["abs_y"][0], sgn * t["abs_y"][1]))
-            box(t["x"][0], t["x"][1], ys[0], ys[1], top, top + t["height_above_plank"])
+        for key in ("front_truck_towers", "rear_truck_towers"):
+            t = P[key]
+            for sgn in (-1, 1):
+                ys = sorted((sgn * t["abs_y"][0], sgn * t["abs_y"][1]))
+                box(t["x"][0], t["x"][1], ys[0], ys[1], top, top + t["height_above_plank"])
     return tuple(out)

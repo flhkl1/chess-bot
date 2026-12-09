@@ -52,7 +52,7 @@ def test_json_matches_generator():
 
 def test_boards_on_table_clear_of_rail_and_each_other():
     bs = L["boards"]
-    assert len(bs) == 8 and sorted(b["centre_x"] for b in bs[:4]) == [567.0, 1205.0, 1843.0, 2481.0]
+    assert len(bs) == 8 and sorted(b["centre_x"] for b in bs[:4]) == [c + L["board_shift_x"] for c in (567.0, 1205.0, 1843.0, 2481.0)]
     for b in bs:
         r = board_rect(b)
         assert inside_table(r), b["id"]
@@ -222,13 +222,13 @@ def test_carriage_boxes_ride_with_the_carriage_in_the_scene():
     J = m.load()
     Lb, _ = rail_bwood.build(m.compat_bwood(J), 1)
     cb = m.carriage_boxes(J)
-    assert len(cb) == 7 and Lb.carriage_boxes == ()
+    assert len(cb) == 9 and Lb.carriage_boxes == ()
     plain = scene.build(Lb, with_pieces=False, arm="ext:140,150")
     withb = scene.build(Lb.with_(carriage_boxes=cb), with_pieces=False, arm="ext:140,150")
     mp, mw = (x[0] if isinstance(x, tuple) else x for x in (plain, withb))
     assert not [g for g in range(mp.ngeom) if (mujoco.mj_id2name(mp, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("r0_cb")]
     ids = [g for g in range(mw.ngeom) if (mujoco.mj_id2name(mw, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("r0_cb")]
-    assert len(ids) == 7
+    assert len(ids) == 9
     d = mujoco.MjData(mw)
     jq = mw.joint("r0_rail").qposadr[0]
     mujoco.mj_forward(mw, d)
@@ -246,6 +246,8 @@ def test_every_slot_is_inside_the_pan_range_from_its_station():
     """reach10's executed smoke (12-08): with the pan range +-110 deg a slot may lie at most tan(20 deg) x its lateral offset behind the pan axis. The slot's own station must satisfy it
     (the station is the pan axis x; lateral offset = |y|, the rail line is y = 0). A left-end slot behind the arm was UNREACHABLE_FROM_STATION in rev 1 to 3."""
     import math
+    lim = L["platform"]["pan_limit_deg"]                     # the ONE named pan limit, read from the file (the generator lays the slots with the same field)
+    assert lim == 105.0
     for s in L["captured_slots"]["slots"]:
         behind = s["station_pan_x"] - s["x"]
-        assert behind <= math.tan(math.radians(20.0)) * abs(s["y"]) + 1e-6, s
+        assert behind <= math.tan(math.radians(lim - 90.0)) * abs(s["y"]) - 15.0 + 1e-6, s          # 15 mm = the generator's WEDGE_MARGIN
