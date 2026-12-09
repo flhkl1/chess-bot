@@ -69,6 +69,14 @@ class CarriageConfig:
     # stall log (moving)
     stall_log_s: float = 1.0
 
+    @classmethod
+    def for_layout(cls, layout=None, **kw):
+        """Config whose stroke is the platform-centre travel of the 10 ft option D table: hardware/simul_rail/layout_10ft_D.json `travel.stroke_mm` (stop + truck extent at both ends). The default stroke_mm (2300) is the old 8 ft number."""
+        import json
+        from pathlib import Path
+        lay = layout if isinstance(layout, dict) else json.loads(Path(layout or Path(__file__).resolve().parents[2] / "hardware" / "simul_rail" / "layout_10ft_D.json").read_text())
+        return cls(stroke_mm=float(lay["travel"]["stroke_mm"]), **kw)
+
     @property
     def counts_per_mm(self):
         return COUNTS / self.mm_per_turn

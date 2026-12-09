@@ -40,3 +40,20 @@ def test_clamp_when_the_mirror_is_illegal_too():
 
 def test_slide_targets_never_pass_the_end_stops():
     assert legal_stop(-50.0, L) == L.lo_mm and legal_stop(9999.0, L) == L.hi_mm and legal_stop(1000.0, L) == 1000.0
+
+
+def test_10ft_limits_and_driver_stroke_come_from_the_layout_file():
+    """#593: the software constants are read from hardware/simul_rail/layout_10ft_D.json (rev N), never hard-coded for 8 ft."""
+    import json
+    from ik_chess.rail_stops import LAYOUT_10FT, board_centres_from_layout
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "robot"))
+    from carriage_driver import CarriageConfig
+    lay = json.loads(LAYOUT_10FT.read_text())
+    lim = Limits.from_layout()
+    assert (lim.lo_mm, lim.hi_mm) == tuple(lay["travel"]["pan_axis_x"])
+    assert board_centres_from_layout() == [567.0, 1205.0, 1843.0, 2481.0]
+    cfg = CarriageConfig.for_layout()
+    assert cfg.stroke_mm == lay["travel"]["stroke_mm"] and cfg.stroke_mm == pytest.approx(lim.hi_mm - lim.lo_mm)
+    assert CarriageConfig().stroke_mm == 2300.0                          # the default is untouched until the freeze
+    stops = [station_for(c, lay["board_station_dx"], lim) for c in board_centres_from_layout()]
+    assert not any(s.clamped for s in stops)                              # every station is inside the 10 ft travel (the 8 ft table clamps board 1)

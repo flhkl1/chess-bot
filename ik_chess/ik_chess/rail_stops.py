@@ -9,13 +9,20 @@ slide per square. Mirroring it (dx +170) was tried first and is WRONG: the arm f
 the -7 deg shoulder floor, 23 at -55; row 1 about 25; clamped to the end stop 45-52/64 at -7). Nothing is clipped silently: the Stop says it was clamped and by how much."""
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 TABLE_LEN_MM = 2438.4
 FRAME_LEN_MM = 92.25 * 25.4
 TUBE_LEN_MM = 92.0 * 25.4
 END_STOP_MM = 30.0
 TRUCK_HALF_MM = 107.0
+LAYOUT_10FT = Path(__file__).resolve().parents[2] / "hardware" / "simul_rail" / "layout_10ft_D.json"      # the canonical 10 ft option D geometry (#593); `rev` is the frozen revision
+
+
+def load_layout(path=None):
+    return json.loads(Path(path or LAYOUT_10FT).read_text())
 
 
 @dataclass(frozen=True)
@@ -31,6 +38,13 @@ class Limits:
         lo = tube_lo + END_STOP_MM + TRUCK_HALF_MM
         hi = tube_lo + TUBE_LEN_MM - END_STOP_MM - TRUCK_HALF_MM
         return cls(lo - overhang_mm + arm_offset_mm, hi + overhang_mm + arm_offset_mm)
+
+    @classmethod
+    def from_layout(cls, layout=None):
+        """Limits of the PAN AXIS on the 10 ft table, read from layout_10ft_D.json (`travel.pan_axis_x`: tube end + 30 mm stop + truck extent + the pan-axis offset). Nothing is hard-coded here: a new rev of the file moves the limits."""
+        lay = layout if isinstance(layout, dict) else load_layout(layout)
+        lo, hi = lay["travel"]["pan_axis_x"]
+        return cls(float(lo), float(hi))
 
     def legal(self, x_mm, tol_mm=0.0):
         return self.lo_mm - tol_mm <= x_mm <= self.hi_mm + tol_mm
@@ -65,3 +79,9 @@ def board_centres(n=4, board_mm=508.0, gap_mm=130.0, table_mm=TABLE_LEN_MM):
     row = n * board_mm + (n - 1) * gap_mm
     x0 = (table_mm - row) / 2.0
     return [x0 + board_mm / 2.0 + i * (board_mm + gap_mm) for i in range(n)]
+
+
+def board_centres_from_layout(layout=None, row=2):
+    """Centre x of the 4 boards of one row, from layout_10ft_D.json (the same list for both rows)."""
+    lay = layout if isinstance(layout, dict) else load_layout(layout)
+    return [b["centre_x"] for b in sorted(lay["boards"], key=lambda b: b["index"]) if b["row"] == row]
