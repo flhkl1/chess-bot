@@ -67,7 +67,8 @@ def test_boards_on_table_clear_of_rail_and_each_other():
 def test_tiles_panels_slots_do_not_overlap_anything():
     boards = [board_rect(b) for b in L["boards"]]
     tiles = L["charuco"]["tiles"]
-    assert len(tiles) == 16 and sorted(t["tile"] for t in tiles) == list(range(16))
+    loose = L["charuco"]["loose_spares"]                       # rev 11: T2a/T2b are printed but NOT mounted (the right-end slot field needs their area)
+    assert len(tiles) == 14 and sorted(t["tile"] for t in tiles) == list(range(14)) and sorted(t["tile"] for t in loose) == [14, 15]
     items = [("tile " + t["name"], tile_rect(t)) for t in tiles] + [(f"slot {s['board']}#{s['n']}", slot_rect(s)) for s in L["captured_slots"]["slots"]]
     for name, r in items:
         assert inside_table(r), name
@@ -102,7 +103,10 @@ def test_travel_agrees_with_stops_and_truck_length():
 
 
 def test_stations_and_slot_stations_are_reachable_by_the_carriage():
-    lo, hi = L["travel"]["pan_axis_x"]
+    """Every station, board AND slot, lies inside what the DRIVER will accept (soft limits), not just stop to stop (audit 2 B1)."""
+    lo, hi = L["travel"]["commandable_pan_axis_x"]
+    T = L["travel"]
+    assert lo == T["pan_axis_x"][0] + T["driver"]["home_backoff_mm"] and hi == T["pan_axis_x"][1] - T["driver"]["far_soft_margin_mm"]
     for b in L["boards"]:
         assert lo <= b["station_pan_x"] <= hi, b["id"]
     for s in L["captured_slots"]["slots"]:
@@ -176,18 +180,18 @@ def test_sim_loader_feeds_rail_bwood_build_and_slots_and_boxes():
     import rail_bwood
     J = m.load()
     Jb = m.compat_bwood(J)
-    assert Jb["table"]["y1"] == 1219.2 and Jb["carriage_travel_x"] == [182.2, 2798.0]
+    assert Jb["table"]["y1"] == 1219.2 and Jb["carriage_travel_x"] == [192.2, 2778.0] and Jb["carriage"]["base_yaw_deg"] == L["platform"]["base_yaw_deg"]
     for bi in (0, 3, 4, 7):
         Lb, bd = rail_bwood.build(Jb, bi)
         assert abs(Lb.center[0] - bd["centre_x"] * 0.001) < 1e-9
         assert abs(Lb.arm_raise - 0.062) < 1e-9
         assert Lb.rail_axis[2] < 0 < Lb.rail_axis[3] or Lb.rail_axis[2] < Lb.rail_axis[3]
     g = m.graveyard_for(J, "R2B0")
-    assert len(g["graveyard_slots"]) == 17 and all(0.1822 <= s[2] <= 2.798 and 0.6096 < s[1] < 1.2192 for s in g["graveyard_slots"])
+    assert len(g["graveyard_slots"]) == 17 and all(0.1922 <= s[2] <= 2.778 and 0.6096 < s[1] < 1.2192 for s in g["graveyard_slots"])
     g1 = m.graveyard_for(J, "R1B3")
     assert all(0.0 < s[1] < 0.6096 for s in g1["graveyard_slots"])
     sb = m.static_boxes(J)
-    assert len(sb) == 2 + 16 + 4 and all(b[0] == "box" for b in sb)
+    assert len(sb) == 2 + 16 + 4 + 2 and all(b[0] == "box" for b in sb)
     pb = m.platform_boxes(J, 1000.0)
     assert len(pb) == 1 + 4 + 1 + 3 and abs(pb[0][1] - (1000.0 + (J["platform"]["plank"]["x0"] + J["platform"]["plank"]["x1"]) / 2) * 1e-3) < 1e-9
 
@@ -202,8 +206,12 @@ def test_slot_order_and_trip_times_nearest_end():
     r = trips.main(LAYOUT)
     assert r["rev"] == L["rev"] and r["all_captures"]["n"] == 120
     mid = L["table"]["x1"] / 2
+    over = L["captured_slots"]["overflow_to_far_end"]                          # board 1's last captures (rev 11) sit at the right end: ~1.8 m carriage trip
     for s in L["captured_slots"]["slots"]:
         b = next(b for b in L["boards"] if b["id"] == s["board"])
+        if s["board"].endswith("B1") and s["n"] >= over["from_n"]:
+            assert s["x"] > mid, s
+            continue
         assert (s["x"] < mid) == (b["centre_x"] < mid), s                     # nearest end
         assert (s["y"] > 0) == (b["row"] == 2), s                              # same side of the rail as its board
 
@@ -222,13 +230,13 @@ def test_carriage_boxes_ride_with_the_carriage_in_the_scene():
     J = m.load()
     Lb, _ = rail_bwood.build(m.compat_bwood(J), 1)
     cb = m.carriage_boxes(J)
-    assert len(cb) == 11 and Lb.carriage_boxes == ()
+    assert len(cb) == 24 and Lb.carriage_boxes == ()
     plain = scene.build(Lb, with_pieces=False, arm="ext:140,150")
     withb = scene.build(Lb.with_(carriage_boxes=cb), with_pieces=False, arm="ext:140,150")
     mp, mw = (x[0] if isinstance(x, tuple) else x for x in (plain, withb))
     assert not [g for g in range(mp.ngeom) if (mujoco.mj_id2name(mp, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("r0_cb")]
     ids = [g for g in range(mw.ngeom) if (mujoco.mj_id2name(mw, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("r0_cb")]
-    assert len(ids) == 11
+    assert len(ids) == 24
     d = mujoco.MjData(mw)
     jq = mw.joint("r0_rail").qposadr[0]
     mujoco.mj_forward(mw, d)
@@ -246,15 +254,94 @@ def test_every_slot_is_inside_the_pan_range_from_its_station():
     """reach10's executed smoke (12-08): with the pan range +-110 deg a slot may lie at most tan(20 deg) x its lateral offset behind the pan axis. The slot's own station must satisfy it
     (the station is the pan axis x; lateral offset = |y|, the rail line is y = 0). A left-end slot behind the arm was UNREACHABLE_FROM_STATION in rev 1 to 3."""
     import math
-    lim = L["platform"]["pan_limit_deg"]                     # the ONE named pan limit, read from the file (the generator lays the slots with the same field)
-    assert lim == 105.0
+    lim = L["platform"]["pan_limit_deg"] - abs(L["platform"]["base_yaw_deg"])        # the ONE named pan limit, less the base-yaw tolerance (the real mount sign is unknown)
+    assert L["platform"]["pan_limit_deg"] == 105.0 and abs(L["platform"]["base_yaw_deg"]) == 2.5
     for s in L["captured_slots"]["slots"]:
         behind = s["station_pan_x"] - s["x"]
         assert behind <= math.tan(math.radians(lim - 90.0)) * abs(s["y"]) - 15.0 + 1e-6, s          # 15 mm = the generator's WEDGE_MARGIN
 
 
+def test_slot_pad_pitch_seam_and_board1_overflow():
+    """Audit 2 M14/M13: pad from the largest base in the sets used (+1), no pad on an OSB seam, board 1's overflow is the late captures only."""
+    CS = L["captured_slots"]
+    bases = {"fide_c02": 42.8, "dgt_plastic_95": 42.5, "wood_war_admiral_44": 44.0}
+    assert CS["pitch"] == max(bases.values()) + 1.0 + 12.0
+    for s in CS["slots"]:
+        assert s["pad_mm"] == CS["pitch"] - 12.0 >= max(bases.values()) + 1.0 - 1e-9
+        for seam in L["rail"]["seams_x"]:
+            assert abs(s["x"] - seam) >= s["pad_mm"] / 2 + 3.0 - 1e-6, (s["board"], s["n"], seam)
+    ov = CS["overflow_to_far_end"]
+    far = sorted(s["n"] for s in CS["slots"] if s["board"] == "R1B1" and s["x"] > L["table"]["x1"] / 2)
+    assert far == list(range(ov["from_n"], CS["per_board"])) and ov["count"] == len(far) and 1700 <= ov["carriage_trip_mm"] <= 1900
+    assert "1.8 m" in CS["slot_note"] and "spare-queen pool" in CS["slot_note"]
+
+
+def test_camera_min_hfov_is_recomputed_and_stated_per_set():
+    """Audit 2 B4: coverage at each set's REAL king height. The file states the minimum horizontal FOV per set and overall; recompute it, and show that one degree less fails."""
+    m = importlib.util.module_from_spec(importlib.util.spec_from_file_location("camcheck2", ROOT / "hardware/simul_rail/tools/check_layout_10ft_D_cameras.py"))
+    m.__spec__.loader.exec_module(m)
+    CA = L["camera_assumption"]
+    over = CA["min_hfov_deg_overall"]
+    assert over == max(v["min_hfov_deg"] for v in CA["min_hfov_deg_by_set"].values())
+    for name, v in CA["min_hfov_deg_by_set"].items():
+        bs = [b for b in L["boards"] if b["id"] in v["boards"]]
+        assert m.min_hfov_deg(L, v["king_mm"], bs) == v["min_hfov_deg"], name
+        assert not all(m._board_ok(L, v["min_hfov_deg"] - 1.0, b, v["king_mm"], L["platform"]["pan_axis_offset"], *L["travel"]["platform_centre_x"]) for b in bs), name
+    assert CA["min_hfov_deg_by_set"]["wood_war_admiral_44"]["king_mm"] == 112.0 and "NOT enough" in CA["reading_rule"]
+
+
+def test_statics_and_trucks_clear_the_plank_and_the_boards():
+    """Audit 2 B2/M9: the belt anchor posts stay below the plank underside at both stops, and the trucks' outer walls clear a board edge (top 20) at any hand placement."""
+    P = L["platform"]
+    under = P["top_above_table"] - P["plank"]["thickness"]
+    for xp in L["travel"]["platform_centre_x"]:
+        for x in P["belt_anchor_posts"]["x_centres"]:
+            on_plank = P["plank"]["x0"] + xp - 1e-6 <= x <= P["plank"]["x1"] + xp + 1e-6
+            assert (not on_plank) or P["belt_anchor_posts"]["z"][1] <= under - 3.0, (xp, x)
+    w = P["truck_outer_walls"]
+    board_top = L["boards"][0]["top_z_above_table"]
+    assert w["z"][0] >= board_top + 5.0 and w["abs_y"][1] == L["boards"][0]["y_near"] and w["z"][1] == 42.0
+
+
+def test_driver_range_and_base_yaw_come_from_the_file():
+    T = L["travel"]
+    assert T["driver"] == {"home_backoff_mm": 10.0, "far_soft_margin_mm": 20.0, "near_soft_margin_mm": 0.0, "note": T["driver"]["note"]}
+    assert T["commandable_platform_centre_x"] == [T["platform_centre_x"][0] + 10.0, T["platform_centre_x"][1] - 20.0]
+    assert T["commandable_pan_axis_x"] == [T["pan_axis_x"][0] + 10.0, T["pan_axis_x"][1] - 20.0]
+    assert L["platform"]["base_yaw_deg"] == -2.5 and "UNKNOWN" in L["platform"]["base_yaw_note"]
+
+
+# STL bounding boxes of carriage's printed parts (hardware/simul_rail/stl_d/*.stl on #591 at a0735c28, binary STL, mm, part-local frames); recorded here so the boxes are checked without the STL files
+STL_BOUNDS = {"mast_foot": ([-222.0, -55.0, 0.0], [-118.0, 55.0, 36.0]), "servo_cradle": ([-30.0, -24.0, 0.0], [30.0, 24.0, 16.0]), "pi_box": ([-63.0, 0.0, 0.0], [63.0, 106.0, 56.0]),
+              "end_stop": ([-15.0, -25.0, 0.0], [15.0, 25.0, 32.0]), "tube_saddle": ([-20.0, -6.5, 0.0], [20.0, 6.5, 20.04]), "dc_plate": ([-46.0, 0.0, 0.0], [46.0, 60.0, 7.0]),
+              "dc_plate_rsd": ([-70.0, 0.0, 0.0], [70.0, 110.0, 7.0]), "truck": ([0.0, -34.0, -28.0], [64.0, 34.0, 41.0])}
+
+
+def test_file_boxes_match_the_stl_bounds_of_the_printed_parts():
+    """Audit 2 M10/M7: every part box in the file agrees with its STL (the cradle was 10 mm too narrow in rev 10)."""
+    P, R = L["platform"], L["rail"]
+    mf = P["mast"]["mast_foot"]
+    lo, hi = STL_BOUNDS["mast_foot"]
+    assert (mf["x0"], mf["x1"], mf["y0"], mf["y1"], mf["z1"] - mf["z0"]) == (lo[0], hi[0], lo[1], hi[1], hi[2])
+    cr, (lo, hi) = P["servo_cradle"], STL_BOUNDS["servo_cradle"]
+    ax = cr["servo_axis"]
+    assert (cr["x0"], cr["x1"]) == (ax[0] + lo[0], ax[0] + hi[0]) and (round(cr["y0"], 6), round(cr["y1"], 6)) == (round(ax[1] + lo[1], 6), round(ax[1] + hi[1], 6))
+    pb, (lo, hi) = P["mast"]["pi_box"], STL_BOUNDS["pi_box"]
+    assert (pb["y0"], pb["y1"]) == (lo[0], hi[0]) and pb["z1"] - pb["z0"] == hi[1] and abs(pb["x1"] - pb["x0"]) == hi[2]       # local X = platform y, Y = z up, Z = rearward
+    lo, hi = STL_BOUNDS["end_stop"]
+    assert (R["end_stop_len"], R["end_stop_half_width"], R["end_stop_height"]) == (hi[0] - lo[0], hi[1], hi[2])
+    lo, hi = STL_BOUNDS["tube_saddle"]
+    assert (R["saddle_len"], R["saddle_half_width"]) == (hi[0] - lo[0], hi[1]) and abs(R["saddle_height"] - hi[2]) < 0.1
+    d = P["mast"]["dc_converter"]
+    lo, hi = STL_BOUNDS["dc_plate"]
+    assert d["ddr_60g_5"]["y1"] - d["ddr_60g_5"]["y0"] == hi[0] - lo[0]
+    lo, hi = STL_BOUNDS["dc_plate_rsd"]
+    assert d["rsd_60g_5"]["y1"] - d["rsd_60g_5"]["y0"] <= hi[0] - lo[0] - 12.0 and d["rsd_60g_5"]["z1"] - d["rsd_60g_5"]["z0"] == 60.0       # the rsd envelope is the converter on the plate
+    assert P["truck_len"] == STL_BOUNDS["truck"][1][0] - STL_BOUNDS["truck"][0][0]
+
+
 # ---- one file, no drift: the same pin sits in tests/test_rail_stops.py of the software-constants PR (#596), which carries a COPY of this file until #594 lands ----
-PIN_REV = 10
+PIN_REV = 11
 PIN_SHA256 = "abed63f5c10ac37093ddb1797b6240dc6ad7f2bc61ff2a0ef571ddb66a5d306d"
 PIN_DRIVER_STROKE_MM = 2605.8          # CarriageConfig.for_layout().stroke_mm = travel.stroke_mm - home_backoff_mm (10)
 
@@ -295,3 +382,29 @@ def test_pi_box_and_both_dc_converter_envelopes_are_collision_boxes_on_the_carri
         assert want in got, r
     d = q["dc_converter"]["ddr_60g_5"]
     assert d["x0"] == -268.1 and (d["z0"], d["z1"]) == (195.0, 285.0)
+
+
+def test_every_slot_is_reachable_by_radius_wedge_and_travel_from_its_own_station():
+    """Rev 11 (reach10 12386/12387/12397): EVERY slot, at both ends and on the inner boards, lies inside the arm's measured [min + margin, max - margin] radius window from the pan axis
+    at ITS OWN station, inside the pan wedge, and its station inside the pan-axis travel. (Rev 10's first left-end row at |y| 112.4 was 112 mm from the axis: inside the minimum radius.)"""
+    import math
+    CS = L["captured_slots"]
+    lo, hi = L["travel"]["pan_axis_x"]
+    rmin, rmax = CS["arm_radius_window_mm"]
+    m = CS["radius_margin_mm"]
+    tanw = math.tan(math.radians(L["platform"]["pan_limit_deg"] - abs(L["platform"]["base_yaw_deg"]) - 90.0))
+    assert rmin > 0.0, "the arm's minimum radius has not been entered (reach10 job 12397)"
+    for s in CS["slots"]:
+        st = s["station_pan_x"]
+        r = math.hypot(s["x"] - st, s["y"])
+        assert lo - 1e-6 <= st <= hi + 1e-6, s
+        assert rmin + m - 1e-6 <= r <= rmax - m + 1e-6, (s["board"], s["n"], round(r, 1))
+        assert s["x"] >= st - tanw * abs(s["y"]) + 15.0 - 1e-6, (s["board"], s["n"])           # inside the pan wedge, with the 15 mm margin
+        assert s["z0_above_table"] == CS["slot_surface"]["z_above_table"] == 0.0               # the real slots sit on the table top, 20 mm below the board surface
+        assert abs(s["radius_from_station_mm"] - r) < 0.11
+
+
+def test_carry_constants_come_from_the_file():
+    CS = L["captured_slots"]
+    assert CS["carry_base_above_plank_mm"] == 60.0 >= L["platform"]["servo_cradle"]["height_above_plank_max"] + 20.0
+    assert CS["carry_ahead_m"] == [0.20, 0.25, 0.30, 0.35]

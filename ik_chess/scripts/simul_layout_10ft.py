@@ -39,7 +39,7 @@ def compat_bwood(J):
                        "yaw_deg": b["yaw_deg"], "id": b["id"], "station_pan_x": b["station_pan_x"]})
     T = J["table"]
     return {"variant": f"10ft-D rev {J['rev']}", "rev": J["rev"], "table": {"x0": T["x0"], "x1": T["x1"], "y0": 0.0, "y1": T["width"], "top_z": J["table_top_z_world"]},
-            "boards": boards, "carriage_travel_x": list(J["travel"]["pan_axis_x"]), "carriage": {"base_height_above_table_mm": J["platform"]["top_above_table"],
+            "boards": boards, "carriage_travel_x": list(J["travel"].get("commandable_pan_axis_x", J["travel"]["pan_axis_x"])), "carriage": {"base_height_above_table_mm": J["platform"]["top_above_table"], "base_yaw_deg": J["platform"].get("base_yaw_deg", -2.5),
             "pan_axis_in_plate_x": J["platform"]["pan_axis_offset"]}, "heights_z": {"table_top": J["table_top_z_world"], "base_height_above_table": J["platform"]["top_above_table"]}}
 
 
@@ -65,9 +65,12 @@ def static_boxes(J):
     for y in R["tubes_y"]:
         out.append(("box", (R["tube_x0"] + R["tube_x1"]) / 2 * MM, (y + off) * MM, (zc - r) * MM, (R["tube_x1"] - R["tube_x0"]) / 2 * MM, r * MM, 2 * r * MM))
         for x in R["saddle_x"]:
-            out.append(("box", x * MM, (y + off) * MM, 0.0, R["saddle_len"] / 2 * MM, 6.5 * MM, (zc - r) * MM))
+            out.append(("box", x * MM, (y + off) * MM, 0.0, R["saddle_len"] / 2 * MM, R.get("saddle_half_width", 6.5) * MM, R.get("saddle_height", zc - r) * MM))
         for x in R["end_stop_x"]:
-            out.append(("box", (x - R["end_stop_len"] / 2 if x < 1000 else x + R["end_stop_len"] / 2) * MM, (y + off) * MM, 0.0, R["end_stop_len"] / 2 * MM, 25 * MM, 32 * MM))
+            out.append(("box", (x - R["end_stop_len"] / 2 if x < 1000 else x + R["end_stop_len"] / 2) * MM, (y + off) * MM, 0.0, R["end_stop_len"] / 2 * MM, R.get("end_stop_half_width", 25.0) * MM, R.get("end_stop_height", 32.0) * MM))
+    bp = J["platform"]["belt_anchor_posts"]                # the belt anchor posts on the end joists (static: audit 2 B2/M10)
+    for x in bp["x_centres"]:
+        out.append(("box", x * MM, (bp["y"] + off) * MM, bp["z"][0] * MM, bp["footprint"][0] / 2 * MM, bp["y_half"] * MM, (bp["z"][1] - bp["z"][0]) * MM))
     return tuple(out)
 
 
@@ -102,7 +105,7 @@ def platform_boxes(J, platform_x):
 BASE_TO_PAN_MM = 38.8        # so101_long.xml: the shoulder-pan axis is 38.8 mm ahead of the arm base origin (carriage rev 4); the sim's carriage body origin is the base origin
 
 
-def carriage_boxes(J, parts=("plank", "cradle", "mast", "head", "pi", "towers", "dc")):
+def carriage_boxes(J, parts=("plank", "cradle", "mast", "head", "pi", "towers", "dc", "foot", "camera_bodies", "trucks")):
     """Collision boxes that RIDE with the carriage, for `Layout.with_(carriage_boxes=...)` (scene.build adds them to the carriage body, so they move with the rail joint).
     Frame: the carriage body = the arm base origin; x ahead along the rail (the arm faces +x), z above the platform top (62 mm over the table). Metres, ('box', cx, cy, z0, hx, hy, hz).
     Trucks are left out on purpose (they hang between the tubes, below anything the arm or a piece can touch, and would collide with the static tubes). The arm's -2.5 deg base yaw
@@ -140,4 +143,17 @@ def carriage_boxes(J, parts=("plank", "cradle", "mast", "head", "pi", "towers", 
             for sgn in (-1, 1):
                 ys = sorted((sgn * t["abs_y"][0], sgn * t["abs_y"][1]))
                 box(t["x"][0], t["x"][1], ys[0], ys[1], top, top + t["height_above_plank"])
+    if "foot" in parts:
+        q = m["mast_foot"]
+        box(q["x0"], q["x1"], q["y0"], q["y1"], q["z0"], q["z1"])
+    if "camera_bodies" in parts:
+        cb = m["camera_bodies"]
+        for cam in J["cameras"]:
+            box(cam["platform_x"] - cb["size"][0] / 2, cam["platform_x"] + cb["size"][0] / 2, cam["platform_y"] - cb["size"][1] / 2, cam["platform_y"] + cb["size"][1] / 2, cb["z0"], cb["z1"])
+    if "trucks" in parts:                                  # outer walls only (the tube-bore side would overlap the static tubes)
+        w = P["truck_outer_walls"]
+        for tx in w["x_centres"]:
+            for sgn in (-1, 1):
+                ys = sorted((sgn * w["abs_y"][0], sgn * w["abs_y"][1]))
+                box(tx - w["len"] / 2, tx + w["len"] / 2, ys[0], ys[1], w["z"][0], w["z"][1])
     return tuple(out)

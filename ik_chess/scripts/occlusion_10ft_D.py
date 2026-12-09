@@ -43,7 +43,7 @@ def blocked(model, data, cam, target, arm_bodies, head_geom=-2):
     v = np.asarray(target, float) - cam
     dist = float(np.linalg.norm(v))
     v /= dist
-    t0 = (cam[2] - 0.6965) / -v[2] if v[2] < 0 and cam[2] > 0.6965 else 0.0       # the cameras sit inside the camera head box (z 697..703): start just below it, then dist counts from there
+    t0 = (cam[2] - 0.6755) / -v[2] if v[2] < 0 and cam[2] > 0.6755 else 0.0       # the cameras sit inside the camera head box (z 697..703): start just below the camera bodies (z 676..697 in rev 11) and the head plate, then dist counts from there
     cam = cam + v * t0
     dist -= t0
     gid = np.zeros(1, dtype=np.int32)

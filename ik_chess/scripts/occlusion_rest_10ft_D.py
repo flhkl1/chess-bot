@@ -31,11 +31,11 @@ _spec.loader.exec_module(cc)
 SQS = oc.SQS
 
 
-def visible_flags(model, d, arm_bodies, head_geom, cs, off, centres, top):
+def visible_flags(model, d, arm_bodies, head_geom, cs, off, centres, top, piece_mm=None):
     """cs = (p_world_m, R, f, w, h, p_mm). Returns two dicts square -> bool (visible: in frame AND the ray is not blocked by the arm / carriage)."""
     pw, R, f, w, h, pmm = cs
     out, out_of_frame = [], []
-    for dz in (0.0005, oc.PIECE_TOP_MM * 0.001):
+    for dz in (0.0005, (piece_mm if piece_mm is not None else oc.PIECE_TOP_MM) * 0.001):
         pts = np.array([[centres[s][0], centres[s][1], top + dz] for s in SQS])
         mm = pts * 1000.0
         mm[:, 1] -= off                                   # world y -> the file's table y
@@ -70,13 +70,18 @@ def cam_specs(J, xp_mm, row, extra=None):
     return res
 
 
+PIECE_MM = None          # the board's real king height (file: camera_assumption.boards_sets), set per board in run_board
+
+
 def run_board(J, bi):
+    global PIECE_MM
     Jb = sl.compat_bwood(J)
     L, bd = rail_bwood.build(Jb, bi)
     L = L.with_(carriage_boxes=sl.carriage_boxes(J), extra_statics=L.extra_statics + sl.static_boxes(J))
     model, meta = scene.build(L, with_pieces=False, arm="ext:140,150")
     kin = Kin(model, meta, 0)
     board = sorted(J["boards"], key=lambda b: (b["row"], b["index"]))[bi]
+    PIECE_MM = J["camera_assumption"]["boards_sets"][board["id"]]["king_mm"] if "boards_sets" in J["camera_assumption"] else None
     sx = board["centre_x"] * 0.001
     lo, hi = [v * 0.001 for v in J["travel"]["pan_axis_x"]]
     station = board["station_pan_x"] * 0.001
@@ -120,12 +125,12 @@ def run_board(J, bi):
         specs = cam_specs(J, xp, board["row"])
         cams, oofs = [], []
         for cs in specs:
-            v_sq, v_tp = visible_flags(model, d, arm_bodies, head_geom, cs, off, centres, top)
+            v_sq, v_tp = visible_flags(model, d, arm_bodies, head_geom, cs, off, centres, top, PIECE_MM)
             cams.append((v_sq, v_tp))
             oofs.append(visible_flags.last_oof)
         hid_sq = [s for s in SQS if not any(c[0][s] for c in cams)]
         hid_tp = [s for s in SQS if not any(c[1][s] for c in cams)]
-        rec = {"rev": J["rev"], "board": board["id"], "pan_x": pan_mm, "role": "station" if pan_mm == positions[0] else "slide station", "arm": "stock rest (arm.HOME_Q)",
+        rec = {"rev": J["rev"], "board": board["id"], "king_mm": PIECE_MM, "hfov_deg": J["cameras"][0]["hfov_deg"], "pan_x": pan_mm, "role": "station" if pan_mm == positions[0] else "slide station", "arm": "stock rest (arm.HOME_Q)",
                "cameras": [{"camera": c["name"], "squares_visible": sum(cm[0].values()), "piece_tops_visible": sum(cm[1].values()),
                             "squares_hidden": [s for s in SQS if not cm[0][s]], "piece_tops_hidden": [s for s in SQS if not cm[1][s]],
                             "squares_out_of_frame": oo[0], "piece_tops_out_of_frame": oo[1]}
@@ -137,7 +142,7 @@ def run_board(J, bi):
             cand = [(float(x), float(sgn * y)) for x in range(-380, -169, 30) for y in (10, 30, 50, 70, 90)]
             good = []
             for (cx, cy), cs in zip(cand, cam_specs(J, xp, board["row"], extra=cand)[2:]):
-                v_sq, v_tp = visible_flags(model, d, arm_bodies, head_geom, cs, off, centres, top)
+                v_sq, v_tp = visible_flags(model, d, arm_bodies, head_geom, cs, off, centres, top, PIECE_MM)
                 if all(v_sq[s] for s in hid_sq) and all(v_tp[s] for s in hid_tp):
                     good.append([cx, cy])
             rec["head_positions_that_see_every_hidden_one"] = good
@@ -147,9 +152,12 @@ def run_board(J, bi):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("layout"); ap.add_argument("out"); ap.add_argument("--boards", default="0,1,2,3,4,5,6,7")
+    ap.add_argument("layout"); ap.add_argument("out"); ap.add_argument("--boards", default="0,1,2,3,4,5,6,7"); ap.add_argument("--hfov", type=float, default=0.0, help="override the cameras' horizontal FOV (deg), e.g. the overall minimum from the file")
     a = ap.parse_args()
     J = sl.load(a.layout)
+    if a.hfov:
+        for c in J["cameras"]:
+            c["hfov_deg"] = a.hfov
     for bi in [int(b) for b in a.boards.split(",")]:
         t0 = time.time()
         meta, recs = run_board(J, bi)

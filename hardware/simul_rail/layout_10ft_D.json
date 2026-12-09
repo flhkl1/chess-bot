@@ -56,7 +56,11 @@
   "end_stop_x": [
    30.0,
    3018.0
-  ]
+  ],
+  "saddle_half_width": 6.5,
+  "saddle_height": 20.0,
+  "end_stop_half_width": 25.0,
+  "end_stop_height": 32.0
  },
  "platform": {
   "plank": {
@@ -114,6 +118,8 @@
    -32.0,
    49.0
   ],
+  "base_yaw_deg": -2.5,
+  "base_yaw_note": "tolerance of the arm's pan-0 direction about the rail-perpendicular: the sim harness has used -2.5 since Nov 23 (rail_bwood theta -92.5); the real mount sign is UNKNOWN, so the pan wedge is sized for |yaw| (platform.pan_limit_deg - |yaw|). Install check: pan 0 perpendicular to the rail within +-2.5 deg",
   "pan_axis_offset_note": "from carriage rev 3 (free in [-32, +49] by plank length); 48 is what every reach scan used; NOT measured",
   "keepout_radius_about_pan_axis": 79.6,
   "pan_limit_deg": 105.0,
@@ -187,6 +193,25 @@
     "z0": 697.0,
     "z1": 703.0
    },
+   "mast_foot": {
+    "x0": -222.0,
+    "x1": -118.0,
+    "y0": -55.0,
+    "y1": 55.0,
+    "z0": 62.0,
+    "z1": 98.0,
+    "source": "rev3_parts.mast_foot bounds (carriage); z = plank top to plank top + 36"
+   },
+   "camera_bodies": {
+    "size": [
+     30.0,
+     30.0,
+     21.0
+    ],
+    "z0": 676.0,
+    "z1": 697.0,
+    "note": "one 30 x 30 x 21 body under the head plate at each camera position (placeholder until the camera models are known, #400 H)"
+   },
    "pi_box": {
     "x0": -258.7,
     "x1": -202.7,
@@ -241,9 +266,26 @@
    "y_half": 15.0,
    "z": [
     0.0,
-    44.0
+    40.0
    ],
-   "on": "end joist between the tubes"
+   "on": "end joist between the tubes",
+   "note": "static box; the plank underside is at 43.7 (audit 2 B2: top must stay below it, carriage chooses the value)"
+  },
+  "truck_outer_walls": {
+   "x_centres": [
+    -72.2,
+    236.0
+   ],
+   "len": 64.0,
+   "abs_y": [
+    60.0,
+    75.0
+   ],
+   "z": [
+    25.0,
+    42.0
+   ],
+   "note": "the outer wall of each truck (the part that could meet a board edge; the tube bore side is left out so the boxes do not overlap the static tubes). z0 = 25 is main's requirement: the lower outer corner is chamfered up to 25 mm over y 70..78 so a board edge (top at 20) always clears; carriage to confirm the part allows it"
   },
   "option_R_recessed_servo": {
    "adopted": false,
@@ -286,8 +328,8 @@
   "servo_cradle": {
    "x0": 128.0,
    "x1": 188.0,
-   "y0": -24.0,
-   "y1": 14.0,
+   "y0": -29.1,
+   "y1": 18.9,
    "height_above_plank_max": 40.0,
    "servo_size": [
     45.4,
@@ -361,6 +403,21 @@
   ],
   "stroke_mm": 2615.8,
   "driver_stroke_mm": 2605.8,
+  "driver": {
+   "home_backoff_mm": 10.0,
+   "far_soft_margin_mm": 20.0,
+   "near_soft_margin_mm": 0.0,
+   "note": "CarriageConfig.for_layout reads these (audit 2 B1)"
+  },
+  "commandable_platform_centre_x": [
+   144.2,
+   2730.0
+  ],
+  "commandable_pan_axis_x": [
+   192.2,
+   2778.0
+  ],
+  "commandable_note": "what the driver will actually accept (x = 0 is home_backoff past the stall, far soft limit is stroke - soft margin); the planner and every station / slot station must lie inside it",
   "driver_stroke_note": "src/robot/carriage_driver.py CarriageConfig.for_layout: homing stalls at the c_lo stop, backs off home_backoff_mm (10) and defines x = 0 there, so the far stop is at x = stroke_mm = 2615.8 - 10 = 2605.8. This is the home backoff, NOT the soft margins (soft_margin_mm 20 only shortens the far soft limit to 2585.8). The platform-centre travel 134.2..2750.0 (stroke 2615.8) is unchanged since rev 5.",
   "rule": "platform centre: tube end + 30 mm stop + truck extent (rear truck -104.2, front +268.0); pan axis = platform centre + pan_axis_offset"
  },
@@ -566,6 +623,30 @@
     "l_y": 365.0
    }
   ],
+  "loose_spares": [
+   {
+    "tile": 14,
+    "name": "T2a",
+    "kind": "spare_loose",
+    "ids": [
+     140,
+     148
+    ],
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 15,
+    "name": "T2b",
+    "kind": "spare_loose",
+    "ids": [
+     150,
+     158
+    ],
+    "w_x": 90.0,
+    "l_y": 180.0
+   }
+  ],
   "tiles": [
    {
     "tile": 0,
@@ -748,1265 +829,1401 @@
     "y": -175.0,
     "w_x": 90.0,
     "l_y": 180.0
-   },
-   {
-    "tile": 14,
-    "name": "T2a",
-    "kind": "spare",
-    "ids": [
-     140,
-     148
-    ],
-    "x": 2882.0,
-    "y": 523.5999999999999,
-    "w_x": 180.0,
-    "l_y": 90.0
-   },
-   {
-    "tile": 15,
-    "name": "T2b",
-    "kind": "spare",
-    "ids": [
-     150,
-     158
-    ],
-    "x": 2882.0,
-    "y": -523.5999999999999,
-    "w_x": 180.0,
-    "l_y": 90.0
    }
   ]
  },
  "captured_slots": {
-  "pitch": 54.8,
+  "pitch": 57.0,
   "per_board": 17,
   "spare_queens": 2,
   "captures_per_board": 15,
   "order": "n = 0 the robot's own-colour spare queen, n = 1 the other colour's (Layout.spare_slot), n >= 2 captures in order",
+  "overflow_to_far_end": {
+   "board_index": 1,
+   "from_n": 11,
+   "count": 6,
+   "carriage_trip_mm": 1800.0
+  },
+  "slot_note": "CAPACITY (rev 11): with pad 45 / pitch 57, the OSB seam at x 305 kept clear, stations inside the commandable range, the wedge sized for the base-yaw tolerance and the arm's minimum radius, a left-end field holds only 28 slots per row, so board 1's last captures (n from overflow_to_far_end.from_n) are laid at the RIGHT end of the table: a carriage trip of about 1.8 m per such capture (about 26 s at 70 mm/s plus acceleration), only on the late captures of board 1. The guide and the planner must say so. If the minimum radius takes more left slots, the next lever (software only) is ONE shared spare-queen pool per row (2 of each colour) instead of 2 per board, which frees 4 slots per row; that needs a Layout.spare_slot change (slots n = 0, 1 would then be shared across the row's boards).",
+  "slot_surface": {
+   "z_above_table": 0.0,
+   "board_top_above_table": 20.0,
+   "note": "the real slots sit on the TABLE TOP, 20 mm below the board surface; the sim must put slot pads at z_above_table, not at board height"
+  },
+  "carry_base_above_plank_mm": 60.0,
+  "carry_ahead_m": [
+   0.2,
+   0.25,
+   0.3,
+   0.35
+  ],
+  "carry_note": "software constants (reach10 derivation): a held piece is carried with its base 60 mm above the plank top (servo cradle top 40 + 20) and hovered 0.20..0.35 m ahead of the pan axis, past the cradle front edge",
+  "arm_radius_window_mm": [
+   0.0,
+   1000000000.0
+  ],
+  "radius_margin_mm": 10.0,
+  "radius_note": "every slot lies inside [min + margin, max - margin] from the pan axis at its own station_pan_x (reach10 job 12397, rev 10)",
   "slots": [
    {
     "board": "R1B0",
     "n": 0,
-    "x": 185.0,
-    "y": -112.4,
+    "x": 222.5,
+    "y": -113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 117.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 1,
-    "x": 239.8,
-    "y": -112.4,
+    "x": 279.5,
+    "y": -113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 143.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 2,
-    "x": 294.6,
-    "y": -112.4,
+    "x": 222.5,
+    "y": -170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 173.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 3,
-    "x": 185.0,
-    "y": -167.2,
+    "x": 279.5,
+    "y": -170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 191.6,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 4,
-    "x": 239.8,
-    "y": -167.2,
+    "x": 165.5,
+    "y": -227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 229.1,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 5,
-    "x": 294.6,
-    "y": -167.2,
+    "x": 222.5,
+    "y": -227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 229.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 6,
-    "x": 185.0,
-    "y": -222.0,
+    "x": 279.5,
+    "y": -227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 243.7,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 7,
-    "x": 239.8,
-    "y": -222.0,
+    "x": 165.5,
+    "y": -284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 285.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 8,
-    "x": 294.6,
-    "y": -222.0,
+    "x": 222.5,
+    "y": -284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 286.1,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 9,
-    "x": 130.2,
-    "y": -276.8,
+    "x": 279.5,
+    "y": -284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 297.6,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 10,
-    "x": 185.0,
-    "y": -276.8,
+    "x": 165.5,
+    "y": -341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 342.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 11,
-    "x": 239.8,
-    "y": -276.8,
+    "x": 222.5,
+    "y": -341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 342.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 12,
-    "x": 294.6,
-    "y": -276.8,
+    "x": 279.5,
+    "y": -341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 352.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 13,
-    "x": 130.2,
-    "y": -331.6,
+    "x": 165.5,
+    "y": -398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 399.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 14,
-    "x": 185.0,
-    "y": -331.6,
+    "x": 222.5,
+    "y": -398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 399.7,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 15,
-    "x": 239.8,
-    "y": -331.6,
+    "x": 279.5,
+    "y": -398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 408.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B0",
     "n": 16,
-    "x": 294.6,
-    "y": -331.6,
+    "x": 108.5,
+    "y": -455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 463.1,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B1",
     "n": 0,
-    "x": 130.2,
-    "y": -386.4,
+    "x": 165.5,
+    "y": -455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 456.3,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B1",
     "n": 1,
-    "x": 185.0,
-    "y": -386.4,
+    "x": 222.5,
+    "y": -455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 456.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B1",
     "n": 2,
-    "x": 239.8,
-    "y": -386.4,
+    "x": 279.5,
+    "y": -455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 463.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B1",
     "n": 3,
-    "x": 294.6,
-    "y": -386.4,
+    "x": 108.5,
+    "y": -512.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 519.3,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B1",
     "n": 4,
-    "x": 130.2,
-    "y": -441.2,
+    "x": 165.5,
+    "y": -512.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 513.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B1",
     "n": 5,
-    "x": 185.0,
-    "y": -441.2,
+    "x": 222.5,
+    "y": -512.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 513.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B1",
     "n": 6,
-    "x": 239.8,
-    "y": -441.2,
+    "x": 279.5,
+    "y": -512.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 519.9,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B1",
     "n": 7,
-    "x": 294.6,
-    "y": -441.2,
+    "x": 108.5,
+    "y": -569.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 575.6,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B1",
     "n": 8,
-    "x": 75.4,
-    "y": -496.0,
+    "x": 165.5,
+    "y": -569.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 570.1,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B1",
     "n": 9,
-    "x": 130.2,
-    "y": -496.0,
+    "x": 222.5,
+    "y": -569.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 570.3,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B1",
     "n": 10,
-    "x": 185.0,
-    "y": -496.0,
+    "x": 279.5,
+    "y": -569.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
-   },
-   {
-    "board": "R1B1",
-    "n": 11,
-    "x": 239.8,
-    "y": -496.0,
-    "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
-   },
-   {
-    "board": "R1B1",
-    "n": 12,
-    "x": 294.6,
-    "y": -496.0,
-    "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
-   },
-   {
-    "board": "R1B1",
-    "n": 13,
-    "x": 75.4,
-    "y": -550.8,
-    "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
-   },
-   {
-    "board": "R1B1",
-    "n": 14,
-    "x": 130.2,
-    "y": -550.8,
-    "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
-   },
-   {
-    "board": "R1B1",
-    "n": 15,
-    "x": 185.0,
-    "y": -550.8,
-    "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
-   },
-   {
-    "board": "R1B1",
-    "n": 16,
-    "x": 239.8,
-    "y": -550.8,
-    "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 576.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R1B3",
     "n": 0,
-    "x": 2791.4,
-    "y": -112.4,
+    "x": 2781.5,
+    "y": -113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 204.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R1B3",
     "n": 1,
-    "x": 2846.2,
-    "y": -112.4,
+    "x": 2838.5,
+    "y": -113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 204.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R1B3",
     "n": 2,
-    "x": 2901.0,
-    "y": -112.4,
+    "x": 2895.5,
+    "y": -113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 204.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R1B3",
     "n": 3,
-    "x": 2955.8,
-    "y": -112.4,
+    "x": 2952.5,
+    "y": -113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 208.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R1B3",
     "n": 4,
-    "x": 3010.6,
-    "y": -112.4,
+    "x": 3009.5,
+    "y": -113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2798.0
+    "radius_from_station_mm": 257.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R1B3",
     "n": 5,
-    "x": 2791.4,
-    "y": -167.2,
+    "x": 2781.5,
+    "y": -170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 240.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R1B3",
     "n": 6,
-    "x": 2846.2,
-    "y": -167.2,
+    "x": 2838.5,
+    "y": -170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 240.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R1B3",
     "n": 7,
-    "x": 2901.0,
-    "y": -167.2,
+    "x": 2895.5,
+    "y": -170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 240.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R1B3",
     "n": 8,
-    "x": 2955.8,
-    "y": -167.2,
+    "x": 2952.5,
+    "y": -170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 244.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R1B3",
     "n": 9,
-    "x": 3010.6,
-    "y": -167.2,
+    "x": 3009.5,
+    "y": -170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2798.0
+    "radius_from_station_mm": 287.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R1B3",
     "n": 10,
-    "x": 2791.4,
-    "y": -222.0,
+    "x": 2781.5,
+    "y": -227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 284.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R1B3",
     "n": 11,
-    "x": 2846.2,
-    "y": -222.0,
+    "x": 2838.5,
+    "y": -227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 284.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R1B3",
     "n": 12,
-    "x": 2901.0,
-    "y": -222.0,
+    "x": 2895.5,
+    "y": -227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 284.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R1B3",
     "n": 13,
-    "x": 2955.8,
-    "y": -222.0,
+    "x": 2952.5,
+    "y": -227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 286.7,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R1B3",
     "n": 14,
-    "x": 3010.6,
-    "y": -222.0,
+    "x": 3009.5,
+    "y": -227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2798.0
+    "radius_from_station_mm": 324.6,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R1B3",
     "n": 15,
-    "x": 2791.4,
-    "y": -276.8,
+    "x": 2781.5,
+    "y": -284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 331.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R1B3",
     "n": 16,
-    "x": 2846.2,
-    "y": -276.8,
+    "x": 2838.5,
+    "y": -284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 331.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R1B2",
     "n": 0,
-    "x": 2901.0,
-    "y": -276.8,
+    "x": 2895.5,
+    "y": -284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 331.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R1B2",
     "n": 1,
-    "x": 2955.8,
-    "y": -276.8,
+    "x": 2952.5,
+    "y": -284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 333.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R1B2",
     "n": 2,
-    "x": 3010.6,
-    "y": -276.8,
+    "x": 3009.5,
+    "y": -284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2798.0
+    "radius_from_station_mm": 366.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R1B2",
     "n": 3,
-    "x": 2791.4,
-    "y": -331.6,
+    "x": 2781.5,
+    "y": -341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 381.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R1B2",
     "n": 4,
-    "x": 2846.2,
-    "y": -331.6,
+    "x": 2838.5,
+    "y": -341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 381.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R1B2",
     "n": 5,
-    "x": 2901.0,
-    "y": -331.6,
+    "x": 2895.5,
+    "y": -341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 381.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R1B2",
     "n": 6,
-    "x": 2955.8,
-    "y": -331.6,
+    "x": 2952.5,
+    "y": -341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 383.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R1B2",
     "n": 7,
-    "x": 3010.6,
-    "y": -331.6,
+    "x": 3009.5,
+    "y": -341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2798.0
+    "radius_from_station_mm": 412.6,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R1B2",
     "n": 8,
-    "x": 2791.4,
-    "y": -386.4,
+    "x": 2781.5,
+    "y": -398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 433.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R1B2",
     "n": 9,
-    "x": 2846.2,
-    "y": -386.4,
+    "x": 2838.5,
+    "y": -398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 433.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R1B2",
     "n": 10,
-    "x": 2901.0,
-    "y": -386.4,
+    "x": 2895.5,
+    "y": -398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 433.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R1B2",
     "n": 11,
-    "x": 2955.8,
-    "y": -386.4,
+    "x": 2952.5,
+    "y": -398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 435.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R1B2",
     "n": 12,
-    "x": 3010.6,
-    "y": -386.4,
+    "x": 3009.5,
+    "y": -398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2798.0
+    "radius_from_station_mm": 460.9,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R1B2",
     "n": 13,
-    "x": 2791.4,
-    "y": -441.2,
+    "x": 2781.5,
+    "y": -455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 486.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R1B2",
     "n": 14,
-    "x": 2846.2,
-    "y": -441.2,
+    "x": 2838.5,
+    "y": -455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 486.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R1B2",
     "n": 15,
-    "x": 2901.0,
-    "y": -441.2,
+    "x": 2895.5,
+    "y": -455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 486.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R1B2",
     "n": 16,
-    "x": 2955.8,
-    "y": -441.2,
+    "x": 2952.5,
+    "y": -455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 487.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
+   },
+   {
+    "board": "R1B1",
+    "n": 11,
+    "x": 3009.5,
+    "y": -455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 511.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
+   },
+   {
+    "board": "R1B1",
+    "n": 12,
+    "x": 2781.5,
+    "y": -512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 540.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
+   },
+   {
+    "board": "R1B1",
+    "n": 13,
+    "x": 2838.5,
+    "y": -512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 540.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
+   },
+   {
+    "board": "R1B1",
+    "n": 14,
+    "x": 2895.5,
+    "y": -512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 540.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
+   },
+   {
+    "board": "R1B1",
+    "n": 15,
+    "x": 2952.5,
+    "y": -512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 541.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
+   },
+   {
+    "board": "R1B1",
+    "n": 16,
+    "x": 3009.5,
+    "y": -512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 562.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R2B0",
     "n": 0,
-    "x": 185.0,
-    "y": 112.4,
+    "x": 222.5,
+    "y": 113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 117.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 1,
-    "x": 239.8,
-    "y": 112.4,
+    "x": 279.5,
+    "y": 113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 143.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 2,
-    "x": 294.6,
-    "y": 112.4,
+    "x": 222.5,
+    "y": 170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 173.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 3,
-    "x": 185.0,
-    "y": 167.2,
+    "x": 279.5,
+    "y": 170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 191.6,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 4,
-    "x": 239.8,
-    "y": 167.2,
+    "x": 165.5,
+    "y": 227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 229.1,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 5,
-    "x": 294.6,
-    "y": 167.2,
+    "x": 222.5,
+    "y": 227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 229.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 6,
-    "x": 185.0,
-    "y": 222.0,
+    "x": 279.5,
+    "y": 227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 243.7,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 7,
-    "x": 239.8,
-    "y": 222.0,
+    "x": 165.5,
+    "y": 284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 285.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 8,
-    "x": 294.6,
-    "y": 222.0,
+    "x": 222.5,
+    "y": 284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 286.1,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 9,
-    "x": 130.2,
-    "y": 276.8,
+    "x": 279.5,
+    "y": 284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 297.6,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 10,
-    "x": 185.0,
-    "y": 276.8,
+    "x": 165.5,
+    "y": 341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 342.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 11,
-    "x": 239.8,
-    "y": 276.8,
+    "x": 222.5,
+    "y": 341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 342.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 12,
-    "x": 294.6,
-    "y": 276.8,
+    "x": 279.5,
+    "y": 341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 352.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 13,
-    "x": 130.2,
-    "y": 331.6,
+    "x": 165.5,
+    "y": 398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 399.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 14,
-    "x": 185.0,
-    "y": 331.6,
+    "x": 222.5,
+    "y": 398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 399.7,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 15,
-    "x": 239.8,
-    "y": 331.6,
+    "x": 279.5,
+    "y": 398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 408.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B0",
     "n": 16,
-    "x": 294.6,
-    "y": 331.6,
+    "x": 108.5,
+    "y": 455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 463.1,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B1",
     "n": 0,
-    "x": 130.2,
-    "y": 386.4,
+    "x": 165.5,
+    "y": 455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 456.3,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B1",
     "n": 1,
-    "x": 185.0,
-    "y": 386.4,
+    "x": 222.5,
+    "y": 455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 456.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B1",
     "n": 2,
-    "x": 239.8,
-    "y": 386.4,
+    "x": 279.5,
+    "y": 455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 463.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B1",
     "n": 3,
-    "x": 294.6,
-    "y": 386.4,
+    "x": 108.5,
+    "y": 512.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 519.3,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B1",
     "n": 4,
-    "x": 130.2,
-    "y": 441.2,
+    "x": 165.5,
+    "y": 512.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 513.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B1",
     "n": 5,
-    "x": 185.0,
-    "y": 441.2,
+    "x": 222.5,
+    "y": 512.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 513.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B1",
     "n": 6,
-    "x": 239.8,
-    "y": 441.2,
+    "x": 279.5,
+    "y": 512.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 519.9,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B1",
     "n": 7,
-    "x": 294.6,
-    "y": 441.2,
+    "x": 108.5,
+    "y": 569.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 575.6,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B1",
     "n": 8,
-    "x": 75.4,
-    "y": 496.0,
+    "x": 165.5,
+    "y": 569.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 570.1,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B1",
     "n": 9,
-    "x": 130.2,
-    "y": 496.0,
+    "x": 222.5,
+    "y": 569.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 570.3,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B1",
     "n": 10,
-    "x": 185.0,
-    "y": 496.0,
+    "x": 279.5,
+    "y": 569.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
-   },
-   {
-    "board": "R2B1",
-    "n": 11,
-    "x": 239.8,
-    "y": 496.0,
-    "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
-   },
-   {
-    "board": "R2B1",
-    "n": 12,
-    "x": 294.6,
-    "y": 496.0,
-    "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
-   },
-   {
-    "board": "R2B1",
-    "n": 13,
-    "x": 75.4,
-    "y": 550.8,
-    "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
-   },
-   {
-    "board": "R2B1",
-    "n": 14,
-    "x": 130.2,
-    "y": 550.8,
-    "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
-   },
-   {
-    "board": "R2B1",
-    "n": 15,
-    "x": 185.0,
-    "y": 550.8,
-    "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
-   },
-   {
-    "board": "R2B1",
-    "n": 16,
-    "x": 239.8,
-    "y": 550.8,
-    "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 182.2
+    "radius_from_station_mm": 576.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
    },
    {
     "board": "R2B3",
     "n": 0,
-    "x": 2791.4,
-    "y": 112.4,
+    "x": 2781.5,
+    "y": 113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 204.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R2B3",
     "n": 1,
-    "x": 2846.2,
-    "y": 112.4,
+    "x": 2838.5,
+    "y": 113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 204.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R2B3",
     "n": 2,
-    "x": 2901.0,
-    "y": 112.4,
+    "x": 2895.5,
+    "y": 113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 204.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R2B3",
     "n": 3,
-    "x": 2955.8,
-    "y": 112.4,
+    "x": 2952.5,
+    "y": 113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 208.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R2B3",
     "n": 4,
-    "x": 3010.6,
-    "y": 112.4,
+    "x": 3009.5,
+    "y": 113.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2798.0
+    "radius_from_station_mm": 257.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R2B3",
     "n": 5,
-    "x": 2791.4,
-    "y": 167.2,
+    "x": 2781.5,
+    "y": 170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 240.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R2B3",
     "n": 6,
-    "x": 2846.2,
-    "y": 167.2,
+    "x": 2838.5,
+    "y": 170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 240.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R2B3",
     "n": 7,
-    "x": 2901.0,
-    "y": 167.2,
+    "x": 2895.5,
+    "y": 170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 240.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R2B3",
     "n": 8,
-    "x": 2955.8,
-    "y": 167.2,
+    "x": 2952.5,
+    "y": 170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 244.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R2B3",
     "n": 9,
-    "x": 3010.6,
-    "y": 167.2,
+    "x": 3009.5,
+    "y": 170.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2798.0
+    "radius_from_station_mm": 287.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R2B3",
     "n": 10,
-    "x": 2791.4,
-    "y": 222.0,
+    "x": 2781.5,
+    "y": 227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 284.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R2B3",
     "n": 11,
-    "x": 2846.2,
-    "y": 222.0,
+    "x": 2838.5,
+    "y": 227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 284.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R2B3",
     "n": 12,
-    "x": 2901.0,
-    "y": 222.0,
+    "x": 2895.5,
+    "y": 227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 284.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R2B3",
     "n": 13,
-    "x": 2955.8,
-    "y": 222.0,
+    "x": 2952.5,
+    "y": 227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 286.7,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R2B3",
     "n": 14,
-    "x": 3010.6,
-    "y": 222.0,
+    "x": 3009.5,
+    "y": 227.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2798.0
+    "radius_from_station_mm": 324.6,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R2B3",
     "n": 15,
-    "x": 2791.4,
-    "y": 276.8,
+    "x": 2781.5,
+    "y": 284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 331.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R2B3",
     "n": 16,
-    "x": 2846.2,
-    "y": 276.8,
+    "x": 2838.5,
+    "y": 284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 331.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R2B2",
     "n": 0,
-    "x": 2901.0,
-    "y": 276.8,
+    "x": 2895.5,
+    "y": 284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 331.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R2B2",
     "n": 1,
-    "x": 2955.8,
-    "y": 276.8,
+    "x": 2952.5,
+    "y": 284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 333.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R2B2",
     "n": 2,
-    "x": 3010.6,
-    "y": 276.8,
+    "x": 3009.5,
+    "y": 284.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2798.0
+    "radius_from_station_mm": 366.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R2B2",
     "n": 3,
-    "x": 2791.4,
-    "y": 331.6,
+    "x": 2781.5,
+    "y": 341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 381.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R2B2",
     "n": 4,
-    "x": 2846.2,
-    "y": 331.6,
+    "x": 2838.5,
+    "y": 341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 381.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R2B2",
     "n": 5,
-    "x": 2901.0,
-    "y": 331.6,
+    "x": 2895.5,
+    "y": 341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 381.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R2B2",
     "n": 6,
-    "x": 2955.8,
-    "y": 331.6,
+    "x": 2952.5,
+    "y": 341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 383.5,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R2B2",
     "n": 7,
-    "x": 3010.6,
-    "y": 331.6,
+    "x": 3009.5,
+    "y": 341.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2798.0
+    "radius_from_station_mm": 412.6,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R2B2",
     "n": 8,
-    "x": 2791.4,
-    "y": 386.4,
+    "x": 2781.5,
+    "y": 398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 433.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R2B2",
     "n": 9,
-    "x": 2846.2,
-    "y": 386.4,
+    "x": 2838.5,
+    "y": 398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 433.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R2B2",
     "n": 10,
-    "x": 2901.0,
-    "y": 386.4,
+    "x": 2895.5,
+    "y": 398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 433.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R2B2",
     "n": 11,
-    "x": 2955.8,
-    "y": 386.4,
+    "x": 2952.5,
+    "y": 398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 435.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R2B2",
     "n": 12,
-    "x": 3010.6,
-    "y": 386.4,
+    "x": 3009.5,
+    "y": 398.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2798.0
+    "radius_from_station_mm": 460.9,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    },
    {
     "board": "R2B2",
     "n": 13,
-    "x": 2791.4,
-    "y": 441.2,
+    "x": 2781.5,
+    "y": 455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2621.4
+    "radius_from_station_mm": 486.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
    },
    {
     "board": "R2B2",
     "n": 14,
-    "x": 2846.2,
-    "y": 441.2,
+    "x": 2838.5,
+    "y": 455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2676.2
+    "radius_from_station_mm": 486.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
    },
    {
     "board": "R2B2",
     "n": 15,
-    "x": 2901.0,
-    "y": 441.2,
+    "x": 2895.5,
+    "y": 455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2731.0
+    "radius_from_station_mm": 486.2,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
    },
    {
     "board": "R2B2",
     "n": 16,
-    "x": 2955.8,
-    "y": 441.2,
+    "x": 2952.5,
+    "y": 455.5,
     "z0_above_table": 0.0,
-    "pad_mm": 42.8,
-    "station_pan_x": 2785.8
+    "radius_from_station_mm": 487.8,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
+   },
+   {
+    "board": "R2B1",
+    "n": 11,
+    "x": 3009.5,
+    "y": 455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 511.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
+   },
+   {
+    "board": "R2B1",
+    "n": 12,
+    "x": 2781.5,
+    "y": 512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 540.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.5
+   },
+   {
+    "board": "R2B1",
+    "n": 13,
+    "x": 2838.5,
+    "y": 512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 540.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.5
+   },
+   {
+    "board": "R2B1",
+    "n": 14,
+    "x": 2895.5,
+    "y": 512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 540.0,
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.5
+   },
+   {
+    "board": "R2B1",
+    "n": 15,
+    "x": 2952.5,
+    "y": 512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 541.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
+   },
+   {
+    "board": "R2B1",
+    "n": 16,
+    "x": 3009.5,
+    "y": 512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 562.4,
+    "pad_mm": 45.0,
+    "station_pan_x": 2778.0
    }
   ],
   "note": "15 captures + 2 spare queens per board (the robot takes only the opponent's non-king pieces; main 12-08: 15 is right). 30 captures per board do NOT fit: see PR #594. Candidate: reach NOT yet checked (reach10)."
@@ -2017,8 +2234,84 @@
    1920,
    1080
   ],
-  "reading_rule": "The board is READ (all 64 squares and piece tops) only at its reading station (platform x = station_platform_x) with the arm parked at the stock SO-101 rest; at that position both cameras of the row see every square and piece top (parked-arm occlusion run, rev 8). Slide stations are for reaching, not for reading. Camera positions stay as listed. If the real FOV (#400 H) is narrower than 81 deg, re-run the coverage and parked-arm checks.",
-  "status": "UNCONFIRMED: option C's assumption (81 deg horizontal over 1920 px); the user has not named the camera models (#400 H). Every coverage and occlusion number depends on it."
+  "reading_rule": "The board is READ (all 64 squares and piece tops) only at its reading station (platform x = station_platform_x) with the arm parked at the stock SO-101 rest; slide stations are for reaching, not for reading. Camera positions stay as listed. WHAT THE CAMERAS MUST BE: at each set's real king height the row's pair sees every square and piece top only if the horizontal FOV is at least min_hfov_deg_overall (88.0 deg at the war admiral's 112 mm king, 86.0 for the 95 mm kings, 82.3 for the 63 mm kings; 81 deg, option C's assumption, is NOT enough for any king above 52 mm). Re-run the coverage and parked-arm checks when the real FOV is known (#400 H)",
+  "status": "UNCONFIRMED: option C's assumption (81 deg horizontal over 1920 px); the user has not named the camera models (#400 H). Every coverage and occlusion number depends on it.",
+  "min_hfov_deg_by_set": {
+   "fide_c02": {
+    "king_mm": 95.0,
+    "boards": [
+     "R1B0",
+     "R2B0"
+    ],
+    "min_hfov_deg": 86.0
+   },
+   "dgt_plastic_95": {
+    "king_mm": 95.0,
+    "boards": [
+     "R1B1",
+     "R2B2"
+    ],
+    "min_hfov_deg": 86.0
+   },
+   "wood_war_admiral_44": {
+    "king_mm": 112.0,
+    "boards": [
+     "R1B2"
+    ],
+    "min_hfov_deg": 88.0
+   },
+   "polyhaven_staunton": {
+    "king_mm": 63.0,
+    "boards": [
+     "R1B3",
+     "R2B1"
+    ],
+    "min_hfov_deg": 82.3
+   },
+   "kripner": {
+    "king_mm": 63.0,
+    "boards": [
+     "R2B3"
+    ],
+    "min_hfov_deg": 82.3
+   }
+  },
+  "min_hfov_deg_overall": 88.0,
+  "min_hfov_note": "smallest horizontal FOV (1920 px wide, cameras where they are, 20 px frame margin) at which BOTH cameras of the row see all 64 squares and all 64 piece tops (king top, set's real king height) from the board's reading station; the camera choice must reach the overall value. The sets are the 10 ft executed boards (rail_bwood.BW_SETS).",
+  "boards_sets": {
+   "R1B0": {
+    "piece_set": "fide_c02",
+    "king_mm": 95.0
+   },
+   "R1B1": {
+    "piece_set": "dgt_plastic_95",
+    "king_mm": 95.0
+   },
+   "R1B2": {
+    "piece_set": "wood_war_admiral_44",
+    "king_mm": 112.0
+   },
+   "R1B3": {
+    "piece_set": "polyhaven_staunton",
+    "king_mm": 63.0
+   },
+   "R2B0": {
+    "piece_set": "fide_c02",
+    "king_mm": 95.0
+   },
+   "R2B1": {
+    "piece_set": "polyhaven_staunton",
+    "king_mm": 63.0
+   },
+   "R2B2": {
+    "piece_set": "dgt_plastic_95",
+    "king_mm": 95.0
+   },
+   "R2B3": {
+    "piece_set": "kripner",
+    "king_mm": 63.0
+   }
+  }
  },
  "cameras": [
   {

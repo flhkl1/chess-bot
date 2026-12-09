@@ -107,6 +107,30 @@ def tiles_seen(L, cams, ztab=0.0):
     return out
 
 
+def min_hfov_deg(L, piece_h, boards=None, lo=60.0, hi=130.0):
+    """Smallest horizontal FOV (deg, 0.1 resolution) at which BOTH cameras of a row see all 64 squares and all 64 piece tops (king height `piece_h` mm) at the board's reading station
+    (the rule: boards are read only there). Bisection on the cameras' hfov; boards = list of board dicts (default all)."""
+    import copy
+    off = L["platform"]["pan_axis_offset"]
+    lo_t, hi_t = L["travel"]["platform_centre_x"]
+    ok = lambda fov: all(_board_ok(L, fov, b, piece_h, off, lo_t, hi_t) for b in (boards or L["boards"]))
+    if not ok(hi):
+        return None
+    while hi - lo > 0.1:
+        mid = (lo + hi) / 2
+        lo, hi = (lo, mid) if ok(mid) else (mid, hi)
+    return round(hi, 1)
+
+
+def _board_ok(L, fov, b, piece_h, off, lo_t, hi_t):
+    import copy
+    K = copy.copy(L)
+    K["cameras"] = [dict(c, hfov_deg=fov) for c in L["cameras"]]
+    xp = min(max(b["station_pan_x"] - off, lo_t), hi_t)
+    cams = [c for c in cameras_at(K, xp) if c[0]["row"] == b["row"]]
+    return all(squares_seen(K, b, c) == 64 and piece_tops_seen(K, b, c, piece_h) == 64 for c in cams)
+
+
 def main(path):
     L = json.loads(Path(path).read_text())
     lo, hi = L["travel"]["platform_centre_x"]

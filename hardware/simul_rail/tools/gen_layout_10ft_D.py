@@ -39,11 +39,26 @@ BOARD_THICK = 20.0                  # assumed (reach10 harness)
 STATION_DX = -170.0                 # the user's station rule: pan axis = board centre - 170
 SADDLE_X = [124.0 + 400.0 * k for k in range(8)]   # table agent, 2026-12-08: symmetric about 1524, 160.8 mm from the seams at 305 and 2743
 
-SLOT_PITCH = 54.8                    # widest base 42.8 (fide_c02) + 12 mm for the fingers, as graveyard_slots_Bwood.json
+PAD_MM = 45.0                        # the widest base in the sets used: wood_war_admiral_44 king 44 mm, +1 (audit 2 M14)
+SLOT_PITCH = PAD_MM + 12.0           # + 12 mm for the fingers (the old 54.8 was fide_c02's 42.8 + 12)
+HOME_BACKOFF_MM, FAR_SOFT_MARGIN_MM = 10.0, 20.0    # carriage_driver CarriageConfig.home_backoff_mm / soft_margin_mm; the planner may only command [pan_lo, pan_hi] (audit 2 B1)
+BASE_YAW_DEG = -2.5                  # rail_bwood.py harness default (theta -92.5, Nov 23, #220); the real mount sign is unknown, so the wedge is sized for |yaw|
+SEAMS_X = [305.0, 2743.0]            # OSB butt joints (table agent)
+SEAM_CLEAR_MM = 3.0                  # a slot pad keeps this far from a seam
+SLOT_BOARD_GAP = 30.0                # left slot field ends this far from board 0's edge (the column next to it is moved off the seam)
+SLOT_X_INNER_L = 279.5               # centre of the left column next to the board: pad 257..302, 3 mm clear of the seam at 305
+BELT_POST_TOP_Z = 40.0                # audit 2 B2: below the plank underside (43.7); carriage may refine (post and cap top at z <= 40)
+TRUCK_WALL_Z0 = 25.0                  # main 12-08: chamfered truck outer corner
 SLOT_COLS, SLOT_ROWS = 5, 7          # per end side: 35 slots; 2 boards x 17 (2 spare queens + 15 captures: the robot takes only the opponent's non-king pieces) = 34, 1 free
 PER_BOARD = 17
 PAN_LIMIT_DEG = 105.0               # the ONE named pan limit: +-105 deg = 110 minus a 5 deg margin, as reach10's executed runs use (main 12-08; the real range is unconfirmed, #400 D). The slot wedge and its test read it from the file (platform.pan_limit_deg)
 WEDGE_MARGIN = 15.0
+ARM_MIN_RADIUS_MM = 140.0            # reach10 job 12397 (rev 10, floor -7, tilt <= 15, 5 mm steps): reachable radius from the pan axis at slot height (table top) is 140..395 at every pan angle to 100 deg
+ARM_MAX_RADIUS_MM = 395.0            # (at 105 deg only 155..195: the wedge is kept below it)
+RADIUS_MARGIN_MM = 10.0              # a slot must lie this far inside [min, max] radius from the pan axis at its own station
+CARRY_BASE_ABOVE_PLANK_MM = 60.0     # reach10 (12-08 19:12): carried piece base above the plank top = servo cradle top (40) + 20 clearance; the sim default 30 is BELOW the cradle top
+CARRY_AHEAD_M = [0.20, 0.25, 0.30, 0.35]   # hover distances ahead of the pan axis: the cradle spans x 158 +- 22.7 ahead of the axis, so the piece must be >= about 200 mm ahead
+SLOT_Z_ABOVE_TABLE = 0.0             # the real slots sit on the table top, 20 mm below the board surface
 END_MARGIN = 10.0                    # slot field starts this far from the table end and from the board edge
 RAIL_STRIP = 85.0                    # slot field starts this far from the rail line (platform is +-75)
 TILE_W, TILE_L, PANEL_GAP = 90.0, 180.0, 5.0
@@ -64,7 +79,7 @@ def build():
                 "station_platform_x": cx + STATION_DX - PAN_OFFSET,
             })
     # ChArUco: 3 gaps per row, one panel (2 tiles end to end along y) centred on the board depth; tile t owns ids 10t..10t+8 (CH)
-    panels, tiles = [], []
+    panels, tiles, loose = [], [], []
     t = 0
     for row, sgn, tag in ((2, 1, "N"), (1, -1, "S")):
         for g in range(3):
@@ -83,42 +98,63 @@ def build():
     for name, side, sgn in spare_names:
         if side == "L":                         # the wedge void beside the rail strip that no left-end slot can use (see the slots below): 90 wide in x, 180 along y
             tiles.append({"tile": t, "name": name, "kind": "spare", "ids": [10 * t, 10 * t + 8], "x": 55.0, "y": sgn * (RAIL_STRIP + TILE_L / 2), "w_x": TILE_W, "l_y": TILE_L})
-        else:
-            tiles.append({"tile": t, "name": name, "kind": "spare", "ids": [10 * t, 10 * t + 8], "x": TABLE_X1 - xl, "y": sgn * spare_y, "w_x": TILE_L, "l_y": TILE_W})      # turned: 180 along x
+        else:                                   # rev 11: the two right-end spares are LOOSE (printed, not mounted): the slot field needs their table area (slot capacity, audit 2 + reach10)
+            loose.append({"tile": t, "name": name, "kind": "spare_loose", "ids": [10 * t, 10 * t + 8], "w_x": TILE_W, "l_y": TILE_L})
         t += 1
     # captured-piece slots, 2 boards per end side, row-major outward from the rail strip, PER_BOARD each.
     # RIGHT end (in front of the arm): SLOT_COLS x SLOT_ROWS grid. LEFT end (behind the arm at the low stop): only slots the pan range can serve from the pan minimum:
     # pan range +-110 deg means a slot may lie at most tan(20 deg) x its lateral offset behind the pan axis (reach10's executed smoke, 12-08), so x >= pan_min - 0.364 |y| + WEDGE_MARGIN.
-    region_w = BOARD_CX[0] - BOARD_MM / 2 - 2 * END_MARGIN
-    x_first = END_MARGIN + (region_w - SLOT_COLS * SLOT_PITCH) / 2 + SLOT_PITCH / 2
-    pan_min = c_lo + PAN_OFFSET
+    pan_lo, pan_hi = c_lo + PAN_OFFSET + HOME_BACKOFF_MM, c_hi + PAN_OFFSET - FAR_SOFT_MARGIN_MM       # the driver's COMMANDABLE pan-axis range (carriage_driver soft limits)
+    wedge_deg = PAN_LIMIT_DEG - abs(BASE_YAW_DEG)                  # the base yaw may point either way on the real mount: size the wedge for the worst sign
+    tanw = math.tan(math.radians(wedge_deg - 90.0))
+    seam_ok = lambda x: all(abs(x - sx) >= PAD_MM / 2 + SEAM_CLEAR_MM for sx in SEAMS_X)
+    x_left_edge = BOARD_CX[0] - BOARD_MM / 2
     slots = []
     for row, sgn in ((1, -1), (2, 1)):
+        pools = {}
         for side in "LR":
-            boards_here = (0, 1) if side == "L" else (3, 2)       # the board nearer that end takes the first PER_BOARD slots
             cand = []
-            x_inner = BOARD_CX[0] - BOARD_MM / 2 - END_MARGIN - SLOT_PITCH / 2          # centre of the column next to board 0
-            for r in range(9 if side == "L" else SLOT_ROWS):
+            for r in range(9):
                 y = sgn * (RAIL_STRIP + SLOT_PITCH / 2 + r * SLOT_PITCH)
+                if abs(y) + SLOT_PITCH / 2 > TABLE_HALF_Y - END_MARGIN:
+                    continue
                 rowc = []
                 for c in range(SLOT_COLS + 1):
-                    x = (x_inner - c * SLOT_PITCH) if side == "L" else TABLE_X1 - (END_MARGIN + SLOT_PITCH / 2 + c * SLOT_PITCH)
-                    if c >= SLOT_COLS and side == "R":
+                    x = (SLOT_X_INNER_L - c * SLOT_PITCH) if side == "L" else (TABLE_X1 - (END_MARGIN + SLOT_PITCH / 2 + c * SLOT_PITCH))
+                    if side == "R" and c >= SLOT_COLS:
                         break
-                    if side == "L":
-                        if x < END_MARGIN + SLOT_PITCH / 2 - 1e-6:
-                            continue
-                        if x < pan_min - math.tan(math.radians(PAN_LIMIT_DEG - 90.0)) * abs(y) + WEDGE_MARGIN:
-                            continue
-                        if x - SLOT_PITCH / 2 < 55.0 + TILE_W / 2 and abs(y) - SLOT_PITCH / 2 < RAIL_STRIP + TILE_L:
-                            continue             # the spare tile T1a / T1b sits here
+                    if x - PAD_MM / 2 < END_MARGIN - 1e-6 or x + PAD_MM / 2 > (x_left_edge - SLOT_BOARD_GAP if side == "L" else TABLE_X1 - END_MARGIN) + 1e-6:
+                        continue
+                    if not seam_ok(x):
+                        continue                     # a pad on the OSB butt joint would tilt the base
+                    st_c = min(max(x + STATION_DX, pan_lo), pan_hi)
+                    if x < st_c - tanw * abs(y) + WEDGE_MARGIN - 1e-6:
+                        continue                     # behind the arm beyond the pan wedge (yaw-corrected) from the station that serves it
+                    if any(x - PAD_MM / 2 < t["x"] + t["w_x"] / 2 and t["x"] - t["w_x"] / 2 < x + PAD_MM / 2 and y - PAD_MM / 2 < t["y"] + t["l_y"] / 2 and t["y"] - t["l_y"] / 2 < y + PAD_MM / 2 for t in tiles):
+                        continue                     # a spare ChArUco tile (T1a/T1b/T2a/T2b) sits here
+                    rad = math.hypot(x - st_c, y)
+                    if not (ARM_MIN_RADIUS_MM + RADIUS_MARGIN_MM <= rad <= ARM_MAX_RADIUS_MM - RADIUS_MARGIN_MM):
+                        continue                     # inside the arm's minimum radius (or beyond its reach) from the station that serves it
                     rowc.append((x, y))
                 cand += sorted(rowc)
-            assert len(cand) >= 2 * PER_BOARD, (side, len(cand))
-            for k, (x, y) in enumerate(cand[: 2 * PER_BOARD]):
-                bi = boards_here[k // PER_BOARD]
-                st = min(max(x + STATION_DX, c_lo + PAN_OFFSET), c_hi + PAN_OFFSET)
-                slots.append({"board": f"R{row}B{bi}", "n": k % PER_BOARD, "x": round(x, 2), "y": round(y, 2), "z0_above_table": 0.0, "pad_mm": SLOT_PITCH - 12.0, "station_pan_x": round(st, 2)})
+            pools[side] = cand
+        # boards 0, 1 use the left end, boards 3, 2 the right end; whatever board 1 cannot fit on the left (the wedge, minimum radius and seam leave fewer than 2 x 17 there) goes to the right end's spare slots
+        need = 4 * PER_BOARD
+        assert len(pools["L"]) + len(pools["R"]) >= need, (row, len(pools["L"]), len(pools["R"]))
+        assign = [(0, x, y) for (x, y) in pools["L"][:PER_BOARD]] + [(1, x, y) for (x, y) in pools["L"][PER_BOARD:2 * PER_BOARD]]
+        short = 2 * PER_BOARD - len(assign)
+        right = pools["R"]
+        assign += [(3, x, y) for (x, y) in right[:PER_BOARD]] + [(2, x, y) for (x, y) in right[PER_BOARD:2 * PER_BOARD]] + [(1, x, y) for (x, y) in right[2 * PER_BOARD:2 * PER_BOARD + short]]
+        assert len(assign) == need, (row, len(assign))
+        count = {}
+        for bi, x, y in assign:
+            n = count.get(bi, 0)
+            count[bi] = n + 1
+            st = min(max(x + STATION_DX, pan_lo), pan_hi)
+            slots.append({"board": f"R{row}B{bi}", "n": n, "x": round(x, 2), "y": round(y, 2), "z0_above_table": SLOT_Z_ABOVE_TABLE, "radius_from_station_mm": round(math.hypot(x - st, y), 1), "pad_mm": PAD_MM, "station_pan_x": round(st, 2)})
+    left_count = len(pools["L"])
+    far = sorted(sl["n"] for sl in slots if sl["board"] == "R1B1" and sl["x"] > TABLE_X1 / 2)
+    overflow = {"board_index": 1, "from_n": far[0], "count": len(far), "carriage_trip_mm": round(max(sl["x"] for sl in slots if sl["board"] == "R1B1" and sl["x"] > TABLE_X1 / 2) - 170 - (BOARD_CX[1] - 170), -2)} if far else None
     cams = []
     for sgn, row in ((1, 2), (-1, 1)):
         for cx in (-365.0, -215.0):
@@ -133,39 +169,73 @@ def build():
         "rail": {"tubes_y": [-TUBE_Y, TUBE_Y], "tube_x0": 0.0, "tube_x1": TABLE_X1, "tube_od": 23.4, "tube_axis_z_above_table": 30.0,
                  "saddle_x": SADDLE_X, "saddle_len": 40.0, "saddle_seam_clearance_min": 25.0, "seams_x": [305.0, 2743.0],
                  "saddle_note": "PROVISIONAL: 8 per tube at 400 mm pitch from x = 124 (sheet A), so saddles sit at 124 + 400k: no saddle across a seam (nearest seam 160.8 mm away); the table agent owns the final positions",
-                 "end_stop_len": END_STOP, "end_stop_x": [END_STOP, TABLE_X1 - END_STOP]},
+                 "end_stop_len": END_STOP, "end_stop_x": [END_STOP, TABLE_X1 - END_STOP],
+                 "saddle_half_width": 6.5, "saddle_height": 20.0, "end_stop_half_width": 25.0, "end_stop_height": 32.0},
         "platform": {"plank": {"x0": -227.0, "x1": 298.0, "y0": -76.2, "y1": 76.2, "thickness": 18.3},
                      "top_above_table": 62.0, "truck_x": TRUCK_X, "truck_len": TRUCK_LEN, "truck_half_width_y": 34.0,
                      "arm_base_x": [-13.2, 73.8], "arm_base_y": [-55.3, 55.3], "arm_base_frame": {"x": [-18.5, 79.1], "y": [-60.6, 60.6]}, "arm_facing": "+x (pan 0 points along +x; carriage rev 4, from so101_long.xml)",
                      "lugs": {"front": {"x": 78.8, "y": [-40.0, 40.0]}, "rear": {"x": -23.2, "y": [-35.0, 35.0]}, "boss_radius": 9.0}, "pan_axis_offset": PAN_OFFSET, "pan_axis_offset_range_feasible": [-32.0, 49.0],
+                     "base_yaw_deg": BASE_YAW_DEG, "base_yaw_note": "tolerance of the arm's pan-0 direction about the rail-perpendicular: the sim harness has used -2.5 since Nov 23 (rail_bwood theta -92.5); the real mount sign is UNKNOWN, so the pan wedge is sized for |yaw| (platform.pan_limit_deg - |yaw|). Install check: pan 0 perpendicular to the rail within +-2.5 deg",
                      "pan_axis_offset_note": "from carriage rev 3 (free in [-32, +49] by plank length); 48 is what every reach scan used; NOT measured",
                      "keepout_radius_about_pan_axis": 79.6, "pan_limit_deg": PAN_LIMIT_DEG,
                      "rear_truck_towers": {"x": [TRUCK_X[0] - TRUCK_LEN / 2, TRUCK_X[0] + TRUCK_LEN / 2], "abs_y": [24.0, 58.0], "height_above_plank": 9.0, "slot_x": [-105.2, -39.2], "source": "carriage rev 5: truck centre -72.2 +- 32, tower y +-17 about the tube axis"},
                      "idler_hangers": {"inserts": [[126.0, 8.0], [190.0, 8.0]], "bolt": "M5 x 30 up into a flanged M5 insert in the plank underside, one per idler (no fork)", "idler": "20T GT2 smooth, OD 16, flange 18, 11 high", "idler_z_below_plank_underside": [-14.7, -3.7], "spacer": {"od": 7.6, "id": 5.4, "length": 3.7, "flange_od": 12.0, "qty": 4}, "source": "hardware/simul_rail/manual/rev3_parts.py (PR #591)"}, "tower_slots": {"rear": [-105.2, -39.2], "front": [203.0, 269.0], "width_y": [38.0, 44.0]},
                      "mast": {"post_x": -190.0, "post_y": 0.0, "post_size": 25.4, "z0": 62.0, "z1": 697.0, "camera_head": {"x0": -380.0, "x1": -170.0, "y0": -90.0, "y1": 90.0, "z0": 697.0, "z1": 703.0},
+                              "mast_foot": {"x0": -222.0, "x1": -118.0, "y0": -55.0, "y1": 55.0, "z0": 62.0, "z1": 98.0, "source": "rev3_parts.mast_foot bounds (carriage); z = plank top to plank top + 36"},
+                              "camera_bodies": {"size": [30.0, 30.0, 21.0], "z0": 676.0, "z1": 697.0, "note": "one 30 x 30 x 21 body under the head plate at each camera position (placeholder until the camera models are known, #400 H)"},
                               "pi_box": {"x0": -258.7, "x1": -202.7, "y0": -63.0, "y1": 63.0, "z0": 75.0, "z1": 181.0},
                               "dc_converter": {"source": "carriage rev 5d (hardware/simul_rail/manual/rev3_parts.py, #591 6eacf0dd): printed plate 92 x 60 x 7 on the post rear face at z 210..270, printed DIN rail on it, converter on the rail; envelope = plate + rail + converter, widest case; z 195..285 for the DDR",
                                               "ddr_60g_5": {"x0": -268.1, "x1": -202.7, "y0": -46.0, "y1": 46.0, "z0": 195.0, "z1": 285.0, "used_with": "Pi 4"},
                                               "rsd_60g_5": {"x0": -234.7, "x1": -202.7, "y0": -64.0, "y1": 64.0, "z0": 210.0, "z1": 270.0, "used_with": "Pi 5 (128 x 60 x 25 on the plate: 128 across y, 60 high, 25 + 7 deep)"}}},
                      "front_truck_towers": {"x": [204.0, 268.0], "abs_y": [24.0, 58.0], "height_above_plank": 9.0},
-                     "belt_anchor_posts": {"x_centres": [15.0, 3033.0], "y": 0.0, "footprint": [26.0, 30.0], "y_half": 15.0, "z": [0.0, 44.0], "on": "end joist between the tubes"},
+                     "belt_anchor_posts": {"x_centres": [15.0, 3033.0], "y": 0.0, "footprint": [26.0, 30.0], "y_half": 15.0, "z": [0.0, BELT_POST_TOP_Z], "on": "end joist between the tubes", "note": "static box; the plank underside is at 43.7 (audit 2 B2: top must stay below it, carriage chooses the value)"},
+                     "truck_outer_walls": {"x_centres": TRUCK_X, "len": TRUCK_LEN, "abs_y": [60.0, 75.0], "z": [TRUCK_WALL_Z0, 42.0], "note": "the outer wall of each truck (the part that could meet a board edge; the tube bore side is left out so the boxes do not overlap the static tubes). z0 = 25 is main's requirement: the lower outer corner is chamfered up to 25 mm over y 70..78 so a board edge (top at 20) always clears; carriage to confirm the part allows it"},
                      "option_R_recessed_servo": {"adopted": False, "plank_pocket": {"x": [122.8, 168.2], "y": [-17.5, 7.3]}, "no_box_above_plank": True, "pulley_axis": [158.0, -5.1], "belt_z_above_table": 12.0, "belt_z_range": [10.5, 13.7], "idlers_hung_lower": True, "anchor_post_z": 12.0, "fails_part_checks": ["anchor post: no room for a screw row under the belt on the 8 mm base", "idler hangers: 24 mm sleeves, single M5 overstressed", "idler A: insert 0.7 mm from the pocket, must move to x 106.8 or less"], "belt_clearances_mm": {"table_top": 9.0, "saddles": 33.8, "tubes": 28.6, "end_stops": 15.3, "trucks": 8.2}, "source": "carriage item H, 2026-12-08"},
-                     "servo_cradle": {"x0": 128.0, "x1": 188.0, "y0": -24.0, "y1": 14.0, "height_above_plank_max": 40.0, "servo_size": [45.4, 24.8, 39.6], "holes": {"m4_clearance_mm": 4.5, "counterbore": [8.5, 3.0], "positions": [[134.0, -24.6], [182.0, -24.6], [158.0, 14.4]], "into": "owned M4 x 10 inserts in the plank", "pocket": "PLACEHOLDER until the servo is measured (#400)"}, "servo_axis": [158.0, -5.1], "note": "IN FRONT of the base, outside the keep-out by 0.4 mm: reach10 to collision-check the arm sweeping over x 128..188, y -24..14, z 62..102"},
+                     "servo_cradle": {"x0": 128.0, "x1": 188.0, "y0": -29.1, "y1": 18.9, "height_above_plank_max": 40.0, "servo_size": [45.4, 24.8, 39.6], "holes": {"m4_clearance_mm": 4.5, "counterbore": [8.5, 3.0], "positions": [[134.0, -24.6], [182.0, -24.6], [158.0, 14.4]], "into": "owned M4 x 10 inserts in the plank", "pocket": "PLACEHOLDER until the servo is measured (#400)"}, "servo_axis": [158.0, -5.1], "note": "IN FRONT of the base, outside the keep-out by 0.4 mm: reach10 to collision-check the arm sweeping over x 128..188, y -24..14, z 62..102"},
                      "pulley": {"axis": [158.0, -5.1], "flange_radius": 21.0}, "idlers": [{"x": 126.0, "y": 8.0, "r": 8.0}, {"x": 190.0, "y": 8.0, "r": 8.0}], "belt_anchor_x": [15.0, 3033.0], "belt_y": 0.0, "belt_z_above_table": 35.0,
                      "source": "carriage rev 3 message to geom10, 2026-12-08 (PR #591 hardware/simul_rail/tools/carriage_layout.py)"},
-        "travel": {"platform_centre_x": [c_lo, c_hi], "pan_axis_x": [c_lo + PAN_OFFSET, c_hi + PAN_OFFSET], "stroke_mm": c_hi - c_lo, "driver_stroke_mm": c_hi - c_lo - 10.0,
+        "travel": {"platform_centre_x": [c_lo, c_hi], "pan_axis_x": [c_lo + PAN_OFFSET, c_hi + PAN_OFFSET], "stroke_mm": c_hi - c_lo, "driver_stroke_mm": c_hi - c_lo - HOME_BACKOFF_MM,
+                   "driver": {"home_backoff_mm": HOME_BACKOFF_MM, "far_soft_margin_mm": FAR_SOFT_MARGIN_MM, "near_soft_margin_mm": 0.0, "note": "CarriageConfig.for_layout reads these (audit 2 B1)"},
+                   "commandable_platform_centre_x": [c_lo + HOME_BACKOFF_MM, c_hi - FAR_SOFT_MARGIN_MM], "commandable_pan_axis_x": [c_lo + PAN_OFFSET + HOME_BACKOFF_MM, c_hi + PAN_OFFSET - FAR_SOFT_MARGIN_MM],
+                   "commandable_note": "what the driver will actually accept (x = 0 is home_backoff past the stall, far soft limit is stroke - soft margin); the planner and every station / slot station must lie inside it",
                    "driver_stroke_note": "src/robot/carriage_driver.py CarriageConfig.for_layout: homing stalls at the c_lo stop, backs off home_backoff_mm (10) and defines x = 0 there, so the far stop is at x = stroke_mm = 2615.8 - 10 = 2605.8. This is the home backoff, NOT the soft margins (soft_margin_mm 20 only shortens the far soft limit to 2585.8). The platform-centre travel 134.2..2750.0 (stroke 2615.8) is unchanged since rev 5.",
                    "rule": "platform centre: tube end + 30 mm stop + truck extent (rear truck -104.2, front +268.0); pan axis = platform centre + pan_axis_offset"},
         "boards": boards, "board_station_dx": STATION_DX, "board_shift_x": BOARD_SHIFT_X, "board_base_centres_x": [567.0, 1205.0, 1843.0, 2481.0],
-        "charuco": {"dictionary": "DICT_4X4_250", "tile_w_x": TILE_W, "tile_l_y": TILE_L, "panels": panels, "tiles": tiles},
-        "captured_slots": {"pitch": SLOT_PITCH, "per_board": PER_BOARD, "spare_queens": 2, "captures_per_board": PER_BOARD - 2, "order": "n = 0 the robot's own-colour spare queen, n = 1 the other colour's (Layout.spare_slot), n >= 2 captures in order", "slots": slots,
+        "charuco": {"dictionary": "DICT_4X4_250", "tile_w_x": TILE_W, "tile_l_y": TILE_L, "panels": panels, "loose_spares": loose, "tiles": tiles},
+        "captured_slots": {"pitch": SLOT_PITCH, "per_board": PER_BOARD, "spare_queens": 2, "captures_per_board": PER_BOARD - 2, "order": "n = 0 the robot's own-colour spare queen, n = 1 the other colour's (Layout.spare_slot), n >= 2 captures in order", "overflow_to_far_end": overflow, "slot_note": "CAPACITY (rev 11): with pad 45 / pitch 57, the OSB seam at x 305 kept clear, stations inside the commandable range, the wedge sized for the base-yaw tolerance and the arm's minimum radius, a left-end field holds only " + str(left_count) + " slots per row, so board 1's last captures (n from overflow_to_far_end.from_n) are laid at the RIGHT end of the table: a carriage trip of about 1.8 m per such capture (about 26 s at 70 mm/s plus acceleration), only on the late captures of board 1. The guide and the planner must say so. If the minimum radius takes more left slots, the next lever (software only) is ONE shared spare-queen pool per row (2 of each colour) instead of 2 per board, which frees 4 slots per row; that needs a Layout.spare_slot change (slots n = 0, 1 would then be shared across the row's boards).", "slot_surface": {"z_above_table": SLOT_Z_ABOVE_TABLE, "board_top_above_table": BOARD_THICK, "note": "the real slots sit on the TABLE TOP, 20 mm below the board surface; the sim must put slot pads at z_above_table, not at board height"},
+                           "carry_base_above_plank_mm": CARRY_BASE_ABOVE_PLANK_MM, "carry_ahead_m": CARRY_AHEAD_M, "carry_note": "software constants (reach10 derivation): a held piece is carried with its base 60 mm above the plank top (servo cradle top 40 + 20) and hovered 0.20..0.35 m ahead of the pan axis, past the cradle front edge",
+                           "arm_radius_window_mm": [ARM_MIN_RADIUS_MM, ARM_MAX_RADIUS_MM], "radius_margin_mm": RADIUS_MARGIN_MM, "radius_note": "every slot lies inside [min + margin, max - margin] from the pan axis at its own station_pan_x (reach10 job 12397, rev 10)",
+                           "slots": slots,
                            "note": "15 captures + 2 spare queens per board (the robot takes only the opponent's non-king pieces; main 12-08: 15 is right). 30 captures per board do NOT fit: see PR #594. Candidate: reach NOT yet checked (reach10)."},
-        "camera_assumption": {"hfov_deg": 81.0, "image_px": [1920, 1080], "reading_rule": "The board is READ (all 64 squares and piece tops) only at its reading station (platform x = station_platform_x) with the arm parked at the stock SO-101 rest; at that position both cameras of the row see every square and piece top (parked-arm occlusion run, rev 8). Slide stations are for reaching, not for reading. Camera positions stay as listed. If the real FOV (#400 H) is narrower than 81 deg, re-run the coverage and parked-arm checks.", "status": "UNCONFIRMED: option C's assumption (81 deg horizontal over 1920 px); the user has not named the camera models (#400 H). Every coverage and occlusion number depends on it."},
+        "camera_assumption": {"hfov_deg": 81.0, "image_px": [1920, 1080], "reading_rule": "The board is READ (all 64 squares and piece tops) only at its reading station (platform x = station_platform_x) with the arm parked at the stock SO-101 rest; slide stations are for reaching, not for reading. Camera positions stay as listed. WHAT THE CAMERAS MUST BE: at each set's real king height the row's pair sees every square and piece top only if the horizontal FOV is at least min_hfov_deg_overall (88.0 deg at the war admiral's 112 mm king, 86.0 for the 95 mm kings, 82.3 for the 63 mm kings; 81 deg, option C's assumption, is NOT enough for any king above 52 mm). Re-run the coverage and parked-arm checks when the real FOV is known (#400 H)", "status": "UNCONFIRMED: option C's assumption (81 deg horizontal over 1920 px); the user has not named the camera models (#400 H). Every coverage and occlusion number depends on it."},
         "cameras": cams,
     }
 
 
+BOARD_SETS = {1: ["fide_c02", "dgt_plastic_95", "wood_war_admiral_44", "polyhaven_staunton"], 2: ["fide_c02", "polyhaven_staunton", "dgt_plastic_95", "kripner"]}   # rail_bwood.BW_SETS (the executed 10 ft boards)
+KING_MM = {"fide_c02": 95.0, "dgt_plastic_95": 95.0, "wood_war_admiral_44": 112.0, "polyhaven_staunton": 63.0, "kripner": 63.0}   # ik_chess.geometry.SET_KING_HEIGHT / mesh_profiles (kripner: the native 63 mm profile, not a measured set)
+BASE_MM = {"fide_c02": 42.8, "dgt_plastic_95": 42.5, "wood_war_admiral_44": 44.0}              # piece_sets.json (polyhaven, kripner: not in that file at this SHA)
+
+
+def with_camera_numbers(L):
+    """camera_assumption gets the MINIMUM horizontal FOV per piece set (king height) and overall: the smallest at which both cameras of a row see all 64 squares and piece tops from the board's reading station (audit 2 B4)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("camcheck", Path(__file__).with_name("check_layout_10ft_D_cameras.py"))
+    cc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cc)
+    by_set = {}
+    for name, h in KING_MM.items():
+        bs = [b for b in L["boards"] if BOARD_SETS[b["row"]][b["index"]] == name]
+        by_set[name] = {"king_mm": h, "boards": [b["id"] for b in bs], "min_hfov_deg": cc.min_hfov_deg(L, h, bs)}
+    allv = [v["min_hfov_deg"] for v in by_set.values()]
+    L["camera_assumption"]["min_hfov_deg_by_set"] = by_set
+    L["camera_assumption"]["min_hfov_deg_overall"] = None if None in allv else max(allv)
+    L["camera_assumption"]["min_hfov_note"] = "smallest horizontal FOV (1920 px wide, cameras where they are, 20 px frame margin) at which BOTH cameras of the row see all 64 squares and all 64 piece tops (king top, set's real king height) from the board's reading station; the camera choice must reach the overall value. The sets are the 10 ft executed boards (rail_bwood.BW_SETS)."
+    L["camera_assumption"]["boards_sets"] = {b["id"]: {"piece_set": BOARD_SETS[b["row"]][b["index"]], "king_mm": KING_MM[BOARD_SETS[b["row"]][b["index"]]]} for b in L["boards"]}
+    return L
+
+
 if __name__ == "__main__":
     out = Path(__file__).resolve().parents[1] / "layout_10ft_D.json"
-    out.write_text(json.dumps(build(), indent=1) + "\n")
+    out.write_text(json.dumps(with_camera_numbers(build()), indent=1) + "\n")
     print("wrote", out)
