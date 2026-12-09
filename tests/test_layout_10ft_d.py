@@ -240,3 +240,12 @@ def test_carriage_boxes_ride_with_the_carriage_in_the_scene():
     post = d.geom_xpos[ids[2]]
     pan_x = d.xpos[mw.body("r0_carriage").id][0] + 0.0388
     assert abs(post[0] - (pan_x - 0.048 - 0.190)) < 2e-3
+
+
+def test_every_slot_is_inside_the_pan_range_from_its_station():
+    """reach10's executed smoke (12-08): with the pan range +-110 deg a slot may lie at most tan(20 deg) x its lateral offset behind the pan axis. The slot's own station must satisfy it
+    (the station is the pan axis x; lateral offset = |y|, the rail line is y = 0). A left-end slot behind the arm was UNREACHABLE_FROM_STATION in rev 1 to 3."""
+    import math
+    for s in L["captured_slots"]["slots"]:
+        behind = s["station_pan_x"] - s["x"]
+        assert behind <= math.tan(math.radians(20.0)) * abs(s["y"]) + 1e-6, s

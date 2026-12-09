@@ -6,10 +6,12 @@ The JSON is the source of truth for everything downstream; this script only buil
 CHANGELOG entry for every change; every result anyone reports must name the rev it ran on.
 """
 import json
+import math
 from pathlib import Path
 
-REV = 3
+REV = 4
 CHANGELOG = [
+    "rev 4 (2026-12-08, geom10): left-end slots re-laid inside the wedge the +-110 deg pan range can serve from the pan minimum (reach10 executed smoke: a slot may lie at most 0.364 x its lateral offset behind the pan axis); left spare tiles T1a, T1b moved into the void beside the rail strip (x 55, y +-175, portrait).",
     "rev 3 (2026-12-08, geom10): FRONT-DRIVE platform (carriage rev 5; main: working design): servo cradle, pulley and idlers ahead of the base, plank 525 x 150 (x -227..298), trucks at -72.2 and +236.0, belt anchors at table x 15 and 3033; travel platform centre 134.2..2750.0, pan axis 182.2..2798.0 (board 0 corner reachable kinematically; board 3 needs only 2371). Slot stations follow the new travel.",
     "rev 2 (2026-12-08, geom10): carriage rev 4 numbers: the arm faces +x with the pan axis at platform x +48, so the front truck moves 166.2 -> 127.8 (travel: platform centre 202..2858.2, pan axis 250..2906.2), base footprint x -13.2..73.8; saddles 124 + 400k (table agent, symmetric, 160 mm off both seams); slot pitch 54.8 (widest base 42.8 + 12, as graveyard_slots_Bwood); 17 slots per board = 2 spare queens (n = 0 the robot's colour, 1 the other colour: the rig tray convention, Layout.spare_slot, first_free_slot = 2) + 15 captures; 5 x 7 slots per end side; spare ChArUco tiles turned 90 degrees (180 along x) above the slot field.",
     "rev 1 (2026-12-08, geom10, v0 from the build guide + carriage rev 3 numbers): first canonical file. NOT FROZEN; main declares the freeze.",
@@ -33,6 +35,8 @@ SADDLE_X = [124.0 + 400.0 * k for k in range(8)]   # table agent, 2026-12-08: sy
 SLOT_PITCH = 54.8                    # widest base 42.8 (fide_c02) + 12 mm for the fingers, as graveyard_slots_Bwood.json
 SLOT_COLS, SLOT_ROWS = 5, 7          # per end side: 35 slots; 2 boards x 17 (2 spare queens + 15 captures: the robot takes only the opponent's non-king pieces) = 34, 1 free
 PER_BOARD = 17
+PAN_RANGE_DEG = 110.0               # +-110 deg, reach10's executed harness (the real arm's range is NOT checked)
+WEDGE_MARGIN = 15.0
 END_MARGIN = 10.0                    # slot field starts this far from the table end and from the board edge
 RAIL_STRIP = 85.0                    # slot field starts this far from the rail line (platform is +-75)
 TILE_W, TILE_L, PANEL_GAP = 90.0, 180.0, 5.0
@@ -70,24 +74,34 @@ def build():
     xl = (END_MARGIN + (BOARD_CX[0] - BOARD_MM / 2 - END_MARGIN)) / 2          # centre of the end region
     spare_names = [("T1a", "L", 1), ("T1b", "L", -1), ("T2a", "R", 1), ("T2b", "R", -1)]
     for name, side, sgn in spare_names:
-        tiles.append({"tile": t, "name": name, "kind": "spare", "ids": [10 * t, 10 * t + 8], "x": xl if side == "L" else TABLE_X1 - xl,
-                      "y": sgn * spare_y, "w_x": TILE_L, "l_y": TILE_W})      # turned: 180 along x
+        if side == "L":                         # the wedge void beside the rail strip that no left-end slot can use (see the slots below): 90 wide in x, 180 along y
+            tiles.append({"tile": t, "name": name, "kind": "spare", "ids": [10 * t, 10 * t + 8], "x": 55.0, "y": sgn * (RAIL_STRIP + TILE_L / 2), "w_x": TILE_W, "l_y": TILE_L})
+        else:
+            tiles.append({"tile": t, "name": name, "kind": "spare", "ids": [10 * t, 10 * t + 8], "x": TABLE_X1 - xl, "y": sgn * spare_y, "w_x": TILE_L, "l_y": TILE_W})      # turned: 180 along x
         t += 1
-    # captured-piece slots: end side s (L/R) x sign: 5 cols x 6 rows, rows counted outward from the rail strip.
-    # Left end serves boards 0 and 1 of the row, right end boards 2 and 3; the first 3 rows (nearest the rail) go to the board nearer that end...
+    # captured-piece slots, 2 boards per end side, row-major outward from the rail strip, PER_BOARD each.
+    # RIGHT end (in front of the arm): SLOT_COLS x SLOT_ROWS grid. LEFT end (behind the arm at the low stop): only slots the pan range can serve from the pan minimum:
+    # pan range +-110 deg means a slot may lie at most tan(20 deg) x its lateral offset behind the pan axis (reach10's executed smoke, 12-08), so x >= pan_min - 0.364 |y| + WEDGE_MARGIN.
     region_w = BOARD_CX[0] - BOARD_MM / 2 - 2 * END_MARGIN
     x_first = END_MARGIN + (region_w - SLOT_COLS * SLOT_PITCH) / 2 + SLOT_PITCH / 2
+    pan_min = c_lo + PAN_OFFSET
     slots = []
     for row, sgn in ((1, -1), (2, 1)):
         for side in "LR":
-            boards_here = (0, 1) if side == "L" else (3, 2)       # the board nearer that end takes the first PER_BOARD slots (row-major, outward from the rail strip)
-            for k in range(SLOT_ROWS * SLOT_COLS):
-                r, c = divmod(k, SLOT_COLS)
-                if k >= 2 * PER_BOARD:
-                    break                                        # slot 35 of 35 stays free
-                xx = x_first + c * SLOT_PITCH
-                x = xx if side == "L" else TABLE_X1 - xx
-                y = sgn * (RAIL_STRIP + SLOT_PITCH / 2 + r * SLOT_PITCH)
+            boards_here = (0, 1) if side == "L" else (3, 2)       # the board nearer that end takes the first PER_BOARD slots
+            cand = []
+            for r in range(9 if side == "L" else SLOT_ROWS):
+                for c in range(SLOT_COLS):
+                    xx = x_first + c * SLOT_PITCH
+                    x = xx if side == "L" else TABLE_X1 - xx
+                    y = sgn * (RAIL_STRIP + SLOT_PITCH / 2 + r * SLOT_PITCH)
+                    if side == "L" and x < pan_min - math.tan(math.radians(PAN_RANGE_DEG - 90.0)) * abs(y) + WEDGE_MARGIN:
+                        continue
+                    if side == "L" and x - SLOT_PITCH / 2 < 55.0 + TILE_W / 2 and abs(y) - SLOT_PITCH / 2 < RAIL_STRIP + TILE_L:
+                        continue                 # the spare tile T1a / T1b sits here
+                    cand.append((x, y))
+            assert len(cand) >= 2 * PER_BOARD, (side, len(cand))
+            for k, (x, y) in enumerate(cand[: 2 * PER_BOARD]):
                 bi = boards_here[k // PER_BOARD]
                 st = min(max(x + STATION_DX, c_lo + PAN_OFFSET), c_hi + PAN_OFFSET)
                 slots.append({"board": f"R{row}B{bi}", "n": k % PER_BOARD, "x": round(x, 2), "y": round(y, 2), "z0_above_table": 0.0, "pad_mm": SLOT_PITCH - 12.0, "station_pan_x": round(st, 2)})
