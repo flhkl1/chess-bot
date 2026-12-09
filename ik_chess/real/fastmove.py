@@ -28,6 +28,9 @@ HOVER_Z = 0.075          # m over the board top: the lowest hover (the nov21 pla
 HOVER_CLEAR = 0.022      # m: the hover's TCP over the tallest piece of the session's set (hover_z)
 TALLEST = 0.055          # m: the lowest "tallest piece" a carry clears (the plastic set's king; tallest_m)
 CARRY_CLEAR = 0.012      # m: the carried piece's bottom over the tallest piece
+LOW_CARRY = True         # carry no higher than the path needs (#578 b); False: always the full carry height
+CARRY_LAT = 0.002        # m: a standing piece whose footprint is nearer the carry's straight path than the two radii plus this is "on the path" (#578 b)
+PAWN_H = 0.0345          # m: the wooden pawn (main's measure): the one piece lower than the set's tallest that a low carry clears by its own height
 COLUMN = 0.03            # m: the last part of a descent (and the first of a lift) is straight along the column
 CANDS_BATCH = 6         # grasp poses that clear, scanned for at a time; the next batch only when no place from the ones before it planned (#578)
 CANDS_MAX = 36          # ... and no more than this many in all (the planning time is the real bound)
@@ -57,6 +60,24 @@ def tallest_m(tw):
     at ~67 mm over the board, through the 73 mm king on d7. The set's tallest, not the tallest piece on the board: the wooden bishop,
     knight and rook (~62 / 50 / 48 mm) still have the plastic profiles (36 / 40 / 33 mm) in the twin, so only the set's tallest bounds them."""
     return max(TALLEST, float(tw.L.tallest))
+
+
+def low_carry_z(tw, name, ign, c_src, c_dst, gh, top_c, top_src, top_dst):
+    """The carry height (TCP over top_c, m) a carry from c_src to c_dst needs, and no more (#578 b, the low carry): the piece's base `CARRY_CLEAR` over the
+    tallest piece whose footprint is on the straight path (the two radii + CARRY_LAT), over a floor of COLUMN (the lift's straight part). A pawn counts by
+    its height (PAWN_H), every other piece by the set's tallest: the wooden bishop, knight and rook have the plastic profiles in the twin (tallest_m).
+    The clearance checks of the plan still decide whether it is clear."""
+    r_c = float(tw.mo.piece_dims(name)[0])
+    base = max(top_src, top_dst) + COLUMN
+    a, b = np.asarray(c_src, float)[:2], np.asarray(c_dst, float)[:2]
+    ab = b - a
+    for n, xy, r, h in tw.mo.obstacles(exclude=ign):
+        xy = np.asarray(xy, float)[:2]
+        t = 0.0 if ab @ ab < 1e-12 else float(np.clip((xy - a) @ ab / (ab @ ab), 0.0, 1.0))
+        if np.linalg.norm(xy - (a + t * ab)) < r_c + r + CARRY_LAT:
+            top = float(tw.L.top_at(xy))
+            base = max(base, top + (max(h, PAWN_H) if tw.mo.w.typ[n] == "P" else tallest_m(tw)) + CARRY_CLEAR)
+    return base + gh - top_c
 
 
 def hover_z(tw):
@@ -272,7 +293,7 @@ class RollBand:
 
 
 WHY = []                 # per candidate, why the last _plan_job refused it (logged by plan())
-TILTS = (0.0, 8.0, -8.0, 15.0, -15.0, 24.0, -24.0, 32.0)    # deg (the slow planner's list), the approach axis leaning away from (+) / towards (-) the pan axis: vertical first; the
+TILTS = (0.0, 8.0, -8.0, 15.0, -15.0, 24.0, -24.0, 32.0, -12.0)    # deg (the slow planner's list), the approach axis leaning away from (+) / towards (-) the pan axis: vertical first; the
                                             # rank next to the base cannot be reached with vertical jaws (b8, 2...Nc6)
 PLAN_BUDGET_S = 2.5      # s of search per pick-and-place before the move fails (the 10 s cap)
 
@@ -303,7 +324,7 @@ def _pose_table(tw, src, dst):
     d = _file_of(dst) - _file_of(src)
     got = [(int(p[0]), float(p[1]), (int(p[2]), float(p[3])) if len(p) > 3 else None)
            for p in (t["poses"].get(src) or {}).get("0" if d == 0 else ("+" if d > 0 else "-"), [])]
-    return sorted(got, key=lambda p: abs(p[1]))                  # the gentlest tilt first (the 15 deg rule); the sort is stable
+    return got                                                   # fastest motion first (real/pose_table.py), every one within the 15 deg gate
 
 
 _POSES = {}
@@ -365,6 +386,11 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
     hover = hover_z(tw)
     carry_z = max(hover, tallest_m(tw) + CARRY_CLEAR + gh)   # the held piece hangs gh under the TCP: its base CARRY_CLEAR over the tallest piece
     top_c = max(float(L.top_max), top_src, top_dst)            # ... standing anywhere on the board (a tray slot is lower: the carry stays level)
+    carry_zs = [carry_z]                                       # the heights to carry at, the first that plans and clears: the low carry (a square to a square) first
+    if not isinstance(dst, tuple) and LOW_CARRY:
+        z_low = low_carry_z(tw, name, (name,) + tuple(ignore), c_src, c_dst, gh, top_c, top_src, top_dst)
+        if z_low < carry_z - 0.004:
+            carry_zs.insert(0, z_low)
     q_s = np.asarray(q_start, float)
     p0 = np.asarray(tw.kin.fk(q_s[:5])[0], float)
     tilt0, yaw0 = tw.kin.tilt_yaw_deg(q_s[:5])
@@ -415,7 +441,15 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
     placed = [None]                  # (heading, tilt) of the place that last planned
 
     def place_search(pick, hint=None, only_hint=False):
-        """The carry and the place from one grasp pose: the first heading and tilt that solves and clears. -> (ticks, kinds, checkpoints) or None.
+        """The carry and the place from one grasp pose, at the low carry height first and then at the full one. -> (ticks, kinds, checkpoints) or None."""
+        for cz in carry_zs:
+            res = place_at(pick, cz, hint, only_hint)
+            if res is not None:
+                return res
+        return None
+
+    def place_at(pick, carry_z, hint, only_hint):
+        """The carry (at height carry_z) and the place from one grasp pose: the first heading and tilt that solves and clears. -> (ticks, kinds, checkpoints) or None.
         hint: a place (heading, tilt) to try first (the table's); only_hint: try nothing else."""
         rows_a, kinds_a, ck, qa, yaw_p, tp, ap, g_pt, g_open = pick
         tcp_p = np.asarray(tw.kin.fk(qa[-1][:5])[0], float)           # the piece in the jaw, for the carry's clearance: pressed against the fixed pad, along the jaw
@@ -566,7 +600,7 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
                     continue
                 pick = (rows, kinds, ck, qa, yaw, tp, ap, g_pt, g_open)
                 col_s = _up(g_pt, ap, COLUMN)       # a place from a pose that holds its tilt up to the carry height is found at once; one that must turn the wrist on the
-                lift = _line(g_pt, col_s, 0.01) + _line(col_s, np.r_[col_s[:2], top_c + carry_z], 0.02)      # way up (next to the base) takes a whole search to find
+                lift = _line(g_pt, col_s, 0.01) + _line(col_s, np.r_[col_s[:2], top_c + carry_zs[0]], 0.02)      # way up (next to the base) takes a whole search to find
                 if (tp, hd) not in first and _ik_path(tw, lift, yaw, qa[-1], tilt=tp) is None:      # (a table pose is known to lift: no deferral)
                     deferred.append(pick)
                     continue
@@ -753,9 +787,9 @@ def _clear(tw, rows, kinds, ign, held=None, rel=None):
     seen = float(cl.visible_range()) if hasattr(cl, "visible_range") else 0.0      # how far a reading can be trusted (#579); unknown: check every tick
     while True:
         if held is not None and kinds[i] == "carry":
-            d, who = cl.min_dist(rows[i], held=held, rel=rel, ignore=ign, detail=True, held_seen=True)
+            d, who = cl.min_dist(rows[i], held=held, rel=rel, ignore=ign, detail=True, held_seen=True, exact=True)
         else:
-            d, who = cl.min_dist(rows[i], ignore=ign, detail=True)
+            d, who = cl.min_dist(rows[i], ignore=ign, detail=True, exact=True)
         flat = who is not None and any(k in ("board", "floor") for k in (who[2], who[3]))
         if d < (MIN_CLEAR_BOARD if flat else MIN_CLEAR):
             return i, d, kinds[i], who

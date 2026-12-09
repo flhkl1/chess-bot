@@ -291,8 +291,11 @@ class Clearance:
         Tp[:3, :3] = R.reshape(3, 3)
         return np.linalg.inv(T) @ Tp
 
-    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True, held_seen=False):
-        """held_seen: the held piece's geoms get the arm geoms' contact margin for this call, so a piece within `contact_margin` of it makes a contact and a reading is valid out to `visible_range` for the carried piece as for the arm (#579); off, a piece shows only on overlap (every other caller)."""
+    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True, held_seen=False, exact=False):
+        """exact: the arm's (and the held piece's) distance to every piece within `contact_margin` is also taken from mj_geomDistance, not from the contacts alone: MuJoCo
+        reports a mesh-to-mesh contact from far less than the margin and not reliably (measured, #578: the moving jaw 9.9 mm from the king's convex parts made no contact,
+        7.8 mm did, 17 mm sometimes), so a path check that steps by the distance read can step into a piece. The fast mover's `_clear` asks for it.
+        held_seen: the held piece's geoms get the arm geoms' contact margin for this call, so a piece within `contact_margin` of it makes a contact and a reading is valid out to `visible_range` for the carried piece as for the arm (#579); off, a piece shows only on overlap (every other caller)."""
         self.n_calls += 1                  # #307: the planner's evaluation counter (the budgets count calls, not seconds)
         w, pd = self.w, self.pd
         sg_ = self._sync(pd) if inflate else (self._sync(pd) and {})      # inflate=False: the best estimate only (the executor's contact guard: the arm stands where it stands, k x sigma is a PLANNING margin)
@@ -367,6 +370,27 @@ class Clearance:
                            self.pm.body(self.pm.geom_bodyid[g2]).name)
                 if (g1 in hg or g2 in hg) and d < self.held_best:
                     self.held_best = d
+        if exact:
+            m_, xp, rb_ = self.pm, pd.geom_xpos, self.pm.geom_rbound
+            ga = np.fromiter(A, int, len(A))
+            ga = ga[(m_.geom_contype[ga] > 0) | (m_.geom_conaffinity[ga] > 0)]
+            gb_all = []
+            for n, gs in self.piece_g.items():
+                if n != held and n not in ignore:
+                    gb_all += [int(g) for g in gs if m_.geom_contype[g] > 0 or m_.geom_conaffinity[g] > 0]
+            if len(ga) and gb_all:
+                gb = np.asarray(gb_all, int)
+                gap = np.linalg.norm(xp[ga][:, None, :] - xp[gb][None, :, :], axis=2) - rb_[ga][:, None] - rb_[gb][None, :]
+                for ia, ib in zip(*np.nonzero(gap < self.contact_margin)):
+                    g1, g2 = int(ga[ia]), int(gb[ib])
+                    d = float(mujoco.mj_geomDistance(m_, pd, g1, g2, self.contact_margin, None))
+                    if sg_:
+                        d -= sg_.get(g2, 0.0) if g1 in A else sg_.get(g1, 0.0)
+                    if d < best and not (g1 in mount or g2 in mount):
+                        best = d
+                        who = (m_.geom(g1).name, m_.geom(g2).name, m_.body(m_.geom_bodyid[g1]).name, m_.body(m_.geom_bodyid[g2]).name)
+                    if (g1 in hg or g2 in hg) and d < self.held_best:
+                        self.held_best = d
         if FLOOR_IN_MODEL and floor and statics:
             fd, fwho = self.floor_clear(pd, detail=True)
             if fd < best:

@@ -95,6 +95,21 @@ def test_a_queen_carried_over_a_standing_king_keeps_its_base_above_the_king(long
     assert gap > 0.006, f"the queen's base passes {1000 * gap:.1f} mm over the king's top (CARRY_CLEAR {1000 * FM.CARRY_CLEAR:.0f} mm)"
 
 
+def test_a_queen_carried_over_a_pawn_carries_low_and_clears_it(long_twin):
+    """The low carry (#578 b): over a standing pawn the queen's base rides CARRY_CLEAR over the pawn, not over the set's tallest piece (the king, 73 mm / the queen, 81),
+    and the carried queen and the arm stay clear of the pawn at every tick."""
+    cfg, tw = long_twin
+    fen, uci = "4k3/8/8/8/8/3P4/3Q4/4K3 w - - 0 1", "d2d4"
+    board, mv = chess.Board(fen), chess.Move.from_uci(uci)
+    p = FM.plan(tw, board, mv, _rest(tw), cfg, q_end=_rest(tw), cap_s=None)
+    ign = _moved_bodies(tw, board, mv)
+    hd, hk, hwho = _carried_gap(tw, p, ign[0], ign[1:], seen=True)
+    d = min(tw.mo.cl.min_dist(q, ignore=ign, floor=False, statics=False) for q in p.traj)
+    assert hd >= FM.MIN_CLEAR and d >= FM.MIN_CLEAR, f"the carried queen is {1000 * hd:.2f} mm, the arm {1000 * d:.2f} mm from a standing piece"
+    base = _held_base(tw, p, ign[0])
+    assert float(base[:, 2].max()) - float(tw.L.top_max) < FM.tallest_m(tw) + FM.CARRY_CLEAR - 0.01, "the carry is as high as over the set's tallest piece"
+
+
 def test_a_carry_to_the_tray_stays_level_over_the_board(long_twin):
     """A capture's victim rides to the robot's tray on the table, ~25 mm under the board top: its carry stays at the board's height
     until it is over the tray (it used to slope down towards the table across the board's edge)."""
@@ -268,6 +283,23 @@ def test_d8f6_plans_inside_the_rigs_search_budget_and_stays_clear(long_twin, mon
     d = min(tw.mo.cl.min_dist(q, ignore=ign, floor=False, statics=False) for q in p.traj)
     hd, hk, hwho = _carried_gap(tw, p, ign[0], ign[1:], seen=True)
     assert d >= FM.MIN_CLEAR and hd >= FM.MIN_CLEAR, f"{uci}: arm {1000 * d:.2f} mm, carried piece {1000 * hd:.2f} mm from a standing piece (motion {p.duration_s:.1f} s, cap {FM.CAP_S:.0f} s)"
+
+
+@pytest.mark.parametrize("fen,uci", NEAR_BASE)
+def test_the_rank_8_moves_next_to_the_base_move_within_the_cap_and_stay_clear_within_15_deg(long_twin, monkeypatch, fen, uci):
+    """#578 (b): d8f6 and f8c5 plan, but the plan moves for ~16 s, over the 10 s cap (fast_cap_s) that a match enforces with no slow planner behind it.
+    Within the cap, with every tick clear for the arm and the carried piece and the jaw within 15 deg (0.05 deg of IK rounding) but the transit."""
+    monkeypatch.setattr(FM, "PLAN_BUDGET_S", 2.5)          # the rig's search budget, on a cold grasp-IK memo: the table's first pose is the plan
+    FM._IK_MEMO.clear()
+    cfg, tw = long_twin
+    board, mv = chess.Board(fen), chess.Move.from_uci(uci)
+    p = _plan(cfg, tw, fen, uci)
+    ign = _moved_bodies(tw, board, mv)
+    d = min(tw.mo.cl.min_dist(q, ignore=ign, floor=False, statics=False) for q in p.traj)
+    hd, hk, hwho = _carried_gap(tw, p, ign[0], ign[1:], seen=True)
+    tilt = max(abs(tw.kin.tilt_yaw_deg(q[:5])[0]) for q, k in zip(p.traj, p.kinds) if k != "move")
+    assert d >= FM.MIN_CLEAR and hd >= FM.MIN_CLEAR and tilt <= 15.05, f"{uci}: arm {1000 * d:.2f} mm, carried piece {1000 * hd:.2f} mm, tilt {tilt:.2f} deg"
+    assert p.duration_s <= FM.CAP_S, f"{uci}: the plan moves for {p.duration_s:.1f} s, over the {FM.CAP_S:.0f} s cap"
 
 
 @pytest.mark.xfail(strict=True, reason="#542: e8g8 (the king's lift next to the base) needs ~80-110 s of search on a cold memo, not the rig's 2.5 s: the move is made by hand")
