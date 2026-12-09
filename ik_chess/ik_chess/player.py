@@ -116,6 +116,18 @@ class Player:
         c = self.w.L.square_xy(sq)
         return c        # ("wrist": Motion.pick refines it while hovering)
 
+    def _take_spare(self, white):
+        """(body name, 0-based spare number) of the first spare queen of this colour still standing in its pool/tray slot. A promotion CONSUMES it (it leaves the slot for the
+        board). None left (the shared row pool holds 2 per colour): log the event 'spare_queen_pool_empty' and fail the promotion cleanly, before anything is touched, so the
+        caller can ask the human for a queen."""
+        L = self.w.L
+        for k in range(L.spare_per_colour):
+            name = f"{'w' if white else 'b'}_Q_{k + 1}"
+            if name in self.w.where and self.w.where[name][0] == "tray":
+                return name, k
+        self.emit("spare_queen_pool_empty", self.rk, sq=None, text=f"no {'white' if white else 'black'} spare queen left in the pool: ask the human for a queen")
+        raise Fail("promotion", f"spare queen pool empty ({'white' if white else 'black'}): ask the human for a queen")
+
     # ---- primitives --------------------------------------------------------------------------------
     def _to_graveyard(self, name, sq):
         rk = self.rk
@@ -301,13 +313,13 @@ class Player:
                 self.maybe_adjust(mover, t, thresh=CASTLE_ADJUST)
             elif mv.promotion:
                 phase = "promote_pawn"
+                spare, spare_n = (self._take_spare(white) if mv.promotion == chess.QUEEN else (None, 0))     # BEFORE the pawn moves: an empty pool must leave the board untouched
                 self._to_graveyard(mover, f)
                 if mv.promotion != chess.QUEEN:             # only spare QUEENS exist in the scene: never play an under-promotion as a queen (Art. 3.7.3.3)
                     raise Fail("promotion", f"no spare piece for under-promotion to {chess.piece_name(mv.promotion)}")
-                spare = f"{'w' if white else 'b'}_Q_1"
                 involved.add(spare)
                 phase = "promote_queen"
-                slot = self.w.L.tray_slot(*self.w.L.spare_slot(white))
+                slot = self.w.L.tray_slot(*self.w.L.spare_slot(white, spare_n))
                 self.mo.pick(spare, self.estimate(spare, None) if self.mode == "oracle" else slot[:2])
                 self.mo.place(self.w.L.square_xy(t), where=("sq", t))
                 self.maybe_adjust(spare, t)
