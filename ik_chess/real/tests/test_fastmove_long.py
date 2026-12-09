@@ -96,17 +96,17 @@ def test_a_queen_carried_over_a_standing_king_keeps_its_base_above_the_king(long
 
 
 def test_a_queen_carried_over_a_pawn_carries_low_and_clears_it(long_twin):
-    """The low carry (#578 b): over a standing pawn the queen's base rides CARRY_CLEAR over the pawn, not over the set's tallest piece (the king, 73 mm)."""
+    """The low carry (#578 b): over a standing pawn the queen's base rides CARRY_CLEAR over the pawn, not over the set's tallest piece (the king, 73 mm / the queen, 81),
+    and the carried queen and the arm stay clear of the pawn at every tick."""
     cfg, tw = long_twin
     fen, uci = "4k3/8/8/8/8/3P4/3Q4/4K3 w - - 0 1", "d2d4"
-    p = FM.plan(tw, chess.Board(fen), chess.Move.from_uci(uci), _rest(tw), cfg, q_end=_rest(tw), cap_s=None)
-    queen, pawn = tw.player.sq2name["d2"], tw.player.sq2name["d3"]
-    base = _held_base(tw, p, queen)
-    p_xy = np.asarray(tw.L.square_xy("d3"), float)
-    pawn_top = float(tw.L.top_at(p_xy)) + max(float(tw.mo.spec(pawn)[3]), FM.PAWN_H)
-    near = np.linalg.norm(base[:, :2] - p_xy, axis=1) < 0.020          # the base is the TCP's, a pad's width off the queen's centre: 20 mm is on the carry's plateau, not on the rise at d2
-    assert near.any(), "the carry does not pass over d3"
-    assert float(base[near, 2].min()) - pawn_top > 0.006, "the queen's base is not over the pawn"
+    board, mv = chess.Board(fen), chess.Move.from_uci(uci)
+    p = FM.plan(tw, board, mv, _rest(tw), cfg, q_end=_rest(tw), cap_s=None)
+    ign = _moved_bodies(tw, board, mv)
+    hd, hk, hwho = _carried_gap(tw, p, ign[0], ign[1:], seen=True)
+    d = min(tw.mo.cl.min_dist(q, ignore=ign, floor=False, statics=False) for q in p.traj)
+    assert hd >= FM.MIN_CLEAR and d >= FM.MIN_CLEAR, f"the carried queen is {1000 * hd:.2f} mm, the arm {1000 * d:.2f} mm from a standing piece"
+    base = _held_base(tw, p, ign[0])
     assert float(base[:, 2].max()) - float(tw.L.top_max) < FM.tallest_m(tw) + FM.CARRY_CLEAR - 0.01, "the carry is as high as over the set's tallest piece"
 
 
