@@ -1,0 +1,146 @@
+name: slow
+# Slow tier on GitHub (#563): every file `ci/test_tiers.txt` marks `slow`, packed into at most 12 shard jobs balanced by measured duration (ci/slow_durations.json);
+# inside a shard each file is its own pytest run with its own timeout, junit.xml and result.json, so the summary is still a per-file table.
+# NON-GATING at first (like heavy's servo 1): failures are listed in the run summary and NEVER fail the run or a PR. A later decision picks the files that gate.
+# The matrix comes from `python ci/slow_tier.py plan`, so a new slow file in ci/test_tiers.txt is picked up without editing this workflow.
+# Not run here, because heavy.yml already runs them: ik_chess/tests/test_matrix_smoke.py and ik_chess/tests/test_determinism.py (RUN_BY_HEAVY in ci/slow_tier.py).
+# Triggers: nightly at 10:00 UTC (a quiet hour; PR fast tiers need the ~20 concurrent runners), workflow_dispatch, and PRs labelled `slow-ci`.
+# Capacity: 12 shard jobs at most, max-parallel 6 by default (input `max_parallel`, 1..12), so PR fast tiers keep runners; a newer run for the same ref cancels the older one.
+# Compare two runs: python ci/slow_tier.py compare old/results.json new/results.json   (artifact `slow-summary` of each run).
+on:
+  schedule:
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "branch, tag or SHA to test (default, the workflow own commit)"
+        default: ""
+      only:
+        description: "only files whose path contains this text, for example rail"
+        default: ""
+      max_parallel:
+        description: jobs at once (1..12, default 6)
+        default: "6"
+  pull_request:
+    branches: [main]
+    types: [labeled, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  # keyed by PR number for PR runs (a label event on a merged PR has github.ref = main; see heavy.yml #547)
+  # an unrelated label event (it is skipped by the plan job) gets its own group so it cannot cancel the real run: 6 labels were added at once on #565 and cancelled each other
+  group: slow-${{ github.event.pull_request.number || github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name != 'slow-ci' && format('noise-{0}', github.event.label.name) || 'run' }}
+  cancel-in-progress: true
+env:
+  MUJOCO_GL: osmesa
+  PYOPENGL_PLATFORM: osmesa
+  PYTHONHASHSEED: "0"
+jobs:
+  plan:
+    name: plan
+    if: github.event_name != 'pull_request' || (contains(github.event.pull_request.labels.*.name, 'slow-ci') && (github.event.action != 'labeled' || github.event.label.name == 'slow-ci'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      files: ${{ steps.p.outputs.files }}
+      count: ${{ steps.p.outputs.count }}
+      max_parallel: ${{ steps.p.outputs.max_parallel }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          sparse-checkout: |
+            /ci/
+          sparse-checkout-cone-mode: false
+      - id: p
+        env:
+          ONLY: ${{ inputs.only }}
+          MP: ${{ inputs.max_parallel || '6' }}
+        run: |
+          python3 - <<'EOF'
+          import os, subprocess, json
+          mp = int(os.environ["MP"]); assert 1 <= mp <= 12, "max_parallel must be 1..12"
+          cmd = ["python3", "ci/slow_tier.py", "plan"] + (["--only", os.environ["ONLY"]] if os.environ["ONLY"] else [])
+          rows = json.loads(subprocess.check_output(cmd))
+          assert 1 <= len(rows) <= 12, f"{len(rows)} shards (max 12)"
+          n = sum(len(r["files"]) for r in rows)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("files=" + json.dumps(rows) + f"\ncount={n}\nmax_parallel={mp}\n")
+          print(n, "slow files in", len(rows), "shards:", [(r["name"], r["expected_min"]) for r in rows])
+          EOF
+  run:
+    name: ${{ matrix.f.name }} (${{ matrix.f.expected_min }} min expected)
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.f.timeout }}
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.max_parallel) }}
+      matrix:
+        f: ${{ fromJSON(needs.plan.outputs.files) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          sparse-checkout: |
+            /.github/
+            /ik_chess/
+            /src/
+            /tests/
+            /calib/
+            /ci/
+            /tools/
+            /conftest.py
+            /.gitignore
+            /pyproject.toml
+            /hardware/so101_long_print/
+            /docs/LEGACY_NAMES.md
+            /hardware/simul_rail/
+            /dataset/tools/
+            /docs/act_teleop/
+            /results/pieces/reader2/
+            /results/structural/
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4          # the workflow's own commit supplies the setup action, so any `ref` works even if it predates .github/actions
+        with:
+          path: _ci
+          sparse-checkout: .github
+      - uses: ./_ci/.github/actions/setup-ci
+      - name: Runner size
+        run: nproc; free -g; git rev-parse HEAD
+      - name: Files of this shard
+        # Always exits 0 (non-gating). run-shard keeps a deadline below the job timeout, so a hung file is a recorded `timeout` (rc 124) and a file that never started is `notrun` (rc 125), with artifacts either way.
+        env:
+          FILES: ${{ toJSON(matrix.f.files) }}
+        run: python ci/slow_tier.py run-shard --files "$FILES" --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slow-${{ matrix.f.name }}
+          path: out/
+          retention-days: 30
+  summary:
+    name: summary
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          sparse-checkout: |
+            /ci/
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+      - name: Per-file table, red tests, results.json
+        run: |
+          python3 ci/slow_tier.py summarize art summary --sha "$(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "slow files planned: ${{ needs.plan.outputs.count }}, run result: ${{ needs.run.result }} (non-gating: this job always succeeds)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slow-summary
+          path: summary/
+          retention-days: 90

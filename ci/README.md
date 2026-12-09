@@ -8,6 +8,7 @@
 |---|---|---|
 | `tests.yml` | PR into main, push to main, dispatch | fast tier in 12 shards (`python ci/run_fast.py --shard I/12`), required check `gate` |
 | `heavy.yml` | push to main, dispatch, PR labelled `full-ci` | matrix smoke (5 cells x 2 servo modes, one job each) + determinism + a summary job listing failing ids |
+| `slow.yml` | nightly 10:00 UTC, dispatch, PR labelled `slow-ci` | slow tier: one job per `slow` file of `ci/test_tiers.txt`, junit artifact each, NON-GATING, summary table (#563) |
 | `ci-run.yml` | dispatch | TEST/BUILD runner for agents: pytest selections in parallel, outputs as artifacts |
 | `.github/actions/setup-ci` | (composite) | Python 3.12, cached pip, OSMesa libs, CPU torch, pinned vla-chess (the `arm` package) |
 
@@ -69,7 +70,18 @@ Fallback, run it locally through dibs (a SimWorld is about 1 GB; per-shard RAM i
 Adding a test: put its path (or node id) in `ci/fast_tests.txt` with a `# seconds` estimate. Keep a shard under about 6 minutes. A test that is red on the trunk is marked
 `xfail(strict=True, reason="#issue: ...")` (so it fails loudly when fixed) or left out of the fast tier and tracked in the heavy report.
 
-## Heavy tier (nightly, through dibs)
+## Slow tier on GitHub (`slow.yml`, #563)
+
+Every file `ci/test_tiers.txt` marks `slow` runs, except `test_matrix_smoke.py` and `test_determinism.py`, which `heavy.yml` runs. The files are packed into at most 12 shard jobs, balanced by expected seconds (`ci/slow_durations.json` = measured GitHub wall time per file from a baseline `results.json`; files not in it use 3x their `est` in the budgets). Inside a shard each file is its own pytest run with its own timeout (3x expected, 20..300 min), `junit.xml` and `result.json`; a hung file is recorded `timeout` (rc 124), a file the shard ran out of time for is `notrun` (rc 125). The matrix is built by `python ci/slow_tier.py plan` from `ci/test_tiers.txt`, so a new slow file needs no workflow edit (rebalance now and then: `python ci/slow_tier.py durations results.json > ci/slow_durations.json`).
+**Non-gating**: every job exits 0; the run summary lists each file (pass/fail/error/timeout/notrun/crashed, counts, wall time) and the first error line of each red test. Which files gate is a later decision.
+
+    nightly 10:00 UTC (schedule, default branch only) | gh workflow run slow.yml --ref main -f ref=<sha> -f only=<path substring> -f max_parallel=6 | label a PR `slow-ci`
+    gh run download <id> -n slow-summary -D slow_new/                     # results.json + summary.md
+    python ci/slow_tier.py compare slow_old/results.json slow_new/results.json   # NEW / FIXED tests and file state changes; exit 1 on NEW
+
+At most 12 shard jobs, 6 at once by default, so PR fast tiers keep their runners. Baseline and red-file issues: #563.
+
+## Heavy tier (old dibs runner; the nightly now runs on GitHub, see above)
 
 `ci/heavy.py` submits one dibs job per test file (every file of `ik_chess/tests`, `ik_chess/real/tests`, `tests`) and three sim games (`ik_chess/scripts/play_game.py`),
 waits for them, and writes `report.md` and `heavy.json` (per-file result, seconds, peak RSS; per-game result). It holds almost no RAM itself.

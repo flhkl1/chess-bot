@@ -1,0 +1,5 @@
+{
+ "file": "tests/test_slow_tier.py",
+ "mem": "300M",
+ "est": "1m"
+}

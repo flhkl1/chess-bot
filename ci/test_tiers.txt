@@ -1,4 +1,4 @@
-# Test files NOT in the fast tier (ci/fast_tests.txt), one per line: <path> <tier>   (tier: slow = MuJoCo/long, run by the nightly heavy tier; hardware = needs the real arm, a camera or lerobot/vla-chess).
+# Test files NOT in the fast tier (ci/fast_tests.txt), one per line: <path> <tier>   (tier: slow = MuJoCo/long, run on GitHub by .github/workflows/slow.yml (nightly 10:00 UTC, dispatch, PR label `slow-ci`; one job per file, non-gating, matrix generated from this file; test_matrix_smoke and test_determinism run in heavy.yml instead, see ci/README.md); hardware = needs the real arm, a camera or lerobot/vla-chess).
 # tests/test_tier_assignment.py fails when a test_*.py is in neither file, so a new test cannot silently drop out of every gate. Tier by file NAME for now: refine as files are triaged.
 ik_chess/real/tests/test_known_failures.py slow
 ik_chess/real/tests/test_play.py slow

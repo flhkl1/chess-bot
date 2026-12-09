@@ -1,0 +1,72 @@
+{
+ "ik_chess/tests/test_planner_determinism.py": [
+  {
+   "nodes": [
+    "ik_chess/tests/test_planner_determinism.py::test_the_same_grasp_plan_is_bit_identical_idle_with_a_stalled_clock_and_under_load[w_P_4]"
+   ],
+   "weight": 3006.0
+  },
+  {
+   "nodes": [
+    "ik_chess/tests/test_planner_determinism.py::test_the_same_grasp_plan_is_bit_identical_idle_with_a_stalled_clock_and_under_load[w_N_0]"
+   ],
+   "weight": 3005.0
+  },
+  {
+   "nodes": [
+    "ik_chess/tests/test_planner_determinism.py::test_no_search_budget_in_the_planner_reads_the_clock_as_a_switch"
+   ],
+   "weight": 3.0
+  }
+ ],
+ "ik_chess/tests/test_release_slide.py": [
+  {
+   "nodes": [
+    "ik_chess/tests/test_release_slide.py::test_game_like_release_slide_at_most_2mm[bishop_c4-prelude2-f1c4]",
+    "ik_chess/tests/test_release_slide.py::test_game_like_release_slide_at_most_2mm[rook_a3-prelude0-a1a3]"
+   ],
+   "weight": 1187.0
+  },
+  {
+   "nodes": [
+    "ik_chess/tests/test_release_slide.py::test_game_like_release_slide_at_most_2mm[queen_h5-prelude1-d1h5]",
+    "ik_chess/tests/test_release_slide.py::test_post_release_slide_at_most_2mm[king-e1e2-w_K_0]",
+    "ik_chess/tests/test_release_slide.py::test_post_release_slide_at_most_2mm[queen-d1d4-w_Q_0]",
+    "ik_chess/tests/test_release_slide.py::test_post_release_slide_at_most_2mm[rook-a1a4-w_R_0]"
+   ],
+   "weight": 1275.0
+  }
+ ],
+ "ik_chess/tests/test_surface_executed.py": [
+  {
+   "nodes": [
+    "ik_chess/tests/test_surface_executed.py::test_aware_planner_seats_the_piece_on_the_surface[rollup-f2f4]",
+    "ik_chess/tests/test_surface_executed.py::test_flat_planner_control[ridge-d2d4]",
+    "ik_chess/tests/test_surface_executed.py::test_flat_planner_control[ridge-g1f3]",
+    "ik_chess/tests/test_surface_executed.py::test_aware_planner_seats_the_piece_on_the_surface[ridge-g1f3]",
+    "ik_chess/tests/test_surface_executed.py::test_aware_planner_seats_the_piece_on_the_surface[rollup-g1f3]"
+   ],
+   "weight": 2959.0
+  },
+  {
+   "nodes": [
+    "ik_chess/tests/test_surface_executed.py::test_flat_planner_control[rollup-f2f4]",
+    "ik_chess/tests/test_surface_executed.py::test_flat_planner_control[rollup-d2d4]",
+    "ik_chess/tests/test_surface_executed.py::test_flat_planner_control[rollup-g1f3]",
+    "ik_chess/tests/test_surface_executed.py::test_aware_planner_seats_the_piece_on_the_surface[ridge-d2d4]",
+    "ik_chess/tests/test_surface_executed.py::test_flat_board_baseline_executes[g1f3]"
+   ],
+   "weight": 2999.0
+  },
+  {
+   "nodes": [
+    "ik_chess/tests/test_surface_executed.py::test_flat_planner_control[ridge-f2f4]",
+    "ik_chess/tests/test_surface_executed.py::test_flat_board_baseline_executes[f2f4]",
+    "ik_chess/tests/test_surface_executed.py::test_aware_planner_seats_the_piece_on_the_surface[ridge-f2f4]",
+    "ik_chess/tests/test_surface_executed.py::test_aware_planner_seats_the_piece_on_the_surface[rollup-d2d4]",
+    "ik_chess/tests/test_surface_executed.py::test_flat_board_baseline_executes[d2d4]"
+   ],
+   "weight": 2998.0
+  }
+ ]
+}
