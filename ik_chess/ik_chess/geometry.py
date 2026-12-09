@@ -174,6 +174,7 @@ class Layout:
     rail_a_max: float = 0.4            # m/s2, the servo's acceleration limit (the driver's CarriageConfig.accel_mm_s2)
     rail_force_max: float = 154.0      # N, the servo's peak (2.94 N.m at the 38.2 mm pulley)
     extra_statics: tuple = ()          # extra fixed obstacles (simul rail: neighbour boards' pieces, strut bars): ('box'|'cyl', cx, cy, z0, hx, hy, hz) world metres; cylinders use hx as radius
+    carriage_boxes: tuple = ()         # simul rail: collision boxes that RIDE with the carriage (servo cradle, mast, Pi box, camera head, plank): ('box', cx, cy, z0, hx, hy, hz) in the carriage body's frame, metres (origin = the arm base origin, z0 above the platform top); () = none (hardware/simul_rail/layout_10ft_D.json via ik_chess/scripts/simul_layout_10ft.py)
 
     @property
     def board_top(self) -> float:

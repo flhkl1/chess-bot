@@ -1,5 +1,5 @@
 {
  "file": "tests/test_layout_10ft_d.py",
- "mem": "256M",
+ "mem": "800M",
  "est": "1m"
 }

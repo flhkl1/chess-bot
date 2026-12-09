@@ -206,3 +206,37 @@ def test_slot_order_and_trip_times_nearest_end():
         b = next(b for b in L["boards"] if b["id"] == s["board"])
         assert (s["x"] < mid) == (b["centre_x"] < mid), s                     # nearest end
         assert (s["y"] > 0) == (b["row"] == 2), s                              # same side of the rail as its board
+
+
+def test_carriage_boxes_ride_with_the_carriage_in_the_scene():
+    """MuJoCo scene build (no stepping): the platform boxes are geoms of the carriage body, so sliding the rail joint moves every one of them by exactly the slide; the layout without
+    carriage_boxes has none (default behaviour unchanged)."""
+    import sys
+    sys.path.insert(0, str(ROOT / "ik_chess"))
+    sys.path.insert(0, str(ROOT / "ik_chess" / "scripts"))
+    import mujoco
+    import numpy as np
+    import rail_bwood
+    from ik_chess import scene
+    m = _loader()
+    J = m.load()
+    Lb, _ = rail_bwood.build(m.compat_bwood(J), 1)
+    cb = m.carriage_boxes(J)
+    assert len(cb) == 5 and Lb.carriage_boxes == ()
+    plain = scene.build(Lb, with_pieces=False, arm="ext:140,150")
+    withb = scene.build(Lb.with_(carriage_boxes=cb), with_pieces=False, arm="ext:140,150")
+    mp, mw = (x[0] if isinstance(x, tuple) else x for x in (plain, withb))
+    assert not [g for g in range(mp.ngeom) if (mujoco.mj_id2name(mp, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("r0_cb")]
+    ids = [g for g in range(mw.ngeom) if (mujoco.mj_id2name(mw, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("r0_cb")]
+    assert len(ids) == 5
+    d = mujoco.MjData(mw)
+    jq = mw.joint("r0_rail").qposadr[0]
+    mujoco.mj_forward(mw, d)
+    p0 = d.geom_xpos[ids].copy()
+    d.qpos[jq] += 0.3
+    mujoco.mj_forward(mw, d)
+    assert np.allclose(d.geom_xpos[ids] - p0, [0.3, 0.0, 0.0], atol=1e-9)
+    # world position of the mast post: platform x -190 relative to the pan axis - 48
+    post = d.geom_xpos[ids[2]]
+    pan_x = d.xpos[mw.body("r0_carriage").id][0] + 0.0388
+    assert abs(post[0] - (pan_x - 0.048 - 0.190)) < 2e-3

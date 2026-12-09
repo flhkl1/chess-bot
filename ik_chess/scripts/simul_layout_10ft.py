@@ -97,3 +97,37 @@ def platform_boxes(J, platform_x):
     q = m["pi_box"]
     box(q["x0"], q["x1"], q["y0"], q["y1"], q["z0"], q["z1"])
     return tuple(out)
+
+
+BASE_TO_PAN_MM = 38.8        # so101_long.xml: the shoulder-pan axis is 38.8 mm ahead of the arm base origin (carriage rev 4); the sim's carriage body origin is the base origin
+
+
+def carriage_boxes(J, parts=("plank", "cradle", "mast", "head", "pi")):
+    """Collision boxes that RIDE with the carriage, for `Layout.with_(carriage_boxes=...)` (scene.build adds them to the carriage body, so they move with the rail joint).
+    Frame: the carriage body = the arm base origin; x ahead along the rail (the arm faces +x), z above the platform top (62 mm over the table). Metres, ('box', cx, cy, z0, hx, hy, hz).
+    Trucks are left out on purpose (they hang between the tubes, below anything the arm or a piece can touch, and would collide with the static tubes). The arm's -2.5 deg base yaw
+    shifts y by under 2 mm and is ignored."""
+    P = J["platform"]
+    top = P["top_above_table"]
+    dx = BASE_TO_PAN_MM - P["pan_axis_offset"]            # platform x -> carriage-body x
+    out = []
+
+    def box(x0, x1, y0, y1, z0, z1):                       # platform-frame mm, z above the TABLE
+        out.append(("box", ((x0 + x1) / 2 + dx) * MM, (y0 + y1) / 2 * MM, (z0 - top) * MM, (x1 - x0) / 2 * MM, (y1 - y0) / 2 * MM, (z1 - z0) * MM))
+
+    pl, m = P["plank"], P["mast"]
+    if "plank" in parts:
+        box(pl["x0"], pl["x1"], pl["y0"], pl["y1"], top - pl["thickness"], top)
+    if "cradle" in parts:
+        cr = P["servo_cradle"]
+        box(cr["x0"], cr["x1"], cr["y0"], cr["y1"], top, top + cr["height_above_plank_max"])
+    if "mast" in parts:
+        s = m["post_size"] / 2
+        box(m["post_x"] - s, m["post_x"] + s, m["post_y"] - s, m["post_y"] + s, m["z0"], m["z1"])
+    if "head" in parts:
+        h = m["camera_head"]
+        box(h["x0"], h["x1"], h["y0"], h["y1"], h["z0"], h["z1"])
+    if "pi" in parts:
+        q = m["pi_box"]
+        box(q["x0"], q["x1"], q["y0"], q["y1"], q["z0"], q["z1"])
+    return tuple(out)
