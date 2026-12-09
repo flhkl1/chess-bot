@@ -379,10 +379,12 @@ class Session:
             rep.verified, rep.note = self.verify(board, mv, before)
         return rep
 
-    def fast_move(self, board: chess.Board, mv: chess.Move, plan=None) -> MoveReport:
+    def fast_move(self, board: chess.Board, mv: chess.Move, plan=None, where=None, cap_s="default") -> MoveReport:
         """One board move by the fast path (fastmove.py, 2026-12-04: a 10 s hard cap, smooth): planned from where the arm stands (the ready pose
         first when it is parked), run through the same Replayer and safety layers; no trip home, no camera check (the grasp check stays).
-        Raises fastmove.FastPlanError when it cannot plan the move inside the cap. -> MoveReport."""
+        Raises fastmove.FastPlanError when it cannot plan the move inside the cap. -> MoveReport.
+        where: {square: (x, y) m} the off-centre pieces' measured positions (the same dict robot_move takes as offsets); cap_s: the cap on
+        planning + motion (default FM.CAP_S; None: no cap)."""
         from . import fastmove as FM
         if self.at_home(self.q_now()):
             self.go_ready(board)
@@ -392,7 +394,7 @@ class Session:
             self.out(f"  the arm is {np.degrees(np.abs(np.asarray(plan.traj[0][:5]) - np.asarray(q0[:5])).max()):.0f} deg from where the prepared plan starts: planning again")
             plan = None
         if plan is None:
-            plan = FM.plan(self.twin, board, mv, q0, self.cfg)
+            plan = FM.plan(self.twin, board, mv, q0, self.cfg, where=where, **({} if cap_s == "default" else {"cap_s": cap_s}))
         else:                                                       # it starts exactly where the arm is (within 0.08 rad of the prepared start):
             n = min(len(plan.traj), 25)                             # the offset fades out over the first half second, smoothly
             w = 0.5 * (1.0 + np.cos(np.linspace(0.0, np.pi, n)))
@@ -405,6 +407,28 @@ class Session:
         self.out("  " + rep.note)
         self.event("fast_move", move=mv.uci(), plan_s=round(t1 - t0, 3), move_s=round(t2 - t1, 2), planned_s=round(plan.duration_s, 2), total_s=round(t2 - t0, 2))
         return rep
+
+    def move_fast_first(self, board: chess.Board, mv: chess.Move, offsets=None, scan_offsets=None, budget_s=2.5, cap_s=None, **kw) -> MoveReport:
+        """robot_move with the fast mover tried first (#598: the slow physics planner takes 10-200 s a move, the fast one 0.5-3 s): fast_move with
+        `budget_s` s of grasp search (FM.PLAN_BUDGET_S, the rig's 2.5 s) and no cap on planning + motion (cap_s; the match's 10 s cap is not the
+        runner's); when it cannot plan the move (FastPlanError: a promotion, a square it finds no clear grasp on, out of budget) the slow planner
+        moves it: robot_move(board, mv, offsets, scan_offsets=..., **kw). Hover mode and `from_here`/`verify` calls go the slow way (the fast path
+        has no camera check, and hover mode must not descend). The fallback is logged (event "fast_fallback") with the reason."""
+        from . import fastmove as FM
+        if self.mode == HOVER or kw.get("from_here"):
+            return self.robot_move(board, mv, offsets, scan_offsets=scan_offsets, **kw)
+        where = {**(scan_offsets or {}), **(offsets or {})} or None
+        old = FM.PLAN_BUDGET_S
+        FM.PLAN_BUDGET_S = budget_s
+        try:
+            return self.fast_move(board, mv, where=where, cap_s=cap_s)
+        except FM.FastPlanError as e:
+            why = str(e)[:300]
+            self.out(f"  no fast plan for {mv.uci()} ({why}): the slow planner moves it")
+            self.event("fast_fallback", move=mv.uci(), why=why)
+        finally:
+            FM.PLAN_BUDGET_S = old
+        return self.robot_move(board, mv, offsets, scan_offsets=scan_offsets, **kw)
 
     def open_jaw_here(self, deg=12.0, seconds=1.0):
         """Open the gripper to `deg` where the arm stands (the arm joints are re-sent as they are): after a run stopped at a grasp, so a piece in the
