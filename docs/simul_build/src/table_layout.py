@@ -1,0 +1,127 @@
+"""The 10 ft table frame: positions, cut list, nail count, saddle screw check, brace clearance. Run: python3 table_layout.py
+Everything in inches unless a name ends in _mm. x is along the table from the top's end (= the frame's end: the frame is FLUSH with the 120 in top);
+y across from the rail line (y = 0); z up from the floor. Written for guide sections 1, 2 and 4 and sheet A (agent "table", 2026-12-08).
+The top's length (120 in) is the one parameter that moves everything: change TOP_IN and re-run; nothing else is typed by hand except the
+member sizes. ASSUMPTIONS are marked. Nothing here is built or tested."""
+import math, itertools
+from shapely.geometry import Polygon, box
+from shapely import affinity
+IN = 25.4
+TOP_IN = 120.0                        # 10 ft top = 3048 mm (S7 7.1); the frame is the same length (flush), see the guide's section 2
+WIDTH_IN = 47.75                      # frame width (S7 7.1); the 48 in OSB overhangs 1/8 in each side
+T, H = 1.5, 3.5                       # a 2x4: 1.5 x 3.5 in
+JOIST_LEN = WIDTH_IN - 2*T            # 44.75
+RAIL_BOARD = 92.25                    # the store's 2x4x92-1/4 (#00418)
+EXT = TOP_IN - RAIL_BOARD             # 27.75: the extension piece that makes the rail 120 in
+SISTER = 21.0                         # sister board across the rail joint (10-1/2 in each side)
+SEAM = 12.0                           # OSB end strips 12 in; seams at 12 and 108 in
+LEG, BRACE, KERF = 29.5, 15.0, 0.125
+Z_RAIL_TOP = 29.5; Z_RAIL_BOT = Z_RAIL_TOP - H
+# ------------------------------------------------------------------ joists (centres)
+SEAMS = [SEAM, TOP_IN - SEAM]
+JOISTS_IN = [SEAMS[0] + 16*k for k in range(7)]                      # 12, 28, ..., 108 (the 7 interior joists; pitch 16 in)
+assert abs(JOISTS_IN[-1] - SEAMS[1]) < 1e-9
+END_J = [T/2, TOP_IN - T/2]                                        # end joists, centres
+ALL_J = sorted(END_J + JOISTS_IN)
+JOINT = RAIL_BOARD                                                 # the rail butt joint, x from the rail's factory end
+JOINT_J = 92.25                                                    # the joist at x = 92 is moved 1/4 in to centre on the joint (92.25)
+J_MOVED = {92.0: JOINT_J}
+JC = [J_MOVED.get(c, c) for c in ALL_J]
+def faces(c): return (c - T/2, c + T/2)
+# ------------------------------------------------------------------ stringer blocks (between joist faces), per tube line
+BLOCKS = []
+for a, b in zip(JC[:-1], JC[1:]):
+    BLOCKS.append((faces(a)[1], faces(b)[0]))                      # clear gap between joist faces: the block fills it (cut to the gap, a 1/4 in short is fine)
+# ------------------------------------------------------------------ saddles (mm)
+SADDLE_L, SCREW_DX = 40.0, 12.5                                     # option_d_parts.py saddle(): 40 long, screws at +-12.5
+SADDLE_X = [124.0 + 400.0*k for k in range(8)]                      # symmetric about 1524 (= 3048/2)
+SEAMS_MM = [s*IN for s in SEAMS]
+def check_saddles(verbose=False):
+    rows = []; ok = True
+    for s in SADDLE_X:
+        scr = [s - SCREW_DX, s + SCREW_DX]
+        seam_gap = min(abs(s - sm) for sm in SEAMS_MM) - SADDLE_L/2     # clear distance from the saddle foot to a seam
+        # which wood is under each screw, and how far to the nearest end-grain joint
+        info = []
+        for x in scr:
+            for (a, b), name in zip(BLOCKS, [f"block{i}" for i in range(len(BLOCKS))]):
+                if a*IN <= x <= b*IN:
+                    info.append((name, round(min(x - a*IN, b*IN - x), 1)))
+            for c in JC:
+                lo, hi = faces(c)
+                if lo*IN <= x <= hi*IN: info.append((f"joist@{c}", round(min(x - lo*IN, hi*IN - x), 1)))
+        enough = len(info) == 2 and all(d >= 25 for _, d in info)    # at least 25 mm from any end-grain joint
+        ok &= enough and seam_gap >= 25
+        rows.append((s, round(seam_gap, 1), info))
+    return ok, rows
+# ------------------------------------------------------------------ cut list (bin pack on 92-1/4 in boards, kerf 1/8)
+BLOCK_STD = 14.25                                                    # interior blocks: the gaps are 14.5, except 14.75 and 14.25 beside the moved joist; all cut 14-1/4
+END_BLOCK = round(faces(JC[1])[0] - faces(JC[0])[1], 4)             # 9.75
+def piece_list():
+    p = [("extension", EXT)]*2 + [("sister", SISTER)]*2 + [("joist", JOIST_LEN)]*9
+    p += [("block", BLOCK_STD)]*12 + [("end block", END_BLOCK)]*4
+    p += [("leg", LEG)]*6 + [("brace", BRACE)]*8
+    return p
+def pack(pcs, cap=RAIL_BOARD):
+    boards = []
+    for name, L in sorted(pcs, key=lambda t: -t[1]):
+        for b in boards:
+            used = sum(l for _, l in b) + KERF*(len(b))             # a kerf after every piece already on the board
+            if used + L <= cap + 1e-9: b.append((name, L)); break
+        else: boards.append([(name, L)])
+    return boards
+def cuts(boards): return sum(len(b) for b in boards)
+# ------------------------------------------------------------------ nails (10d) per the schedule in guide section 2
+def nails():
+    n = {}
+    n["joist ends to rails (9 joists x 2 ends x 3)"] = 9*2*3
+    n["stringer blocks, 2 per end through the joist (16 x 2 x 2)"] = 16*2*2
+    n["legs: 4 through the rail + 2 through the joist (6 legs)"] = 6*(4+2)
+    n["knee braces: 4 through the rail or joist + 2 toe nails (8)"] = 8*(4+2)
+    n["rail splices: 6 per side, 2 sides, 2 rails"] = 6*2*2
+    perim = 2*(TOP_IN + 48); seams = 2*2*48
+    n["OSB edges, 6 in o.c. (outer edge)"] = math.ceil(perim/6)
+    n["OSB seams, both edges, 6 in o.c."] = math.ceil(seams/6)
+    n["OSB field nails on the 5 interior joists, 12 in o.c. (4 each)"] = 5*4
+    return n
+# ------------------------------------------------------------------ knee brace clearance in the x-z plane against a rail's inner face
+def brace_fit():
+    """Corner leg against the seam joist's +x face (x 12.75 to 16.25). The along brace lies FLAT ON THE RAIL'S INNER FACE, beside the leg, its lower end against
+    the leg's edge. The next joist's end (x 27.25 to 28.75, z 26 to 29.5) butts the same face, so the part of the brace above z = 26 must stop short of it."""
+    leg_edge = faces(JC[1])[1] + H            # seam joist face + leg width
+    jx0 = faces(JC[2])[0]                     # next joist's near face
+    best = None
+    for th in range(35, 81):
+        for zl10 in range(100, 260):          # z of the lower-left corner of the brace, 10 to 26 in
+            zl = zl10/10
+            rect = affinity.rotate(box(0, 0, BRACE, H), th, origin=(0, 0))
+            rect = affinity.translate(rect, leg_edge - rect.bounds[0], zl)
+            x0, z0, x1, z1 = rect.bounds
+            if x0 < leg_edge - 1e-6 or z1 > Z_RAIL_TOP - 0.25: continue
+            joist_end = box(jx0 - 0.5, Z_RAIL_BOT, jx0 + T, Z_RAIL_TOP)
+            if rect.intersects(joist_end) and rect.intersection(joist_end).area > 1e-6: continue
+            overlap_rail = rect.intersection(box(0, Z_RAIL_BOT, 200, Z_RAIL_TOP)).area   # area of the brace inside the rail's z band: where the nails go
+            if overlap_rail < 6.0: continue
+            cand = (th, zl, round(x1, 2), round(z1, 2), round(overlap_rail, 1))
+            if best is None or th < best[0] or (th == best[0] and overlap_rail > best[4]): best = cand
+    return leg_edge, jx0, best
+# ------------------------------------------------------------------ store arithmetic (S7 7.2 as printed)
+S7_LINES = [("epoxy", 1, 5.98), ("spade bit", 1, 7.97), ("M5x40 screw 2pc", 4, 1.95), ("M5 washer 4pc", 2, 2.97), ("10d nails 1 lb", 3, 7.37), ("#8x1-1/2 bugle 50pk", 1, 6.87),
+            ("5/16 nylock 15pk", 2, 4.57), ("5/16x1 hex bolt 50pk", 1, 11.98), ("2x4x92-1/4", 14, 3.65), ("OSB 7/16", 2, 13.63), ("plywood 2x2", 1, 15.98), ("EMT 10ft", 2, 14.84)]
+def store(lines=S7_LINES):
+    sub = round(sum(q*p for _, q, p in lines), 2); tax = round(sub*0.105, 2); return sub, tax, round(sub + tax, 2)
+if __name__ == "__main__":
+    print("rail extension", EXT, "in; joint on joist centre", JOINT_J)
+    print("joist centres (in):", JC, "\n (mm):", [round(c*IN, 1) for c in JC])
+    print("block gaps (in):", block_lengths := [round(b - a, 3) for a, b in BLOCKS])
+    ok, rows = check_saddles()
+    for r in rows: print(r)
+    print("all 16 saddles ok (25 mm from every seam and joint):", ok)
+    pcs = piece_list(); bs = pack(pcs)
+    print("pieces", len(pcs), "boards needed beyond the 2 rails:", len(bs), "cuts:", cuts(bs)); 
+    for i, b in enumerate(bs, 3): print(" board", i, [f"{n} {l}" for n, l in b], "used", round(sum(l for _, l in b) + KERF*len(b), 3), "left", round(RAIL_BOARD - sum(l for _, l in b) - KERF*len(b), 3))
+    n = nails(); tot = sum(n.values())
+    for k, v in n.items(): print(f"  {v:4d}  {k}")
+    print("nails", tot, "+10 % spare ->", math.ceil(tot*1.1), "boxes at 57:", math.ceil(tot*1.1/57), "at 69:", math.ceil(tot*1.1/69))
+    print("brace fit (leg edge, next joist face, best (angle deg, z lower, x max, z max, in-rail area):", brace_fit())
+    print("S7 7.2 total (sub, tax, total):", store())

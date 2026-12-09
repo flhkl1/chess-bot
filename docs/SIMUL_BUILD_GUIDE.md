@@ -24,7 +24,7 @@ title: "Simul chess system: build guide (10 ft table, one long arm on a rail)"
 
 ![A. Whole system from above: top surface and frame (to scale)](simul_build/a_overview_plan.png)
 
-*Sheet A.* Top view of the table (boards, ChArUco panels, tubes, saddles, stops, platform at both ends) and the frame under it. Numbers from S7 7.1, RS, D, CH.
+*Sheet A.* Top view of the table (boards, ChArUco panels, tubes, saddles, stops, platform at both ends) and the frame under it. Panel A: boards, panels, slots, platform and travel are read from `layout_10ft_D.json` rev 2 (geom10, PR #594); saddles and the frame are `docs/simul_build/src/table_layout.py` (table agent). Panel B: frame plan (120 in, flush with the top). Panel C: one rail from the side (legs, braces, joint). Source: `docs/simul_build/src/fig_a.py`.
 
 ![B1. Cross-section at a truck](simul_build/b1_cross_section.png)
 
@@ -88,9 +88,9 @@ D's total PLA estimate: about 650 g. The grams are D's estimates, the hours are 
 
 ## 1. Store trip (Home Depot Emeryville #627, 3838 Hollis St)
 
-**Phone checklist (public, do not edit):** https://claude.ai/artifact/HfoH18WwDkQQeSCCprjCJS
+**Phone checklist (public, do not edit):** https://claude.ai/artifact/HfoH18WwDkQQeSCCprjCJS . **It is out of date after this revision (nails: 3 boxes there, 6 here; the cut list changed). Main publishes a new private checklist after the freeze; until then this section is the list.** Revision: table agent, 2026-12-08, against geometry file `layout_10ft_D.json` rev 2 (PR #594). **Not frozen: hold the lumber, OSB and tubes until main says the geometry is frozen.**
 
-Walking order by aisle. Prices are S7 7.2 (read 12-05); the total includes tax.
+Walking order by aisle. Prices are S7 7.2 (listings read 12-05); only the nails line changed. The total includes tax.
 
 | Aisle / bay | Item | Model # / Internet # / SKU | Qty | Unit | Line |
 |---|---|---|---|---|---|
@@ -98,66 +98,104 @@ Walking order by aisle. Prices are S7 7.2 (read 12-05); the total includes tax.
 | 18 / 013 | Diablo 1-1/2 x 6 in spade bit | DSP2170 / 312953378 / 1005269769 | 1 | $7.97 | $7.97 |
 | 20 / 007 | Everbilt M5-0.8 x 40 mm pan head screw, 2 pc | 836611 / 321071559 / 1008004698 | 4 | $1.95 | $7.80 |
 | 20 / (ask) | Everbilt M5 stainless flat washer, 4 pc | 864408 | 2 | $2.97 | $5.94 |
-| 20 / 008 | Grip-Rite 10d vinyl-coated common nails, 1 lb (the tile does not give the count; the table needs about 170 nails, so 3 boxes of about 60: **check the count on the box**, buy a 4th if under 57) | 10CTDC1 / 100159571 / 332577 | 3 | $7.37 | $22.11 |
-| 20 / 011 | Everbilt #8 x 1-1/2 in bugle screws, 50 pk (32 needed) | 802682 / 204283332 / 157687 | 1 | $6.87 | $6.87 |
+| 20 / 008 | Grip-Rite 10d vinyl-coated common nails, 1 lb (**the count is not on the tile: CHECK the box.** Bright 10d runs 63 to 66 per lb from search snippets, not this SKU. The nail schedule below needs 334, so buy for 368: **6 boxes, a 7th if a box holds under 62**) | 10CTDC1 / 100159571 / 332577 | **6** (was 3) | $7.37 | **$44.22** (was $22.11) |
+| 20 / 011 | Everbilt #8 x 1-1/2 in bugle screws, 50 pk (32 saddle screws + 4 end-stop screws = 36 needed) | 802682 / 204283332 / 157687 | 1 | $6.87 | $6.87 |
 | 20 / 017 | Everbilt 5/16-18 nylon lock nut, 15 pk | 802622 / 204325605 / 141879 | 2 | $4.57 | $9.14 |
 | 20 / 019 | Everbilt 5/16-18 x 1 in hex bolt, 50 pk (1 in stock) | 800710 / 204281546 / 504645 | 1 | $11.98 | $11.98 |
 | 22 / 001 | 2x4x92-1/4 in #2 premium fir, hand-picked straight | 00418 / 302284244 / 603503 | **14** | $3.65 | $51.10 |
 | 22 / EC1 | OSB 7/16 4x8, whole, flat | 386081 / 202106230 / 386081 | **2** | $13.63 | $27.26 |
 | 27 / 003 | ProWood 23/32 in 2 x 2 ft sanded plywood panel (the plank) | 109121 / 202093835 / 300950 | 1 | $15.98 | $15.98 |
 | 45 / 003 | Wheatland 3/4 in x 10 ft EMT, no couplings, **not cut** | 0550110000 / 202068040 / 203114 | 2 | $14.84 | $29.68 |
-| | **Subtotal / tax 10.5 % / total** | | | | **$201.81 / $21.19 / $223.00** |
+| | **Subtotal / tax 10.5 % / total** | | | | **$223.92 / $23.51 / $247.43** |
 
-Optional (skip if you own it): sanding sheets $6.98, Titebond 5063 $3.98, HDX 24 in bungee $3.28, Stanley 48 in level $14.97 (the level is your straightedge for the rail strips), total $29.21 + tax. **CHECK IN STORE (not priced):** a handsaw, only if the store refuses the 6 in plank rip or the 12 in OSB strips; 10 ft 2x4s (would replace the rail piece-and-sister joint; re-add the list if you swap).
+Arithmetic: 5.98 + 7.97 + 7.80 + 5.94 + 44.22 + 6.87 + 9.14 + 11.98 + 51.10 + 27.26 + 15.98 + 29.68 = 223.92 (S7's own sum with 3 boxes, 201.81, re-added and correct). Tax 223.92 x 0.105 = 23.51. Whole build: $247.43 + $71.97 (online) + $19.00 (truck) = **$338.40**, plus optional items, the M3 screws, servo shipping and everything marked CHECK.
 
-**Whole build as S7 states it:** $223.00 (Home Depot, tax in) + $71.97 (online) + $19.00 (truck) = **$313.97**, plus optional $32.28, M3 screws $15.78, servo shipping, and everything marked CHECK in this guide (cameras, hub, buck, mast, wire).
+**Third tube for bench test 5 (your call, main recommends it):** +1 EMT $14.84, +$1.56 tax = $16.40 (same listing).
 
-**Truck rental:** Emeryville Rental Center #627, (510) 450-8418. 10' flatbed T250, **$19.00 per 75 min**. Carries the two 10 ft tubes, the 2 OSB sheets and the 92-1/4 in boards. Age 21+, license, insurance proof, credit card, refuel before return (`shopping_list.md`). Ask for the cuts before renting, or rent after: 75 minutes must not be spent at the saw.
+Optional (skip if you own it): sanding sheets $6.98, Titebond 5063 $3.98, HDX 24 in bungee $3.28, Stanley 48 in level $14.97 (the straightedge for the rail line), total $29.21 + tax. **CHECK IN STORE (not priced):** a handsaw, only if the store refuses the 6 in plank rip or the 12 in OSB strips. **Optional swap, not needed:** two 10 ft 2x4s as one-piece rails (120 in, no joint, no extensions, no sisters). No listing was read: price, stock and bow are unknown, so nothing here depends on them. If the store has straight ones, the swap removes the 2 extensions and 2 sisters but changes nothing else in the frame (the joist at 92-1/4 goes back to 92).
 
-### Cut list (ask the associate: 42 stud cuts exceed a courtesy allowance; straight crosscuts, kerf 1/8 in)
+**What changed in this revision, and why:** (1) the frame is 120 in, **flush with the top** (S7: 116-1/4 in with 1-7/8 in of top overhanging each end). The overhang left the top's end-edge nails (3/8 in in) over air, and put the end stops and belt anchors on bare OSB. (2) The rail joint: S7's 92-1/4 + 24 in joint fell 2-1/8 in off its nearest joist. Now 92-1/4 + 27-3/4 in, and the joist at 92 in is moved 1/4 in to 92-1/4 so the joint sits on its centre. (3) The 4 corner legs sit against the seam joists, not in the corners (section 2 step 5 says why). (4) The nail count (3 to 6 boxes). Nothing else on the list changed.
+
+**Truck rental:** Emeryville Rental Center #627, (510) 450-8418. 10' flatbed T250, **$19.00 per 75 min**. Carries the two 10 ft tubes (120 in, no margin in a 10 ft bed: ask the bed length at pickup), the 2 OSB sheets and the 92-1/4 in boards. Age 21+, license, insurance proof, credit card, refuel before return (`shopping_list.md`). Ask for the cuts before renting, or rent after: 75 minutes must not be spent at the saw.
+
+### Cut list (ask the associate: 45 stud cuts exceed a courtesy allowance; straight crosscuts, kerf 1/8 in; measure from a factory end)
 
 | Board (#00418) | Cuts | Result |
 |---|---|---|
 | 1, 2 | none | the two rails, 92-1/4 in |
-| 3 | 24, 24, 21, 21 in | 2 rail extensions + 2 sister boards |
-| 4, 5, 6, 7 | 44-3/4 then 44-3/4 (2 cuts each = 8) | 8 joists |
-| 8 | 44-3/4, then 4 x 7-7/8 (5 cuts) | the 9th joist + 4 end stringer blocks |
-| 9, 10 | 6 x 14-1/2 in each (12 cuts) | 12 interior stringer blocks |
-| 11 | 29-1/2 x 3 | 3 legs |
-| 12 | 29-1/2, then 4 x 15 | 1 leg + 4 knee braces |
-| 13 | 4 x 15 | the 4 along-the-rail braces |
-| 14 | 29-1/2 x 2 | the 2 middle legs |
-| OSB sheet 1 | none | |
-| OSB sheet 2 | 12 in, then 12 in more | the 2 end strips 12 x 48 in (the 72 in rest is spare; 12 in is at the usual minimum cut: ask) |
+| 3, 4, 5, 6 | 44-3/4 then 44-3/4 (2 cuts each = 8) | 8 joists |
+| 7 | 44-3/4, then 4 x 9-3/4 (5 cuts) | the 9th joist + 4 end stringer blocks |
+| 8, 9 | 6 x 14-1/4 in each (12 cuts) | 12 interior stringer blocks |
+| 10, 11 | 29-1/2 x 3 each (6 cuts) | 6 legs (4 corner + 2 middle) |
+| 12 | 27-3/4, 27-3/4, 21 (3 cuts) | 2 rail extensions + 1 sister board |
+| 13 | 21, then 4 x 15 (5 cuts) | 1 sister board + 4 knee braces |
+| 14 | 6 x 15 (6 cuts) | 4 knee braces + **2 spares** (racking-test fallback, section 2 step 8) |
+| OSB sheet 1 | none | the middle of the top |
+| OSB sheet 2 | 12 in, then 12 in more (2 cuts across the 48 in width) | the 2 end strips 12 x 48 in (the 72 in rest is spare; 12 in is the usual minimum cut width: ask) |
 | Plywood 2 x 2 ft | 17-3/4 in off, then a 6 in rip | the plank 17-3/4 x 6 in (= 450 x 150 mm); the rip is under the 12 in minimum: ask, else cut at home |
+
+Check of the sums with 1/8 in kerf (script `docs/simul_build/src/table_layout.py`): boards 3 to 6 use 89-3/4 of 92-1/4 in; board 7 84-3/8; boards 8, 9 86-1/4; boards 10, 11 88-7/8 (3 legs); board 12 76-7/8; board 13 81-5/8; board 14 90-3/4. All fit. Pieces needed: 2 rails, 2 extensions, 2 sisters, 9 joists, 12 + 4 blocks, 6 legs, 8 braces (+2 spares): 14 boards exactly as S7 bought.
 
 At home: nothing on the tubes (uncut; deburr the ends with the sanding sheet). Keep the **receipt for the tubes** (see section 3).
 
 ## 2. Build the table
 
-Build upside down on a flat floor. Positions along the table from one end, x = 0 at the top's end (sheet A). The frame is 116-1/4 x 47-3/4 in; the top is 120 in, so it overhangs 47.6 mm each end.
+The table is built from the numbers in this section and on sheet A. They come from `docs/simul_build/src/table_layout.py`, which also checks them (saddle screws, cuts, nails, brace clearance). **All lengths are inches, measured from the end of the table (x = 0 is the outer face of the end joist = the end of the rails = the end of the top).** Build **upside down** on a flat floor: the rails lie on their top edges, so every member's top is flush by construction. The frame is **120 x 47-3/4 in** and the top is 120 x 48 in, so they are flush at the ends; the top overhangs 1/8 in on each long side.
 
-1. **Rails (long members):** two 92-1/4 in boards, each continued by a 24 in piece, with a 21 in sister board nailed across the joint (10-1/2 in each side), 6 nails per side: 116-1/4 in. S7 says the joint is "butted on a joist". With S7's joist positions the 92-1/4 in board ends 1-3/8 in past the edge of the joist at 90-1/8 in: see Inconsistencies, and decide the joint on the floor.
-2. **Joists:** 9 pieces 44-3/4 in on edge between the rails: 2 at the ends, 7 at 10-1/8, 26-1/8, 42-1/8, 58-1/8, 74-1/8, 90-1/8, 106-1/8 in from the frame end (16 in pitch). In table x (mm): 305, 711, 1118, 1524, 1930, 2337, 2743 (derived).
-3. **Stringer blocks** under the tube lines (y = +-41 mm): 8 per line, 6 of 14-1/2 in and 2 of 7-7/8 in, on edge between the joists, tops flush with the rails. Pre-drill 3 mm where saddle screws will land, so they do not split the edge.
-4. **Legs:** 4 corner legs 29-1/2 in in the inside corners (wide face against the rail) + **2 middle legs** under the long rails at the centre (a 116 in rail sags about 3 mm without them, about 0.2 mm with them: estimate). **8 knee braces**, 15 in: 4 across (leg to end joist, about 45 degrees) and 4 along. Attachment points of the 4 along-rail braces are NOT SPECIFIED in S7 or the 8 ft doc.
-5. **Flip, top:** the 4x8 OSB sheet in the middle plus two 12 x 48 in strips, one per end. Seams 12 in from each end, each over a joist (x = 305 and 2743). Nail sheet edges 3/8 in in, every 6 in. Check flatness of the two rail strips (y = +-41) with the straightedge: flat to 1 mm; sand or shim if not. A saddle screw must not sit across a seam.
-6. **Racking test (before any rail part goes on):** push a long side with 50 N (a 5 kg weight over a pulley or a spring scale), dial indicator on the top: **0.5 mm or less along and across**, and **1 mm or less sag** at mid-span under 100 N on the middle of the top. S7's estimate for this table: 0.1 mm along, 0.5 mm across, about 14 Hz along and 6 Hz across (scaled by hand, not re-run). If it fails: add 2 more 15 in braces from the 33 in left on board 14 and glue the joints (Titebond, optional list).
+**Members (2x4 on edge unless said, 1-1/2 x 3-1/2 in, tops flush with the rails):**
 
-## 3. Bench test the truck on 1 m of tube (before bonding anything)
+| Member | Count | Where (x in inches from the end) | mm |
+|---|---|---|---|
+| Rails | 2 | one 92-1/4 board (x 0 to 92-1/4) + one 27-3/4 piece (92-1/4 to 120); joint centred on the joist at 92-1/4 | joint 2343 |
+| Sister boards, 21 in | 2 | on the **outer** face of each rail, centred on the joint (81-3/4 to 102-3/4) | |
+| End joists, 44-3/4 | 2 | flush with the rail ends: x 0 to 1-1/2 and 118-1/2 to 120 | centres 19, 3029 |
+| Interior joists, 44-3/4 | 7 | centres 12, 28, 44, 60, 76, **92-1/4**, 108 (the one at 92-1/4 is moved 1/4 in off its 16 in grid to centre on the rail joint) | 305, 711, 1118, 1524, 1930, 2343, 2743 |
+| Stringer blocks | 16 | 8 per tube line, y = +-41 mm (centre line of the block on the tube line): between joist faces. End blocks 9-3/4 in (x 1-1/2 to 11-1/4 and 108-3/4 to 118-1/2); interior blocks 14-1/4 in, pushed against the joist on their low-x side (the gaps are 14-1/2, 14-3/4 beside the moved joist, and 14-1/4) | |
+| Legs, 29-1/2 | 4 corner + 2 middle | corner: x 12-3/4 to 16-1/4 and 103-3/4 to 107-1/4 (against the seam joist's inner face); middle: x 60-3/4 to 64-1/4 (against the middle joist's +x face); wide face against the rail's inner face; top flush with the rail top | |
+| Across braces (15 in) | 4 | one per corner leg, flat on the seam joist's inner face, about 45 degrees | |
+| Along braces (15 in) | 4 | one per corner leg, flat on the rail's inner face, about 61 degrees | |
+
+1. **Rails and joint.** Lay the two 92-1/4 boards and the two 27-3/4 pieces on the floor, tops down, the pieces butted end to end with no gap. Nail a 21 in sister on the OUTER face, centred on the joint, 6 nails on each side of it (two rows of 3, staggered). 10d nails (3 in) go through the 1-1/2 sister and 1-1/2 rail and stop about 1/16 in short of the far face: drive to flush, do not let a tip come through. **Why this joint:** S7 butted the 24 in piece "on a joist", but its own joist grid (10-1/8, 26-1/8, ... 90-1/8, 106-1/8 in from the frame end) puts the 92-1/4 in joint 1-3/8 in past the face of the joist at 90-1/8 (2-1/8 in from its centre). Here the joint is 27-3/4 + 92-1/4 = 120 and the joist is centred on it.
+2. **Joists.** Mark the centres from the table above on both rails (from x = 0 at a factory end; the extension carries marks measured from the same end). Nail each joist between the rails, 3 nails per end through the rail (into the joist's end grain), joist ends tight to the rail. The joist at 92-1/4 takes 2 nails from each of the two rail pieces (each rail end bears 3/4 in on the joist), kept 3/8 in or more from the joist's edges. Check the diagonals of the frame are equal within 1/8 in before moving on.
+3. **Stringer blocks.** Mark y = +-41 mm (1-5/8 in) from the table's centre line on the end joists and the first interior joist, snap a line, and set the blocks centred on it. Nail each block end through the joist: **2 nails per end** (through the joist's far face, so build outward from one end). Pre-drill nothing now; the saddle screws are pre-drilled when the top is on. Every block lies between two joist faces and is 1/4 in short of one of them at most: do not force a block that is long; trim it.
+4. **Legs.** Lay each leg flat on the floor beside the rail so its top end is flush with the rail top (the floor), wide face against the rail's inner face. Corner legs: tight against the **+x face of the seam joist at 12** (and the -x face of the one at 108). 4 nails through the rail into the leg, **2 through the seam joist's far face into the leg's edge**. Middle legs (one per rail): tight against the +x face of the middle joist at 60, 4 nails through the rail, 2 through the joist's -x face. Each nail through the 1-1/2 rail goes the full 1-1/2 thickness of the leg: drive to flush.
+5. **Knee braces (this was NOT SPECIFIED; derived from a geometry check, script `table_layout.brace_fit`).** *Why the corner legs moved:* with a leg in the corner (x 1-1/2 to 5) a 15 in brace along the rail would have to stop inside the 6-1/4 in between the leg and the seam joist at 12. The joist ends butt the rail's inner face over its whole top 3-1/2 in, so a brace lying on that face collides with them; 6-1/4 in is too short for a brace to bear on the rail. With the leg against the seam joist there are 11 in before the next joist.
+   - **Along brace** (4): a 15 in board, square cuts, lying FLAT on the rail's inner face beside the corner leg, on the middle side of the leg (toward x = 60). Its lower corner touches the leg's edge and is **15 in below the rail's top edge** (z about 14-1/2 in from the floor when standing); it leans about **61 degrees from the rail** so its far end finishes **1/4 in below the rail's top edge and at least 1/2 in short of the next joist's face** (the next joist's end is on the same face from z 26 to 29-1/2). 4 nails through the rail's outer face into the brace's upper half, 2 toe nails (one each side) through the lower end into the leg. Mirror it at the other end. The geometry check gives 61 degrees with 0.65 in clear of the joist; at 45 degrees it hits the joist.
+   - **Across brace** (4): a 15 in board lying flat on the seam joist's inner face (the +x face of the joist at 12, the -x face of the one at 108), beside the leg, on the middle side. Its lower end corner touches the leg's inner face, about 13 in below the rail top, running up to the middle about 45 degrees; far end 1/4 in below the top edge. 4 nails through the joist's far face into the brace, 2 toe nails into the leg. It clears the stringer blocks (the brace stays more than 7 in from the middle line).
+   - The mid legs carry no brace at first; the two spare braces (board 14) are the racking-test fallback (step 8): across braces on the mid legs, same way as the corner ones.
+6. **Flip, top.** Flip the frame. Lay OSB sheet 1 in the middle (x 12 to 108) so its two short edges lie on the seam joists' centres, and the two 12 in strips at the ends, the cut edges butted to it with a 1/8 in gap. Nail the sheet 3/8 in in from each edge every 6 in (the outer edge lands on the end joist, rail or seam joist; at the seams each sheet's nails are 3/8 in from the seam, inside the 1-1/2 joist), and every 12 in down the 5 interior joists (the seam and end joists are already covered). **Sink the nail heads along the end strips' edges: the captured-piece slots sit there.** Check flatness of the two tube lines (y = +-41) with the straightedge: flat to 1 mm; sand or shim if not.
+7. **Nail schedule (10d, count to buy):** joist ends 54, stringer blocks 64, legs 36, braces 48, rail splices 24, OSB outer edge 56, OSB seams 32, OSB field 20 = **334**; with 10 % spare **368 = 6 boxes at about 63 per box** (CHECK the count on the box). S7's "about 170" was not derived from a schedule and is replaced.
+8. **Racking test (before any rail part goes on).** Inputs and outputs come from `table_model.py` (new section "10 ft table, own inputs"), re-run for this table, not scaled. **Inputs:** lumber 1,192 in = 54.3 kg (4.2 kg per 92-1/4 board, assumed), OSB 120 x 48 in = 25.0 kg (assumed 20 kg per 4x8), 2 EMT tubes 3.6 kg, platform + trucks + arm + cameras 8 kg (assumed), 8 boards with pieces 16 kg (assumed): **91 kg without the boards, 107 kg with them**. 6 legs, 4 corner legs braced both ways, nailed joints 1 N/um per nail (assumed), E = 9,000 N/mm2, leg height 0.75 m. **Outputs (estimates):**
+
+   | Quantity | Predicted | Pass criterion (measured) |
+   |---|---|---|
+   | Along (x), 50 N at the top | 0.09 mm, 12.5 Hz (11.6 Hz with boards) | at most 0.5 mm (5 times the prediction: along, the braces carry it; more means loose braces) |
+   | Across (y), 50 N at the top of a long side | 0.48 mm, 5.4 Hz (5.0 Hz with boards) | at most **1.0 mm** (S7 asked 0.5 mm; the model says 0.48, so 0.5 would fail a table that behaves as designed) |
+   | Sag, 100 N on the middle of the top over the middle joist, dial on the top | 0.15 mm (0.79 mm with NO middle legs) | at most **0.5 mm** (S7's 1 mm would pass a table with no middle legs) |
+   | Sag, 100 N at x = 1000, mid-bay | 0.22 mm | at most 0.5 mm |
+   | 200 N push along x on an end stop's top (carriage stall plus a bump, assumed) | 0.36 mm | at most 1.0 mm |
+   | 500 N straight down on the very end | 0.80 mm at the rail tips | at most 1.5 mm |
+
+   How: push with a 5 kg weight over a pulley or a spring scale at top height; dial indicator on a stand fixed to the wall or the floor, not to the table. Rail sag under the table's own weight is 0.09 mm with the middle legs and **2.8 mm without** them. **If across is 1.0 to 2.0 mm:** nail the 2 spare braces as across braces on the middle legs, the same way as the corner ones (predicted across 0.32 mm). **If anything is worse:** stop and look for a loose joint, glue the joists (Titebond, optional list); do not go on to the rail.
+   **Tipping (same model):** about the long leg line safety 9.3 bare, 10.9 with boards; about the end leg line 14.9 bare and 17.5 with boards (arm fault torque 29 N.m treated as external). **A person on the end edge (the legs are 14-1/2 in in from the ends):** 400 N leaning 8.2, 1,000 N sitting or standing 3.3 (still above 3). The end cantilever bounces at about 36 Hz (rails only). Tell people not to sit on the end.
+   **Frequency matters to the cameras:** the across mode is about 5 Hz. Wood joints damp it a little; a 5 Hz mode with 3 % damping (assumed) rings for about 1 s per e-fold, so the **"wait 2 s after a move" rule (C, 37 Hz mast) is NOT enough for the table**: measure the ring-down at the first power-on (a tap on a long side with a phone accelerometer or the camera's own image jitter) and set the settle wait from it.
+
+## 3. Bench test the truck on a whole tube (before bonding anything)
 
 D's rule: do not go on until the truck passes. You need the truck, 6 bearings, 6 axles, 2 saddles, a plywood scrap (the real plank works), a dial indicator, a luggage scale or a 2 kg weight, and a 0.5 m stick. **Dial indicator, luggage scale: not on any shopping list: CHECK.**
 
-**Without cutting a tube:** S7 keeps both 10 ft tubes uncut so they can be returned if the test fails (section 9). D's bench test used "1 m of the conduit cut from a 10 ft piece you will use anyway": do NOT do that. Instead lay one **whole** tube on 2 saddles 600 mm apart near its end, truck on the tube, and **do not bond it** (hold it with clamps or tape). Do tests 1 to 4 that way.
+**Without cutting or bonding a tube.** S7 keeps both 10 ft tubes uncut so they can be returned if the test fails (section 9). D's bench test cut a 1 m piece and bonded it: do NOT do that. **Rig (recommended):** the finished table, after the racking test. Screw the first 4 saddles of one tube line (x = 124, 524, 924, 1324; section 4 step 1), lay **one whole tube** in them from the end, **not bonded**; hold it down on the saddles with 2 clamps or tape. Do tests 1 to 4 on it, on the stretch x = 124 to 1324. The saddles then sit on their real stringer blocks, so the truck's vertical stiffness includes the real table support (model: 3.3 N/um in series, so the combined truck stiffness is expected to be 0.46 N/um, about 44 um at 20 N, not D's 0.53). **Alternative rig if you test before the table exists:** 2 saddles 600 mm apart screwed to a straight 2x4 at least 1 m long, no table support in the numbers.
 
-**Test 5 is the conflict.** It bonds the tube, runs 20 passes, parks 24 h under preload and pulls the tube up with 30 N. That can groove or glue the tube, which may make it unreturnable. Options (this is yours to choose, see open questions): do 5 on a tube you will keep anyway and decide on IMC from tests 1 to 4 alone; or buy a third tube (S7 7.2 price $14.84, before tax) as the sacrificial test tube.
+**Returnability caveat:** tests 1 to 4 roll the truck over about 1 m of one tube. D predicts that the first passes leave a faint shiny track (Hertz estimate, plastic at about 1 N per bearing). Whether the store takes a tube back with that mark is not known: **ask at the desk when you buy the tubes** (the staff's word, not this guide's).
+
+**Test 5 is the conflict.** It bonds the tube, runs 20 passes, parks 24 h under preload and pulls the tube up with 30 N. That can groove or glue the tube, which may make it unreturnable. Options (yours to choose): do 5 on a tube you will keep anyway and decide on IMC from tests 1 to 4 alone, or **buy a 3rd tube as the sacrificial test tube ($14.84 + tax $1.56 = $16.40; main recommends this)**. With a 3rd tube, run ALL five tests on it and leave both rail tubes unmarked.
 
 | Test | How | Expected (estimate) | Go |
 |---|---|---|---|
 | 1. Rolling | pull the truck with the scale along 1 m | 2 to 5 N, smooth | under 8 N, no catch at the saddles |
 | 2. Rattle | 2 N up and down at the end of a 0.5 m lever, dial at the tip | under 0.3 mm | under 0.3 mm (set the preload screws, firm finger push) |
-| 3. Vertical stiffness | 20 N straight down on the truck, dial on the plywood | 14 to 40 um | under 80 um (at least 0.25 N/um) |
-| 4. Tip, 10 N.m | 20 N at 0.5 m on the lever along the tube, dial at the tip | about 58 mrad for one truck | under 100 mrad |
+| 3. Vertical stiffness | 20 N straight down on the truck, dial on the plywood | on the table rig 44 um (0.46 N/um); on a rigid rig 14 to 40 um | under 80 um (at least 0.25 N/um) |
+| 4. Tip, 10 N.m | 20 N at 0.5 m on the lever along the tube, dial at the tip; keep the tube clamped to its saddles, or it lifts | about 58 mrad for one truck | under 100 mrad |
 | 5. Dent, creep, bond | 20 passes on one spot, park 24 h with preload, re-test 1 and 3, run a fingernail across the track, pull the tube up at a saddle with 30 N | shiny track 1 to 2 mm wide that stops growing; push and k within 15 % | no groove you can feel, preload within 15 %, bond holds 30 N |
 
 If 3 or 5 fail: return the two tubes (receipt, uncut) and switch to 3/4 in rigid or IMC conduit (OD 26.7, wall about 2.3, 4 times stiffer per truck; the truck file takes `TUBE_OD`). **The IMC item and price were not read: CHECK IN STORE.**
@@ -166,11 +204,13 @@ If 3 or 5 fail: return the two tubes (receipt, uncut) and switch to 3/4 in rigid
 
 ## 4. Rail
 
-1. Screw the **16 saddles** to the top: 2 x #8 x 1-1/2 in through the OSB into a stringer block or joist (32 screws, one pack), 8 per tube, **400 mm pitch** (S7 7.1). The exact positions are **NOT SPECIFIED** (sheet A draws a symmetric 400 mm pitch starting at x = 124, which is my choice). Rule: every screw into wood, none across a seam (x = 305, 2743) or a joist-to-block end-grain joint, saddle webs on the tube line y = +-41 and all 16 in a straight line (straightedge).
-2. Slide 2 trucks onto each tube from the end (150 mm apart), lower the tube with its trucks onto the saddles, bond each tube to each saddle (Gorilla epoxy, or VHB). Tubes uncut: flush with both table ends, deburr the ends.
+Positions are table x in mm from the end of the top (the frame is flush, so frame x = table x). The sheet-A rail drawing and `layout_10ft_D.json` (rev 2) carry the same numbers.
+
+1. **Saddles (16, 8 per tube line, y = +-41).** Centres **x = 124, 524, 924, 1324, 1724, 2124, 2524, 2924** (124 + 400 k, symmetric about 1524, the 400 mm pitch of S7). Each saddle is 40 mm long with its 2 screws at x +-12.5 mm from its centre (OP), so the screws are at 111.5/136.5, 511.5/536.5, ... 2911.5/2936.5. Each saddle lies over its own stringer block, one saddle per block: the screws are at least **73 mm from any block end or joist face** (minimum 73.4 mm at the end blocks), and the foot of the nearest saddle to a seam (x = 305 or 2743) is **160.8 mm** clear (the 124 saddle spans 104 to 144, and no saddle foot is within 160 mm of a seam). No screw is across a seam or a joist-to-block joint. Snap a chalk line at y = +-41 along the whole top first; screw 2 x #8 x 1-1/2 in bugle (32 screws) through the OSB into the block, pre-drilled 3 mm through the OSB and 9 mm into the block; **set the saddles on the line with a straightedge before the last turn.**
+2. Slide 2 trucks onto each tube from the end (the trucks' mutual distance is carriage rev 3: platform x = -140 and +166.2, i.e. 306.2 mm apart; set them at the right end of the tube for the build, they roll), **then slide the end stop onto each tube end** (its bore is closed: a stop goes on after the trucks, from the end that has no truck), lower the tube onto the saddles and bond each tube to each saddle (Gorilla epoxy, or VHB). Tubes uncut: flush with both table ends, deburr the ends. One 0.85 oz syringe of epoxy for 16 bonds is tight: mix a little at a time, or add VHB.
 3. **Straightness:** the tubes must be within 1 mm of straight over the platform's length: the plank clears the tube by only 2 mm and the trucks clear the OSB by 2 mm. They do not have to be parallel (the support rail's holes are slotted).
 4. **Preload:** push each top bearing down with its 2 M3 screws until a firm finger push (20 to 30 N) moves the truck, no rattle.
-5. **End stops:** clamp one at each tube end, 30 mm long, bumper slot 8 mm (printed; the shopper dropped the rubber bumpers). Platform-centre travel is then 137 to 2911 mm (30 mm stop + 107 mm truck half length each end, S7 7.1).
+5. **End stops:** one per tube end, 30 mm long, **table x 0 to 30 and 3018 to 3048** (stop and tube end flush), centred on the tube line (y 16 to 66 mm). Each stop sits on the **end joist** (x 0 to 38.1 and 3010 to 3048, full width between the rails) and is held by 2 screws, #8 x 1-1/2 in, at y = 22 and 60 mm, pre-drilled 3 mm, 4 screws in all (counted in the 36). Behind each stop (x 38 and up) is the 9-3/4 in end stringer block on the same tube line, so a push outward on the stop is carried by the end joist backed by the block. Bumper slot 8 mm (printed; the shopper dropped the rubber bumpers). **Platform-centre travel is 202 to 2819.8 mm** (rev 3, trucks at platform x = -140 and +166.2: stop face at 30 mm plus the truck's far end: 202 - 140 - 32 = 30; 2819.8 + 166.2 + 32 = 3018); pan-axis travel 250 to 2867.8 mm with the 48 mm offset (not measured). **The geometry file rev 2 already carries a newer front-truck position (+127.8, so platform-centre travel 202 to 2858.2 and pan axis 250 to 2906.2); the carriage agent owns that number and will push it: follow the file, not this sentence.** The belt anchor bars (carriage design) sit at table x about 15 and 3033: over the end joists too, so screws there land in wood. The captured-piece slots (geometry file) start at x about 10 on the same strips: the stops' screws are under the stops and the strip is flat (only 3/8 in nail heads at the edge, sunk).
 
 ## 5. Carriage (rev 3, DRAFT, every item here is the agent's call; you can override any of it)
 
@@ -242,9 +282,9 @@ Every conflict found between D rev 2, S7 and the other sources, with the resolut
 | 1 | Axles | M8 x 25 bolts + M8 nylon lock nuts (26) | 5/16-18 x 1 in bolts + nylon lock nuts (shopper swap) | Buy S7's; test-fit one in the first printed truck. 5/16 (7.94 mm) fits the 8.4 mm slot and the 8 mm bearing bore, but the 0.4 mm longer bolt and taller nut eat the 0.5 mm margin to the 34 mm limit. Fall back to M8: CHECK IN STORE | D, parts_check_d.json, OP, S7 7.2 |
 | 2 | Bearings | 26 (24 + 2 idlers); yaml 30 | S7 7.4: 30 needed, buys 40 | 26 used; 40 bought gives spares | D, yaml, S7 7.4 |
 | 3 | Belt | 3 m; stroke about 2.4 m | 5 m; about 3.4 m needed | 5 m (3 m is too short for 3048 mm of tube plus the S-bend and tails) | D, S7 7.1, 7.4 |
-| 4 | Saddles | 7 per tube (8 ft yaml, 14 total) | 8 per tube, 400 mm (16 total); D print table also says 16 | 16, 8 per tube; positions NOT SPECIFIED (400 mm pitch) | yaml, D, S7 7.1 |
+| 4 | Saddles | 7 per tube (8 ft yaml, 14 total) | 8 per tube, 400 mm (16 total); D print table also says 16 | 16, 8 per tube at x = 124 + 400 k, each over its own stringer block (section 4 step 1); checked by `table_layout.py` | yaml, D, S7 7.1 |
 | 5 | Tube length | cut to 92 in (8 ft step 5) | uncut 10 ft, flush both ends | uncut | D step 5, S7 7.1 |
-| 6 | Travel | about 2.4 m between stops; `stroke_mm` 2300 (driver default) / 2350 (D step 11) / 2290 (A) | platform-centre travel 137 to 2911 = 2774 mm; belt 3.4 m | **Rev 3 (trucks moved, agent's call): 202 to 2819.8 = 2617.8 mm** (pan axis 250 to 2867.8): set `stroke_mm` 2618; RS limits still say 184.7 to 2253.7 (8 ft). Section 4 step 5 still quotes 137 to 2911 (not mine to edit): the table agent must align it. | S7 7.1, RS, carriage_driver.py, carriage_layout.py |
+| 6 | Travel | about 2.4 m between stops; `stroke_mm` 2300 (driver default) / 2350 (D step 11) / 2290 (A) | platform-centre travel 137 to 2911 = 2774 mm; belt 3.4 m | **Rev 3 (trucks moved, agent's call): 202 to 2819.8 = 2617.8 mm** (pan axis 250 to 2867.8): set `stroke_mm` 2618; RS limits still say 184.7 to 2253.7 (8 ft). Section 4 step 5 now quotes 202 to 2819.8. | S7 7.1, RS, carriage_driver.py, carriage_layout.py |
 | 7 | Board centres vs stops | #345 scans used the 8 ft limits (board 1 centre 262.2 mm) | 10 ft: board 1 centre 567, station 397 | scans extrapolated by +353 mm of end travel: see reach status | #345, S7 section 6 |
 | 8 | Plank | D: 450 x 150 mm | S7 7.2: 23/32 in 2 x 2 ft panel cut to 17-3/4 x 6 in | same thing (450.85 x 152.4 mm); no conflict | D, S7 |
 | 9 | Saddle screws | M5 x 16 into table inserts | #8 x 1-1/2 in bugle wood screws (32) | #8 wood screws, the table is wood | D step 3, S7 7.2 |
@@ -254,7 +294,7 @@ Every conflict found between D rev 2, S7 and the other sources, with the resolut
 | 13 | Tube cutter | needed to cut 92 in | tubes uncut, no cutter | none bought | S7 7.2 |
 | 14 | "Do not buy until bench test passes" | D step 1 | S7: one store trip, buy all | one trip; keep receipts, tubes uncut and unbonded until tests 1 to 4 pass | D, S7 7.5 |
 | 15 | Bench test vs return | D: cut a 1 m piece and bond/groove it | S7 7.5: tubes stay uncut for return | whole-tube test, no bonding; test 5 conflict raised in section 3 | D, S7 7.5 |
-| 16 | Rail butt joint | S7 7.1: rail piece butted on a joist | S7 joist positions put the joint 1-3/8 in off the joist at 90-1/8 in | the 21 in sister board covers it; decide on the floor | S7 7.1 (its own conflict) |
+| 16 | Rail butt joint | S7 7.1: rail piece butted on a joist | S7 joist positions put the joint 1-3/8 in off the joist at 90-1/8 in | **Fixed:** frame 120 in flush with the top, rail = 92-1/4 + 27-3/4 in, and the joist at 92 in moved 1/4 in to centre on the joint at 92-1/4; 21 in sister on the outside (section 2 step 1) | S7 7.1 (its own conflict) |
 | 17 | ChArUco layout | CH: written for 8 ft, 8.2 mm end margin, "table is full" | 10 ft: 313 mm each end | panels in the gaps as CH; end margin free; side table still unplaced | CH, S7 |
 | 18 | Power | D step 11, user: servo 7 on the arm's supply | A 6.5, 6.5b: servo 7 on its own 12 V 3 A, V+ cut; C: 24 V feed and bucks | ONE 12 V >= 10 A supply, 10 A fuse at the supply end, no V+ cut (rev 3; agent's call, the user can override; sheet D, section 6.5) | A, C, D, carriage |
 | 19 | Wire gauge | D step 10: 12 V pair | C: 12 V in 0.5 mm2 over 4 m drops 2.28 V at 8.3 A | 14 AWG (2.5 mm2) fine-strand silicone: 0.46 V at 8.3 A (rev 3, agent's call) | C, D |
@@ -273,6 +313,14 @@ Every conflict found between D rev 2, S7 and the other sources, with the resolut
 | 32 | Print kit hybrid frame | `ANTI_TIP.md`: 6 bolts, toe clamps, 176 x 135 footprint | user: 4 x M5, no clamps; plank 150 wide | designed for the 4-lug frame; the hybrid does not fit the plank | ANTI_TIP.md |
 | 33 | Arm facing | guide: arm faces +x | the front lug pair (y +-40) is at plate x = 17.2, -x of the pan axis | NOT SETTLED; in the #400 checks | base_frame_spec.json |
 | 34 | Base to servo clearance | none | spring-post keep-out r 79.6 about the pan axis, height unknown | cradle placed outside it (0.4 mm margin); if the post is low enough the cradle could move about 25 mm closer | base_plate.png |
+| 35 | Nail count | S7 7.2: about 170 nails, 3 boxes of about 60 | a schedule for the 10 ft frame and top (section 2 step 7) needs 334; 368 with 10 % spare | **6 boxes** (+$22.11); count per box CHECK | S7 7.2, table_layout.py |
+| 36 | Frame length and top overhang | S7 7.1: frame 116-1/4 in under a 120 in top, 1-7/8 in overhang each end | edge nails 3/8 in in land over air; stops and belt anchors sit on bare OSB (carriage found this) | frame 120 in, flush; end joists under the stops | S7 7.1, carriage |
+| 37 | Corner legs and along braces | S7 7.1: legs in the inside corners; 8 braces, along-rail attachments NOT SPECIFIED | a 15 in brace on the rail face cannot clear the seam joist at 12 from a corner leg (joist ends butt that face from z 26 to 29-1/2) | corner legs against the seam joists (x 12-3/4 to 16-1/4); braces specified in section 2 step 5; geometry checked, not built | table_layout.py brace_fit |
+| 38 | Racking criteria | S7: 0.5 mm along and across, 1 mm sag | model: 0.09 along, 0.48 across, 0.15 sag; 0.79 sag with no middle legs | along 0.5, across 1.0, sag 0.5 mm (section 2 step 8): 0.5 across would fail a table that behaves as designed, 1 mm sag would pass a table with no middle legs | table_model.py |
+| 39 | Mid-table dimensions | S7 7.1: 2 mid legs 'at the centre'; 75 kg table | 14-1/2 in end legs; mass 91 kg without boards, 107 kg with | mid leg against the joist at 60; mass from the lumber list | table_model.py |
+| 40 | Parts yaml | `simul_table_parts.yaml` is the 8 ft table (7 saddles per tube at 70..2272, 92 in tubes, 8 boards, 2 boxes of nails, 18 cuts, tube cutter) | this guide | the yaml is stale and NOT updated here; regenerate it from the frozen geometry | yaml |
+| 41 | Table top height | `layout_10ft_D.json` table_top_z_world 737 | legs 29-1/2 in + 7/16 in OSB = 29-15/16 in = 760.4 mm above the floor | height above the floor is 760 mm (a sim world offset may differ: geom10 to confirm it is only an offset) | S7 yaml, geometry file |
+| 42 | S7 section 6 overhang numbers | 'cut 405 mm off a 10 ft tube for 150 mm of overhang' | 3048 - (2337 + 300) = 411 mm (and 111 for 300 mm, not 105) | superseded by the 10 ft table; noted only | S7 section 6 |
 
 ## Reach and the HOLD on boards (evidence)
 
@@ -299,10 +347,10 @@ Every conflict found between D rev 2, S7 and the other sources, with the resolut
 
 ## What is NOT known / not tested
 
-- Nothing is built, printed, bought or tested. Every stiffness number (2,021 N.m/rad roll in rev 3, 14 Hz and 6 Hz frame, 15 Hz mast with foot compliance assumed) is an estimate; the 10 ft sway and sag were scaled by hand, not re-run through `table_model.py`.
+- Nothing is built, printed, bought or tested. Every stiffness number (2,021 N.m/rad roll in rev 3, 12.5 Hz and 5.4 Hz frame (re-run), 15 Hz mast with foot compliance assumed) is an estimate; the table's sway, sag, tipping and end-cantilever numbers were re-run through `table_model.py` for the 10 ft frame (91 kg, 12.5 Hz along, 5.4 Hz across: section 2 step 8; its inputs are assumptions, the racking test is the check).
 - Truck geometry never printed; 2 mm clearances (plank over tube, truck over OSB); EMT wall 1.07 mm and OD 23.4 mm are nominal (measure).
 - Servo horn pattern and cradle pocket (placeholders, #400); printed GT2 teeth; holding torque at power off; real arm offset (+48 mm?); real end-stop error of the ChArUco localiser.
 - Reach on the 10 ft table (see above): kinematic, extrapolated, no executed slides.
-- Not in any source: saddle x positions, along-rail brace attachments, real pan-axis position (+48 assumed), spring-post height, insert pilot size and holding load, belt anchor strength on the OSB overhang, servo cradle, pulley hub and horn patterns, hub/buck/supply models, bus adapter model, camera models, captured-piece slots, hours per print.
+- Not in any source: real pan-axis position (+48 assumed), spring-post height, insert pilot size and holding load, belt anchor strength on the end joist, servo cradle, pulley hub and horn patterns, hub/buck/supply models, bus adapter model, camera models, captured-piece slots, hours per print.
 - Software: PR #481, #482 and the rail-aware planner (#220) are drafts; RS knows only the 8 ft table.
 - No price in this guide is an estimate: everything not read from a listing says CHECK.
