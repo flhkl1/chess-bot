@@ -80,7 +80,7 @@ def test_10ft_limits_and_driver_stroke_come_from_the_layout_file():
 
 # ---- ONE layout file: this branch carries a COPY of #594's hardware/simul_rail/layout_10ft_D.json until #594 lands on main (then the copy is removed by a merge from main, never a rebase) ----
 PIN_REV = 13
-PIN_SHA256 = "1a71be104c812a9e0a3928ea51a21f2213a8fcfd22f4a17e9b0c0b4ada4c6cf6"      # same pin as tests/test_layout_10ft_d.py in #594: bump both together
+PIN_SHA256 = "b7fed5b7f6e6b2f883d6e43d76dd2a4f6dfd2fa076ead886d8b918375aac33e6"      # same pin as tests/test_layout_10ft_d.py in #594: bump both together
 PIN_DRIVER_STROKE_MM = 2605.8
 
 
