@@ -289,7 +289,7 @@ def test_file_boxes_match_the_stl_bounds_of_the_printed_parts():
 
 # ---- one file, no drift: the same pin sits in tests/test_rail_stops.py of the software-constants PR (#596), which carries a COPY of this file until #594 lands ----
 PIN_REV = 12
-PIN_SHA256 = "363db128bdc7a378d367b87c63dc325a32b20282159415e86336fbfee39bedad"
+PIN_SHA256 = "add3469ec641ebcf5658ff77d7423c94a14653631a3bcc22fec484efdc3a65c2"
 PIN_DRIVER_STROKE_MM = 2605.8          # CarriageConfig.for_layout().stroke_mm = travel.stroke_mm - home_backoff_mm (10)
 
 
@@ -374,7 +374,7 @@ def test_far_limit_localization_is_a_named_physical_test_with_a_sim_result_insid
     t = L["camera_assumption"]["far_limit_localization_test"]
     assert L["camera_assumption"]["tiles_at_travel_limits"]["limit_hi"] == 0              # T2a/T2b stay loose (main, 2026-12-08)
     assert {"name", "procedure", "pass", "tolerance_status", "fallback", "sim_check", "sim_result"} <= set(t)
-    assert "3 mm" in t["pass"] and "0.3 deg" in t["pass"] and "mount T2a and T2b" in t["fallback"] and t["tolerance_status"].startswith("PROPOSED")
+    assert "3 mm" in t["pass"] and "0.3 deg" in t["pass"] and "mount T2a and T2b" in t["fallback"] and t["tolerance_status"].startswith("confirmed by main 12-08") and "PRIMARY" in t["reference_roles"]
     for k, r in t["sim_result"]["rows"].items():
         assert min(r["corners_in_view_per_camera"]) >= 30, (k, r)                       # the rig matched 42 of 49; 30 is the physical pass floor
         assert r["platform_x_error_mm_p95"] <= 3.0 and r["platform_y_error_mm_p95"] <= 3.0 and r["rotation_error_deg_p95"] <= 0.3, (k, r)
