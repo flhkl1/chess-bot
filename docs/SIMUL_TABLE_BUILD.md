@@ -1,3 +1,5 @@
+> **Superseded for the build by docs/SIMUL_BUILD_GUIDE.md (#591, tracked in #593); this doc is history.** The header claim "no shoulder change" in section 7 is not verified: executed reach at the real -7 deg shoulder floor is still running (#345, #593).
+
 # The table and the rail (4 x 8 ft). Build plan, DRAFT
 
 DRAFT, not built. Design only: **no prices and no estimates of prices anywhere** (user rule); a separate agent reads the real Home Depot listings. Numbers are estimates from `hardware/simul_rail/manual/table_model.py` unless marked. Parts: `docs/simul_table_parts.yaml` (machine readable). Drawing: `docs/simul_table_merged.png`.
@@ -147,7 +149,7 @@ So at today's mount board 1 of row 1 reaches only 49-52/64 with no extra travel 
 
 **Not done / unknown:** the 300 mm figure assumes the outrigger bolts hold (estimate; a bench test with 400 N on a prototype end is the check, add to #400); the arm-mount offset (+48 mm?) is not measured; board-4 reach numbers are not on #345; prices of 10 ft studs, carriage bolts and a second OSB sheet's cut (the shopper's browser is needed: Home Depot blocks plain fetches here); the 10 ft sway and sag were scaled, not re-run through `table_model.py`.
 
-## 7. DECIDED: the 10 ft table, one store trip (user, 12-05 "yes 10ft table"; no shoulder change)
+## 7. DECIDED: the 10 ft table, one store trip (user, 12-05 "yes 10ft table"; "no shoulder change" is NOT VERIFIED, see #593)
 
 Replaces the 8 ft build of sections 1 to 5 where they differ; everything else (rail D, trucks, saddles, platform) is unchanged. Prices: only listings read on homedepot.com for store #627 on 12-05 (`shopper/final_list.md`); anything not read says **CHECK IN STORE**. All numbers about stiffness are ESTIMATES from `table_model.py` scaled by hand; the racking test below is the check.
 
