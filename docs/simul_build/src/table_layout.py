@@ -23,9 +23,9 @@ JOISTS_IN = [SEAMS[0] + 16*k for k in range(7)]                      # 12, 28, .
 assert abs(JOISTS_IN[-1] - SEAMS[1]) < 1e-9
 END_J = [T/2, TOP_IN - T/2]                                        # end joists, centres
 ALL_J = sorted(END_J + JOISTS_IN)
-JOINT = RAIL_BOARD                                                 # the rail butt joint, x from the rail's factory end
-JOINT_J = 92.25                                                    # the joist at x = 92 is moved 1/4 in to centre on the joint (92.25)
-J_MOVED = {92.0: JOINT_J}
+JOINT = RAIL_BOARD                                                 # rail A's butt joint at 92-1/4 from its factory end; rail B is turned end for end, so its joint is at 120 - 92-1/4 = 27-3/4
+JOINT_J = 92.25; JOINT_B = TOP_IN - RAIL_BOARD                     # the joists at 92 and 28 are moved 1/4 in to centre on the two joints (staggered splices)
+J_MOVED = {92.0: JOINT_J, 28.0: JOINT_B}
 JC = [J_MOVED.get(c, c) for c in ALL_J]
 def faces(c): return (c - T/2, c + T/2)
 # ------------------------------------------------------------------ stringer blocks (between joist faces), per tube line
@@ -56,11 +56,12 @@ def check_saddles(verbose=False):
     return ok, rows
 # ------------------------------------------------------------------ cut list (bin pack on 92-1/4 in boards, kerf 1/8)
 BLOCK_STD = 14.25                                                    # interior blocks: the gaps are 14.5, except 14.75 and 14.25 beside the moved joist; all cut 14-1/4
+INTERIOR_GAPS = [round(b - a, 4) for a, b in BLOCKS[1:-1]]                # cut each block to its gap (14-1/4, 14-3/4, 14-1/2, 14-1/2, 14-3/4, 14-1/4)
 END_BLOCK = round(faces(JC[1])[0] - faces(JC[0])[1], 4)             # 9.75
 def piece_list():
     p = [("extension", EXT)]*2 + [("sister", SISTER)]*2 + [("joist", JOIST_LEN)]*9
-    p += [("block", BLOCK_STD)]*12 + [("end block", END_BLOCK)]*4
-    p += [("leg", LEG)]*6 + [("brace", BRACE)]*8
+    p += [("block", g) for g in INTERIOR_GAPS]*2 + [("end block", END_BLOCK)]*4
+    p += [("leg", LEG)]*6 + [("brace", BRACE)]*10
     return p
 def pack(pcs, cap=RAIL_BOARD):
     boards = []
@@ -75,9 +76,9 @@ def cuts(boards): return sum(len(b) for b in boards)
 def nails():
     n = {}
     n["joist ends to rails (9 joists x 2 ends x 3)"] = 9*2*3
-    n["stringer blocks, 2 per end through the joist (16 x 2 x 2)"] = 16*2*2
+    n["stringer blocks, 2 toe nails per end (16 x 2 x 2)"] = 16*2*2
     n["legs: 4 through the rail + 2 through the joist (6 legs)"] = 6*(4+2)
-    n["knee braces: 4 through the rail or joist + 2 toe nails (8)"] = 8*(4+2)
+    n["knee braces: 4 + 2 toe nails each, 10 braces (4 along, 6 across incl. the 2 on the middle legs)"] = 10*(4+2)
     n["rail splices: 6 per side, 2 sides, 2 rails"] = 6*2*2
     perim = 2*(TOP_IN + 48); seams = 2*2*48
     n["OSB edges, 6 in o.c. (outer edge)"] = math.ceil(perim/6)
@@ -85,26 +86,29 @@ def nails():
     n["OSB field nails on the 5 interior joists, 12 in o.c. (4 each)"] = 5*4
     return n
 # ------------------------------------------------------------------ knee brace clearance in the x-z plane against a rail's inner face
-def brace_fit():
-    """Corner leg against the seam joist's +x face (x 12.75 to 16.25). The along brace lies FLAT ON THE RAIL'S INNER FACE, beside the leg, its lower end against
-    the leg's edge. The next joist's end (x 27.25 to 28.75, z 26 to 29.5) butts the same face, so the part of the brace above z = 26 must stop short of it."""
-    leg_edge = faces(JC[1])[1] + H            # seam joist face + leg width
-    jx0 = faces(JC[2])[0]                     # next joist's near face
+def brace_fit(side="left", margin=0.5, min_area=6.0):  # both ends: the neighbouring joists are at 27-3/4 and 92-1/4 (moved), bays 10-3/4 in
+    """Corner leg against the seam joist. The along brace lies FLAT ON THE RAIL'S INNER FACE, beside the leg, its lower corner against the leg's edge. The neighbouring joist's end
+    butts the same face (z 26 to 29.5), so the part of the brace above z = 26 must stop `margin` short of it. side='right' mirrors the leg to the 108 in joist, whose neighbour is the MOVED joist at 92-1/4."""
+    if side == "left":
+        leg_edge = faces(JC[1])[1] + H; jx0 = faces(JC[2])[0]; gap = jx0 - leg_edge
+    else:
+        leg_edge = faces(JC[-2])[0] - H; jx1 = faces(JC[-3])[1]; gap = leg_edge - jx1       # the leg's low-x edge, the next joist's high-x face
     best = None
     for th in range(35, 81):
-        for zl10 in range(100, 260):          # z of the lower-left corner of the brace, 10 to 26 in
+        for zl10 in range(100, 260):
             zl = zl10/10
-            rect = affinity.rotate(box(0, 0, BRACE, H), th, origin=(0, 0))
-            rect = affinity.translate(rect, leg_edge - rect.bounds[0], zl)
+            rect = affinity.rotate(box(0, 0, BRACE, H), th if side == "left" else 180 - th, origin=(0, 0))
+            rect = affinity.translate(rect, (leg_edge - rect.bounds[0]) if side == "left" else (leg_edge - rect.bounds[2]), zl - rect.bounds[1])
             x0, z0, x1, z1 = rect.bounds
-            if x0 < leg_edge - 1e-6 or z1 > Z_RAIL_TOP - 0.25: continue
-            joist_end = box(jx0 - 0.5, Z_RAIL_BOT, jx0 + T, Z_RAIL_TOP)
-            if rect.intersects(joist_end) and rect.intersection(joist_end).area > 1e-6: continue
-            overlap_rail = rect.intersection(box(0, Z_RAIL_BOT, 200, Z_RAIL_TOP)).area   # area of the brace inside the rail's z band: where the nails go
-            if overlap_rail < 6.0: continue
-            cand = (th, zl, round(x1, 2), round(z1, 2), round(overlap_rail, 1))
-            if best is None or th < best[0] or (th == best[0] and overlap_rail > best[4]): best = cand
-    return leg_edge, jx0, best
+            if z1 > Z_RAIL_TOP - 0.25: continue
+            jn = box(jx0 - margin, Z_RAIL_BOT, jx0 + T, Z_RAIL_TOP) if side == "left" else box(jx1 - T, Z_RAIL_BOT, jx1 + margin, Z_RAIL_TOP)
+            if rect.intersection(jn).area > 1e-6: continue
+            area = rect.intersection(box(-50, Z_RAIL_BOT, 400, Z_RAIL_TOP)).area
+            if area < min_area: continue
+            clear = (jx0 - x1) if side == "left" else (x0 - jx1)
+            cand = (th, round(zl, 1), round(x1 if side == "left" else x0, 2), round(z1, 2), round(area, 1), round(clear, 2))
+            if best is None or th < best[0] or (th == best[0] and area > best[4]): best = cand
+    return round(leg_edge, 3), round(gap, 3), best
 # ------------------------------------------------------------------ store arithmetic (S7 7.2 as printed)
 S7_LINES = [("epoxy", 1, 5.98), ("spade bit", 1, 7.97), ("M5x40 screw 2pc", 4, 1.95), ("M5 washer 4pc", 2, 2.97), ("10d nails 1 lb", 3, 7.37), ("#8x1-1/2 bugle 50pk", 1, 6.87),
             ("5/16 nylock 15pk", 2, 4.57), ("5/16x1 hex bolt 50pk", 1, 11.98), ("2x4x92-1/4", 14, 3.65), ("OSB 7/16", 2, 13.63), ("plywood 2x2", 1, 15.98), ("EMT 10ft", 2, 14.84)]
@@ -123,5 +127,5 @@ if __name__ == "__main__":
     n = nails(); tot = sum(n.values())
     for k, v in n.items(): print(f"  {v:4d}  {k}")
     print("nails", tot, "+10 % spare ->", math.ceil(tot*1.1), "boxes at 57:", math.ceil(tot*1.1/57), "at 69:", math.ceil(tot*1.1/69))
-    print("brace fit (leg edge, next joist face, best (angle deg, z lower, x max, z max, in-rail area):", brace_fit())
+    print("brace fit left :", brace_fit("left")); print("brace fit right:", brace_fit("right"))   # (leg edge, bay gap, (angle, z lower, far x, z max, in-rail area, clear of the joist))
     print("S7 7.2 total (sub, tax, total):", store())

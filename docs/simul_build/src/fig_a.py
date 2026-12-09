@@ -19,7 +19,6 @@ ax = fig.add_subplot(gs[0]); table_ax(ax)
 ax.add_patch(Rectangle((0, -TOP_W/2), TOP_L, TOP_W, fc=C_TABLE, ec="k", lw=2))
 for xs in (TL.SEAM*IN, TOP_L - TL.SEAM*IN):
     ax.plot([xs, xs], [-TOP_W/2, TOP_W/2], color=(0.55, 0.4, 0.2), lw=1.5, ls="--")
-ax.text(TL.SEAM*IN/2, TOP_W/2 - 30, "strip", ha="center", va="top", fontsize=9); ax.text(TOP_L - TL.SEAM*IN/2, TOP_W/2 - 30, "strip", ha="center", va="top", fontsize=9)
 ax.add_patch(Rectangle((0, -NEAR), TOP_L, 2*NEAR, fc=(0.85, 0.80, 0.68), ec="none", zorder=1))
 for b in LAY["boards"]:
     x0, y0 = b["x_left"], min(b["y_near"], b["y_far"]); w = 508.0
@@ -58,7 +57,7 @@ ax.add_patch(Rectangle((0, -TOP_W/2), TOP_L, TOP_W, fc="none", ec=(0.5, 0.5, 0.5
 W = TL.WIDTH_IN*IN; rail_c = W/2 - TL.T*IN/2
 for sgn in (+1, -1):
     ax.add_patch(Rectangle((0, sgn*rail_c - TL.T*IN/2), TOP_L, TL.T*IN, fc=C_FR, ec="k", lw=1))
-    jx = TL.JOINT*IN
+    jx = (TL.JOINT_B if sgn > 0 else TL.JOINT)*IN                                      # staggered: rail B (+y) is turned end for end
     ax.add_patch(Rectangle((jx - TL.SISTER/2*IN, sgn*(rail_c + TL.T*IN) - TL.T*IN/2), TL.SISTER*IN, TL.T*IN, fc=(1, 0.85, 0.85), ec="r", lw=1.6, ls="--", zorder=5))
     ax.plot([jx, jx], [sgn*rail_c - 19, sgn*rail_c + 19], color="r", lw=2.5, zorder=6)
 for c in TL.JC:
@@ -81,11 +80,14 @@ for sx_, jf in ((+1, TL.faces(TL.JC[1])[1]), (-1, TL.faces(TL.JC[-2])[0])):
         ax.add_patch(Rectangle((jf*IN if sx_ > 0 else jf*IN - TL.T*IN, min(y_in - sgn*13.1*IN, y_in)), TL.T*IN, 13.1*IN, fc=(0.5, 0.8, 0.5), ec="k", lw=0.6, zorder=7))       # across brace
         lx = jf + (TL.H if sx_ > 0 else -TL.H)
         ax.add_patch(Rectangle(((lx if sx_ > 0 else lx - 10)*IN, sgn*(rail_c - TL.T*IN/2 - TL.T*IN/2) - TL.T*IN/2), 10*IN, TL.T*IN, fc=(0.35, 0.7, 0.35), ec="k", lw=0.6, zorder=7))  # along brace
+for sgn in (+1, -1):                                                                        # across braces on the middle legs (against the middle joist's +x face)
+    y_in = sgn*(rail_c - TL.T*IN); jf = TL.faces(TL.JC[4])[1]
+    ax.add_patch(Rectangle((jf*IN, min(y_in - sgn*13.1*IN, y_in)), TL.T*IN, 13.1*IN, fc=(0.5, 0.8, 0.5), ec="k", lw=0.6, zorder=7))
 for sgn in (+1, -1):
     for xs in (0, TOP_L - STOP): ax.add_patch(Rectangle((xs, sgn*TUBE_Y - 25), STOP, 50, fc=(0.2, 0.2, 0.25), ec="k", zorder=9))
 def mark(n, x, y):
     ax.text(x, y, str(n), fontsize=12, fontweight="bold", ha="center", va="center", color="white", bbox=dict(boxstyle="circle", fc=(0.1, 0.1, 0.5), ec="none"), zorder=20)
-mark(1, TL.JOINT*IN, rail_c + 95); mark(2, TL.JC[3]*IN + 190, 330); mark(3, 1330, 120); mark(4, legx[2]*IN + 60, rail_c - 110); mark(5, legx[0]*IN + 120, rail_c - 250)
+mark(1, TL.JOINT_B*IN, rail_c + 95); mark(1, TL.JOINT*IN, -rail_c - 95); mark(2, TL.JC[3]*IN + 190, 330); mark(3, 1330, 120); mark(4, legx[2]*IN + 60, rail_c - 110); mark(5, legx[0]*IN + 120, rail_c - 250)
 mark(6, TL.SEAM*IN, -330); mark(7, 19, 0)
 for c, nm in ((TL.JC[1], "seam joist 12 in"), (TL.JC[-2], "seam joist 108 in")): ax.text(c*IN, -W/2 + 12, nm, rotation=90, fontsize=8, ha="center", va="bottom")
 # =============================================================== panel C: one rail, side view (x along, z up)
@@ -98,7 +100,7 @@ ax.add_patch(Rectangle(((TL.JOINT - 10.5)*IN, zb + 2), TL.SISTER*IN, zt - zb - 4
 for c in TL.JC: ax.add_patch(Rectangle((c*IN - TL.T*IN/2, zb), TL.T*IN, zt - zb, fc="none", ec=(0.4, 0.3, 0.1), lw=0.8, ls=":"))
 for lx in legx: ax.add_patch(Rectangle((lx*IN, 0), TL.H*IN, zt, fc=(0.55, 0.35, 0.2), ec="k", zorder=5))
 for sx_, jf in ((+1, TL.faces(TL.JC[1])[1] + TL.H), (-1, TL.faces(TL.JC[-2])[0] - TL.H)):
-    th = 61.0; r = affinity_rect = None
+    th = 62.0; r = affinity_rect = None
     import numpy as np
     from shapely import affinity
     from shapely.geometry import box as sb
@@ -107,11 +109,11 @@ for sx_, jf in ((+1, TL.faces(TL.JC[1])[1] + TL.H), (-1, TL.faces(TL.JC[-2])[0] 
     ax.add_patch(MPoly([(x*IN, z*IN) for x, z in list(rect.exterior.coords)], fc=(0.35, 0.7, 0.35), ec="k", lw=0.8, zorder=6))
 ax.text(1524, -45, "View from OUTSIDE the near rail: legs and braces are on its inner face (seen through); the sister board (pink) is on the outside. Floor to rail top 29-1/2 in, OSB 7/16 in on top, legs 29-1/2 in, joist ends dotted.", ha="center", va="top", fontsize=9)
 # =============================================================== legend
-leg = (f"Geometry file: layout_10ft_D.json rev {REV} (geom10, {LAY['status']}). Boards, panels (green), captured slots (blue squares, 44 mm pads at 52 mm pitch in the 313 mm end margins), platform and travel are read from it; the saddle x list on the sheet is the table agent's final one (124 + 400 k, symmetric about 1524; the file's own list is provisional until its rev is bumped).\n"
-       "PANEL A: grey tubes at y = +-41 with orange saddles, black end stops (x 0-30 and 3018-3048, each on an end joist). 20 in boards, 57 mm squares, near edge 75 mm from the rail line. Platform shown at both stops (trucks at platform x = -140 and +166.2, carriage rev 3; + = pan axis, offset 48 mm NOT measured).  PANEL B (frame, top removed, built upside down): the frame is 120 in, FLUSH with the top.  "
-       "1 rail joint: 92-1/4 in board + 27-3/4 in piece, butted ON the joist centred at 92-1/4 in (moved 1/4 in), with a 21 in sister board on the outside face (red).  2 joists 44-3/4 in on edge, centres 12, 28, 44, 60, 76, 92-1/4, 108 in plus an end joist at each end (seams at 12 and 108 in lie on the seam joists).  "
-       "3 stringer blocks, 8 per tube line (6 of 14-1/4 in and 2 of 9-3/4 in; 16 in all), one saddle per block, orange dots = the 32 saddle screws.  4 middle legs against the middle joist.  5 corner legs against the seam joists, with one across brace (flat on the joist face) and one along brace (flat on the rail face, about 61 degrees) per corner.  6 top seams.  7 end joist under the stop.\n"
-       "Sources: S7 7.1 (top, strips, travel limits superseded by rev 3), table_layout.py (this sheet's frame numbers and the checks), geom10 file (rev above), carriage rev 3 (trucks), RS board_centres, CH (panels). Nothing here is built or tested.")
+leg = (f"Geometry file: layout_10ft_D.json rev {REV} (geom10, PR #594, {LAY['status']}). Boards, panels (green), captured slots (blue squares, 44 mm pads at 52 mm pitch in the 313 mm end margins), platform and travel are read from it; the saddle x list (124 + 400 k, symmetric about 1524) is the table agent's and is now the file's too.\n"
+       "PANEL A: grey tubes at y = +-41 with orange saddles, black end stops (x 0-30 and 3018-3048, each on an end joist). 20 in boards, 57 mm squares, near edge 75 mm from the rail line. Platform shown at both stops (trucks at the file's platform x; + = pan axis, offset 48 mm NOT measured).  PANEL B (frame, top removed, built upside down): the frame is 120 in, FLUSH with the top.  "
+       "1 rail joints, STAGGERED: rail A (-y) 92-1/4 in board + 27-3/4 in piece, joint at 92-1/4; rail B (+y) turned end for end, joint at 27-3/4; each joint butted ON a joist moved 1/4 in to centre on it, with a 21 in sister board on the outside face (pink).  2 joists 44-3/4 in on edge, centres 12, 27-3/4, 44, 60, 76, 92-1/4, 108 in plus an end joist at each end (seams at 12 and 108 in lie on the seam joists).  "
+       "3 stringer blocks, 8 per tube line (cut to the joist gaps: 6 interior 14-1/4 to 14-3/4 in + 2 end blocks of 9-3/4 in), one saddle per block, orange dots = the 32 saddle screws.  4 middle legs against the middle joist.  5 corner legs against the seam joists, with one across brace (flat on the joist face) and one along brace (flat on the rail face, about 62 degrees) per corner; the middle legs have an across brace.  6 top seams.  7 end joist under the stop.\n"
+       "Sources: S7 7.1 (top, strips; its travel limits and frame length are superseded), table_layout.py (this sheet's frame numbers and the checks), geom10 file (rev above), carriage rev 5 (trucks, via the file), RS board_centres, CH (panels). Nothing here is built or tested.")
 leg = "\n".join(textwrap.fill(par, 215) for par in leg.split("\n"))
 fig.text(0.02, 0.005, leg, fontsize=10, va="bottom", ha="left")
 fig.text(0.02, 0.965, f"A.  The 10 ft table from above (top surface), mm, to scale (geometry file rev {REV})", fontsize=16, fontweight="bold")

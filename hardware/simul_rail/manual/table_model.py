@@ -68,7 +68,7 @@ lum = T10["rail_len_in"]*2 + T10["joists"]*T10["joist_in"] + T10["blocks_in"] + 
 m_table = lum*T10["kg_per_in"] + T10["osb_kg"] + T10["tubes_kg"]
 m_dyn = m_table + T10["platform_arm_kg"]; m_full = m_dyn + T10["boards_kg"]
 print(f"inputs: lumber {lum:.0f} in = {lum*T10['kg_per_in']:.1f} kg, OSB {T10['osb_kg']:.1f} kg, tubes {T10['tubes_kg']:.1f} kg -> table {m_table:.0f} kg; with platform+arm {m_dyn:.0f} kg; with boards and pieces {m_full:.0f} kg")
-kx, ky = sway(4, 2, 4, 4)                                    # 4 corner + 2 mid legs; 4 across + 4 along braces, on the 4 corner legs (the mid legs have none)
+kx, ky = sway(4, 2, 6, 4)                                    # 4 corner + 2 mid legs; 6 across braces (4 corner + 2 middle legs) + 4 along braces (corner legs)
 for lab, m in (("bare + platform", m_dyn), ("with boards", m_full)):
     print(f"sway {lab} ({m:.0f} kg): along {kx:.0f} N/mm = {50/kx:.2f} mm at 50 N, {math.sqrt(kx*1000/m)/(2*math.pi):.1f} Hz; across {ky:.0f} N/mm = {50/ky:.2f} mm at 50 N, {math.sqrt(ky*1000/m)/(2*math.pi):.1f} Hz")
 kx0, ky0 = sway(4, 2, 4, 0)
@@ -80,16 +80,23 @@ for lab, m in (("bare + platform", m_dyn), ("with boards", m_full)):
     endl = m*g*(1.524 - T10["leg_x_corner_in"]*IN)/ (M_over + 10*g*(T10["leg_x_corner_in"]*IN - 0.20))       # arm + platform 10 kg at x = 0.2 m, outside the end leg line
     print(f"tip safety ({lab}): about the long leg line {side:.1f}, about the end leg line {endl:.1f}")
 # rail sag: Euler beam on the legs, EI = E x strong axis of a 2x4 (one rail), weight of the whole table shared by the 2 rails, uniform
-def beam_sag(supports_m, L=3.048, w_per_m=0.0, P=None, n=240):
+def beam_sag(supports_m, L=3.048, w_per_m=0.0, P=None, n=240, hinge=None, k_theta=None):
+    """Euler beam on point supports (m), mm of sag, positive down. hinge = x (m) of a moment release (a spliced rail with no moment capacity: the WORST case; the nailed sister board
+    gives some, so the truth is between the continuous and the hinged result)."""
     EI = E*Is*1e-6                                          # N.m2 (E in N/mm2, Is in mm4)
-    nn = n + 1; h = L/n; K = np.zeros((2*nn, 2*nn)); F = np.zeros(2*nn)
+    nn = n + 1; h = L/n; ih = None if hinge is None else int(round(hinge/h)); nd = 2*nn + (0 if ih is None else 1)
+    K = np.zeros((nd, nd)); F = np.zeros(nd)
+    def rot(node, side):                                    # dof of the rotation at `node` as seen from the left (side 0) or right (side 1) element
+        return 2*nn if (ih is not None and node == ih and side == 1) else 2*node + 1
     for e in range(n):
         k = EI/h**3*np.array([[12, 6*h, -12, 6*h], [6*h, 4*h*h, -6*h, 2*h*h], [-12, -6*h, 12, -6*h], [6*h, 2*h*h, -6*h, 4*h*h]])
-        d = [2*e, 2*e+1, 2*e+2, 2*e+3]; K[np.ix_(d, d)] += k
-        q = w_per_m; F[2*e] += q*h/2; F[2*e+1] += q*h*h/12; F[2*e+2] += q*h/2; F[2*e+3] += -q*h*h/12
+        d = [2*e, rot(e, 1), 2*e+2, rot(e+1, 0)]; K[np.ix_(d, d)] += k
+        q = w_per_m; F[d[0]] += q*h/2; F[d[1]] += q*h*h/12; F[d[2]] += q*h/2; F[d[3]] += -q*h*h/12
     if P: F[2*int(round(P[0]/h))] += P[1]
-    fixed = [2*int(round(s/h)) for s in supports_m]; free = [i for i in range(2*nn) if i not in fixed]
-    u = np.zeros(2*nn); u[free] = np.linalg.solve(K[np.ix_(free, free)], F[free]); return u[0::2]*1000     # mm, positive = down
+    if ih is not None and k_theta:                         # semi-rigid splice: a rotational spring (N.m/rad) between the two sides
+        dl, dr = 2*ih + 1, 2*nn; K[dl, dl] += k_theta; K[dr, dr] += k_theta; K[dl, dr] -= k_theta; K[dr, dl] -= k_theta
+    fixed = [2*int(round(s/h)) for s in supports_m]; free = [i for i in range(nd) if i not in fixed]
+    u = np.zeros(nd); u[free] = np.linalg.solve(K[np.ix_(free, free)], F[free]); return u[0:2*nn:2]*1000     # mm, positive = down
 w_rail = m_full*g/2/3.048                                       # N/m per rail, everything on the table
 xs = np.linspace(0, 3.048, 241)
 for lab, sup in (("with the 2 mid legs", [T10["leg_x_corner_in"]*IN, T10["leg_x_mid_in"]*IN, 3.048 - T10["leg_x_corner_in"]*IN]), ("WITHOUT mid legs", [T10["leg_x_corner_in"]*IN, 3.048 - T10["leg_x_corner_in"]*IN])):
@@ -122,4 +129,18 @@ m_tip = T10["platform_arm_kg"] + 4.0                       # platform at the sto
 print(f"end bounce: tip stiffness {k_tip:.0f} N/mm (both rails), moving mass about {m_tip:.0f} kg -> {math.sqrt(k_tip*1000/m_tip)/(2*math.pi):.0f} Hz (rails only, the OSB strip adds stiffness)")
 F_stop = 200.0                                             # N along x on a stop: the servo stall (30 kg.cm at the 19.1 mm pulley is about 150 N) plus a bump, ASSUMED
 print(f"racking from a {F_stop:.0f} N push on a stop (along x): {F_stop/kx:.2f} mm of top travel (both stops are on the end joists, which sit between the rails)")
-print(f"racking pass numbers: along {50/kx:.2f} mm and across {50/ky:.2f} mm at 50 N predicted; with the 2 spare braces added across on the mid legs across becomes {50/(ky+2*3*EIw/(h*1000)**3):.2f} mm")
+print(f"racking pass numbers: along {50/kx:.2f} mm and across {50/ky:.2f} mm at 50 N predicted (6 across braces); with only the 4 corner across braces it would be {50/(ky-2*3*EIw/(h*1000)**3):.2f} mm")
+
+# ---- the rails are spliced (92-1/4 + 27-3/4 in, a 21 in sister board, 6 nails a side). Bounds: continuous (best), a rotational spring from nail slip (estimate), a free hinge (worst).
+# Spring: each nail group (6 nails, 1 N/um = 1000 N/mm each, nails within about 76 mm of the group centre in x and 19 mm in height: r^2 about 6000 mm2) gives 6 x 1000 x 6000 = 3.6e7 N.mm/rad;
+# two groups in series (rail to sister, sister to rail) = 1.8e7 N.mm/rad = 1.8e4 N.m/rad. ASSUMED nail stiffness, as in the racking model above.
+KTH = 1.8e4
+print("\n--- rail splice: continuous (best) / nailed sister board (spring, estimate) / free hinge (worst) ---")
+def tip(kw_a, kw_b, x):                                    # two rails share a load at x on the centre line by equal deflection (end joist and OSB couple them)
+    ka = 250.0/beam_sag(sup, P=(x, 250.0), **kw_a)[int(round(x/3.048*240))]; kb = 250.0/beam_sag(sup, P=(x, 250.0), **kw_b)[int(round(x/3.048*240))]; return 500.0/(ka + kb)
+cases = (("continuous", {}), ("spring", {"hinge": 2.343, "k_theta": KTH}), ("hinge", {"hinge": 2.343}))
+for lab, kw in cases:                                      # same station on both rails (as drawn)
+    print(f"both rails spliced at 2343 mm, {lab:10s}: 500 N on the LEFT end {tip(kw, kw, 0.0):.2f} mm, RIGHT end {tip(kw, kw, 3.048):.2f} mm; 100 N on the splice line {tip(kw, kw, 2.343)*0+100/(2*100.0/ (beam_sag(sup, P=(2.343, 100.0), **kw)[int(round(2.343/3.048*240))]) ) + joist:.2f} mm")
+kwB = lambda kw: ({"hinge": 0.705, **{k: v for k, v in kw.items() if k != "hinge"}} if kw else {})
+for lab, kw in cases[1:]:                                  # staggered: rail B turned end for end (splice at 705 mm)
+    print(f"STAGGERED (A at 2343, B at 705), {lab:10s}: 500 N on the LEFT end {tip(kwB(kw), kw, 0.0):.2f} mm, RIGHT end {tip(kwB(kw), kw, 3.048):.2f} mm")
