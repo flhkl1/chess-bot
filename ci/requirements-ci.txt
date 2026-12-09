@@ -7,6 +7,7 @@ chess==1.11.2
 opencv-python-headless==4.13.0.92
 matplotlib
 trimesh
+rtree                          # trimesh path.polygons (tests/test_lengthen_link.py) imports it; missing in CI = ModuleNotFoundError (#572)
 pillow
 pyyaml
 psutil
