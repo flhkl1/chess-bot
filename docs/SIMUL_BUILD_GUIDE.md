@@ -28,19 +28,19 @@ title: "Simul chess system: build guide (10 ft table, one long arm on a rail)"
 
 ![B1. Cross-section at a truck](simul_build/b1_cross_section.png)
 
-*Sheet B1.* Section across the table at a truck: top, saddle, tube, truck, plank, arm base at 62. The red warning is derived from the numbers: read it before drilling the plank.
+*Sheet B1 (rev 3).* Section at a truck, and a section through the arm base lugs (inserts, screws, the 2 mm over the tubes).
 
 ![B2. Side view of the platform, mast, cameras, Pi](simul_build/b2_side_view.png)
 
-*Sheet B2.* Side view with the camera mast (z 700), the Pi, the servo cradle and the arm base.
+*Sheet B2 (rev 3).* Side view with the camera mast (z 703), the Pi box on the post, the servo cradle, belt height and the arm base flat at 62.
 
 ![C. Carriage detail from above](simul_build/c_carriage_plan.png)
 
-*Sheet C.* The plank with 4 tower slots, the trucks, the base bolts, the servo, the mast and the cameras. Red marks conflicts found by checking the sources against each other.
+*Sheet C (rev 3).* The plank with 4 tower slots (trucks at x -140 and 166.2), the base and its lugs, the servo cradle, pulley, idlers and belt path, the mast foot, the Pi box and the cameras. Sources in `docs/simul_build/src/`.
 
 ![D. Wiring diagram](simul_build/d_wiring.png)
 
-*Sheet D.* Power and data. Orange tags mark what no source specifies.
+*Sheet D (rev 3).* One 12 V supply, fuses, the loop, the Pi on the platform. Orange tags mark prices not read.
 
 **No 3D renders.** The repo's sim scene (`layout_Bwood_lean.json`) models the superseded 8 ft table with V-wheel beams; it has no option D trucks, tubes or 10 ft table, and building one is not a 30 minute job. Skipped.
 
@@ -55,9 +55,12 @@ Prices are the listings read on 12-05 (S7 7.4, `shopper/final_list.md`). Order l
 | GT2 belt 6 mm, FULARR 5 M (5 pulleys bundled) | 1 | $31.99 | https://www.ebay.com/itm/237169384020 |
 | Hillman M3-0.5 x 8 button head, 25 pk (#44455); M3 x 10 button head, 20 pk (#44456); Everbilt M3 lock nut, 4 pc (#837221, may be in stock at the store) | 1 each | $8.30, $5.98, $1.95 (+ tax) | Home Depot, SHIP TO STORE (arrive about Dec 10 to 11), order now |
 | 2 more cameras, the same models as your overhead and side cameras | 2 | **CHECK** (model not recorded: note it, #400 section H) | NOT SPECIFIED |
-| Powered USB 3 hub, 5 V buck for the Pi, SD card, cooler | | **CHECK** (C gives estimates only; no listing read) | NOT SPECIFIED |
-| Camera mast: 25 x 25 x 1.5 steel tube about 0.64 m, cross arm, 2 camera bars, bracket | | **CHECK** (C estimates; no listing; no saw is on any list: see open questions) | NOT SPECIFIED |
-| 12 V wire pair for the cable loop, 3-pin servo cable | | **CHECK** (S7 7.4: no real 3 m servo cable listing found; "use the arm's spare cable"). The wire gauge is open: see Inconsistencies. | NOT SPECIFIED |
+| Powered USB 3 hub; 12 to 5 V 5 A buck for the Pi; SD card, cooler | | **CHECK** (no listing read) | NOT SPECIFIED |
+| ONE 12 V supply, 10 A or more (rev 3 power design, section 6.5) | 1 | **CHECK** | NOT SPECIFIED |
+| 14 AWG (2.5 mm2) 2-conductor fine-strand silicone wire, about 6 m; XT60 pairs x 2; blade fuse holder + 10 A and 3 A fuses (4 x 3 A, 1 x 7.5 A, 1 x 10 A) | | **CHECK** | NOT SPECIFIED |
+| Camera mast post: 1 in square steel tube 18 gauge, 3 ft (candidate Everbilt #1007, Home Depot); cut to 635 mm; a hacksaw (or borrow one) | 1 | **CHECK** (snippet only, no listing read) | NOT SPECIFIED |
+| M5 x 16 screws x 8 + 4 M5 x 12 (idler brackets) + 4 M4 x 12 (cradle) + M5 washers; inserts are YOUR ATHYUTH kit (M5x10 x 12 used, M4x10 x 4 used) | | **CHECK** | NOT SPECIFIED |
+| 3-pin servo cable | | **CHECK** (S7 7.4: no real 3 m servo cable listing found; "use the arm's spare cable") | NOT SPECIFIED |
 | Print supplies for ChArUco: matte paper, spray adhesive, matte laminate | | CH quotes search-snippet prices only: **CHECK** | |
 
 Online total read so far: bearings $17.98 + servo $22.00 + belt $31.99 = **$71.97**, plus servo shipping. Ordered items not on this list (cameras, hub, buck, mast, wire) have **no price read: CHECK**.
@@ -169,24 +172,45 @@ If 3 or 5 fail: return the two tubes (receipt, uncut) and switch to 3/4 in rigid
 4. **Preload:** push each top bearing down with its 2 M3 screws until a firm finger push (20 to 30 N) moves the truck, no rattle.
 5. **End stops:** clamp one at each tube end, 30 mm long, bumper slot 8 mm (printed; the shopper dropped the rubber bumpers). Platform-centre travel is then 137 to 2911 mm (30 mm stop + 107 mm truck half length each end, S7 7.1).
 
-## 5. Carriage
+## 5. Carriage (rev 3, DRAFT, every item here is the agent's call; you can override any of it)
 
-**Do not drill the servo, pulley or idler holes yet.** Sheet C shows the sources disagree on where they go (below). Lay the real parts on the real plank first.
+**Nothing in this section is final, built or tested.** Positions are computed by `hardware/simul_rail/tools/carriage_layout.py` (stdlib only, run it to see every clearance). The platform frame has its origin at the plank centre; x runs along the rail. The arm's pan axis is taken at x = +48 (**not measured**, #400). The sheets are rev 3 (C, B1, B2, D); their sources are in `docs/simul_build/src/`.
 
-1. **Plank:** measure its thickness t. Platform top must be 62: 42 (truck flange) + t + shim, so the shim is 62 - 42 - t (about 1.7 mm for 18.3 mm plywood; 1 to 2.5 range). Cut 4 tower slots 66 mm long (along x): 38 mm wide on the guide rail (+y), **44 mm wide on the support rail (-y)**. Use the 1-1/2 in spade bit (three overlapping holes) then file.
-2. **Trucks** at x = +-75 (truck centres). Each bolts to the plank with 2 x M5 x 40 + washer into the owned M5 inserts in its flange (insert holes 7 mm, 9 deep, from OP; truck-local x = 32, y = +-27). Guide rail (+y): round holes; support rail (-y): holes slotted 5.5 x 10 mm along y. The inserts you own are "screw-in", D says "heat-set": check which, and check the 40 mm screw against the insert depth.
-3. **Arm base:** 4 x M5, lugs at plate x = 17.2 and 119.2, y = +-40 (C quoting A page 3.1). **These sit right over the tubes (y = +-41), 2 mm above them:** use flanged screw-in inserts that stop inside the 18.3 mm plank, never through-bolts with nuts under it. Test the pilot size on scrap first (A page 0.6). Also, D says the towers stand 9 mm above the plank under the base footprint: check the real base sits flat (sheet B1).
-3b. The shoulder servo, pulley (60 tooth, 120 mm of belt per turn), 2 idler bearings and the belt S-bend: positions NOT SPECIFIED for D. Derived conflict: with the cradle at C's x -140 to -80 the 42 mm pulley hub touches the -75 trucks.
-4. **Belt:** run it between the rails (the trucks' inner faces are 7 mm from the centre line), about 25 mm above the table, S-bend over the pulley and two idlers (A page 5.4, wrap about 150 degrees), ends clamped at both end stops. **How a belt on the centre line anchors to a stop that clamps one tube (y = 41) is not drawn in any source.** Cut the belt LAST with 100 mm of tail at each clamp. Length: about 3.4 m (S7), so the 5 m belt, not D's 3 m.
-5. **Cable loop:** a loose loop, radius 100 mm or more, from a bungee on a post at the deck centre (D step 10). Inspect every 100 games.
+**What changed from D rev 2, and why (agent's call; the user can override).** D put the trucks at x = +-75. With the arm base flat at exactly 62 mm, the +75 truck's towers (they stand 9 mm proud, z up to 71) are under the base footprint (x 22 to 109, y +-55). No tower can be made flush either: the top bearing reaches z = 63.7. So either the 62 moves or the trucks move. Rev 3 moves the trucks to **x = -140 (rear) and x = +166.2 (front)**, outside the base and its printed frame (6 mm clear of the lug bosses). The servo and its pulley go in the space between the rear truck and the base. The price: platform-centre travel 202 to 2819.8 mm (2617.8 mm; D had 137 to 2911), pan-axis travel 250 to 2867.8 (D: 185 to 2959), and the roll stiffness estimate 2,021 N.m/rad on D's own model (D rev 2 gives 2,507 on the same model; the sim stayed clean down to 1,210). **Reach has NOT been re-checked on the new range: that is the "reach10" agent's job.** The alternative, a 9 mm riser under the base (base top 71), breaks the 62 mm assumption all the reach evidence uses and still does not fit the drive.
 
-## 6. Arm, mast, cameras, Pi, wiring
+1. **Plank:** measure its thickness t. Platform top must be 62: 42 (truck flange) + t + shim, so the shim is 62 - 42 - t (about 1.7 mm for 18.3 mm plywood; 1 to 2.5 range). Plank 450 x 150 (x -225..225). Cut 4 tower slots 66 mm long (along x): **rear pair centred x = -140 (-173 to -107), front pair centred x = +166.2 (133.2 to 199.2)**; 38 mm wide on the guide rail (+y), **44 mm wide on the support rail (-y)**. Use the 1-1/2 in spade bit (three overlapping holes) then file. The pan axis can sit anywhere from x = -32 to +49 if you cut a longer plank (546 mm if the axis is at 0): nothing else in the carriage moves, because everything is fixed relative to the pan axis. Rev 3 keeps the axis at +48 and the plank 450 mm.
+2. **Trucks** at x = -140 and +166.2 (truck centres). Each bolts to the plank with 2 x M5 x 40 + washer into the owned M5 inserts in its flange (insert holes 7 mm, 9 deep, from OP; truck-local x = 32, y = +-27). Guide rail (+y): round holes; support rail (-y): holes slotted 5.5 x 10 mm along y. The inserts you own are "screw-in", D says "heat-set": check which, and check the 40 mm screw against the insert depth.
+3. **Arm base (4 x M5, no clamps):** the real lug pattern is **(plate x 17.2, y +-40) and (x 119.2, y +-35)**, not +-40 for all four as the earlier guide, C and the old figures said (`build_rail_parts.py`, `base_frame_spec.json`). The lugs sit over the tubes (y = +-41), 2 mm above them, so you cannot use through-bolts with nuts under the plank. Use your **ATHYUTH flanged screw-in M5 x 10 inserts**, which are 10 mm long and stop inside the 18.3 mm plank (8.3 mm of wood is left below them):
+   - Recess each flange flush (counterbore to the flange OD and thickness, measured), or the flange lifts the frame off 62.
+   - Pilot hole: the kit's typical value is 7.0 mm (**not measured**). Test on an offcut of THIS plywood first; depth 12 mm, with a tape flag on the bit.
+   - Keep 16 mm or more from every plank edge and slot edge (**the two lugs at x = 119.2 are only 14.0 mm from the front tower slot edge at x = 133.2: 2 mm short of the 16 mm rule**; decide at the bench: shift the front trucks out 2 mm, which costs 2 mm of travel, or test that insert at 14 mm with the pull test).
+   - Screw M5 x 16 with a washer: 5 mm lug floor + at most 10 mm into the insert, never more than 8 mm past it.
+   - **Pull test each insert before the arm goes on:** 600 N held for 1 minute (a 3:1 lever with a 20 kg load, or a luggage scale on a lever), under 0.5 mm creep. Why 600 N: the arm's 29 N.m stall couple over a 75 to 102 mm lug spacing gives about 190 to 390 N per lug pair (194 N per lug), and the print kit's own hybrid frame quotes 530 N per bolt. If an insert fails, fallback: M5 x 25 through-bolts with nuts in 5 mm deep, 12 mm wide pockets cut in the plank underside.
+   - **Two flags:** (a) the print kit also has a HYBRID frame (6 bolts, toe clamps, 176 x 135 footprint, `docs/ANTI_TIP.md`) that does not fit a 150 mm plank: rev 3 designs for the 4-lug frame you chose. (b) The front lug pair (y +-40) is at x = 17.2, on the -x side of the pan axis, which conflicts with "the arm faces +x": which way the arm faces on the platform is **not settled** (added to the #400 checks).
+   - **Keep-out:** the spring post needs r = 79.6 mm around the pan axis kept clear (`base_plate.png`: "keep it clear"); its height is unknown, so rev 3 keeps everything off the platform out of that circle.
+4. **Servo, pulley, idlers (rev 3, agent's call).** On the plank top: servo ID 7 in a printed cradle at **x -92 to -32, y -24 to 14** (servo axis x -62, y -5.1); the cradle's near edge is 0.4 mm outside the keep-out circle. Under the plank: the 60-tooth pulley on the horn (flange r 21; 3.2 mm from the tube's inner edge; the hub sits against the plank underside) and two printed idler brackets (option A `idler_bracket.stl`, fit unchecked) with r 8 idlers at (-94, +8) and (-30, +8), screwed UP into M5 flanged inserts from below. The belt runs on the centre line y = 0 at **z about 35** (the pulley hangs from the horn with no spacer; D's 25 is not used). It wraps the pulley only about 59 degrees (10 teeth), not A's 150: check the tooth engagement on the bench and add a second idler pair if it jumps. The cradle holes are M4: use four of your M4 x 10 inserts (the horn pattern and pocket are still placeholders, #400).
+5. **Belt anchor (new, not in any source; agent's call).** The end stop clamps one tube, but the belt is on y = 0. At each end, a printed bar (about 100 x 20 x 9) lies across the two end stops, screwed on top of them, and carries option A's `belt_clamp.stl` at y = 0, x = 15 (rear) and x = 3033 (front). Trucks never reach x < 30 or > 3018, so the bar is clear. **Risk:** the stops and anchors sit on the 47.6 mm of OSB that overhangs the frame at each end (x 0 to 48 is bare 11 mm OSB): check the table end before relying on it, and add a block under each if it flexes. Cut the belt LAST with 100 mm of tail at each clamp. Length about 3.0 m between clamps plus tails and the S-bend (S7 said 3.4 m): use the 5 m belt, not D's 3 m.
+6. **Cable loop:** a loose loop, radius 100 mm or more, from a bungee on a post at the deck centre (D step 10). Inspect every 100 games.
+
+## 6. Arm, mast, cameras, Pi, wiring (rev 3, DRAFT, agent's call; you can override)
 
 1. **Arm:** which long arm goes on this platform is an open question (the only long arm is on Jack's rig).
-2. **Mast:** a 25 x 25 steel post at x = -190, up to z = 700, a cross arm, and a camera bar at y = +-75 on each side with cameras at x = -365 and -215 (C). The bracket numbers in C were drawn for a plate ending at x = -150; the D plank ends at -225. Bracket: NOT SPECIFIED. Wait 2 s after a move before taking a still (37 Hz first mode, C estimate).
+2. **Mast bracket (agent's call).** Post: **25.4 mm (1 in) square steel tube, 18 gauge (1.2 mm wall), cut to 635 mm (25 in)** from a 3 ft stock length. Candidate: Everbilt 1 in x 3 ft plain steel square tube, #1007 at Home Depot (**price not read: CHECK**). It needs a cut: borrow a hacksaw from the Berkeley Tool Lending Library or buy one (price CHECK); no pre-cut length fits (1 in pipe nipples top out at 12 in; a 2x4 post breaks the arm's clearance). The post stays at x = -190 (front face x = -177.3, which keeps C's 27 mm arm clearance), so camera positions and coverage are C's: cameras at x = -365 and -215, y = +-75, z about 703.
+   - **Foot:** a printed T foot, 6 mm thick: plate x -222 to -176, y +-55, plus a 32 mm wide tongue running to x = -118 between the tower slots. Four of your M5 x 10 flanged inserts at (-207, +-45), (-165, 0), (-125, 0), M5 x 16 screws (same rules as the base). The post is epoxied into a socket in the foot.
+   - **Head:** printed, 210 x 180 mm, bars at y = +-75 with ribs of at least 20 mm, 6 mm plate. Print hours unknown.
+   - **Stiffness (my estimate, not measured):** the tube alone with head and box masses is about 29 Hz (C's 37 Hz had a rigid foot and no head). With the foot's own compliance and the plank (insert stiffness 0.6 N/um **assumed, no source**) it is about **15 Hz**. The foot, not the tube, governs. Do not use a fixed 2 s: wait until two consecutive stills agree (0.2 px), at least 3 s, and measure the real ring-down with a tap test on the built mast.
+   - **Free space:** at the rear stop (platform centre 202) the post stands at table x = 12 and the cameras at x = -163 and -13: about 165 mm of the camera head hangs past the table end. Keep that clear.
 3. **Cameras:** one stereo pair per board row, matching models; the lens must give about 81 degrees along the 1920 px axis at z 700. Calibrate each pair after mounting; capture stills with the arm parked.
-4. **Pi, hub, buck:** C's default is a vented box on the mast bracket (x -212 to -156, y +-28); the user wants it on or inside the platform. A pocket in the plank between the cradle and the base conflicts with the tower slot at x = -75 (derived). **The position is open.**
-5. **Wiring:** sheet D. Meter-check A page 6.5b (no continuity between V+ rails) before power. **Do not power both supplies on one bus without isolating servo 7's V+.**
+4. **Pi, hub, buck, fuses (agent's call).** One printed vented box strapped to the REAR face of the post at z 75 to 175 (x -243 to -203, y +-55, hanging 18 mm past the plank end, in the arm's pan dead zone). It holds the Pi, the powered USB 3 hub, the 12 to 5 V buck, the bus board, the fuses and the junction. Interior target about 115 x 105 x 40 mm (**to confirm with the real hub: CHECK**). No plank pocket (impossible: the tower slot is there).
+5. **Power (agent's call): ONE 12 V supply, at least 10 A.** This honours your one-supply ask. The arm's own 12 V 5 A supply stays spare. Sheet D has the details:
+   - Current budget at 12 V (estimates, none measured): typical 4.7 A (arm 3.4 + servo 7 0.23 + Pi, hub and cameras 1.1); worst 8.3 A (arm 5.5 + servo 7 1.7 + 1.1, C's number).
+   - Loop wire: **2.5 mm2 (14 AWG) fine-stranded silicone pair**, about 4 m round trip: 0.46 V drop at 8.3 A, 0.26 V typical. C's 0.5 mm2 would drop 2.28 V at the worst case (too much); 1.5 mm2 0.76 V. Not drag-chain rated: inspect every 100 games.
+   - Fuses: **F1 10 A blade at the supply end** (protects the cable), F2 7.5 A arm, F3 3 A servo 7, F4 3 A buck, in the box. XT60 connectors at both ends of the loop. Never hot-plug the loop live.
+   - Do NOT run the total through the arm board's barrel jack: it gets its own lead (F2), and servo 7 gets its own power lead (F3).
+   - With one supply, **A page 6.5b's V+ isolation does NOT apply: do not cut servo 7's V+ and do not meter for it.** There is no second supply on the platform.
+   - Optional e-stop (not in the build): put it in the F2 and F3 branches only. In the main feed it also cuts the Pi (hard power-off of an SD card).
+   - Rejected: C's 24 V feed plus a 24 to 12 V buck on the platform (an extra 10 A buck for no gain at 4 m).
+6. **Who drives the arm bus (agent's call): the Pi on the platform**, as the team decided in #431 (OPEN, 12-03: Pi 4 on the carriage runs the robot, only the 12 V pair crosses the loop); PR #436 (merged) serves YOLO and DINOv2 from the laptop to the Pi. A laptop-driven USB bus would need about 4 m of drag-rated active-extension cable (USB 2.0 passive is out of spec past 5 m) and would stall the arm if it hung. Wi-Fi carries only non-real-time traffic (stills, commands, voice). Bandwidth: 4 board cameras in MJPEG 1080p15 are about 80 Mbit/s plus the wrist camera, below a powered USB 3 hub on a Pi 4. The Pi speed test in #431 is pending; its fallback (planner on the laptop, Pi as servo server) uses the same wiring.
 
 ## 7. Markers, boards
 
@@ -198,16 +222,16 @@ If 3 or 5 fail: return the two tubes (receipt, uncut) and switch to 3/4 in rigid
 ## 8. First power-on and tests (software is still draft)
 
 1. **Servo ID 7 alone on the bus** (set the ID with only that servo connected; arm unplugged).
-2. Mount, then home by stall: `src/robot/carriage_driver.py` homes at 15 mm/s with a gentle torque limit against the end stop (arm stowed first). **Set `stroke_mm` for this table: the default is 2300 and D says about 2350; the platform-centre travel here is 2774 mm** (137 to 2911). Never run on hardware without your say-so.
+2. Mount, then home by stall: `src/robot/carriage_driver.py` homes at 15 mm/s with a gentle torque limit against the end stop (arm stowed first). **Set `stroke_mm` for this table: the default is 2300 and D says about 2350; the platform-centre travel here is 2618 mm in rev 3** (202 to 2819.8; D had 137 to 2911). Never run on hardware without your say-so.
 3. Carriage moves: short jogs first, watch the belt S-bend, the cable loop and the clamps at both ends.
-4. Measure roll stiffness at 10 N.m about the beam line on the built platform (estimate 2,600 N.m/rad; the sim stayed clean down to 1,210).
+4. Measure roll stiffness at 10 N.m about the beam line on the built platform (rev 3 estimate 2,021 N.m/rad on D's model, D rev 2 was 2,507; the sim stayed clean down to 1,210). Also tap-test the mast (estimate 15 Hz, not 37)..
 5. Hold at power-off and end-stop repeatability: unmeasured (#400).
 
 **What is still draft and blocks games on the rail:** PR #481 `railctl` (carriage interface, belt error model, closed-loop `move_to`; `RealCarriage` needs `user_approved=True`; its `rail_stops.py` hard-codes the 8 ft table: TABLE_LEN 2438.4 mm and 92 in tubes), PR #482 charuco (localiser and mapping, never run on real frames), and the rail-aware planner (#220: stop per move and carry hop). **Until those land the rail is not usable for games.**
 
 ## Tools you need
 
-Drill/driver (Berkeley Tool Lending Library), hammer, tape, square, 48 in straightedge or level, clamps, saw only if the store refuses cuts, 1-1/2 in spade bit (bought), screwdrivers, side cutters, wire strippers, crimper, multimeter, steel rule or calipers (print scale), spring scale or luggage scale to 50 N, 0.5 m stick, 2 kg weight, **dial indicator (not on any list: CHECK)**, soldering or heat-shrink for the servo-bus branch, M5 pilot-size test scrap. A tubing cutter is **not** needed (tubes uncut).
+Drill/driver (Berkeley Tool Lending Library), hammer, tape, square, 48 in straightedge or level, clamps, hacksaw (borrow, for the mast post) and a saw only if the store refuses cuts, 1-1/2 in spade bit (bought), screwdrivers, side cutters, wire strippers, crimper, multimeter, steel rule or calipers (print scale), spring scale or luggage scale to 50 N, 0.5 m stick, 2 kg weight, **dial indicator (not on any list: CHECK)**, soldering or heat-shrink for the servo-bus branch, M5 and M4 pilot-size test scrap (and an offcut of the plank for the insert pull test). A tubing cutter is **not** needed (tubes uncut).
 
 ## Inconsistencies
 
@@ -220,7 +244,7 @@ Every conflict found between D rev 2, S7 and the other sources, with the resolut
 | 3 | Belt | 3 m; stroke about 2.4 m | 5 m; about 3.4 m needed | 5 m (3 m is too short for 3048 mm of tube plus the S-bend and tails) | D, S7 7.1, 7.4 |
 | 4 | Saddles | 7 per tube (8 ft yaml, 14 total) | 8 per tube, 400 mm (16 total); D print table also says 16 | 16, 8 per tube; positions NOT SPECIFIED (400 mm pitch) | yaml, D, S7 7.1 |
 | 5 | Tube length | cut to 92 in (8 ft step 5) | uncut 10 ft, flush both ends | uncut | D step 5, S7 7.1 |
-| 6 | Travel | about 2.4 m between stops; `stroke_mm` 2300 (driver default) / 2350 (D step 11) / 2290 (A) | platform-centre travel 137 to 2911 = 2774 mm; belt 3.4 m | 2774 mm: set `stroke_mm` for this table; RS limits still say 184.7 to 2253.7 (8 ft) | S7 7.1, RS, carriage_driver.py |
+| 6 | Travel | about 2.4 m between stops; `stroke_mm` 2300 (driver default) / 2350 (D step 11) / 2290 (A) | platform-centre travel 137 to 2911 = 2774 mm; belt 3.4 m | **Rev 3 (trucks moved, agent's call): 202 to 2819.8 = 2617.8 mm** (pan axis 250 to 2867.8): set `stroke_mm` 2618; RS limits still say 184.7 to 2253.7 (8 ft). Section 4 step 5 still quotes 137 to 2911 (not mine to edit): the table agent must align it. | S7 7.1, RS, carriage_driver.py, carriage_layout.py |
 | 7 | Board centres vs stops | #345 scans used the 8 ft limits (board 1 centre 262.2 mm) | 10 ft: board 1 centre 567, station 397 | scans extrapolated by +353 mm of end travel: see reach status | #345, S7 section 6 |
 | 8 | Plank | D: 450 x 150 mm | S7 7.2: 23/32 in 2 x 2 ft panel cut to 17-3/4 x 6 in | same thing (450.85 x 152.4 mm); no conflict | D, S7 |
 | 9 | Saddle screws | M5 x 16 into table inserts | #8 x 1-1/2 in bugle wood screws (32) | #8 wood screws, the table is wood | D step 3, S7 7.2 |
@@ -232,18 +256,23 @@ Every conflict found between D rev 2, S7 and the other sources, with the resolut
 | 15 | Bench test vs return | D: cut a 1 m piece and bond/groove it | S7 7.5: tubes stay uncut for return | whole-tube test, no bonding; test 5 conflict raised in section 3 | D, S7 7.5 |
 | 16 | Rail butt joint | S7 7.1: rail piece butted on a joist | S7 joist positions put the joint 1-3/8 in off the joist at 90-1/8 in | the 21 in sister board covers it; decide on the floor | S7 7.1 (its own conflict) |
 | 17 | ChArUco layout | CH: written for 8 ft, 8.2 mm end margin, "table is full" | 10 ft: 313 mm each end | panels in the gaps as CH; end margin free; side table still unplaced | CH, S7 |
-| 18 | Power | D step 11, user: servo 7 on the arm's supply | A 6.5, 6.5b: servo 7 on its own 12 V 3 A, V+ cut; C: 24 V feed and bucks | NOT DECIDED (open question 5); sheet D shows the user's version | A, C, D |
-| 19 | Wire gauge | D step 10: 12 V pair | C: 12 V in 0.5 mm2 over 4 m drops 2.5 V at 8.3 A | NOT SPECIFIED: thicker pair, or C's 24 V feed | C, D |
-| 20 | Servo cradle position | C: x -140 to -80, y -24 to 14 | D trucks at x = +-75, slots 44 wide on -y | cradle overlaps the -y slot by about 5 mm; pulley hub touches the -75 trucks; NOT RESOLVED | C, D, derived |
-| 21 | Pi pocket | C alternative: pocket x -75 to -9 in the plank | D tower slots at x -108 to -42 | not possible; Pi goes in a box | C, D, derived |
-| 22 | Pi box | C: box 100 x 70 x 35 | C: footprint x -212 to -156, y +-28 (56 x 56) | not resolved | C |
-| 23 | Mast bracket | C: plate rear edge x = -150, bracket x -215 to -150 | D plank rear edge x = -225 | bracket NOT SPECIFIED for the D plank | C, D |
-| 24 | Arm base bolts | C: M5 through holes with nuts below, or flanged inserts | lugs at y = +-40 are over the tubes, 2 mm clearance | inserts only | C, D, derived |
-| 25 | Tower height | D: platform top 62 mm | D: towers 9 mm above the plank under the base footprint | base may rest on the towers: check the real base | D |
-| 26 | Belt anchor | D step 8: clamps on the end stops | end stop 30 x 50 clamps one tube; belt is on y = 0 | NOT SPECIFIED | D, parts yaml |
+| 18 | Power | D step 11, user: servo 7 on the arm's supply | A 6.5, 6.5b: servo 7 on its own 12 V 3 A, V+ cut; C: 24 V feed and bucks | ONE 12 V >= 10 A supply, 10 A fuse at the supply end, no V+ cut (rev 3; agent's call, the user can override; sheet D, section 6.5) | A, C, D, carriage |
+| 19 | Wire gauge | D step 10: 12 V pair | C: 12 V in 0.5 mm2 over 4 m drops 2.28 V at 8.3 A | 14 AWG (2.5 mm2) fine-strand silicone: 0.46 V at 8.3 A (rev 3, agent's call) | C, D |
+| 20 | Servo cradle position | C: x -140 to -80, y -24 to 14 | D trucks at x = +-75, slots 44 wide on -y | rev 3 moves the trucks (-140 and 166.2) and puts the cradle at x -92 to -32, pulley under the plank, idlers at x -94 and -30 (agent's call). Cradle holes become M4 (placeholders) | C, D, carriage_layout.py |
+| 21 | Pi pocket | C alternative: pocket x -75 to -9 in the plank | D tower slots at x -108 to -42 | impossible; Pi goes in a box on the mast post (row 22) | C, D, derived |
+| 22 | Pi box | C: box 100 x 70 x 35 | C: footprint x -212 to -156, y +-28 (56 x 56) | one printed vented box on the post's rear face, x -243 to -203, y +-55, z 75 to 175, interior about 115 x 105 x 40 (to confirm with the real hub: CHECK) | C |
+| 23 | Mast bracket | C: plate rear edge x = -150, bracket x -215 to -150 | D plank rear edge x = -225 | printed T foot, 4 M5x10 inserts, post 1 in square tube 635 mm; stiffness about 15 Hz, not 37 | C, D, carriage |
+| 24 | Arm base bolts | C: M5 through holes with nuts below, or flanged inserts | lugs over the tubes, 2 mm clearance | owned ATHYUTH M5 x 10 inserts, recessed flush, M5 x 16 screws, pull test 600 N | C, D, derived |
+| 25 | Tower height | D: platform top 62 mm | D: towers 9 mm above the plank under the base footprint | base cannot lie flat on the +75 truck's towers (top bearing 63.7, towers 71): trucks moved out of the base footprint (rev 3) | D, carriage_layout.py |
+| 26 | Belt anchor | D step 8: clamps on the end stops | end stop 30 x 50 clamps one tube; belt is on y = 0 | printed bar across both end stops carrying option A's belt clamp at y = 0 (rev 3, not modelled or printed); stops sit on the unsupported 47.6 mm OSB overhang | D, parts yaml |
 | 27 | Belt clamps and idlers | D lists them | D's print table has no files for them | use option A parts (`stl/belt_clamp.stl`, `idler_bracket.stl`), fit unchecked | D, A |
 | 28 | Software table size | RS: 4 x 8 ft table, 92 in tubes | 10 ft table | RS must be updated before it plans on this table | RS, S7 |
 | 29 | Board 4 reach | S7 section 6: "no #345 scan yet" | #345 12-06: "board 4 never binds" (row 2, 8 ft limits) | trust only for the 8 ft limits; not computed for the 10 ft table | S7, #345 |
+| 30 | Arm base lug pattern | guide, C and the old sheets: y = +-40 for all four lugs | repo: `build_rail_parts.py:148`, `option_c_plan.py:29`, `base_frame_spec.json`: (17.2, +-40) and (119.2, +-35) | repo values used | repo |
+| 31 | Belt height and wrap | D/C: belt about 25 mm above the table; A: wrap about 150 degrees | rev 3 geometry: pulley hangs from the horn, belt at z about 35; wrap about 59 degrees (10 teeth) | rev 3 values; bench-check tooth engagement | carriage_layout.py |
+| 32 | Print kit hybrid frame | `ANTI_TIP.md`: 6 bolts, toe clamps, 176 x 135 footprint | user: 4 x M5, no clamps; plank 150 wide | designed for the 4-lug frame; the hybrid does not fit the plank | ANTI_TIP.md |
+| 33 | Arm facing | guide: arm faces +x | the front lug pair (y +-40) is at plate x = 17.2, -x of the pan axis | NOT SETTLED; in the #400 checks | base_frame_spec.json |
+| 34 | Base to servo clearance | none | spring-post keep-out r 79.6 about the pan axis, height unknown | cradle placed outside it (0.4 mm margin); if the post is low enough the cradle could move about 25 mm closer | base_plate.png |
 
 ## Reach and the HOLD on boards (evidence)
 
@@ -262,18 +291,18 @@ Every conflict found between D rev 2, S7 and the other sources, with the resolut
 2. **Where is the table being built** (a 10 ft flatbed, a table 3 m long, a door at least as wide as 1219 mm)? The table weighs about 75 kg (S7 estimate).
 3. **Is the shoulder fold fix** (PR #464, cord only / A / B, NOT FINAL) **still needed** with the 10 ft table? S7's title says "no shoulder change", the evidence above is kinematic only.
 4. **Bench test 5 vs returning the tubes:** accept a possible groove on a kept tube, or buy a third 10 ft tube ($14.84 before tax, S7 7.2) as the test tube?
-5. **Power:** the user's single 12 V supply (D) or servo 7's own 12 V 3 A supply with V+ cut (A 6.5), or a 24 V feed (C)? And which wire gauge for the loop.
-6. **Where do the Pi, hub, buck and the servo/pulley/idlers go,** given the conflicts on sheet C? Who runs the arm bus: the Pi on the platform or the laptop?
+5. **Power (answered by the agent's call, user can override):** one 12 V supply of 10 A or more, 14 AWG loop, F1 10 A at the supply, no V+ isolation (section 6.5). Do you accept? Do you want the optional e-stop?
+6. **Layout and bus (answered by the agent's call, user can override):** trucks moved to x = -140 and 166.2, drive between rear truck and base, Pi box on the mast post, the Pi runs the arm bus. **Accept the cost** (pan-axis travel 250 to 2867.8 instead of 185 to 2959; roll estimate -20 percent), or raise the base to 71 mm instead? reach10 must confirm reach on the new range.
 7. **Boards:** which eight, given the HOLD? Your two 57 mm boards: what is their footprint (the table assumes 508 mm)?
-8. **Mast steel:** no saw on any list; buy a pre-cut tube or borrow a saw?
+8. **Mast steel:** rev 3 uses a 3 ft stock tube cut to 635 mm: borrow a hacksaw from the Tool Lending Library (recommended) or buy one (price CHECK)?
 9. **Captured-piece slots** and where the 4 spare ChArUco tiles go.
 
 ## What is NOT known / not tested
 
-- Nothing is built, printed, bought or tested. Every stiffness number (2,600 N.m/rad roll, 14 Hz and 6 Hz frame, 37 Hz mast) is an estimate; the 10 ft sway and sag were scaled by hand, not re-run through `table_model.py`.
+- Nothing is built, printed, bought or tested. Every stiffness number (2,021 N.m/rad roll in rev 3, 14 Hz and 6 Hz frame, 15 Hz mast with foot compliance assumed) is an estimate; the 10 ft sway and sag were scaled by hand, not re-run through `table_model.py`.
 - Truck geometry never printed; 2 mm clearances (plank over tube, truck over OSB); EMT wall 1.07 mm and OD 23.4 mm are nominal (measure).
 - Servo horn pattern and cradle pocket (placeholders, #400); printed GT2 teeth; holding torque at power off; real arm offset (+48 mm?); real end-stop error of the ChArUco localiser.
 - Reach on the 10 ft table (see above): kinematic, extrapolated, no executed slides.
-- Not in any source: saddle x positions, along-rail brace attachments, belt anchor at the stops, servo/pulley/idler layout, Pi/hub/buck positions, wiring gauge and fuses, bus adapter model, camera models, captured-piece slots, hours per print.
+- Not in any source: saddle x positions, along-rail brace attachments, real pan-axis position (+48 assumed), spring-post height, insert pilot size and holding load, belt anchor strength on the OSB overhang, servo cradle, pulley hub and horn patterns, hub/buck/supply models, bus adapter model, camera models, captured-piece slots, hours per print.
 - Software: PR #481, #482 and the rail-aware planner (#220) are drafts; RS knows only the 8 ft table.
 - No price in this guide is an estimate: everything not read from a listing says CHECK.
