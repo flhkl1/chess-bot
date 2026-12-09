@@ -184,8 +184,9 @@ def whole_build():
     hd, hdtax, hdtot = store(HD_LINES)
     m3, m3tax, m3tot = store(M3_SHIP); lv, lvtax, lvtot = store([(LEVEL[0], 1, LEVEL[1])])
     online = round(sum(p for _, p in ONLINE), 2); power = round(sum(p for _, p in POWER), 2)
-    total = round(hdtot + m3tot + lvtot + online + power + TRUCK, 2)
-    return dict(home_depot=(hd, hdtax, hdtot), m3_ship=(m3, m3tax, m3tot), level=(lv, lvtax, lvtot), online=online, power=power, truck=TRUCK, total=total,
+    materials = round(hdtot + m3tot + online + power + TRUCK, 2)                       # materials and the truck, no tools
+    total = round(materials + lvtot, 2)                                                 # plus the PRICED tool (the level); the other tools have no read price
+    return dict(home_depot=(hd, hdtax, hdtot), m3_ship=(m3, m3tax, m3tot), level=(lv, lvtax, lvtot), online=online, power=power, truck=TRUCK, materials=materials, total=total,
                 optional=dict(board15=store([("2x4", 1, 3.65)])[2], tube3=store([("EMT", 1, 14.84)])[2]))
 
 def yaml_matches(path="docs/simul_table_parts.yaml"):
