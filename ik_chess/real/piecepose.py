@@ -331,19 +331,33 @@ class PiecePoseReader:
         self.grab_mode = r.get("grab", "burst")         # "burst": consecutive raw frames, one batched pass; "mean": grab() each
         self.save_dir, self.n = (Path(save_dir) if save_dir else None), 0
         self.last_scene = []
+        from .tone import ToneCorrector, settings as tone_settings
+        st = tone_settings((getattr(cfg, "setup", None) or {}).get("tone_correct"))
+        self.tone = ToneCorrector.from_config(cfg, st) if st else None      # per-frame tone correction before the model (tone.py, #603); off by default
+        self.empty = None                                                    # squares the game knows are empty (expect()); None: unknown, no correction
         if r.get("warmup", True):
             self.pp.warmup(cfg.cam_size, self.corners_px(), self.cam.f, batches=(1, self.frames))
 
     def corners_px(self):
         return self.cam.project(self.corners)
 
+    def expect(self, board):
+        """The position the game believes is on the board: its empty squares are the tone correction's reference (tone.py)."""
+        import chess
+        self.empty = {chess.square_name(q) for q in chess.SQUARES if board.piece_at(q) is None}
+
+    def toned(self, bgrs):
+        """The frames as the model should see them: tone-corrected from the known-empty squares if tone_correct is on and a position is known."""
+        return bgrs if self.tone is None else [self.tone(b, self.empty) for b in bgrs]
+
     def scene(self, bgr):
+        bgr = self.toned([bgr])[0]
         kp, cls, cf = self.pp.detect(bgr, self.corners_px(), self.cam.f)
         return self.scene_from(kp, cls, cf)
 
     def scenes(self, bgrs):
         """scene() of several frames in one model pass."""
-        return [self.scene_from(*d) for d in self.pp.detect_many(bgrs, self.corners_px(), self.cam.f)]
+        return [self.scene_from(*d) for d in self.pp.detect_many(self.toned(bgrs), self.corners_px(), self.cam.f)]
 
     def scene_from(self, kp, cls, cf):
         out = []
