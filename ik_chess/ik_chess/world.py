@@ -113,6 +113,9 @@ class SimWorld:
             s.set_pose(self.home_q[k])
 
     # ---- placement with random offsets ---------------------------------------------------------
+    spare_pool = None            # a spare_pool.SparePool SHARED by the row's four boards (set by the orchestrator); None = this world's own queens are the whole pool (classic layouts)
+    board_id = ""                # the board this world plays (e.g. "R2B1"), recorded in the shared pool's `taken`
+
     def spare_index(self, name):
         """0-based spare-queen number of a body (w_Q_1 -> 0, w_Q_2 -> 1 ...) or None if it is not a spare queen (Q_0 is the board's own queen)."""
         if self.typ[name] != "Q":

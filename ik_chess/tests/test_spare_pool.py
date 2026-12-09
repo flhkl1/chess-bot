@@ -70,9 +70,9 @@ def test_scene_stands_two_spare_queens_per_colour_on_the_pool_slots():
     assert w.spare_index("w_Q_0") is None and w.spare_index("w_P_0") is None and w.tray_next == [4]
 
 
-def fake_player(where, per_colour=2):
+def fake_player(where, per_colour=2, pool=None, board=""):
     ev = []
-    return SimpleNamespace(w=SimpleNamespace(L=SimpleNamespace(spare_per_colour=per_colour), where=where), rk=0, emit=lambda typ, arm, piece=None, sq=None, text="": ev.append((typ, text))), ev
+    return SimpleNamespace(w=SimpleNamespace(L=SimpleNamespace(spare_per_colour=per_colour), where=where, spare_pool=pool, board_id=board), rk=0, emit=lambda typ, arm, piece=None, sq=None, text="": ev.append((typ, text))), ev
 
 
 def test_a_promotion_consumes_a_pool_slot_then_the_pool_is_empty_and_asks_the_human():
@@ -112,3 +112,33 @@ def test_board_1_overflow_captures_route_to_the_right_end():
         if L is not None:
             idx = 4 + (ov["from_n"] - 2)
             assert L.slot_carriage_x(idx) > mid and abs(L.slot_carriage_x(idx) - tail[0][2]) < 1e-9     # the carriage is sent to the right end for that slot
+
+
+def three_boards_share_one_row_pool():
+    from ik_chess.spare_pool import SparePool
+    pool = SparePool(2)
+    mk = lambda b: fake_player({"w_Q_1": ("tray", 0, 0), "w_Q_2": ("tray", 0, 1), "b_Q_1": ("tray", 0, 2), "b_Q_2": ("tray", 0, 3)}, pool=pool, board=b)
+    return pool, mk("R2B0"), mk("R2B1"), mk("R2B2")
+
+
+def test_a_promotion_on_board_a_uses_a_slot_that_board_b_then_cannot():
+    pool, (A, evA), (B, evB), (C, evC) = three_boards_share_one_row_pool()
+    assert Player._take_spare(A, True) == ("w_Q_1", 0)                       # board A promotes: pool slot 0 is consumed row-wide
+    assert pool.taken == {(True, 0): "R2B0"}
+    assert Player._take_spare(B, True) == ("w_Q_2", 1)                       # board B's own world still has w_Q_1, but the pool slot is gone: it must take slot 1
+    assert Player._take_spare(B, False) == ("b_Q_1", 0)
+    with pytest.raises(Fail) as e:                                           # the third white promotion in the row finds the pool empty, on ANY board
+        Player._take_spare(C, True)
+    assert "ask the human for a queen" in str(e.value)
+    assert evC == [("spare_queen_pool_empty", "no white spare queen left in the pool: ask the human for a queen")] and evA == [] and evB == []
+    with pytest.raises(Fail):
+        Player._take_spare(A, True)                                          # ... including the board that started it
+    assert Player._take_spare(C, False) == ("b_Q_2", 1)                      # black has one left
+
+
+def test_pool_skips_a_slot_whose_body_is_missing_in_this_world_and_never_double_books():
+    from ik_chess.spare_pool import SparePool
+    pool = SparePool(2)
+    P, _ = fake_player({"w_Q_1": ("sq", "a8"), "w_Q_2": ("tray", 0, 1)}, pool=pool, board="R1B0")     # this world already promoted its first queen to the board
+    assert Player._take_spare(P, True) == ("w_Q_2", 1) and pool.taken == {(True, 1): "R1B0"}
+    assert pool.free(True) == [0] and pool.free(False) == [0, 1]

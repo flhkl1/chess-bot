@@ -121,10 +121,16 @@ class Player:
         board). None left (the shared row pool holds 2 per colour): log the event 'spare_queen_pool_empty' and fail the promotion cleanly, before anything is touched, so the
         caller can ask the human for a queen."""
         L = self.w.L
-        for k in range(L.spare_per_colour):
-            name = f"{'w' if white else 'b'}_Q_{k + 1}"
-            if name in self.w.where and self.w.where[name][0] == "tray":
-                return name, k
+        pool = self.w.spare_pool
+        if pool is not None:                              # the row's SHARED pool: a slot another board consumed is gone here too (S11)
+            n = pool.take(white, self.w.board_id, usable=lambda k: self.w.where.get(f"{'w' if white else 'b'}_Q_{k + 1}", ("",))[0] == "tray")
+            if n is not None:
+                return f"{'w' if white else 'b'}_Q_{n + 1}", n
+        else:
+            for k in range(L.spare_per_colour):
+                name = f"{'w' if white else 'b'}_Q_{k + 1}"
+                if name in self.w.where and self.w.where[name][0] == "tray":
+                    return name, k
         self.emit("spare_queen_pool_empty", self.rk, sq=None, text=f"no {'white' if white else 'black'} spare queen left in the pool: ask the human for a queen")
         raise Fail("promotion", f"spare queen pool empty ({'white' if white else 'black'}): ask the human for a queen")
 

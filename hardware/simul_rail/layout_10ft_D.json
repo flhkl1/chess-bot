@@ -1,7 +1,10 @@
 {
  "variant": "10ft-D",
- "rev": 12,
+ "rev": 13,
+ "rev_label": "rev 13",
+ "result_record_rule": "Every result, sheet and guide caption takes its rev from THIS field (rev_label) and records the layout file's sha256 too: two contents may share a rev only if no run used the first (audit 3 N10).",
  "changelog": [
+  "rev 13 (2026-12-09, geom10; audit 3 + main): S2 the lens is at its true z 676 (the bottom of the camera bodies, not 700 inside the head plate): minimum horizontal FOV recomputed (88.7 deg overall at the 112 mm king; recommended_hfov_deg adds a 2 deg margin) and camera_assumption.lens_height_table lists the lens height needed for 70.4 (C920), 78 and 81 deg. S4 the servo cradle is OPEN to the plank (carriage option a: servo top 39.6 above the plank, inside the 40 mm box; carry base stays 60; no change for reach10). S5 slot `executed_proven` is gone: `radius_inside_executed_window` is the geometry flag and `executed_status` is read from hardware/simul_rail/executed_slots.json (named run; every slot 'pending' until reach10's rev 11 run 12480 is posted). S10 the cable loop and bungee post are stated as not placed (carriage) with a placeholder envelope. S12 the 18 slots 5.0 mm from a board edge are listed (captured_slots.slots_near_a_board_edge) with the finger clearance they need pending reach10. N8 graveyard_for requires pool=. N10 rev_label and result_record_rule. NO slot, board, station or travel number moved since rev 12.",
   "rev 12 (2026-12-08, geom10; main's decisions after rev 11; tolerance confirmed by main and reference roles stated, text only, before any run used the file): GEOMETRY UNCHANGED since rev 11 (same boards, stations, slots, travel). (1) T2a/T2b stay LOOSE (main): the far-limit localization is now a NAMED physical test in camera_assumption.far_limit_localization_test with a sim check (tools/check_far_limit_localization_10ft_D.py); fallback = mount T2a/T2b and take a capacity option. (2) The spare-queen pool colour convention is written down: R{row}POOL n 0, 1 = WHITE queens, n 2, 3 = BLACK queens (software: Layout.spare_pool / spare_per_colour in #596). Relabel sheets to rev 12.",
   "rev 11 (2026-12-08, geom10; audit 2 + reach10 + carriage rev 5f; DRAFT, slot field NOT final): driver soft range in the file (travel.driver, commandable_*), stations/slots inside it; platform.base_yaw_deg (-2.5, worst-case sign) read by the sim; NEAR 78 (truck wall bottom z 22 cannot lift; trade in board_near_edge_note); pad 45 / pitch 57, slots clear of the OSB seam, explicit slot z 0, carry constants (60 mm, 0.20..0.35 m); T2a/T2b loose spares; real king heights and min FOV per set (87.8 overall); boxes: cradle 48 wide, mast foot, camera bodies, truck outer walls, belt posts (top 41, static); idler z, tower slots, plank thickness range from carriage rev 5f; radius window PENDING.",
   "rev 10 (2026-12-08, geom10; carriage rev 5d via main): 5 V converter on the post's rear face as COLLISION boxes (mast.dc_converter): DDR-60G-5 envelope (plate + rail + converter, x -268.1..-202.7, y +-46, z 195..285) and the RSD-60G-5 (Pi 5) alternative (x -234.7..-202.7, y +-64, z 210..270); both are in carriage_boxes so reach10's executed runs check the arm's clearance to them; the Pi box was already there. No other change.",
@@ -213,6 +216,10 @@
     "z1": 98.0,
     "source": "rev3_parts.mast_foot bounds (carriage); z = plank top to plank top + 36"
    },
+   "cable_loop_and_bungee_post": {
+    "in_collision_boxes": false,
+    "note": "The cable loop (radius 100 mm) and its bungee post are not placed by any source (D step 10 gives a radius only); carriage will place them in the rear dead zone behind the Pi box, outside the arm's reach (pan limit 105 deg, nothing of the arm gets behind platform x -134), and a box is added when they are designed. Placeholder envelope if wanted: x -360..-259 (platform frame, behind the Pi box rear face -258.7), y -100..100, z 0..200 above the table; it moves with the platform and is 125 mm or more behind anything the arm reaches."
+   },
    "camera_bodies": {
     "size": [
      30.0,
@@ -368,7 +375,10 @@
      ]
     ],
     "into": "owned M4 x 10 inserts in the plank",
-    "pocket": "PLACEHOLDER until the servo is measured (#400)"
+    "pocket": "OPEN TO THE PLANK (carriage, audit 3 S4 option a): no pocket floor, the servo rests on the bare plank and its output boss enters the 16 mm plank bore; walls 16 high. The 39.6 mm servo height is the repo STL, NOT a measurement (#400): if the real servo is taller than 40, re-box then",
+    "servo_top_above_plank_mm": 39.6,
+    "pocket_floor_mm": 0.0,
+    "box_margin_mm": 0.4
    },
    "servo_axis": [
     158.0,
@@ -850,7 +860,7 @@
   "captures_per_board": 15,
   "spare_pool_per_row": 4,
   "pad_mm": 45.0,
-  "order": "SHARED SPARE-QUEEN POOL (rev 11): each board has captures n = 2..16 (15, the robot takes only the opponent's non-king pieces); each ROW has one pool of 4 spare queens, board id R{row}POOL n = 0..3 (2 of each colour: n 0, 1 = the two WHITE queens, n 2, 3 = the two BLACK queens), shared by the row's 4 boards. SIM INTERFACE: simul_layout_10ft.graveyard_for gives a board its 17-slot list = pool n 0, 1 (the sim's slots 0, 1 = Layout.spare_slot) + its captures n 2..16. SOFTWARE CHANGE NEEDED before the real run: Layout.spare_slot(white) must map to the row's pool (2 of each colour per row, not 2 per board) and a promotion must consume a pool slot; first_free_slot stays 2.",
+  "order": "SHARED SPARE-QUEEN POOL (rev 11): each board has captures n = 2..16 (15, the robot takes only the opponent's non-king pieces); each ROW has one pool of 4 spare queens, board id R{row}POOL n = 0..3 (2 of each colour: n 0, 1 = the two WHITE queens, n 2, 3 = the two BLACK queens), shared by the row's 4 boards. SIM INTERFACE: simul_layout_10ft.graveyard_for gives a board its 17-slot list = pool n 0, 1 (the sim's slots 0, 1 = Layout.spare_slot) + its captures n 2..16. SOFTWARE (#596, done): Layout.spare_slot(white, n) maps to the row pool by colour (white n 0, 1, black n 2, 3), first_free_slot is 4, and the pool state is ROW-level: one spare_pool.SparePool owned by whoever runs the row's four games, shared by the four boards' worlds (a promotion on one board consumes a slot the others then cannot use; an empty pool emits spare_queen_pool_empty, 'ask the human for a queen'). NOT done: the orchestrator does not create the shared pool yet.",
   "capacity": {
    "need_per_row": 64,
    "supply_per_row": [
@@ -871,11 +881,23 @@
      44
     ]
    ],
-   "supply_if_only_executed_proven": [
+   "supply_if_only_inside_executed_radius_window": [
     59,
     59
    ],
-   "note": "supply = pad positions on the end fields that some commandable station serves inside the radius window and the pan-angle limit (97.5 deg = 100 less the base-yaw tolerance). The margin is the slack over 64. Slots with executed_proven false lie between 561 and 600 mm from their station: they COUNT ONLY after reach10's rev 11 run of all slots passes them; if any fail, re-run the capacity assert without them and, below 64, bring options A-D (gaps between boards, a magazine on the carriage, a chute, smaller pads) to main."
+   "executed_provenance": {
+    "status": "pending",
+    "run": "12480",
+    "run_on_layout_rev": 11,
+    "run_on_layout_sha256": "574ce0469def7ae3347c2eaa131017ad109d01aaea0131b4102d2dfbe56d867c"
+   },
+   "executed_counts": {
+    "pending": 128,
+    "passed": 0,
+    "failed": 0,
+    "not_run": 0
+   },
+   "note": "supply = pad positions on the end fields that some commandable station serves inside the radius window and the pan-angle limit (97.5 deg = 100 less the base-yaw tolerance). The margin is the slack over 64. Slots with radius_inside_executed_window false lie between 561 and 600 mm from their station, and NO slot is 'passed' until a named run lists it in hardware/simul_rail/executed_slots.json (executed_status): they COUNT ONLY after reach10's rev 11 run of all slots passes them; if any fail, re-run the capacity assert without them and, below 64, bring options A-D (gaps between boards, a magazine on the carriage, a chute, smaller pads) to main."
   },
   "arm_radius_window_mm": [
    170.0,
@@ -885,6 +907,34 @@
   "executed_max_radius_mm": 561.0,
   "slot_angle_limit_deg": 100.0,
   "radius_window_sources": "kinematic scan 12425 (rev 10, z 0, floor -7, pan +-105, tilt <= 15): 140 (150 at 45 deg) .. 610 mm at 0, 45, 86, -86, 100 deg, sweep to 720 so 610 is a real limit; executed legs 12398 (rev 10, slot z 0, raised pads removed, spares off the pads, hover 60 mm, IK_SERVO=ff, pan +-105; boards 0, 4, 1, 51 legs, 48 pass): radius 159..561 mm and angles -102..+101 pass; board 0 n=2 at r 159 FAILS (5.65 mm) -> minimum 170; n=0 (112 mm) and n=1 (126 mm) are unreachable from the station. Max 600 is kinematic only above 561.",
+  "slots_near_a_board_edge": {
+   "gap_mm_min_any_slot": 5.0,
+   "listed_if_gap_below_mm": 10.0,
+   "ids": [
+    "R1B1#10",
+    "R1B1#15",
+    "R1B2#12",
+    "R1B2#2",
+    "R1B2#7",
+    "R1B3#12",
+    "R1B3#2",
+    "R1B3#7",
+    "R1POOL#3",
+    "R2B1#10",
+    "R2B1#15",
+    "R2B2#12",
+    "R2B2#2",
+    "R2B2#7",
+    "R2B3#12",
+    "R2B3#2",
+    "R2B3#7",
+    "R2POOL#3"
+   ],
+   "count": 18,
+   "needed_clearance_mm": "finger half-thickness + 3 mm (the planner's own collision check uses 2 mm)",
+   "needed_clearance_status": "PENDING reach10: the sim's jaw dimensions and the measured minimum distance between open/closed jaws and the board edge on these legs (run 12480 does not log it); the real gripper must be measured at the robot (#400)",
+   "rule": "if the measured finger clearance is short, move these slots (widen the gap to the board) and re-run the capacity assert; do not move them before reach10 reports"
+  },
   "overflow_to_far_end": {
    "board_index": 1,
    "from_n": 10,
@@ -914,7 +964,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 173.2,
     "angle_deg": 79.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -926,7 +977,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 191.6,
     "angle_deg": 62.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -938,7 +990,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 229.1,
     "angle_deg": 96.7,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -950,7 +1003,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 229.5,
     "angle_deg": 82.4,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -962,7 +1016,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 243.7,
     "angle_deg": 69.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -974,7 +1029,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 285.8,
     "angle_deg": 95.4,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -986,7 +1042,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 286.1,
     "angle_deg": 83.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -998,7 +1055,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 297.6,
     "angle_deg": 72.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1010,7 +1068,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 342.5,
     "angle_deg": 94.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1022,7 +1081,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 342.8,
     "angle_deg": 84.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1034,7 +1094,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 352.5,
     "angle_deg": 75.7,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1046,7 +1107,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 399.4,
     "angle_deg": 93.8,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1058,7 +1120,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 399.7,
     "angle_deg": 85.7,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1070,7 +1133,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 408.0,
     "angle_deg": 77.6,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1082,7 +1146,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 456.3,
     "angle_deg": 93.4,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1094,7 +1159,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 456.5,
     "angle_deg": 86.2,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1106,7 +1172,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 463.8,
     "angle_deg": 79.2,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1118,7 +1185,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 513.2,
     "angle_deg": 93.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1130,7 +1198,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 513.4,
     "angle_deg": 86.6,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1142,7 +1211,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 519.9,
     "angle_deg": 80.3,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1154,7 +1224,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 570.1,
     "angle_deg": 92.7,
-    "executed_proven": false,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1166,7 +1237,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 570.3,
     "angle_deg": 87.0,
-    "executed_proven": false,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1178,7 +1250,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 576.2,
     "angle_deg": 81.3,
-    "executed_proven": false,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1190,7 +1263,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 204.7,
     "angle_deg": 33.7,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -1202,7 +1276,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 204.7,
     "angle_deg": 33.7,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -1214,7 +1289,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 204.7,
     "angle_deg": 33.7,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -1226,7 +1302,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 208.8,
     "angle_deg": 32.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1238,7 +1315,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 258.5,
     "angle_deg": 26.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1250,7 +1328,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 241.0,
     "angle_deg": 45.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -1262,7 +1341,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 241.0,
     "angle_deg": 45.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -1274,7 +1354,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 241.0,
     "angle_deg": 45.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -1286,7 +1367,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 244.5,
     "angle_deg": 44.2,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1298,7 +1380,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 288.2,
     "angle_deg": 36.3,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1310,7 +1393,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 284.2,
     "angle_deg": 53.2,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -1322,7 +1406,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 284.2,
     "angle_deg": 53.2,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -1334,7 +1419,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 284.2,
     "angle_deg": 53.2,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -1346,7 +1432,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 287.2,
     "angle_deg": 52.4,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1358,7 +1445,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 325.1,
     "angle_deg": 44.4,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1370,7 +1458,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 331.6,
     "angle_deg": 59.1,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -1382,7 +1471,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 331.6,
     "angle_deg": 59.1,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -1394,7 +1484,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 331.6,
     "angle_deg": 59.1,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -1406,7 +1497,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 334.2,
     "angle_deg": 58.4,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1418,7 +1510,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 367.3,
     "angle_deg": 50.8,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1430,7 +1523,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 381.6,
     "angle_deg": 63.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -1442,7 +1536,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 381.6,
     "angle_deg": 63.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -1454,7 +1549,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 381.6,
     "angle_deg": 63.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -1466,7 +1562,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 383.9,
     "angle_deg": 62.8,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1478,7 +1575,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 413.0,
     "angle_deg": 55.8,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1490,7 +1588,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 433.4,
     "angle_deg": 66.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -1502,7 +1601,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 433.4,
     "angle_deg": 66.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -1514,7 +1614,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 433.4,
     "angle_deg": 66.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -1526,7 +1627,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 435.4,
     "angle_deg": 66.3,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1538,7 +1640,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 461.3,
     "angle_deg": 59.8,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1550,7 +1653,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 486.3,
     "angle_deg": 69.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -1562,7 +1666,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 486.3,
     "angle_deg": 69.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -1574,7 +1679,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 486.3,
     "angle_deg": 69.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -1586,7 +1692,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 488.1,
     "angle_deg": 69.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1598,7 +1705,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 511.3,
     "angle_deg": 63.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1610,7 +1718,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 540.1,
     "angle_deg": 71.6,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -1622,7 +1731,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 540.1,
     "angle_deg": 71.6,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -1634,7 +1744,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 540.1,
     "angle_deg": 71.6,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -1646,7 +1757,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 541.7,
     "angle_deg": 71.1,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1658,7 +1770,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 562.7,
     "angle_deg": 65.6,
-    "executed_proven": false,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -1670,7 +1783,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 594.4,
     "angle_deg": 73.4,
-    "executed_proven": false,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -1682,7 +1796,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 173.2,
     "angle_deg": 79.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1694,7 +1809,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 191.6,
     "angle_deg": 62.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1706,7 +1822,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 229.1,
     "angle_deg": 96.7,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1718,7 +1835,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 229.5,
     "angle_deg": 82.4,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1730,7 +1848,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 243.7,
     "angle_deg": 69.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1742,7 +1861,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 285.8,
     "angle_deg": 95.4,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1754,7 +1874,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 286.1,
     "angle_deg": 83.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1766,7 +1887,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 297.6,
     "angle_deg": 72.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1778,7 +1900,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 342.5,
     "angle_deg": 94.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1790,7 +1913,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 342.8,
     "angle_deg": 84.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1802,7 +1926,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 352.5,
     "angle_deg": 75.7,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1814,7 +1939,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 399.4,
     "angle_deg": 93.8,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1826,7 +1952,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 399.7,
     "angle_deg": 85.7,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1838,7 +1965,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 408.0,
     "angle_deg": 77.6,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1850,7 +1978,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 456.3,
     "angle_deg": 93.4,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1862,7 +1991,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 456.5,
     "angle_deg": 86.2,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1874,7 +2004,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 463.8,
     "angle_deg": 79.2,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1886,7 +2017,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 513.2,
     "angle_deg": 93.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1898,7 +2030,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 513.4,
     "angle_deg": 86.6,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1910,7 +2043,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 519.9,
     "angle_deg": 80.3,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1922,7 +2056,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 570.1,
     "angle_deg": 92.7,
-    "executed_proven": false,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1934,7 +2069,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 570.3,
     "angle_deg": 87.0,
-    "executed_proven": false,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1946,7 +2082,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 576.2,
     "angle_deg": 81.3,
-    "executed_proven": false,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 192.2
    },
@@ -1958,7 +2095,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 204.7,
     "angle_deg": 33.7,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -1970,7 +2108,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 204.7,
     "angle_deg": 33.7,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -1982,7 +2121,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 204.7,
     "angle_deg": 33.7,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -1994,7 +2134,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 208.8,
     "angle_deg": 32.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2006,7 +2147,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 258.5,
     "angle_deg": 26.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2018,7 +2160,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 241.0,
     "angle_deg": 45.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -2030,7 +2173,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 241.0,
     "angle_deg": 45.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -2042,7 +2186,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 241.0,
     "angle_deg": 45.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -2054,7 +2199,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 244.5,
     "angle_deg": 44.2,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2066,7 +2212,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 288.2,
     "angle_deg": 36.3,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2078,7 +2225,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 284.2,
     "angle_deg": 53.2,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -2090,7 +2238,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 284.2,
     "angle_deg": 53.2,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -2102,7 +2251,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 284.2,
     "angle_deg": 53.2,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -2114,7 +2264,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 287.2,
     "angle_deg": 52.4,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2126,7 +2277,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 325.1,
     "angle_deg": 44.4,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2138,7 +2290,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 331.6,
     "angle_deg": 59.1,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -2150,7 +2303,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 331.6,
     "angle_deg": 59.1,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -2162,7 +2316,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 331.6,
     "angle_deg": 59.1,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -2174,7 +2329,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 334.2,
     "angle_deg": 58.4,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2186,7 +2342,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 367.3,
     "angle_deg": 50.8,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2198,7 +2355,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 381.6,
     "angle_deg": 63.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -2210,7 +2368,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 381.6,
     "angle_deg": 63.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -2222,7 +2381,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 381.6,
     "angle_deg": 63.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -2234,7 +2394,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 383.9,
     "angle_deg": 62.8,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2246,7 +2407,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 413.0,
     "angle_deg": 55.8,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2258,7 +2420,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 433.4,
     "angle_deg": 66.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -2270,7 +2433,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 433.4,
     "angle_deg": 66.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -2282,7 +2446,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 433.4,
     "angle_deg": 66.9,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -2294,7 +2459,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 435.4,
     "angle_deg": 66.3,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2306,7 +2472,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 461.3,
     "angle_deg": 59.8,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2318,7 +2485,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 486.3,
     "angle_deg": 69.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -2330,7 +2498,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 486.3,
     "angle_deg": 69.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -2342,7 +2511,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 486.3,
     "angle_deg": 69.5,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -2354,7 +2524,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 488.1,
     "angle_deg": 69.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2366,7 +2537,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 511.3,
     "angle_deg": 63.0,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2378,7 +2550,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 540.1,
     "angle_deg": 71.6,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    },
@@ -2390,7 +2563,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 540.1,
     "angle_deg": 71.6,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2668.2
    },
@@ -2402,7 +2576,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 540.1,
     "angle_deg": 71.6,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2725.2
    },
@@ -2414,7 +2589,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 541.7,
     "angle_deg": 71.1,
-    "executed_proven": true,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2426,7 +2602,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 562.7,
     "angle_deg": 65.6,
-    "executed_proven": false,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2777.2
    },
@@ -2438,7 +2615,8 @@
     "z0_above_table": 0.0,
     "radius_from_station_mm": 594.4,
     "angle_deg": 73.4,
-    "executed_proven": false,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
     "pad_mm": 45.0,
     "station_pan_x": 2611.2
    }
@@ -2451,7 +2629,7 @@
    1920,
    1080
   ],
-  "reading_rule": "The board is READ (all 64 squares and piece tops) only at its reading station (platform x = station_platform_x) with the arm parked at the stock SO-101 rest; slide stations are for reaching, not for reading. Camera positions stay as listed. WHAT THE CAMERAS MUST BE: at each set's real king height the row's pair sees every square and piece top only if the horizontal FOV is at least min_hfov_deg_overall (88.0 deg at the war admiral's 112 mm king, 86.0 for the 95 mm kings, 82.3 for the 63 mm kings; 81 deg, option C's assumption, is NOT enough for any king above 52 mm). Re-run the coverage and parked-arm checks when the real FOV is known (#400 H)",
+  "reading_rule": "The board is READ (all 64 squares and piece tops) only at its reading station (platform x = station_platform_x) with the arm parked at the stock SO-101 rest; slide stations are for reaching, not for reading. Camera positions stay as listed. WHAT THE CAMERAS MUST BE: at each set's real king height the row's pair sees every square and piece top only if the horizontal FOV is at least min_hfov_deg_overall (numbers per piece set in min_hfov_deg_by_set; recommended_hfov_deg adds the margin; the 81 deg of option C is NOT enough for any king above about 52 mm: the guide must say so). A wider lens OR a taller mast works: lens_height_table lists the lens height each FOV needs. Re-run the coverage and parked-arm checks when the real FOV is known (#400 H)",
   "status": "UNCONFIRMED: option C's assumption (81 deg horizontal over 1920 px); the user has not named the camera models (#400 H). Every coverage and occlusion number depends on it.",
   "min_hfov_deg_by_set": {
    "fide_c02": {
@@ -2460,7 +2638,7 @@
      "R1B0",
      "R2B0"
     ],
-    "min_hfov_deg": 85.8
+    "min_hfov_deg": 86.7
    },
    "dgt_plastic_95": {
     "king_mm": 95.0,
@@ -2468,14 +2646,14 @@
      "R1B1",
      "R2B2"
     ],
-    "min_hfov_deg": 85.8
+    "min_hfov_deg": 86.7
    },
    "wood_war_admiral_44": {
     "king_mm": 112.0,
     "boards": [
      "R1B2"
     ],
-    "min_hfov_deg": 87.8
+    "min_hfov_deg": 88.7
    },
    "polyhaven_staunton": {
     "king_mm": 63.0,
@@ -2483,17 +2661,95 @@
      "R1B3",
      "R2B1"
     ],
-    "min_hfov_deg": 82.0
+    "min_hfov_deg": 82.8
    },
    "kripner": {
     "king_mm": 63.0,
     "boards": [
      "R2B3"
     ],
-    "min_hfov_deg": 82.0
+    "min_hfov_deg": 82.8
    }
   },
-  "min_hfov_deg_overall": 87.8,
+  "min_hfov_deg_overall": 88.7,
+  "lens_z_above_table": 676.0,
+  "recommended_hfov_deg": 91,
+  "hfov_margin_deg": 2.0,
+  "lens_height_table": {
+   "hfov_deg": {
+    "70.4": {
+     "fide_c02": {
+      "king_mm": 95.0,
+      "min_lens_z_above_table_mm": 1075.0
+     },
+     "dgt_plastic_95": {
+      "king_mm": 95.0,
+      "min_lens_z_above_table_mm": 1075.0
+     },
+     "wood_war_admiral_44": {
+      "king_mm": 112.0,
+      "min_lens_z_above_table_mm": 1111.0
+     },
+     "polyhaven_staunton": {
+      "king_mm": 63.0,
+      "min_lens_z_above_table_mm": 1006.0
+     },
+     "kripner": {
+      "king_mm": 63.0,
+      "min_lens_z_above_table_mm": 1006.0
+     },
+     "all_sets_min_lens_z_above_table_mm": 1111.0
+    },
+    "78": {
+     "fide_c02": {
+      "king_mm": 95.0,
+      "min_lens_z_above_table_mm": 889.0
+     },
+     "dgt_plastic_95": {
+      "king_mm": 95.0,
+      "min_lens_z_above_table_mm": 889.0
+     },
+     "wood_war_admiral_44": {
+      "king_mm": 112.0,
+      "min_lens_z_above_table_mm": 928.0
+     },
+     "polyhaven_staunton": {
+      "king_mm": 63.0,
+      "min_lens_z_above_table_mm": 808.0
+     },
+     "kripner": {
+      "king_mm": 63.0,
+      "min_lens_z_above_table_mm": 808.0
+     },
+     "all_sets_min_lens_z_above_table_mm": 928.0
+    },
+    "81": {
+     "fide_c02": {
+      "king_mm": 95.0,
+      "min_lens_z_above_table_mm": 817.0
+     },
+     "dgt_plastic_95": {
+      "king_mm": 95.0,
+      "min_lens_z_above_table_mm": 817.0
+     },
+     "wood_war_admiral_44": {
+      "king_mm": 112.0,
+      "min_lens_z_above_table_mm": 859.0
+     },
+     "polyhaven_staunton": {
+      "king_mm": 63.0,
+      "min_lens_z_above_table_mm": 728.0
+     },
+     "kripner": {
+      "king_mm": 63.0,
+      "min_lens_z_above_table_mm": 728.0
+     },
+     "all_sets_min_lens_z_above_table_mm": 859.0
+    }
+   },
+   "note": "Lowest lens height (mm above the table, cameras at the file's x and y, aimed at their row's board centre, 20 px frame margin, 1 mm resolution) at which BOTH cameras of each row see all 64 squares and all 64 piece tops (king top) of every board of that piece set from the reading station, for a camera of that horizontal FOV. 70.4 deg is a Logitech C920 (1920 x 1080, 16:9). The lens now sits at 676 (the bottom of the camera bodies); the post would have to rise by (table value - 676) mm. Purely optical: a taller mast also needs a stiffer post (the 37 Hz sway figure was for 635 mm), a taller foot and a re-run of the parked-arm occlusion, which are NOT done.",
+   "lens_z_now": 676.0
+  },
   "min_hfov_note": "smallest horizontal FOV (1920 px wide, cameras where they are, 20 px frame margin) at which BOTH cameras of the row see all 64 squares and all 64 piece tops (king top, set's real king height) from the board's reading station; the camera choice must reach the overall value. The sets are the 10 ft executed boards (rail_bwood.BW_SETS).",
   "boards_sets": {
    "R1B0": {
@@ -2550,8 +2806,8 @@
     "rows": {
      "R1B3": {
       "corners_in_view_per_camera": [
-       44,
-       45
+       43,
+       44
       ],
       "platform_x_error_mm_p95": 1.5,
       "platform_y_error_mm_p95": 1.5,
@@ -2559,11 +2815,11 @@
      },
      "R2B3": {
       "corners_in_view_per_camera": [
-       44,
-       45
+       43,
+       44
       ],
-      "platform_x_error_mm_p95": 2.0,
-      "platform_y_error_mm_p95": 2.0,
+      "platform_x_error_mm_p95": 1.5,
+      "platform_y_error_mm_p95": 1.5,
       "rotation_error_deg_p95": 0.1
      }
     }
@@ -2576,7 +2832,7 @@
    "row": 2,
    "platform_x": -365.0,
    "platform_y": 75.0,
-   "z_above_table": 700.0,
+   "z_above_table": 676.0,
    "hfov_deg": 81.0,
    "image_px": [
     1920,
@@ -2590,7 +2846,7 @@
    "row": 2,
    "platform_x": -215.0,
    "platform_y": 75.0,
-   "z_above_table": 700.0,
+   "z_above_table": 676.0,
    "hfov_deg": 81.0,
    "image_px": [
     1920,
@@ -2604,7 +2860,7 @@
    "row": 1,
    "platform_x": -365.0,
    "platform_y": -75.0,
-   "z_above_table": 700.0,
+   "z_above_table": 676.0,
    "hfov_deg": 81.0,
    "image_px": [
     1920,
@@ -2618,7 +2874,7 @@
    "row": 1,
    "platform_x": -215.0,
    "platform_y": -75.0,
-   "z_above_table": 700.0,
+   "z_above_table": 676.0,
    "hfov_deg": 81.0,
    "image_px": [
     1920,
