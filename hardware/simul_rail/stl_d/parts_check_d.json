@@ -6,7 +6,7 @@
    69.0
   ],
   "watertight": true,
-  "volume_cm3": 112.77,
+  "volume_cm3": 103.51,
   "fits": {
    "X1C": true,
    "MK3S+": true
@@ -29,10 +29,10 @@
   "extent_mm": [
    42.0,
    42.0,
-   12.0
+   13.2
   ],
   "watertight": true,
-  "volume_cm3": 10.21,
+  "volume_cm3": 10.55,
   "fits": {
    "X1C": true,
    "MK3S+": true
@@ -45,7 +45,7 @@
    32.0
   ],
   "watertight": true,
-  "volume_cm3": 35.62,
+  "volume_cm3": 33.26,
   "fits": {
    "X1C": true,
    "MK3S+": true

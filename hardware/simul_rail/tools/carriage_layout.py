@@ -90,6 +90,11 @@ def main():
     a_r, a_f = STOP / 2, TOP_L - STOP / 2
     for name, c, a, edge in (("rear", c_min, a_r, c_min + L["idlerA"] - IDLER_R), ("front", c_max, a_f, c_max + L["idlerB"] + IDLER_R)):
         print("belt strand, %s: anchor x = %.0f, pulley group edge %.1f at its stop: strand %.0f mm (needs > 40)" % (name, a, edge, abs(edge - a)))
+    # rev 5f (audit 2 B2): the PLANK overhangs the anchor posts at both stops; post and cap top z 41 must clear the underside (62 - t) for the plywood I design to (17.5 .. 18.5 mm; 19.0 as a margin check)
+    POST_X, POST_TOP = 28.0, 41.0
+    for name, c, lo, hi in (("rear", c_min, 2.0, 28.0), ("front", c_max, TOP_L - 28.0, TOP_L - 2.0)):
+        covered = c + PLANK_X[0] <= hi and c + PLANK_X[1] >= lo
+        print("plank over the %s anchor post (x %.0f..%.0f): %s; clearance to the underside at t = 18.5 / 19.0 mm: %.1f / %.1f (needs > 0)" % (name, lo, hi, "COVERS it" if covered else "clear", 62 - 18.5 - POST_TOP, 62 - 19.0 - POST_TOP))
     print("belt length ~ %.0f mm clamp to clamp + 2 x 100 tail + S-bend extra ~ 80 (5 m belt is enough)" % (a_f - a_r))
     # roll stiffness, D's model: trucks 4 x 0.53 N/um x 0.041^2 in series with the plank torsion of two sections
     k_tr = 4 * 0.53e6 * 0.041 ** 2

@@ -17,7 +17,7 @@ def truck():
     M8 x 25 axles on the tangent (head inward on the lower pair, nut outward), counterbores for head and nut; the TOP bearing of each row sits in a radial slot with 2 M3 preload screws;
     a 17 mm wide tower goes up through a slot in the plywood, the flange at +12 above the axis carries the platform on 2 x M5 heat-set inserts (x = 32, y = +-27);
     a channel y +-8.5 under the tube lets the clip saddle (13 wide) pass."""
-    outline = Polygon([(-HALF_W, FL), (-17, FL), (-17, 41), (17, 41), (17, FL), (HALF_W, FL), (HALF_W, -12), (24, -28), (-24, -28), (-HALF_W, -12)])     # (y, z)
+    outline = Polygon([(-HALF_W, FL), (-17, FL), (-17, 41), (17, 41), (17, FL), (HALF_W, FL), (HALF_W, -5), (29, -5), (26, -13), (24, -28), (-24, -28), (-26, -13), (-29, -5), (-HALF_W, -5)])     # (y, z); rev 5f (audit 2 M9): the outer lower corner is lifted to z -5 (25 above the table) for |y| 29..34 so the truck's outer wall (|y| 75) clears a board whose top is at 20
     body = ext(outline, 64.0); V = body.vertices.copy(); body = trimesh.Trimesh(np.stack([V[:, 2], V[:, 0], V[:, 1]], 1), body.faces)      # extrude axis z -> x (cyclic: orientation kept)
     cuts = []
     bore = trimesh.creation.cylinder(radius=BORE_R, height=80, sections=64); bore.apply_transform(trimesh.transformations.rotation_matrix(math.pi/2, [0, 1, 0])); bore.apply_translation([32, 0, 0]); cuts.append(bore)
@@ -37,7 +37,7 @@ def truck():
             sc = trimesh.creation.cylinder(radius=1.4, height=24, sections=16)
             sc.apply_translation([0, s*8.0, 0]); sc.apply_translation([0, 0, BR_R+12.0+4.0]); sc.apply_translation([xr, 0, 0]); cuts.append(sc)           # M3 preload screws, radial from the top
     for s in (-1, 1):
-        h = trimesh.creation.cylinder(radius=3.4, height=9.0, sections=24); h.apply_translation([32.0, s*27.0, FL-4.5]); cuts.append(h)               # M5 heat-set insert holes (7 mm, 9 deep) from the flange face
+        h = trimesh.creation.cylinder(radius=3.5, height=12.0, sections=24); h.apply_translation([32.0, s*27.0, FL-6.0]); cuts.append(h)               # rev 5f (audit 2 M1): M5 heat-set insert holes 7.0 x 12 deep from the flange face (the owned flanged M5 x 10 insert is 10 long: 2 mm of melt pool below it), bolt M5 x 30
     m = body
     for c in cuts: m = m.difference(c, engine="manifold")
     return m
@@ -62,13 +62,14 @@ def saddle(w=13.0, l=40.0):
         h = trimesh.creation.cylinder(radius=2.75, height=80, sections=24); h.apply_translation([s*12.5, 0, 0]); m = m.difference(h, engine="manifold")
         cb = trimesh.creation.cylinder(radius=4.6, height=20, sections=24); cb.apply_translation([s*12.5, 0, AX-11.9+10-4.0]); m = m.difference(cb, engine="manifold")            # head recess 4 deep below the cradle bottom
     return m
+HUB_DZ = 1.2          # rev 5f (audit 2 M12): hub disc 5.2 thick instead of 4.0, so the belt zone centre is 8.7 below the plank underside = belt z 35.0 at 18.3 mm ply (was 7.5 below = 36.2)
 def pulley60():
     """GT2-like 60 tooth pulley (pitch 2 mm, pitch radius 19.1, tooth roots as 0.75 mm round grooves; teeth UNTESTED: try a printed 10 tooth strip with the belt first), 7 mm belt zone, 1 mm flanges r 21, 4 mm hub disc r 11 with 4 x M3 on a 16 mm circle for the servo horn (PLACEHOLDER pattern)"""
     ro = 18.85; pts = []
     teeth = unary_union([Point(0, 0).buffer(ro, 128)]+[])
     grooves = [Point((ro+0.05)*math.cos(2*math.pi*i/60), (ro+0.05)*math.sin(2*math.pi*i/60)).buffer(0.8, 24) for i in range(60)]
-    disc = teeth.difference(unary_union(grooves)); m = ext(disc, 7.0, 4.0)
-    parts = [m, ext(Point(0, 0).buffer(21.0, 96), 1.0, 3.0), ext(Point(0, 0).buffer(21.0, 96), 1.0, 11.0), ext(Point(0, 0).buffer(11.0, 64), 4.0, 0.0)]
+    disc = teeth.difference(unary_union(grooves)); m = ext(disc, 7.0, 4.0+HUB_DZ)
+    parts = [m, ext(Point(0, 0).buffer(21.0, 96), 1.0, 3.0+HUB_DZ), ext(Point(0, 0).buffer(21.0, 96), 1.0, 11.0+HUB_DZ), ext(Point(0, 0).buffer(11.0, 64), 4.0+HUB_DZ, 0.0)]
     m = trimesh.util.concatenate(parts)
     m = trimesh.boolean.union(parts, engine="manifold")
     for a in range(4):

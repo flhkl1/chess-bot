@@ -11,13 +11,13 @@ for sgn in (1, -1):
     ax.add_patch(Rectangle((yc - 6.5, 0), 13, 18.1, fc=(0.9, 0.5, 0.1), ec="k"))         # saddle web 13 wide, to z 18.1 (D figure)
     ax.add_patch(Circle((yc, 30), 11.7, fc=C_TUBE, ec="k", lw=1.5, zorder=3))
     # truck outline (D figure, relative to the tube axis)
-    out = [(-34, 12), (-17, 12), (-17, 41), (17, 41), (17, 12), (34, 12), (34, -12), (24, -28), (-24, -28), (-34, -12)]
+    out = [(-34, 12), (-17, 12), (-17, 41), (17, 41), (17, 12), (34, 12), (34, -5), (29, -5), (26, -13), (24, -28), (-24, -28), (-26, -13), (-29, -5), (-34, -5)]
     ax.add_patch(Polygon([(yc + p[0], 30 + p[1]) for p in out], fc=(*C_TRUCK, 0.12), ec=C_TRUCK, lw=2.5, zorder=8))
     for deg in (90, 210, 330):
         th = math.radians(deg); ax.add_patch(Circle((yc + 22.7*math.cos(th), 30 + 22.7*math.sin(th)), 11, fc=(0.9, 0.9, 0.5), ec=(0.4, 0.4, 0.1), lw=1.2, zorder=7))
 # plank
-ax.add_patch(Rectangle((-75, 43.7), 150, 18.3, fc=(0.93, 0.82, 0.60), ec="k", lw=1.5, zorder=5))
-for sgn, w in ((1, 38), (-1, 44)):
+ax.add_patch(Rectangle((-76.2, 43.7), 152.4, 18.3, fc=(0.93, 0.82, 0.60), ec="k", lw=1.5, zorder=5))
+for sgn, w in ((1, 38), (-1, 38)):
     ax.add_patch(Rectangle((sgn*TUBE_Y - w/2, 43.7), w, 18.3, fc="white", ec="k", lw=1, zorder=6, ls="--"))
 # dims
 def vdim(y, z0, z1, txt, side=1):
@@ -28,7 +28,7 @@ ax.plot([-135, -70], [62, 62], color="r", lw=0.8, ls=":")
 ax.text(0, -70, "stringer blocks (2x4 on edge) under the tubes", fontsize=10, ha="center", va="center", bbox=dict(fc="white", ec="none", pad=1), zorder=8)
 ax.text(0, 84, "NO arm base here: in rev 5 the trucks are outside the base footprint (sheet C)", fontsize=10, ha="center", va="center", color=(0.3, 0.3, 0.4))
 ax.text(0, 52.8, "plank", fontsize=10, ha="center", va="center", zorder=9, bbox=dict(fc=(1, 1, 1, 0.7), ec="none", pad=0.5))
-ax.text(0, -118, "SECTION 1 across the table at a truck (x = -72.2 or 236.0, looking along +x). Millimetres. Right rail = guide (round hole), left = support (slot 44).", fontsize=11, ha="center", va="center")
+ax.text(0, -118, "SECTION 1 across the table at a truck (x = -72.2 or 236.0, looking along +x). Millimetres. Right rail = guide (round hole), left = support (bolt slot +-1 mm, rev 5f).", fontsize=11, ha="center", va="center")
 def numr(n, x, y):
     ax.text(x, y, str(n), fontsize=12, fontweight="bold", ha="center", va="center", color="white", bbox=dict(boxstyle="circle", fc=(0.1, 0.1, 0.5), ec="none"), zorder=20)
 numr(1, 41, 30); numr(2, 41, 8); numr(3, 41 + 23, 15); numr(4, 0, 30); numr(5, -75+8, 52.8) ; numr(7, -41, -30)
@@ -39,7 +39,7 @@ ax2 = fig.add_axes([0.02, 0.06, 0.62, 0.40]); ax2.set_aspect("equal"); ax2.set_x
 ax2.add_patch(Rectangle((-135, -9), 270, 9, fc=(0.85, 0.75, 0.55), ec="k"))
 for sgn in (1, -1):
     ax2.add_patch(Circle((sgn*TUBE_Y, 30), 11.7, fc=C_TUBE, ec="k", lw=1.5, zorder=3))
-ax2.add_patch(Rectangle((-75, 43.7), 150, 18.3, fc=(0.93, 0.82, 0.60), ec="k", lw=1.5, zorder=5))
+ax2.add_patch(Rectangle((-76.2, 43.7), 152.4, 18.3, fc=(0.93, 0.82, 0.60), ec="k", lw=1.5, zorder=5))
 ax2.add_patch(Rectangle((-55.3, 62), 110.6, 17.5, fc=(0.8, 0.8, 0.85), ec="k", hatch="//", zorder=5))     # base flange region, flat on z = 62
 ax2.add_patch(Rectangle((-60.6, 62), 5.3, 14, fc=(0.7, 0.9, 0.7), ec="k", zorder=5)); ax2.add_patch(Rectangle((55.3, 62), 5.3, 14, fc=(0.7, 0.9, 0.7), ec="k", zorder=5))
 for sgn in (1, -1):
@@ -60,8 +60,8 @@ key = fig.add_axes([0.66, 0.06, 0.33, 0.88]); key.axis("off")
 lines = ["1  EMT tube 3/4 in, OD 23.4, axis 30 above the table (D rev 2)",
  "2  saddle: 13 wide web, printed, screwed to the top through the OSB into a stringer block; the tube is bonded to it (D)",
  "3  truck body: 6 skate bearings (608) around the tube, rows 36 mm apart (D, OP)",
- "4  belt on the centre line y = 0, z about 35 (rev 5; the pulley hangs from the horn, no spacer); truck inner faces are 7 mm from it",
- "5  plank: 23/32 in plywood 18.3 thick; underside 2 mm over the tube top; tower slots 38 (guide, +y) and 44 (support, -y) wide, 66 long",
+ "4  belt on the centre line y = 0, z 35.0 (rev 5f: pulley hub 5.2, idler spacer 3.2, one number); truck inner faces are 7 mm from it",
+ "5  plank: 23/32 in plywood 18.3 thick; underside 2 mm over the tube top; tower slots 38 wide (both rails, rev 5f), 66 long",
  "7  stringer block: a 2x4 on edge under each tube line (S7 7.1); the trucks stand 2 mm above the OSB",
  "",
  "REV 5 RESULT, SECTION 2 (the base question). With D rev 2's trucks at x = +-75 the +75 truck's towers (z 71) are under the base: 9 mm proud, so the base cannot lie flat at 62, and the top bearing (z up to 63.7) means no tower can be flush. Rev 5 moves the trucks out of the base footprint, so the base lies flat on bare plank at 62 (arm faces +x: stock base x -13.2 to 73.8, frame x -18.5 to 79.1, lug bosses x -32.2 to 87.8).",
@@ -72,6 +72,6 @@ import textwrap
 y = 0.99
 for l in lines:
     w = textwrap.fill(l, 62); key.text(0, y, w, fontsize=10.5, va="top", color=("r" if l.startswith("REV 5") else "k")); y -= 0.0165*(w.count("\n") + 1) + 0.012
-fig.text(0.02, 0.972, "B1 geometry rev 9, carriage rev 5e.   Cross-sections: at a truck, and through the arm base lugs", fontsize=17, fontweight="bold")
+fig.text(0.02, 0.972, "B1 geometry rev 10, carriage rev 5f.   Cross-sections: at a truck, and through the arm base lugs", fontsize=17, fontweight="bold")
 fig.text(0.02, 0.012, "Sources: D rev 2 (tube, truck outline, saddle, heights, plank, slots), option_d_figs.py, S7 7.1/7.2, build_rail_parts.py:148 and base_frame_spec.json (lugs), base_plate.png (base 110.6 x 87),\nbuild_base_frame.py (frame wall 5, boss R 9, floor 5), ATHYUTH kit table in SIMUL_RAIL_BUILD.md (insert sizes;\npilot sizes are typical values, not measured).", fontsize=10)
 fig.savefig(OUT + "b1_cross_section.png", dpi=100)

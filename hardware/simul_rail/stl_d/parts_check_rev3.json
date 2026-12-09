@@ -23,15 +23,15 @@
   "extent_mm": [
    26.0,
    30.0,
-   44.0
+   41.0
   ],
   "extent_print_mm": [
    26.0,
    30.0,
-   44.0
+   41.0
   ],
   "watertight": true,
-  "volume_cm3": 10.36,
+  "volume_cm3": 10.94,
   "qty": 2,
   "fits": {
    "X1C": true,
@@ -41,23 +41,23 @@
  },
  "belt_anchor_cap": {
   "extent_mm": [
-   20.0,
+   22.0,
    7.0,
-   20.0
+   23.0
   ],
   "extent_print_mm": [
-   20.0,
-   20.0,
+   22.0,
+   23.0,
    7.0
   ],
   "watertight": true,
-  "volume_cm3": 2.36,
+  "volume_cm3": 3.21,
   "qty": 2,
   "fits": {
    "X1C": true,
    "MK3S+": true
   },
-  "install": "on the bar: x 5..25, y 0..7, z 24..44"
+  "install": "on the bar: x 4..26, y 0..7, z 18..41"
  },
  "mast_foot": {
   "extent_mm": [
@@ -143,21 +143,21 @@
   "extent_mm": [
    12.0,
    12.0,
-   3.7
+   3.2
   ],
   "extent_print_mm": [
    12.0,
    12.0,
-   3.7
+   3.2
   ],
   "watertight": true,
-  "volume_cm3": 0.15,
+  "volume_cm3": 0.14,
   "qty": 4,
   "fits": {
    "X1C": true,
    "MK3S+": true
   },
-  "install": "idler axes at platform (126, 8) and (190, 8); local z 0 = plank underside (43.7 above the table)"
+  "install": "STL is in PRINT orientation (flange down); install flange UP against the plank: idler axes at platform (126, 8) and (190, 8); local z 0 = plank underside (43.7 above the table), sleeve 3.2 down"
  },
  "servo_cradle": {
   "extent_mm": [
@@ -247,5 +247,11 @@
   "base_rear": 16.0,
   "base_front": 36.2
  },
- "rule_mm": 16.0
+ "rule_mm": 16.0,
+ "through_hole_ligament_mm_min": {
+  "truck_bolts_guide_rail_round": 5.1,
+  "truck_bolts_support_rail_slotted": 4.1,
+  "servo_bore_20mm": 38.1
+ },
+ "through_rule_mm": 4.0
 }

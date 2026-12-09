@@ -20,12 +20,14 @@ TUBE_Y = 41.0                                   # D rev 2: rails at y = +-41
 BOARD, GAP, NB = 508.0, 130.0, 4                # RS board_centres: 4 x 508 + 3 x 130
 ROW = NB * BOARD + (NB - 1) * GAP
 B0 = (TOP_L - ROW) / 2
-BOARD_C = [B0 + BOARD / 2 + i * (BOARD + GAP) for i in range(NB)]   # 567, 1205, 1843, 2481 (S7 7.1: "board 1 centre 567")
+BOARD_C = [B0 + BOARD / 2 + i * (BOARD + GAP) for i in range(NB)]   # S7's 567.. are superseded: geometry file rev 10 has 586, 1224, 1862, 2500 (see check_geometry.py)
 NEAR = 75.0                                     # D: boards' near edge 75 mm from the rail line
 SQ, BORDER = 57.0, (BOARD - 8 * 57.0) / 2       # 20 in board with 57 mm squares: border 26 mm (derived; SIMUL_TABLE_BUILD sec 2: margin +26.6 at the outer edge)
 STOP = 30.0; TRUCK_HALF = 107.0                  # D / S7: stop 30 mm in; truck half length 107
 TRUCK_XS = (-72.2, 236.0)                       # rev 5 (carriage_layout.py): trucks straddle the arm base; towers must not be under it
 LIM_HI = 2750.0; LIM_LO = 134.2                   # rev 5: platform-centre travel 134.2 to 2750.0 (S7 / D rev 2 said 137 to 2911 with trucks at +-75)
+BELT_Z = 35.0                                   # rev 5f: ONE belt z. Pulley belt-zone centre 8.7 below the plank underside (hub disc 5.2), idlers' middle 8.7 below, clamp pocket z 31.0..39.5 (centre 35.25), underside 43.7 at 18.3 mm ply
+ANCHOR_TOP = 41.0                                # rev 5f: belt anchor post and cap top (underside 43.5 at the thickest ply I design to, 18.5 mm)
 PLANK_L, PLANK_W = 525.0, 152.4                 # plank 525 x 152.4 (6 in rip, geometry rev 8), x -227..298
 TRUCK_X = 75.0                                   # D: trucks at x = +-75
 PAN_OFF = 48.0                                   # layout_Bwood_lean.json carriage.pan_axis_in_plate_x / #345: pan axis 48 mm ahead of the platform centre (NOT measured)

@@ -166,12 +166,12 @@ def nail_bite(path):
     return dict(bite_in=round(min(left, target), 2), tip_at_or_past_far_face=left >= target - 1e-9)
 
 # ------------------------------------------------------------------ store arithmetic (S7 7.2 as printed)
-S7_LINES = [("epoxy", 1, 5.98), ("spade bit", 1, 7.97), ("M5x40 screw 2pc", 4, 1.95), ("M5 washer 4pc", 2, 2.97), ("10d nails 1 lb", 3, 7.37), ("#8x1-1/2 bugle 50pk", 1, 6.87),
+S7_LINES = [("epoxy", 1, 5.98), ("spade bit", 1, 7.97), ("M5x30 screw 2pc", 4, 1.95), ("M5 washer 4pc", 2, 2.97), ("10d nails 1 lb", 3, 7.37), ("#8x1-1/2 bugle 50pk", 1, 6.87),
             ("5/16 nylock 15pk", 2, 4.57), ("5/16x1 hex bolt 50pk", 1, 11.98), ("2x4x92-1/4", 14, 3.65), ("OSB 7/16", 2, 13.63), ("plywood 2x2", 1, 15.98), ("EMT 10ft", 2, 14.84)]
 def store(lines=S7_LINES):
     sub = round(sum(q*p for _, q, p in lines), 2); tax = round(sub*0.105, 2); return sub, tax, round(sub + tax, 2)
 # ------------------------------------------------------------------ the store list after audit 1 (guide section 1) and the whole-build total (M9)
-HD_LINES = [("epoxy", 1, 5.98), ("spade bit", 1, 7.97), ("M5x40 screw 2pc", 4, 1.95), ("M5 washer 4pc", 2, 2.97), ("10d nails 1 lb", 6, 7.37),
+HD_LINES = [("epoxy", 1, 5.98), ("spade bit", 1, 7.97), ("M5x30 screw 2pc", 4, 1.95), ("M5 washer 4pc", 2, 2.97), ("10d nails 1 lb", 6, 7.37),
             ("5/16 nylock 15pk", 2, 4.57), ("5/16x1 hex bolt 50pk", 1, 11.98), ("2x4x92-1/4", 14, 3.65), ("OSB 7/16", 2, 13.63), ("plywood 2x2", 1, 15.98), ("EMT 10ft", 2, 14.84), ("Titebond 5063 8 oz", 1, 3.98)]
 # the #8 x 1-1/2 50 pk (32 saddle screws) is GONE: every #8 screw is now 2-1/2 in (64: 32 saddles, 8 stops, 4 anchors, 20 brace toe screws): NOT PRICED, so not in HD_LINES
 SCREWS_25 = 32 + 8 + 4 + 20
@@ -199,7 +199,7 @@ def guide_matches(path="docs/SIMUL_BUILD_GUIDE.md"):
         if "$%.2f" % val not in g: bad.append("%s $%.2f not in the guide" % (label, val))
     for label, val in (("Pi 5 power total", PP.total_pi5()), ("Pi 5 materials only", w["pi5"]["materials"]), ("Pi 5 materials plus tools", w["pi5"]["total"]), ("Pi 5 delta", PP.PI5_DELTA)):
         if "$%.2f" % val not in g and "+$%.2f" % val not in g: bad.append("%s $%.2f not in the guide" % (label, val))
-    for stale in ("$140.50", "$510.18", "$493.64", "$139 to $141", "$123.16", "$124.51", "$17.21"):
+    for stale in ("stroke_mm` 2616", "x = 567", "313 mm", "525 x 150 (x", "within 250 mm", "26 x 30 x 44", "231 mm of the camera", "$140.50", "$510.18", "$493.64", "$139 to $141", "$123.16", "$124.51", "$17.21"):
         if stale in g: bad.append("stale number %s still in the guide" % stale)
     return bad
 

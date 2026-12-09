@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 cands = [sys.argv[1] if len(sys.argv) > 1 else "", os.environ.get("LAYOUT", ""), os.path.join(HERE, "..", "..", "..", "hardware", "simul_rail", "layout_10ft_D.json")]
 path = next(p for p in cands if p and os.path.exists(p))
 L = json.load(open(path)); P = L["platform"]; T = L["travel"]
-LABEL_REV = 9
+LABEL_REV = 10
 bad = []
 def eq(name, a, b, tol=1e-6):
     ok = all(abs(x - y) <= tol for x, y in zip(a, b)) if isinstance(a, (tuple, list)) else abs(a - b) <= tol
@@ -20,7 +20,9 @@ eq("travel (platform centre)", (LIM_LO, LIM_HI), tuple(T["platform_centre_x"]))
 eq("pan axis offset", PAN_OFF, P["pan_axis_offset"])
 eq("tube y", TUBE_Y, L["rail"]["tubes_y"][1])
 eq("top length", TOP_L, L["rail"]["tube_x1"])
-eq("belt z", 35.0, P["belt_z_above_table"])
+eq("belt z", BELT_Z, P["belt_z_above_table"])
+eq("belt anchor post top (z)", ANCHOR_TOP, P["belt_anchor_posts"]["z"][1])
+eq("board centres (the file, not S7)", (586.0, 1224.0, 1862.0, 2500.0), tuple(b["centre_x"] for b in L["boards"][:4]))
 eq("servo axis", (158.0, -5.1), tuple(P["servo_cradle"]["servo_axis"]))
 eq("cradle x", (128.0, 188.0), (P["servo_cradle"]["x0"], P["servo_cradle"]["x1"]))
 eq("idlers", (126.0, 190.0), tuple(i["x"] for i in P["idlers"]))

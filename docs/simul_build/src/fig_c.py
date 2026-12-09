@@ -8,18 +8,18 @@ PR = 19.1
 fig = new(22, 13)
 ax = fig.add_axes([0.02, 0.60, 0.96, 0.36]); ax.set_aspect("equal"); ax.set_xlim(-400, 340); ax.set_ylim(-100, 100); ax.axis("off")
 # plank and tubes
-ax.add_patch(Rectangle((-227, -75), 525, 150, fc=(0.96, 0.90, 0.75), ec="k", lw=2.5))
+ax.add_patch(Rectangle((-227, -76.2), 525, 152.4, fc=(0.96, 0.90, 0.75), ec="k", lw=2.5))
 for sgn in (1, -1):
     ax.add_patch(Rectangle((-400, sgn*TUBE_Y - 11.7), 660, 23.4, fc=(0.8, 0.83, 0.9), ec=(0.5, 0.5, 0.6), lw=1, ls="--", zorder=0))
 # trucks, slots, holes
 for dx in TRUCK_XS:
     for sgn in (1, -1):
         ax.add_patch(Rectangle((dx - 32, sgn*TUBE_Y - 34), 64, 68, fc="none", ec=C_TRUCK, lw=1.5, ls="--", zorder=2))
-        w = 38 if sgn > 0 else 44
+        w = 38
         ax.add_patch(Rectangle((dx - 33, sgn*TUBE_Y - w/2), 66, w, fc="white", ec="k", lw=2, zorder=3))
         for hy in (-27, 27):
-            if sgn > 0: ax.add_patch(Circle((dx, sgn*TUBE_Y + hy), 2.75, fc="none", ec="k", lw=1.5, zorder=4))
-            else: ax.add_patch(Rectangle((dx - 2.75, sgn*TUBE_Y + hy - 5), 5.5, 10, fc="none", ec="k", lw=1.5, zorder=4))
+            if sgn > 0: ax.add_patch(Circle((dx, sgn*TUBE_Y + hy), 2.9, fc="none", ec="k", lw=1.5, zorder=4))
+            else: ax.add_patch(Rectangle((dx - 2.9, sgn*TUBE_Y + hy - 3.9), 5.8, 7.8, fc="none", ec="k", lw=1.5, zorder=4))
 # arm base: stock base, capture frame, bosses, lugs, pan axis, keep-out
 ax.add_patch(Rectangle((-13.2, -55.3), 87.0, 110.6, fc=(0.8, 0.8, 0.85, 0.6), ec=(0.3, 0.3, 0.4), lw=2, zorder=1))
 ax.add_patch(Rectangle((-18.5, -60.6), 97.6, 121.2, fc="none", ec=(0.3, 0.3, 0.4), lw=1.2, ls="--", zorder=1))
@@ -29,6 +29,7 @@ for lx, ly in ((78.8, 40), (78.8, -40), (-23.2, 35), (-23.2, -35)):
 ax.plot([48], [0], marker="+", color="b", ms=16, mew=2.5, zorder=6)
 ax.add_patch(Circle((48, 0), 79.6, fc="none", ec=(0.7, 0.1, 0.1), lw=1.2, ls=":", zorder=1))
 # drive: cradle on top, pulley and idlers under the plank (dashed), belt path
+ax.add_patch(Circle((158, -5.1), 10, fc="none", ec="k", lw=1.2, ls="--", zorder=6))      # rev 5f: 20 mm plank bore for the servo output boss (placeholder, #400)
 ax.add_patch(Rectangle((128, -24), 60, 38, fc=(0.9, 0.7, 0.7), ec="k", lw=1.5, zorder=4))
 ax.plot([PX], [PYC], marker="o", color="k", ms=7, zorder=7)
 ax.add_patch(Circle((PX, PYC), 21, fc=(0.4, 0.7, 1, 0.12), ec=(0.1, 0.3, 0.7), lw=1.5, ls="--", zorder=5))
@@ -78,16 +79,16 @@ num(1, 285, 62); num(2, 236, 41); num(3, -72.2, 41); num(4, 30, 8); num(5, 158, 
 ax.text(-395, -96, "platform frame: x along the rail, origin = pan axis - 48 (plank x -227 to 298); y across. Top view; things under the plank are dashed.", fontsize=11)
 key = fig.add_axes([0.02, 0.02, 0.96, 0.56]); key.axis("off")
 L = ["REV 5 (2026-12-08, agent's call, the user can override). Why the trucks moved: with trucks at x = +-75 a truck's towers (z 71, 9 mm above the plank) stand under the arm base and the base cannot sit flat at z 62; the top bearing reaches z 63.7, so no tower can be flush. Now the trucks straddle the base and the drive goes IN FRONT of it (rev 5), so the rear truck sits right behind the base and the pan-axis travel starts at 182 mm (reach10: board 0 needs 197 or less). THE ARM FACES +x at pan 0 (so101_long.xml): the base is drawn with its front (25.8 mm ahead of the pan axis) toward +x.",
-"1  plank 525 x 152.4 x 18.3 (x -227 to 298). 2  FRONT truck centre x = 236.0 (towers 204 to 268, 6 mm beyond idler B). 3  REAR truck centre x = -72.2 (towers -104.2 to -40.2; slot edge 16 mm from the rear lug insert, 8 mm from the boss). Slots 66 long: 38 wide on the guide rail (+y, round M5 holes at y = 41 +- 27), 44 wide on the support rail (-y, M5 slots 5.5 x 10 along y). Slot centres x = -72.2 and 236.0. Plank 525 x 152.4, x -227 to 298.",
+"1  plank 525 x 152.4 x 18.3 (x -227 to 298). 2  FRONT truck centre x = 236.0 (towers 204 to 268, 6 mm beyond idler B). 3  REAR truck centre x = -72.2 (towers -104.2 to -40.2; slot edge 16 mm from the rear lug insert, 8 mm from the boss). Slots 66 long: 38 wide on BOTH rails (rev 5f: the support slot was 44 and ate its bolt slots), 5.8 round M5 holes at y = 41 +- 27 on the guide rail (+y), 5.8 x 7.8 slots (+-1 mm in y) on the support rail (-y); ligaments 5.1 and 4.1 mm (rule 4.0). Slot centres x = -72.2 and 236.0. Plank 525 x 152.4, x -227 to 298.",
 "4  arm base: stock base 110.6 x 87 (x -13.2 to 73.8; 61.2 behind the axis, 25.8 ahead), printed capture frame (dashed, x -18.5 to 79.1, wall 5.3), four lug bosses R 9, lug holes red x: FRONT pair (78.8, +-40), REAR pair (-23.2, +-35) (base_frame_spec.json: 30.8 ahead of / 71.2 behind the axis). Owned M5x10 flanged inserts, flange recessed flush, screws M5 x 16. Blue + = pan axis x = 48 (a free design choice, -32 to +49). Dotted circle r 79.6: the spring-post path, 'keep it clear' (base_plate.png).",
 "5  servo ID 7 cradle x 128 to 188, y -24 to 14 on top of the plank, IN FRONT of the base (rev 5: it is in the arm's forward sweep: reach10 must check the arm against it; keep it under 40 mm tall); its near edge is 80 mm from the pan axis, just outside the r 79.6 circle (0.4 mm). 6  60-tooth pulley under the plank on the servo axis (158, -5.1), flange r 21: 3.2 mm from the tube's inner edge. 7  idlers r 8 at (126, +8) and (190, +8) under the plank, each hung from ONE owned M5x10 insert from BELOW by an M5 x 30 bolt and a printed spacer. Belt (blue) wraps the pulley about %d degrees (10 teeth; A page 5.4 said about 150: this geometry does not give it)." % round(wrap),
 "8  mast: 25.4 square x 1.2 steel tube, 635 long, at x = -190 (front face -177.3: same as C's 27 mm arm clearance), in the printed T foot (green). 9  foot: 4 M5x10 inserts at (-207, +-45), (-165, 0), (-125, 0); the tongue (32 wide) runs between the slots (slot edge y +-19). 10  Pi, USB hub, bus board, fuses in a printed box (the 5 V converter does not fit it) strapped to the rear of the post at z 75 to 181 (dashed, x -258.7 to -202.7, y +-63, hangs 31.7 mm past the plank end). 13  the 5 V converter: DDR-60G-5 for a Pi 4 (orange, 52.5 wide x 58.4 deep from the plate, 90 tall at z 195 to 285, 216 g, on a printed plate, green, 92 x 7, 2 zip ties through 4 slots, with a printed TS35 rail) or RSD-60G-5 for a Pi 5 (dashed orange, 128 x 25, z 220 to 280, screwed to a 140 x 110 plate); above the Pi box behind the post, in the arm's rear dead zone (reach10 to confirm) and 160 mm above the belt (z 35). 11  the dark band y = 0: belt line, z about 35.",
 "12  camera head (dashed, one printed part 210 x 180) on top of the post: bars at y = +-75, cameras at x = -365 and -215, z about 703 (C keeps these positions: coverage unchanged). Belt anchors are NOT on the plank: a printed post on the end joist between the tubes at each table end (sheet A).",
-"CLEARANCES (carriage_layout.py, at both travel limits): idler B to front tower 6.0; rear tower to boss 8.0; rear lug insert to slot edge 16.0; cradle to keep-out 0.4; pulley flange to tube 3.2; rear anchor bar to truck face at the stop 5.0. Travel: platform centre 134.2 to 2750.0 (D rev 2: 137 to 2911); pan axis 182.2 to 2798.0 (D: 185 to 2959). NOT reach-checked: reach10 must confirm.",
-"UNDER THE PLANK also: belt z about 35 (not 25): the pulley hangs from the servo horn with no spacer, hub flush to the plank underside. Anything on the plank top is within 2 mm of the tubes below it only at y +-29 to +-53: inserts there stop inside the 18.3 plywood (10 mm long, pilot 12 deep)."]
+"CLEARANCES (carriage_layout.py, at both travel limits): idler B to front tower 6.0; rear tower to boss 8.0; rear lug insert to slot edge 16.0; cradle to keep-out 0.4; pulley flange to tube 3.2; rear anchor bar to truck face at the stop 5.0 (the PLANK overhangs the post by 93 mm there: its underside clears the post top, z 41, by 2.5 mm). Travel: platform centre 134.2 to 2750.0 (D rev 2: 137 to 2911); pan axis 182.2 to 2798.0 (D: 185 to 2959). NOT reach-checked: reach10 must confirm.",
+"UNDER THE PLANK also: belt z 35.0 (not 25): the pulley hangs from the servo horn, hub disc 5.2 thick against the plank underside (rev 5f), idlers 3.2 mm spacers. Anything on the plank top is within 2 mm of the tubes below it only at y +-29 to +-53: inserts there stop inside the 18.3 plywood (10 mm long, pilot 12 deep)."]
 y = 1.0
 for l in L:
     w = textwrap.fill(l, 212); key.text(0, y, w, fontsize=10.5, va="top"); y -= 0.031*(w.count("\n") + 1) + 0.016
-fig.text(0.02, 0.972, "C geometry rev 9, carriage rev 5e.   Carriage from above: trucks straddle the arm base (facing +x); servo drive in front; mast and Pi in the rear", fontsize=17, fontweight="bold")
+fig.text(0.02, 0.972, "C geometry rev 10, carriage rev 5f.   Carriage from above: trucks straddle the arm base (facing +x); servo drive in front; mast and Pi in the rear", fontsize=17, fontweight="bold")
 fig.text(0.02, 0.006, "Sources: D rev 2 + option_d_parts.py (truck, slots, holes), build_rail_parts.py / base_frame_spec.json (lugs, pan axis), base_plate.png (base 110.6 x 87, keep-out), C (mast, cameras, cradle), carriage_layout.py (all derived numbers). Nothing built.", fontsize=10)
 fig.savefig(OUT + "c_carriage_plan.png", dpi=100)

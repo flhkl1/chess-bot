@@ -7,7 +7,7 @@ Parts (LOCAL frame, install placement and print orientation in each docstring an
   pi_box.stl, pi_box_lid.stl   vented electronics box strapped to the post's rear face
   idler_spacer.stl (x4)   spacer sleeves that hang a 20T GT2 smooth idler from ONE M5 bolt into a plank-underside insert (rev 5: a fork does not fit, see the docstring)
   servo_cradle.stl   STS3215 cradle on top of the plank, 3 x M4 into owned M4x10 inserts (PLACEHOLDER pocket, #400)
-All dimensions mm.  Platform frame: x along the rail, origin = pan axis - 48, z = 0 at the plank top (62 above the table), arm faces +x, pan axis x = +48, plank x -227..298 (525 x 150), rear truck centre -72.2, front truck 236.0.
+All dimensions mm.  Platform frame: x along the rail, origin = pan axis - 48, z = 0 at the plank top (62 above the table), arm faces +x, pan axis x = +48, plank x -227..298 (525 x 152.4), rear truck centre -72.2, front truck 236.0.
 Checks: each part against the beds (X1C 256 x 256, MK3S+ 250 x 210) in its print orientation, watertight, edge distance of every plank insert to the plank edges and tower slots (rule 16 mm)."""
 import sys, json, math, pathlib
 import numpy as np, trimesh
@@ -33,24 +33,29 @@ def uni(*ms): return trimesh.boolean.union(list(ms), engine="manifold")
 PAN = 48.0; POST_X = -190.0; POST = 25.4; POST_FIT = 25.8           # post 1 in square steel tube, socket clearance 0.2 per side
 PLANK = (-227.0, 298.0); PLANK_HALF_Y = 76.2
 SLOTS = [(-105.2, -39.2), (203.0, 269.0)]                           # rev 5 tower slots (x ranges); y bands +y 22..60, -y -63..-19
-SLOT_Y = [(22.0, 60.0), (-63.0, -19.0)]
+SLOT_Y = [(22.0, 60.0), (-60.0, -22.0)]                             # rev 5f: the -y slot is 38 wide like the +y one (was -63..-19, 44 wide; the old width ate the support truck's bolt slots, audit 2 B3)
 EDGE_MIN = 16.0
 
 # ------------------------------------------------------------------ 1. belt anchor, local frame: x from the table end, y = rail line, z up from the table top
 def belt_anchor_bar():
-    """Local frame: x 0 = table end (the part spans x 2..28), y 0 = rail line, z 0 = table top.  Base 26 x 30 x 8 between the two end stops (the stops start at |y| = 16: 1 mm gap), 2 x #8 counterbored (4.5, head recess 9.4 x 4) at (15, +-10) down into the END JOIST
-    (2x4 on edge, x 0..38.1, table agent 12-08: any y in +-540 is wood).  Fixed half of the belt clamp: x 5..25, y -7..0, z 8..44, belt pocket on its y = 0 face (z 31.7..38.3, 0.9 deep); 4 x M3 pilot 2.5, blind 6 deep from the y = 0 face, at x (9, 21), z (30, 40).
-    The belt (z 32..38, teeth toward the pocket) runs along +x at y = 0.  Belt pull is INWARD (away from the end) at about z 35: the post tips about its inner base edge (x = 28), so the 2 screws (13 mm from it) take about 205 N of WITHDRAWAL each plus 76 N shear for a 152 N pull (550 N design, guide section 5 step 5).  Print: base down, tower up, no supports."""
-    m = uni(bx(2, 28, -15, 15, 0, 8), bx(5, 25, -7, 0, 8, 44))
-    cs = [cyl(2.25, -1, 9, 15, y) for y in (-10, 10)] + [cyl(4.7, 4.0, 9, 15, y) for y in (-10, 10)] + [bx(5, 25, -0.9, 0.01, 31.7, 38.3)]
-    cs += [cyl_y(1.25, -6.0, 0.5, x, z, 16) for x in (9, 21) for z in (30.0, 40.0)]
-    return cut(m, *cs)
+    """Local frame: x 0 = table end (the part spans x 2..28), y 0 = rail line, z 0 = table top.  Rev 5f (audit 2, B2/M5/M6): TOP z 41 (was 44), so it clears the plank underside (43.7 nominal; 43.5 for 18.5 mm ply, the worst case I design to) by 2.5 mm at both stops.
+    Base 26 x 30 x 8 between the two end stops (the stops start at |y| = 16: 1 mm gap), 2 x #8 counterbored (4.5, head recess r 4.2 x 4 deep) at (15, +-9) down into the END JOIST (2x4 on edge, x 0..38.1: any y in +-540 is wood); recess edge 13.2 = 1.8 mm wall to the base edge (15).
+    Fixed half of the belt clamp: tower x 5..25, y -8..0, z 8..41 on 45 degree gussets (x 2..28 at z 8 down to 5..25 at z 16: the root is 26 wide, not 20), belt pocket on its y = 0 face z 31.0..39.5 and 0.9 deep with 9 ribs 1 x 0.5 at a 2 mm pitch (GT2 tooth grip);
+    3 x M3 pilot 2.5, blind 6 deep (2.0 skin) from the y = 0 face at (x, z) = (9, 29), (21, 29), (15, 23).  All three are BELOW the belt: nothing fits above it under the 41 top.  Screws M3 x 10 (5.5 mm of thread in the tower).
+    The belt (z 32..38 nominal, teeth toward the pocket) runs along +x at y = 0 and its z follows the plywood thickness (34.8 to 35.8 for 18.5 to 17.5 mm), inside the 8.5 mm pocket.  Belt pull is INWARD at about z 35: 152 N (stall) to 200 N (bump); the tower root takes 27 mm x 200 N = 5.4 N.m (stress and screw checks in the guide, section 5 step 5).
+    Print: base down, tower up, no supports."""
+    base = bx(2, 28, -15, 15, 0, 8)
+    base = cut(base, *([cyl(2.25, -1, 9, 15, y) for y in (-9, 9)] + [cyl(4.2, 4.0, 9, 15, y) for y in (-9, 9)]))
+    gus = ext(Polygon([(2, 8), (28, 8), (25, 16), (5, 16)]), 8.0); gus.apply_transform(RT(math.pi/2, [1, 0, 0]))          # (x, z) polygon -> y 0..-8
+    m = uni(base, bx(5, 25, -8, 0, 8, 41), gus)
+    m = cut(m, bx(5, 25, -0.9, 0.01, 31.0, 39.5))
+    m = uni(m, *[bx(x0, x0+1.0, -1.2, -0.4, 31.0, 39.5) for x0 in range(6, 24, 2)])
+    return cut(m, *[cyl_y(1.25, -6.0, 0.5, x, z, 16) for x, z in BELT_SCREWS])
+BELT_SCREWS = [(9.0, 29.0), (21.0, 29.0), (15.0, 23.0)]
 def belt_anchor_cap():
-    """Local frame as installed on the bar: x 5..25, y 0..7, z 24..44 (rev 5b: was 28..44, which left a 0.4 mm skin under the lower M3 hole and broke the head recess out of the bottom face); its y = 0 face clamps the belt.  4 x M3 clearance 3.2 with a 6.2 x 2.5 head recess.  Print: on its y = 0 face, no supports."""
-    m = bx(5, 25, 0, 7, 24, 44)
-    cs = []
-    for x in (9, 21):
-        for z in (30.0, 40.0): cs += [cyl_y(1.6, -1, 8, x, z, 16), cyl_y(3.1, 4.5, 8, x, z)]
+    """Local frame as installed on the bar: x 4..26, y 0..7, z 18..41 (rev 5f: was x 5..25, z 24..44; widened to 22 and 23 tall so every wall round a head recess is >= 1.9 mm); its y = 0 face clamps the belt.  3 x M3 clearance 3.2 with a r 3.1 head recess from y 4.5 (M3 x 10).  Print: on its y = 0 face, no supports."""
+    m = bx(4, 26, 0, 7, 18, 41); cs = []
+    for x, z in BELT_SCREWS: cs += [cyl_y(1.6, -1, 8, x, z, 16), cyl_y(3.1, 4.5, 8, x, z)]
     return cut(m, *cs)
 
 # ------------------------------------------------------------------ 2. mast foot, platform frame, z 0 = plank top
@@ -164,9 +169,9 @@ def dc_rail():
 def idler_spacer():
     """One idler hangs from ONE M5 x 30 bolt screwed UP into an M5 flanged insert in the plank underside at the idler axis (rev 5: A (126, 8), B (190, 8)); the bolt passes washer, idler (20T GT2 smooth, OD 16, flange 18, 11 high),
     this sleeve.  Rev 3/4 had a fork with 2 inserts per idler; in rev 5 it cannot work: the top plate would sit on the pulley flange (r 21 at (158, -5.1), 2.1 mm from the wall), and at idler B the second insert would be < 16 mm from the front slot edge (x 203).
-    Sleeve OD 7.6 (inside the idler's inner race), ID 5.4, 3.7 long (idler top at z -3.7: idler z -14.7..-3.7, belt z 35 = installed -8.7, the idler's middle), with a 1.0 thick flange OD 12 that bears on the plank.  Print 4 (2 per idler): one is the top sleeve; trim the other to 1.2 mm for the bottom spacer.
-    Print: flange down, no supports.  Load: belt side force about 100 to 150 N at 8.7 mm below the plank gives about 250 N on the insert end (tilt), under the 600 N pull test; if it loosens, add a stadium plate and a second insert on the +y side."""
-    m = uni(cyl(3.8, -3.7, 0, 0, 0, 32), cyl(6.0, -1.0, 0, 0, 0, 32))
+    Sleeve OD 7.6 (inside the idler's inner race), ID 5.4, 3.2 long (rev 5f: was 3.7; idler top at z -3.2: idler z -14.2..-3.2, its middle -8.7 = belt z 35.0 at 18.3 mm ply), with a 1.0 thick flange OD 12 that bears on the plank.  Print 4 (2 per idler): one is the top sleeve; trim the other to 1.2 mm for the bottom spacer.
+    Print: flange down (the STL is exported FLIPPED, flange at the bed), no supports.  Load: belt side force about 100 to 150 N at 8.7 mm below the plank gives about 250 N on the insert end (tilt), under the 600 N pull test; if it loosens, add a stadium plate and a second insert on the +y side."""
+    m = uni(cyl(3.8, -3.2, 0, 0, 0, 32), cyl(6.0, -1.0, 0, 0, 0, 32))
     return cut(m, cyl(2.7, -5, 1, 0, 0, 24))
 
 # ------------------------------------------------------------------ 6. servo cradle, local frame: servo output axis at the origin, z 0 = plank top
@@ -184,33 +189,46 @@ def servo_cradle():
 from option_d_parts import end_stop
 PARTS = {"end_stop": end_stop, "belt_anchor_bar": belt_anchor_bar, "belt_anchor_cap": belt_anchor_cap, "mast_foot": mast_foot, "mast_head": mast_head, "pi_box": pi_box, "pi_box_lid": pi_box_lid,
          "idler_spacer": idler_spacer, "servo_cradle": servo_cradle, "dc_plate": dc_plate, "dc_rail": dc_rail, "dc_plate_rsd": dc_plate_rsd}
+PRINT_FLIP = {"idler_spacer"}
 PLACE = {
  "end_stop": dict(qty=4, install="one per tube end on the end joist: table x 0..30 (rear) and 3018..3048 (front, same part turned 180 deg about z), tube y = 41 +- 0; z 0 = table top; 2 x #8 x 2-1/2 in through the counterbores at local (0, +-19); print base down, no supports", print_axes=(0, 1, 2)),
  "belt_anchor_bar": dict(qty=2, install="table frame: x from the table end; the front one rotated 180 deg about z (table x 3048 - x); z 0 = table top", print_axes=(0, 1, 2)),
- "belt_anchor_cap": dict(qty=2, install="on the bar: x 5..25, y 0..7, z 24..44", print_axes=(0, 2, 1)),
+ "belt_anchor_cap": dict(qty=2, install="on the bar: x 4..26, y 0..7, z 18..41", print_axes=(0, 2, 1)),
  "mast_foot": dict(qty=1, install="platform frame, z 0 = plank top, as drawn", print_axes=(0, 1, 2)),
  "mast_head": dict(qty=1, install="platform x, y; z 0 = 697 above the table; PRINT FLIPPED", print_axes=(0, 1, 2)),
  "pi_box": dict(qty=1, install="front face on the post rear face (x = -202.7), bottom at z 75; local X = y, Y = z up, Z = rearward", print_axes=(0, 1, 2)),
  "pi_box_lid": dict(qty=1, install="rear opening", print_axes=(0, 1, 2)),
- "idler_spacer": dict(qty=4, install="idler axes at platform (126, 8) and (190, 8); local z 0 = plank underside (43.7 above the table)", print_axes=(0, 1, 2)),
+ "idler_spacer": dict(qty=4, install="STL is in PRINT orientation (flange down); install flange UP against the plank: idler axes at platform (126, 8) and (190, 8); local z 0 = plank underside (43.7 above the table), sleeve 3.2 down", print_axes=(0, 1, 2)),
  "dc_plate": dict(qty=1, install="front face on the post rear face (x = -202.7), plate bottom at z 210; local X = y, Y = z up, Z = rearward; 4 zip ties round the post", print_axes=(0, 1, 2)),
  "dc_plate_rsd": dict(qty=1, install="Pi 5 alternative (RSD-60G-5): front face on the post rear face (x = -202.7), plate bottom at z 195; unit on the rear face at Y 25..85; instead of dc_plate + dc_rail", print_axes=(0, 1, 2)),
  "dc_rail": dict(qty=1, install="crown on the plate rear face (Z 7), centred X 0, Y 30; 2 x M3 x 8 at X +-22", print_axes=(1, 2, 0)),
  "servo_cradle": dict(qty=1, install="origin at platform (158, -5.1), z 0 = plank top", print_axes=(0, 1, 2)),
 }
+TRUCK_XS = (-72.2, 236.0)                                            # platform x of the truck centres (flange bolts at the truck centre)
+TRUCK_BOLT_Y = (14.0, 68.0, -14.0, -68.0)                            # tube y +-41, bolts +-27 from the tube (option_d_parts.truck)
+SUPPORT_TRAVEL = 1.0                                                 # the support (-y) rail's bolt slots are 5.8 x 7.8: +-1 mm in y, covering a tube spacing of 82.0 +- 1 (spacer gauge)
+LIG_MIN = 4.0                                                        # through-bolt ligament rule (hole edge to plank edge or slot edge); loads in the guide, section 5 step 1
+SERVO_BORE = (158.0, -5.1, 10.0)                                     # plank bore for the servo output boss: 20 mm (PLACEHOLDER, measure the boss, #400)
+def _edge_gap(x, y, ty=0.0):
+    """smallest distance from the point (x, y +- ty) to the plank edges and the tower slots"""
+    best = 1e9
+    for yy in ((y-ty, y+ty) if ty else (y,)):
+        d = min(x-PLANK[0], PLANK[1]-x, PLANK_HALF_Y-abs(yy))
+        for (x0, x1) in SLOTS:
+            for (y0, y1) in SLOT_Y: d = min(d, math.hypot(max(x0-x, 0, x-x1), max(y0-yy, 0, yy-y1)))
+        best = min(best, d)
+    return best
 def insert_checks():
-    """Distance from every plank insert (rev 5 list) to the plank edges and tower-slot edges (16 mm rule)."""
+    """Distance from every plank INSERT (rev 5 list) to the plank edges and tower-slot edges (16 mm rule, centre to edge)."""
     ins = {"mast_foot": FOOT_HOLES, "idler_A_B": [(126.0, 8.0), (190.0, 8.0)], "servo_cradle_M4": [(134.0, -24.6), (182.0, -24.6), (158.0, 14.4)],
            "base_rear": [(PAN-71.2, 35.0), (PAN-71.2, -35.0)], "base_front": [(PAN+30.8, 40.0), (PAN+30.8, -40.0)]}
+    return {k: round(min(_edge_gap(x, y) for x, y in pts), 1) for k, pts in ins.items()}
+def through_hole_checks():
+    """Ligament (hole or slot edge to plank edge or tower-slot edge) of every THROUGH hole in the plank (rule LIG_MIN).  Truck bolts 5.8 mm: round on the +y guide rail, slotted +-1 mm in y on the -y support rail; the servo bore."""
     out = {}
-    for k, pts in ins.items():
-        worst = 1e9
-        for x, y in pts:
-            d = min(x-PLANK[0], PLANK[1]-x, PLANK_HALF_Y-abs(y))
-            for (x0, x1) in SLOTS:
-                for (y0, y1) in SLOT_Y: d = min(d, math.hypot(max(x0-x, 0, x-x1), max(y0-y, 0, y-y1)))
-            worst = min(worst, d)
-        out[k] = round(worst, 1)
+    for name, ys, ty in (("truck_bolts_guide_rail_round", [y for y in TRUCK_BOLT_Y if y > 0], 0.0), ("truck_bolts_support_rail_slotted", [y for y in TRUCK_BOLT_Y if y < 0], SUPPORT_TRAVEL)):
+        out[name] = round(min(_edge_gap(x, y, ty) for x in TRUCK_XS for y in ys)-2.9, 2)
+    out["servo_bore_20mm"] = round(_edge_gap(SERVO_BORE[0], SERVO_BORE[1])-SERVO_BORE[2], 1)
     return out
 def check(name, m):
     ax = PLACE[name]["print_axes"]; e = m.bounds[1]-m.bounds[0]; ep = [float(e[i]) for i in ax]
@@ -219,7 +237,10 @@ def check(name, m):
 if __name__ == "__main__":
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); rec = {}
     for name, fn in PARTS.items():
-        m = fn(); m.export(out/f"{name}.stl"); rec[name] = check(name, m)
+        m = fn(); rec[name] = check(name, m)
+        if name in PRINT_FLIP: m.apply_transform(RT(math.pi, [1, 0, 0])); m.apply_translation([0, 0, -m.bounds[0][2]])      # exported in PRINT orientation
+        m.export(out/f"{name}.stl")
     rec["option_d_parts_regenerated_2026-12-08"] = "truck, tube_saddle and pulley60_hub regenerate bit-identical to the stored stl_d files. end_stop is CHANGED in rev 5 (carriage, 12-08): through holes r 2.4 at (0, +-19) with 9.4 counterbores from the top (floor z 14); it is open-topped (bore r 11.9 breaks through its 32 mm top)."
     rec["insert_edge_distance_mm_min"] = insert_checks(); rec["rule_mm"] = EDGE_MIN
+    rec["through_hole_ligament_mm_min"] = through_hole_checks(); rec["through_rule_mm"] = LIG_MIN
     json.dump(rec, open(out/"parts_check_rev3.json", "w"), indent=1); print(json.dumps(rec, indent=1))
