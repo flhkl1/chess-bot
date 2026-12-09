@@ -47,7 +47,7 @@ def test_json_matches_generator():
     spec = importlib.util.spec_from_file_location("gen", ROOT / "hardware/simul_rail/tools/gen_layout_10ft_D.py")
     g = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(g)
-    assert json.loads(json.dumps(g.build())) == L, "layout_10ft_D.json is stale: rerun hardware/simul_rail/tools/gen_layout_10ft_D.py"
+    assert json.loads(json.dumps(g.with_camera_numbers(g.build()))) == L, "layout_10ft_D.json is stale: rerun hardware/simul_rail/tools/gen_layout_10ft_D.py"
 
 
 def test_boards_on_table_clear_of_rail_and_each_other():
