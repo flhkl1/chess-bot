@@ -27,6 +27,11 @@ def LOOP_CFG(**kw) -> CarriageConfig:
     return CarriageConfig(**{"deadband_counts": 6, **kw})
 
 
+def LAYOUT_CFG(layout=None, **kw) -> CarriageConfig:
+    """LOOP_CFG's closed-loop settings on the 10 ft table's driver numbers (stroke, home backoff, soft margin) read from hardware/simul_rail/layout_10ft_D.json (audit 2 B1): the real path and the planner use ONE range."""
+    return CarriageConfig.for_layout(layout, **{"deadband_counts": 6, **kw})
+
+
 class MoveFailed(RuntimeError):
     """closed_loop_move_to gave up (diverging, localiser unusable, or out of tries). `result` has the history."""
 
@@ -128,7 +133,7 @@ class RealCarriage(_CarriageBase):
     def open(cls, port: str, servo_id: int = 7, *, user_approved: bool = False, **kw):
         if not user_approved:
             raise PermissionError("RealCarriage.open() talks to the real servo: pass user_approved=True only when the user has said so")
-        return cls(LeRobotCarriageBus.open(port, servo_id), CarriageConfig(servo_id=servo_id), **kw)
+        return cls(LeRobotCarriageBus.open(port, servo_id), LAYOUT_CFG(servo_id=servo_id), **kw)       # the 10 ft table's stroke from the layout file, not the 2300 mm default
 
 
 class SimCarriage(_CarriageBase):

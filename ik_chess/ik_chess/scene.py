@@ -488,10 +488,11 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             add_piece(name, L_, pc.color, L.square_xyz(sqn))
             start[name] = sqn
         for color in (chess.WHITE, chess.BLACK):
-            name = piece_body_name(color, "Q", 1)       # the spare queen, slot 0 of its robot's tray
-            rk, si = L.spare_slot(color)
-            add_piece(name, "queen", color, L.tray_slot(rk, si))
-            start[name] = None
+            for k in range(1, L.spare_per_colour + 1):       # the spare queens (Q_1.. ; 1 per colour, 2 in the simul rail's row pool), slot 0.. of the tray
+                name = piece_body_name(color, "Q", k)
+                rk, si = L.spare_slot(color, k - 1)
+                add_piece(name, "queen", color, L.tray_slot(rk, si))
+                start[name] = None
     # ---- cameras / light ------------------------------------------------------------------------
     c0 = np.array([L.center[0], L.center[1], 0.0])
     # robot-side obliquely-looking "overhead" camera (66 deg elevation, as on the real rig) and the diagonal camera,

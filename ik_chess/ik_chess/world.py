@@ -113,6 +113,16 @@ class SimWorld:
             s.set_pose(self.home_q[k])
 
     # ---- placement with random offsets ---------------------------------------------------------
+    spare_pool = None            # a spare_pool.SparePool SHARED by the row's four boards (set by the orchestrator); None = this world's own queens are the whole pool (classic layouts)
+    board_id = ""                # the board this world plays (e.g. "R2B1"), recorded in the shared pool's `taken`
+
+    def spare_index(self, name):
+        """0-based spare-queen number of a body (w_Q_1 -> 0, w_Q_2 -> 1 ...) or None if it is not a spare queen (Q_0 is the board's own queen)."""
+        if self.typ[name] != "Q":
+            return None
+        k = int(name.rsplit("_", 1)[1])
+        return k - 1 if 1 <= k <= self.L.spare_per_colour else None
+
     def start_yaw(self, name):
         if self.knight_tidy and self.typ[name] == "N":
             face = 1.0 if self.white[name] == self.L.robot_white[0] else -1.0     # robot 0's colour sits on the near side and faces away from the robot
@@ -145,7 +155,7 @@ class SimWorld:
         placed = []
         for n, sq in self.meta["piece_start"].items():
             if sq is None:
-                rk, si = self.L.spare_slot(self.white[n])
+                rk, si = self.L.spare_slot(self.white[n], self.spare_index(n) or 0)
                 xy = self.L.tray_slot(rk, si)[:2]
                 self.where[n] = ("tray", rk, si)
                 off = self.rng.uniform(-1, 1, 2) * frac * self.L.square * 0.5
@@ -310,10 +320,10 @@ def _setup(self, board: "chess.Board", frac=None):
     # unused bodies: the spare queen of each colour sits in slot 0 of ITS robot's tray; absent pieces captured earlier
     # fill the tray of the robot that captured them (the opponent of their colour)
     rest = [n for n in self.names if n not in used]
-    rest.sort(key=lambda n: (self.typ[n] != "Q" or not n.endswith("_1"), n))
+    rest.sort(key=lambda n: (self.spare_index(n) is None, n))
     for n in rest:
-        if self.typ[n] == "Q" and n.endswith("_1"):
-            rk, idx = self.L.spare_slot(self.white[n])
+        if self.spare_index(n) is not None:
+            rk, idx = self.L.spare_slot(self.white[n], self.spare_index(n))
         else:
             rk = self.L.robot_of_color(not self.white[n])
             idx = self.tray_next[rk]
