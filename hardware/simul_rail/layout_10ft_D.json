@@ -844,7 +844,7 @@
    "count": 6,
    "carriage_trip_mm": 1800.0
   },
-  "slot_note": "CAPACITY (rev 11): with pad 45 / pitch 57, the OSB seam at x 305 kept clear, stations inside the commandable range, the wedge sized for the base-yaw tolerance and the arm's minimum radius, a left-end field holds only 28 slots per row, so board 1's last captures (n from overflow_to_far_end.from_n) are laid at the RIGHT end of the table: a carriage trip of about 1.8 m per such capture (about 26 s at 70 mm/s plus acceleration), only on the late captures of board 1. The guide and the planner must say so. If the minimum radius takes more left slots, the next lever (software only) is ONE shared spare-queen pool per row (2 of each colour) instead of 2 per board, which frees 4 slots per row; that needs a Layout.spare_slot change (slots n = 0, 1 would then be shared across the row's boards).",
+  "slot_note": "CAPACITY (rev 11): with pad 45 / pitch 57, the OSB seam at x 305 kept clear, stations inside the commandable range, the wedge sized for the base-yaw tolerance (the arm's radius window is still PENDING, so it does not yet filter), a left-end field holds only 28 slots per row, so board 1's last captures (n from overflow_to_far_end.from_n) are laid at the RIGHT end of the table: a carriage trip of about 1.8 m per such capture (about 26 s at 70 mm/s plus acceleration), only on the late captures of board 1. The guide and the planner must say so. If the radius window, once entered, takes more left slots, the next lever (software only) is ONE shared spare-queen pool per row (2 of each colour) instead of 2 per board, which frees 4 slots per row; that needs a Layout.spare_slot change (slots n = 0, 1 would then be shared across the row's boards).",
   "slot_surface": {
    "z_above_table": 0.0,
    "board_top_above_table": 20.0,
@@ -858,12 +858,9 @@
    0.35
   ],
   "carry_note": "software constants (reach10 derivation): a held piece is carried with its base 60 mm above the plank top (servo cradle top 40 + 20) and hovered 0.20..0.35 m ahead of the pan axis, past the cradle front edge",
-  "arm_radius_window_mm": [
-   0.0,
-   1000000000.0
-  ],
+  "arm_radius_window_mm": null,
+  "radius_window_status": "PENDING: reach10 is re-validating the minimum / maximum reachable radius at slot height (job 12397 said 140..395, contradicted by executed hops to 529 mm); until it is entered, no radius filter is applied to the slot field",
   "radius_margin_mm": 10.0,
-  "radius_note": "every slot lies inside [min + margin, max - margin] from the pan axis at its own station_pan_x (reach10 job 12397, rev 10)",
   "slots": [
    {
     "board": "R1B0",
