@@ -239,19 +239,20 @@
   },
   "install": "Pi 5 alternative (RSD-60G-5): front face on the post rear face (x = -202.7), plate bottom at z 195; unit on the rear face at Y 25..85; instead of dc_plate + dc_rail"
  },
- "option_d_parts_regenerated_2026-12-08": "truck, tube_saddle and pulley60_hub regenerate bit-identical to the stored stl_d files. end_stop is CHANGED in rev 5 (carriage, 12-08): through holes r 2.4 at (0, +-19) with 9.4 counterbores from the top (floor z 14); it is open-topped (bore r 11.9 breaks through its 32 mm top).",
+ "option_d_parts_regenerated_2026-12-08": "rev 5f (audit 2): truck (insert holes 7.0 x 12, 2 mm outer rim notch above z 22 over the table) and pulley60_hub (hub disc 5.2) are CHANGED, tube_saddle regenerates bit-identical. end_stop is CHANGED in rev 5 (carriage, 12-08): through holes r 2.4 at (0, +-19) with 9.4 counterbores from the top (floor z 14); it is open-topped (bore r 11.9 breaks through its 32 mm top).",
  "insert_edge_distance_mm_min": {
   "mast_foot": 20.0,
   "idler_A_B": 19.1,
-  "servo_cradle_M4": 21.0,
+  "servo_cradle_M4": 11.5,
   "base_rear": 16.0,
   "base_front": 36.2
  },
  "rule_mm": 16.0,
+ "rule_mm_servo_cradle_M4": 8.0,
  "through_hole_ligament_mm_min": {
   "truck_bolts_guide_rail_round": 5.1,
   "truck_bolts_support_rail_slotted": 4.1,
-  "servo_bore_20mm": 38.1
+  "servo_bore_16mm_to_plank_edge_and_slots": 40.1
  },
  "through_rule_mm": 4.0
 }

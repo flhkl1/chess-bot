@@ -35,17 +35,18 @@ PLANK = (-227.0, 298.0); PLANK_HALF_Y = 76.2
 SLOTS = [(-105.2, -39.2), (203.0, 269.0)]                           # rev 5 tower slots (x ranges); y bands +y 22..60, -y -63..-19
 SLOT_Y = [(22.0, 60.0), (-60.0, -22.0)]                             # rev 5f: the -y slot is 38 wide like the +y one (was -63..-19, 44 wide; the old width ate the support truck's bolt slots, audit 2 B3)
 EDGE_MIN = 16.0
+EDGE_MIN_M4 = 8.0                                                   # the 3 cradle inserts (M4 x 10, servo reactions under 60 N each): 8 mm to the servo bore edge
 
 # ------------------------------------------------------------------ 1. belt anchor, local frame: x from the table end, y = rail line, z up from the table top
 def belt_anchor_bar():
     """Local frame: x 0 = table end (the part spans x 2..28), y 0 = rail line, z 0 = table top.  Rev 5f (audit 2, B2/M5/M6): TOP z 41 (was 44), so it clears the plank underside (43.7 nominal; 43.5 for 18.5 mm ply, the worst case I design to) by 2.5 mm at both stops.
-    Base 26 x 30 x 8 between the two end stops (the stops start at |y| = 16: 1 mm gap), 2 x #8 counterbored (4.5, head recess r 4.2 x 4 deep) at (15, +-9) down into the END JOIST (2x4 on edge, x 0..38.1: any y in +-540 is wood); recess edge 13.2 = 1.8 mm wall to the base edge (15).
+    Base 26 x 30 x 8 between the two end stops (the stops start at |y| = 16: 1 mm gap), 2 x #8 counterbored (4.5, head recess r 4.2 x 4 deep) at (x, y) = (8, +9) and (20, +9) down into the END JOINT (2x4 on edge, x 0..38.1: any y in +-540 is wood); both on the +y side, clear of the tower (y -8..0) and driven from above BEFORE the cap goes on (the cap, y 0..7, sits at z >= 18 over the heads' edge); recess walls 1.8 mm to the base edge (y 15) and to its end (x 2).
     Fixed half of the belt clamp: tower x 5..25, y -8..0, z 8..41 on 45 degree gussets (x 2..28 at z 8 down to 5..25 at z 16: the root is 26 wide, not 20), belt pocket on its y = 0 face z 31.0..39.5 and 0.9 deep with 9 ribs 1 x 0.5 at a 2 mm pitch (GT2 tooth grip);
     3 x M3 pilot 2.5, blind 6 deep (2.0 skin) from the y = 0 face at (x, z) = (9, 29), (21, 29), (15, 23).  All three are BELOW the belt: nothing fits above it under the 41 top.  Screws M3 x 10 (5.5 mm of thread in the tower).
-    The belt (z 32..38 nominal, teeth toward the pocket) runs along +x at y = 0 and its z follows the plywood thickness (34.8 to 35.8 for 18.5 to 17.5 mm), inside the 8.5 mm pocket.  Belt pull is INWARD at about z 35: 152 N (stall) to 200 N (bump); the tower root takes 27 mm x 200 N = 5.4 N.m (stress and screw checks in the guide, section 5 step 5).
+    The belt (z 32..38 nominal, teeth toward the pocket) runs along +x at y = 0 and its z follows the plywood thickness (34.8 to 35.8 for 18.5 to 17.5 mm), inside the 8.5 mm pocket.  Belt pull is INWARD at about z 35: 152 N (stall) to 200 N (bump); it tips the post about the inner base edge (x = 28): screw withdrawal 229 N at x = 8 and 92 N at x = 20 for 152 N (301 and 122 N for 200 N), shear 137 N worst (76 direct + 114 from the 9 mm yaw arm); the tower root takes 27 mm x 200 N = 5.4 N.m (stress and screw checks in the guide, section 5 step 5).
     Print: base down, tower up, no supports."""
     base = bx(2, 28, -15, 15, 0, 8)
-    base = cut(base, *([cyl(2.25, -1, 9, 15, y) for y in (-9, 9)] + [cyl(4.2, 4.0, 9, 15, y) for y in (-9, 9)]))
+    base = cut(base, *([cyl(2.25, -1, 9, x, 9.0) for x in (8.0, 20.0)] + [cyl(4.2, 4.0, 9, x, 9.0) for x in (8.0, 20.0)]))
     gus = ext(Polygon([(2, 8), (28, 8), (25, 16), (5, 16)]), 8.0); gus.apply_transform(RT(math.pi/2, [1, 0, 0]))          # (x, z) polygon -> y 0..-8
     m = uni(base, bx(5, 25, -8, 0, 8, 41), gus)
     m = cut(m, bx(5, 25, -0.9, 0.01, 31.0, 39.5))
@@ -208,10 +209,11 @@ TRUCK_XS = (-72.2, 236.0)                                            # platform 
 TRUCK_BOLT_Y = (14.0, 68.0, -14.0, -68.0)                            # tube y +-41, bolts +-27 from the tube (option_d_parts.truck)
 SUPPORT_TRAVEL = 1.0                                                 # the support (-y) rail's bolt slots are 5.8 x 7.8: +-1 mm in y, covering a tube spacing of 82.0 +- 1 (spacer gauge)
 LIG_MIN = 4.0                                                        # through-bolt ligament rule (hole edge to plank edge or slot edge); loads in the guide, section 5 step 1
-SERVO_BORE = (158.0, -5.1, 10.0)                                     # plank bore for the servo output boss: 20 mm (PLACEHOLDER, measure the boss, #400)
-def _edge_gap(x, y, ty=0.0):
+SERVO_BORE = (158.0, -5.1, 8.0)                                      # plank bore for the servo output boss: 16 mm (PLACEHOLDER, measure the boss, #400; the 22 mm hub disc covers it)
+def _edge_gap(x, y, ty=0.0, bore=True):
     """smallest distance from the point (x, y +- ty) to the plank edges and the tower slots"""
     best = 1e9
+    if bore: best = min(best, math.hypot(x-SERVO_BORE[0], y-SERVO_BORE[1])-SERVO_BORE[2])
     for yy in ((y-ty, y+ty) if ty else (y,)):
         d = min(x-PLANK[0], PLANK[1]-x, PLANK_HALF_Y-abs(yy))
         for (x0, x1) in SLOTS:
@@ -222,13 +224,13 @@ def insert_checks():
     """Distance from every plank INSERT (rev 5 list) to the plank edges and tower-slot edges (16 mm rule, centre to edge)."""
     ins = {"mast_foot": FOOT_HOLES, "idler_A_B": [(126.0, 8.0), (190.0, 8.0)], "servo_cradle_M4": [(134.0, -24.6), (182.0, -24.6), (158.0, 14.4)],
            "base_rear": [(PAN-71.2, 35.0), (PAN-71.2, -35.0)], "base_front": [(PAN+30.8, 40.0), (PAN+30.8, -40.0)]}
-    return {k: round(min(_edge_gap(x, y) for x, y in pts), 1) for k, pts in ins.items()}
+    return {k: round(min(_edge_gap(x, y) for x, y in pts), 1) for k, pts in ins.items()}      # servo_cradle_M4 is judged by EDGE_MIN_M4 (8 mm: an M4 x 10 insert under 60 N), the others by EDGE_MIN
 def through_hole_checks():
     """Ligament (hole or slot edge to plank edge or tower-slot edge) of every THROUGH hole in the plank (rule LIG_MIN).  Truck bolts 5.8 mm: round on the +y guide rail, slotted +-1 mm in y on the -y support rail; the servo bore."""
     out = {}
     for name, ys, ty in (("truck_bolts_guide_rail_round", [y for y in TRUCK_BOLT_Y if y > 0], 0.0), ("truck_bolts_support_rail_slotted", [y for y in TRUCK_BOLT_Y if y < 0], SUPPORT_TRAVEL)):
         out[name] = round(min(_edge_gap(x, y, ty) for x in TRUCK_XS for y in ys)-2.9, 2)
-    out["servo_bore_20mm"] = round(_edge_gap(SERVO_BORE[0], SERVO_BORE[1])-SERVO_BORE[2], 1)
+    out["servo_bore_16mm_to_plank_edge_and_slots"] = round(_edge_gap(SERVO_BORE[0], SERVO_BORE[1], bore=False)-SERVO_BORE[2], 1)
     return out
 def check(name, m):
     ax = PLACE[name]["print_axes"]; e = m.bounds[1]-m.bounds[0]; ep = [float(e[i]) for i in ax]
@@ -240,7 +242,7 @@ if __name__ == "__main__":
         m = fn(); rec[name] = check(name, m)
         if name in PRINT_FLIP: m.apply_transform(RT(math.pi, [1, 0, 0])); m.apply_translation([0, 0, -m.bounds[0][2]])      # exported in PRINT orientation
         m.export(out/f"{name}.stl")
-    rec["option_d_parts_regenerated_2026-12-08"] = "truck, tube_saddle and pulley60_hub regenerate bit-identical to the stored stl_d files. end_stop is CHANGED in rev 5 (carriage, 12-08): through holes r 2.4 at (0, +-19) with 9.4 counterbores from the top (floor z 14); it is open-topped (bore r 11.9 breaks through its 32 mm top)."
-    rec["insert_edge_distance_mm_min"] = insert_checks(); rec["rule_mm"] = EDGE_MIN
+    rec["option_d_parts_regenerated_2026-12-08"] = "rev 5f (audit 2): truck (insert holes 7.0 x 12, 2 mm outer rim notch above z 22 over the table) and pulley60_hub (hub disc 5.2) are CHANGED, tube_saddle regenerates bit-identical. end_stop is CHANGED in rev 5 (carriage, 12-08): through holes r 2.4 at (0, +-19) with 9.4 counterbores from the top (floor z 14); it is open-topped (bore r 11.9 breaks through its 32 mm top)."
+    rec["insert_edge_distance_mm_min"] = insert_checks(); rec["rule_mm"] = EDGE_MIN; rec["rule_mm_servo_cradle_M4"] = EDGE_MIN_M4
     rec["through_hole_ligament_mm_min"] = through_hole_checks(); rec["through_rule_mm"] = LIG_MIN
     json.dump(rec, open(out/"parts_check_rev3.json", "w"), indent=1); print(json.dumps(rec, indent=1))

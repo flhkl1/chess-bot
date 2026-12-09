@@ -11,7 +11,7 @@ for sgn in (1, -1):
     ax.add_patch(Rectangle((yc - 6.5, 0), 13, 18.1, fc=(0.9, 0.5, 0.1), ec="k"))         # saddle web 13 wide, to z 18.1 (D figure)
     ax.add_patch(Circle((yc, 30), 11.7, fc=C_TUBE, ec="k", lw=1.5, zorder=3))
     # truck outline (D figure, relative to the tube axis)
-    out = [(-34, 12), (-17, 12), (-17, 41), (17, 41), (17, 12), (34, 12), (34, -5), (29, -5), (26, -13), (24, -28), (-24, -28), (-26, -13), (-29, -5), (-34, -5)]
+    out = [(-34, 12), (-17, 12), (-17, 41), (17, 41), (17, 12), (34, 12), (34, -8), (32, -8), (32, -15.2), (24, -28), (-24, -28), (-32, -15.2), (-32, -8), (-34, -8)]
     ax.add_patch(Polygon([(yc + p[0], 30 + p[1]) for p in out], fc=(*C_TRUCK, 0.12), ec=C_TRUCK, lw=2.5, zorder=8))
     for deg in (90, 210, 330):
         th = math.radians(deg); ax.add_patch(Circle((yc + 22.7*math.cos(th), 30 + 22.7*math.sin(th)), 11, fc=(0.9, 0.9, 0.5), ec=(0.4, 0.4, 0.1), lw=1.2, zorder=7))

@@ -17,7 +17,7 @@ def truck():
     M8 x 25 axles on the tangent (head inward on the lower pair, nut outward), counterbores for head and nut; the TOP bearing of each row sits in a radial slot with 2 M3 preload screws;
     a 17 mm wide tower goes up through a slot in the plywood, the flange at +12 above the axis carries the platform on 2 x M5 heat-set inserts (x = 32, y = +-27);
     a channel y +-8.5 under the tube lets the clip saddle (13 wide) pass."""
-    outline = Polygon([(-HALF_W, FL), (-17, FL), (-17, 41), (17, 41), (17, FL), (HALF_W, FL), (HALF_W, -5), (29, -5), (26, -13), (24, -28), (-24, -28), (-26, -13), (-29, -5), (-HALF_W, -5)])     # (y, z); rev 5f (audit 2 M9): the outer lower corner is lifted to z -5 (25 above the table) for |y| 29..34 so the truck's outer wall (|y| 75) clears a board whose top is at 20
+    outline = Polygon([(-HALF_W, FL), (-17, FL), (-17, 41), (17, 41), (17, FL), (HALF_W, FL), (HALF_W, -8), (32, -8), (32, -15.2), (24, -28), (-24, -28), (-32, -15.2), (-32, -8), (-HALF_W, -8)])     # (y, z); rev 5f (audit 2 M9): a 2 mm rim notch: the outer wall's lowest edge is z -8 (22 above the table) for |y| 32..34, so the outer wall (|y| 75) clears a board top (20) by 2 mm for a board edge as close as y = 73; the full corner lift (z -5) cut the nut-pocket wall away and was rejected
     body = ext(outline, 64.0); V = body.vertices.copy(); body = trimesh.Trimesh(np.stack([V[:, 2], V[:, 0], V[:, 1]], 1), body.faces)      # extrude axis z -> x (cyclic: orientation kept)
     cuts = []
     bore = trimesh.creation.cylinder(radius=BORE_R, height=80, sections=64); bore.apply_transform(trimesh.transformations.rotation_matrix(math.pi/2, [0, 1, 0])); bore.apply_translation([32, 0, 0]); cuts.append(bore)
