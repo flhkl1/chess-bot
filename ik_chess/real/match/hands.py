@@ -4,7 +4,7 @@ place(s) back to the rest pose, run by the session's Replayer with every safety 
 The rest pose is the planner's ready pose (2026-12-05): the gripper ~23 cm over the board's centre, the forearm level at ~37 cm. The twin
 puts no part of the arm in front of any square in either fixed camera there (25 mm margin), so the board can be read with the arm at rest;
 the parking pose hid 41 squares from the overhead camera. A missed pick is backed out of (open, up, back to rest) and reported; any other
-stop leaves the arm where it stopped, for the human to clear first."""
+stop leaves the arm where it stopped, for the human to clear first (then recover; a recover that finds no way back reports it, never raises)."""
 from __future__ import annotations
 
 import time
@@ -111,6 +111,10 @@ class FastHands:
             if not self.at_rest():
                 self.rest(board)
             plan = FM.plan(self.tw, board, mv, self.q_now(), self.s.cfg, where=where, aim=aim, q_end=self.rest_q, cap_s=self.cap_s)
+        except SafetyAbort as e:                    # stopped on the way to rest, before the move began: the board is as it was
+            if "E-STOP" in str(e) or self.s.estop.tripped():
+                raise Stop(f"e-stop before {mv.uci()}: the arm holds where it stopped")
+            return Played(False, stuck=True, plan_s=time.monotonic() - t0, why=f"on the way to rest: {e}")
         except FM.FastPlanError as e:
             self.s.event("fast_plan", uci=mv.uci(), ok=False, why=str(e)[:2000])
             self.out(f"  no fast plan for {mv.uci()}: {str(e)[:400]}")
@@ -196,11 +200,26 @@ class FastHands:
             self.out(f"  wrist aim on {sq}: {info.get('why')}; aiming where it was planned")
         return FM.plan(self.tw, board, mv, self.q_now(), self.s.cfg, where=where, aim=aim, q_end=self.rest_q, cap_s=self.cap_s), where
 
-    def recover(self, board, move):
-        """The human has taken any piece out of the gripper: open, up, back to rest (the move's own squares not checked)."""
+    def recover(self, board, move) -> str:
+        """The human has taken any piece out of the gripper: back to rest (fastmove.escape: out of a grasp it opens and rises first, from
+        anywhere else a checked joint move), the move's own squares not checked. -> '' (at rest), or why not: the arm then holds where it
+        is and the caller reports and pauses (12-07, 2. c4: an escape with no plan killed the self-play game). An e-stop raises Stop."""
         sq = [chess.square_name(move.from_square), chess.square_name(move.to_square)]
         self.s.estop.reset()
-        self.s.execute(FM.escape(self.tw, board, self.q_now(), self.rest_q, ignore=sq))
+        if self.at_rest():
+            return ""
+        try:
+            self.s.execute(FM.escape(self.tw, board, self.q_now(), self.rest_q, ignore=sq))
+            return ""
+        except FM.FastPlanError as e:
+            why = f"no way back to rest: {e}"
+        except SafetyAbort as e:
+            if "E-STOP" in str(e) or self.s.estop.tripped():
+                raise Stop(f"e-stop on the way back to rest after {move.uci()}: the arm holds where it stopped")
+            why = f"stopped on the way back to rest: {e}"
+        self.s.event("recover", uci=move.uci(), ok=False, why=why[:2000])
+        self.out(f"  {why[:400]}")
+        return why
 
     # -- which pick missed ---------------------------------------------------------------------------
     @staticmethod

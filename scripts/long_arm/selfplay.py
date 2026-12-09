@@ -103,7 +103,15 @@ try:
             print(f"PLY {ply} {san}: FAILED ({played.why})", flush=True)
             if played.stuck:
                 pause("the arm stopped mid-move: take any piece out of the gripper, hands clear (the arm then goes back to rest).")
-                hands.recover(board, mv)
+                lost = hands.recover(board, mv)
+                if lost:                    # 12-07, 2. c4: no way back used to kill the game; the arm holds where it is: report, wait, retry once
+                    s.event("selfplay_recover", ply=ply, ok=False, why=lost[:2000])
+                    print(f"PLY {ply} {san}: the arm could not go back to rest ({lost[:300]})", flush=True)
+                    pause("the arm holds where it stopped: clear its way (it then tries once more).")
+                    lost = hands.recover(board, mv)
+                    if lost:
+                        s.event("selfplay_recover", ply=ply, ok=False, why=lost[:2000])
+                        print(f"PLY {ply} {san}: still not at rest ({lost[:300]}): the next move starts from there", flush=True)
             pause(f"make {san} ({mv.uci()}) by hand.")
         v = victim(board, mv)
         if v:

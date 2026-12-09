@@ -115,6 +115,16 @@ def test_a_move_the_arm_cannot_make_is_made_by_hand():
     assert any("Please make my move e5" in t for t in human.tasks)
 
 
+def test_a_stuck_move_whose_arm_finds_no_way_back_is_reported_and_the_match_goes_on():
+    """12-07, 2. c4: the escape found no way back to rest and the game died. Now the human is told, the arm tries once more, and the
+    move is made by hand."""
+    m, w, human, hands = match(hands=F.PerfectHands(stuck={0}, no_way_back=1))
+    out = m.run()
+    assert out.winner == chess.BLACK and m.timings[0].by_hand
+    assert hands.recovers == 2
+    assert any("could not find its way back to rest" in t for t in human.tasks)
+
+
 def test_the_robots_tray_reaches_the_hands():
     m, w, human, hands = match(["e2e4", "e4d5", "b1c3"], ["d7d5", "d8d5", "d5a2"])
     with pytest.raises(StopIteration):
