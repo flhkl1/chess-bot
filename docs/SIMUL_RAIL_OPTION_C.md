@@ -1,3 +1,5 @@
+> **Superseded for the build by docs/SIMUL_BUILD_GUIDE.md (#591, tracked in #593); this doc is history.**
+
 # Simul rail option C: ball bearings on steel angle, everything on one carriage (sizing, DRAFT, nothing built or ordered)
 
 DRAFT, ESTIMATES (Palmgren, Hertz, beam bending, pinhole optics; nothing tested). Numbers come from `hardware/simul_rail/tools/roller_roll_model.py` and `camera_mast_model.py`. Not a manual: the option A manual is not rebuilt until the user picks.
