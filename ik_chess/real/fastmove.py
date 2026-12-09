@@ -41,6 +41,7 @@ HOLD_S = 0.25            # the closed jaw held before the lift (the stall-mode c
 SQUEEZE = 0.035          # rad: the planned hold, below the twin's pinch
 MIN_CLEAR = 0.001        # m: twin clearance to every piece but the one moved (the slow planner ran at 1 mm)
 MIN_CLEAR_BOARD = 0.0002 # m: to the board surface or the floor: no contact
+LIFT_DPS = 0.0           # deg/s: > 0 = also lift the grasped piece straight up the pick column at this speed (setup.fast_lift_dps; 12-08: no help, the arm sticks at the reversal, +2-4 s a move)
 COLUMN_DPS = 0.0         # deg/s: > 0 = stop at the hover and go down the grasp column at this joint speed (#597; setup.fast_column_dps, 0 = off)
 HOVER_HOLD_S = 0.1       # s: the planned hold at the hover before the column (the replayer's hover gate waits there for the measured arm)
 HEADS_DEG = (45, 135, -45, -135, 0, 90, 180, -90)    # jaw headings relative to the board's file axis: diagonals first
@@ -91,7 +92,8 @@ def set_speeds(cfg):
     """Time every section within the rig's per-joint caps (cfg.joint_speed_dps, the speeds the team measured the joints to follow):
     the replayer's retime() otherwise slows a whole plan to the slowest joint's ratio (2026-12-05: the first tour ran at x0.25)."""
     caps = np.radians(np.asarray(getattr(cfg, "joint_speed_dps", ()) or (), float)) if cfg is not None else np.zeros(0)
-    global COLUMN_DPS
+    global COLUMN_DPS, LIFT_DPS
+    LIFT_DPS = float(((getattr(cfg, "setup", None) or {}).get("fast_lift_dps", 0.0)) if cfg is not None else 0.0)
     COLUMN_DPS = float(((getattr(cfg, "setup", None) or {}).get("fast_column_dps", 0.0)) if cfg is not None else 0.0)
     VMAX[:] = V_PEAK
     if len(caps) == 5:
@@ -623,13 +625,15 @@ def _pick_rows(q_s, qa, n_hover, n_a, g_open, g_deep, g_hold, name, g_pre=None):
 def _place_rows(qg, qb, qc, g_deep, g_open, n_col=None, n_lift=None):
     """Sections B (lift, carry, down) and C (retreat) timed, with the settle and the release between: (ticks (n, 6), kinds)."""
     slow = np.minimum(VMAX, np.radians(COLUMN_DPS) * 0.97) if COLUMN_DPS > 0 else None
-    cuts = sorted({c for c in (n_lift, n_col) if slow is not None and c and 0 < c < len(qb)})
+    slow_lift = np.minimum(VMAX, np.radians(LIFT_DPS) * 0.97) if LIFT_DPS > 0 else None
+    n_lift = n_lift if slow_lift is not None else None
+    cuts = sorted({c for c, v in ((n_lift, slow_lift), (n_col, slow)) if v is not None and c and 0 < c < len(qb)})
     if cuts:                       # #597: the lift-off straight up the pick column (n_lift: until the carried piece is above the tallest piece) and the descent
         wps = [qg] + list(qb)      # onto the place (n_col) run at a joint speed the servos track under LeRobot's goal clamp; the carry between is full speed
         bounds = [0] + cuts + [len(wps) - 1]
         parts = []
         for lo, hi in zip(bounds[:-1], bounds[1:]):
-            seg = _section(wps[lo:hi + 1], vmax=slow if (lo == 0 and n_lift in cuts) or (lo == n_col and n_col in cuts) else None)
+            seg = _section(wps[lo:hi + 1], vmax=slow_lift if (lo == 0 and n_lift in cuts) else slow if (lo == n_col and n_col in cuts) else None)
             if parts and lo == n_col:                         # stopped over the target before the column
                 parts.append(np.repeat(parts[-1][-1:], max(1, int(HOVER_HOLD_S / DT)), axis=0))
             parts.append(seg[1:] if parts else seg)

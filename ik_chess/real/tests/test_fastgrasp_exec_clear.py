@@ -25,7 +25,7 @@ def _run(tmp_path, move, variant):
     return rec
 
 
-@pytest.mark.xfail(strict=True, reason="#597: the lift-off goes 3.3 mm into the king on e8 in the clamped-servo plant: a slow lift-off does not help (the arm sticks at the "
+@pytest.mark.xfail(strict=True, reason="#597: the lift-off goes 3.3 mm into the king on e8 in the clamped-servo plant: a slow lift-off (setup.fast_lift_dps) does not help (the arm sticks at the "
                    "reversal, the same offset at any speed); the reversal preload / a clearance floor next to tall neighbours is the open fix")
 @pytest.mark.parametrize("variant", ["on"])
 def test_e7e5_executed_path_keeps_clear_of_the_king_on_e8(tmp_path, variant):
