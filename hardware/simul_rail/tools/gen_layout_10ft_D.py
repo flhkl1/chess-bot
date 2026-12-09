@@ -34,7 +34,7 @@ PAN_OFFSET = 48.0                   # pan axis minus platform centre (carriage: 
 BOARD_MM, SQUARE_MM, BORDER_MM = 508.0, 57.0, 26.0
 BOARD_SHIFT_X = 19.0                # all 8 boards slide +x together (rev 6): the left end margin 313 -> 332 gives the +-105 deg wedge 35 slots per side; the right margin 294 still holds 5 columns. Also widens board 0's corner window by 19 mm
 BOARD_CX = [567.0 + BOARD_SHIFT_X, 1205.0 + BOARD_SHIFT_X, 1843.0 + BOARD_SHIFT_X, 2481.0 + BOARD_SHIFT_X]
-NEAR = 75.0
+NEAR = 78.0                         # rev 11: carriage says the truck's lower outer corner cannot be lifted to 25 (its nut pocket wall); its wall bottom is z 22 at table y 73..75, so the board edge moves to 78 (main's fallback; board edge mark at 78, tape at 80)
 BOARD_THICK = 20.0                  # assumed (reach10 harness)
 STATION_DX = -170.0                 # the user's station rule: pan axis = board centre - 170
 SADDLE_X = [124.0 + 400.0 * k for k in range(8)]   # table agent, 2026-12-08: symmetric about 1524, 160.8 mm from the seams at 305 and 2743
@@ -47,8 +47,8 @@ SEAMS_X = [305.0, 2743.0]            # OSB butt joints (table agent)
 SEAM_CLEAR_MM = 3.0                  # a slot pad keeps this far from a seam
 SLOT_BOARD_GAP = 30.0                # left slot field ends this far from board 0's edge (the column next to it is moved off the seam)
 SLOT_X_INNER_L = 279.5               # centre of the left column next to the board: pad 257..302, 3 mm clear of the seam at 305
-BELT_POST_TOP_Z = 40.0                # audit 2 B2: below the plank underside (43.7); carriage may refine (post and cap top at z <= 40)
-TRUCK_WALL_Z0 = 25.0                  # main 12-08: chamfered truck outer corner
+BELT_POST_TOP_Z = 41.0                # carriage rev 5f (post and cap top 41): 2.5 mm under the thinnest-case plank underside 43.5
+TRUCK_WALL_Z0 = 22.0                  # carriage rev 5f: truck wall bottom at table y 73..75 is z 22 (cannot be lifted further: nut pocket wall)
 SLOT_COLS, SLOT_ROWS = 5, 7          # per end side: 35 slots; 2 boards x 17 (2 spare queens + 15 captures: the robot takes only the opponent's non-king pieces) = 34, 1 free
 PER_BOARD = 17
 PAN_LIMIT_DEG = 105.0               # the ONE named pan limit: +-105 deg = 110 minus a 5 deg margin, as reach10's executed runs use (main 12-08; the real range is unconfirmed, #400 D). The slot wedge and its test read it from the file (platform.pan_limit_deg)
@@ -171,7 +171,7 @@ def build():
                  "saddle_note": "PROVISIONAL: 8 per tube at 400 mm pitch from x = 124 (sheet A), so saddles sit at 124 + 400k: no saddle across a seam (nearest seam 160.8 mm away); the table agent owns the final positions",
                  "end_stop_len": END_STOP, "end_stop_x": [END_STOP, TABLE_X1 - END_STOP],
                  "saddle_half_width": 6.5, "saddle_height": 20.0, "end_stop_half_width": 25.0, "end_stop_height": 32.0},
-        "platform": {"plank": {"x0": -227.0, "x1": 298.0, "y0": -76.2, "y1": 76.2, "thickness": 18.3},
+        "platform": {"plank": {"x0": -227.0, "x1": 298.0, "y0": -76.2, "y1": 76.2, "thickness": 18.3, "thickness_range": [17.5, 18.5], "thickness_note": "design range (carriage); the underside is 62 - thickness, 43.5..44.5"},
                      "top_above_table": 62.0, "truck_x": TRUCK_X, "truck_len": TRUCK_LEN, "truck_half_width_y": 34.0,
                      "arm_base_x": [-13.2, 73.8], "arm_base_y": [-55.3, 55.3], "arm_base_frame": {"x": [-18.5, 79.1], "y": [-60.6, 60.6]}, "arm_facing": "+x (pan 0 points along +x; carriage rev 4, from so101_long.xml)",
                      "lugs": {"front": {"x": 78.8, "y": [-40.0, 40.0]}, "rear": {"x": -23.2, "y": [-35.0, 35.0]}, "boss_radius": 9.0}, "pan_axis_offset": PAN_OFFSET, "pan_axis_offset_range_feasible": [-32.0, 49.0],
@@ -179,7 +179,7 @@ def build():
                      "pan_axis_offset_note": "from carriage rev 3 (free in [-32, +49] by plank length); 48 is what every reach scan used; NOT measured",
                      "keepout_radius_about_pan_axis": 79.6, "pan_limit_deg": PAN_LIMIT_DEG,
                      "rear_truck_towers": {"x": [TRUCK_X[0] - TRUCK_LEN / 2, TRUCK_X[0] + TRUCK_LEN / 2], "abs_y": [24.0, 58.0], "height_above_plank": 9.0, "slot_x": [-105.2, -39.2], "source": "carriage rev 5: truck centre -72.2 +- 32, tower y +-17 about the tube axis"},
-                     "idler_hangers": {"inserts": [[126.0, 8.0], [190.0, 8.0]], "bolt": "M5 x 30 up into a flanged M5 insert in the plank underside, one per idler (no fork)", "idler": "20T GT2 smooth, OD 16, flange 18, 11 high", "idler_z_below_plank_underside": [-14.7, -3.7], "spacer": {"od": 7.6, "id": 5.4, "length": 3.7, "flange_od": 12.0, "qty": 4}, "source": "hardware/simul_rail/manual/rev3_parts.py (PR #591)"}, "tower_slots": {"rear": [-105.2, -39.2], "front": [203.0, 269.0], "width_y": [38.0, 44.0]},
+                     "idler_hangers": {"inserts": [[126.0, 8.0], [190.0, 8.0]], "bolt": "M5 x 30 up into a flanged M5 insert in the plank underside, one per idler (no fork)", "idler": "20T GT2 smooth, OD 16, flange 18, 11 high", "idler_z_below_plank_underside": [-14.2, -3.2], "spacer": {"od": 7.6, "id": 5.4, "length": 3.2, "flange_od": 12.0, "qty": 4}, "source": "hardware/simul_rail/manual/rev3_parts.py (PR #591)"}, "tower_slots": {"rear": [-105.2, -39.2], "front": [203.0, 269.0], "width_y": [38.0, 44.0]},
                      "mast": {"post_x": -190.0, "post_y": 0.0, "post_size": 25.4, "z0": 62.0, "z1": 697.0, "camera_head": {"x0": -380.0, "x1": -170.0, "y0": -90.0, "y1": 90.0, "z0": 697.0, "z1": 703.0},
                               "mast_foot": {"x0": -222.0, "x1": -118.0, "y0": -55.0, "y1": 55.0, "z0": 62.0, "z1": 98.0, "source": "rev3_parts.mast_foot bounds (carriage); z = plank top to plank top + 36"},
                               "camera_bodies": {"size": [30.0, 30.0, 21.0], "z0": 676.0, "z1": 697.0, "note": "one 30 x 30 x 21 body under the head plate at each camera position (placeholder until the camera models are known, #400 H)"},
@@ -189,7 +189,8 @@ def build():
                                               "rsd_60g_5": {"x0": -234.7, "x1": -202.7, "y0": -64.0, "y1": 64.0, "z0": 210.0, "z1": 270.0, "used_with": "Pi 5 (128 x 60 x 25 on the plate: 128 across y, 60 high, 25 + 7 deep)"}}},
                      "front_truck_towers": {"x": [204.0, 268.0], "abs_y": [24.0, 58.0], "height_above_plank": 9.0},
                      "belt_anchor_posts": {"x_centres": [15.0, 3033.0], "y": 0.0, "footprint": [26.0, 30.0], "y_half": 15.0, "z": [0.0, BELT_POST_TOP_Z], "on": "end joist between the tubes", "note": "static box; the plank underside is at 43.7 (audit 2 B2: top must stay below it, carriage chooses the value)"},
-                     "truck_outer_walls": {"x_centres": TRUCK_X, "len": TRUCK_LEN, "abs_y": [60.0, 75.0], "z": [TRUCK_WALL_Z0, 42.0], "note": "the outer wall of each truck (the part that could meet a board edge; the tube bore side is left out so the boxes do not overlap the static tubes). z0 = 25 is main's requirement: the lower outer corner is chamfered up to 25 mm over y 70..78 so a board edge (top at 20) always clears; carriage to confirm the part allows it"},
+                     "truck_outer_walls": {"x_centres": TRUCK_X, "len": TRUCK_LEN, "abs_y": [65.0, 75.0], "z": [TRUCK_WALL_Z0, 42.0], "note": "carriage rev 5f safe box: x +-32 of each truck centre, |y_tube| <= 34 (table y up to 75), z 22..42 (wall bottom z 22 for table y 73..75, lowest outer nut 28); the tube-bore side is left out so the boxes do not overlap the static tubes. A board top is 20: with NEAR 78 the margin is 3 mm in y and 2 mm in z"},
+                     "tower_slots": {"width_y": [38.0, 38.0], "y": [[22.0, 60.0], [-60.0, -22.0]], "truck_bolt_holes": "round 5.8 at y +14, +68; slots 5.8 x 7.8 (+-1 mm in y) at y -14, -68, at the truck centres", "source": "carriage rev 5f"},
                      "option_R_recessed_servo": {"adopted": False, "plank_pocket": {"x": [122.8, 168.2], "y": [-17.5, 7.3]}, "no_box_above_plank": True, "pulley_axis": [158.0, -5.1], "belt_z_above_table": 12.0, "belt_z_range": [10.5, 13.7], "idlers_hung_lower": True, "anchor_post_z": 12.0, "fails_part_checks": ["anchor post: no room for a screw row under the belt on the 8 mm base", "idler hangers: 24 mm sleeves, single M5 overstressed", "idler A: insert 0.7 mm from the pocket, must move to x 106.8 or less"], "belt_clearances_mm": {"table_top": 9.0, "saddles": 33.8, "tubes": 28.6, "end_stops": 15.3, "trucks": 8.2}, "source": "carriage item H, 2026-12-08"},
                      "servo_cradle": {"x0": 128.0, "x1": 188.0, "y0": -29.1, "y1": 18.9, "height_above_plank_max": 40.0, "servo_size": [45.4, 24.8, 39.6], "holes": {"m4_clearance_mm": 4.5, "counterbore": [8.5, 3.0], "positions": [[134.0, -24.6], [182.0, -24.6], [158.0, 14.4]], "into": "owned M4 x 10 inserts in the plank", "pocket": "PLACEHOLDER until the servo is measured (#400)"}, "servo_axis": [158.0, -5.1], "note": "IN FRONT of the base, outside the keep-out by 0.4 mm: reach10 to collision-check the arm sweeping over x 128..188, y -24..14, z 62..102"},
                      "pulley": {"axis": [158.0, -5.1], "flange_radius": 21.0}, "idlers": [{"x": 126.0, "y": 8.0, "r": 8.0}, {"x": 190.0, "y": 8.0, "r": 8.0}], "belt_anchor_x": [15.0, 3033.0], "belt_y": 0.0, "belt_z_above_table": 35.0,

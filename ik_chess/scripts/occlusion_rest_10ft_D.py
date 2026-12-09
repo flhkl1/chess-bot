@@ -64,7 +64,8 @@ def cam_specs(J, xp_mm, row, extra=None):
         f = (w / 2) / np.tan(np.radians(c["hfov_deg"] / 2))
         sgn = 1.0 if cy > 0 else -1.0
         p_mm = np.array([xp_mm + cx, float(cy), float(c["z_above_table"])])
-        R = cc.look_at(p_mm, [xp_mm, sgn * (75.0 + 254.0), 0.0])
+        near = min(abs(b["y_near"]) for b in J["boards"] if b["row"] == row)
+        R = cc.look_at(p_mm, [xp_mm, sgn * (near + 254.0), 0.0])
         pw = np.array([p_mm[0] * 0.001, (cy + off) * 0.001, c["z_above_table"] * 0.001])
         res.append((pw, R, f, w, h, p_mm))
     return res

@@ -68,7 +68,12 @@
    "x1": 298.0,
    "y0": -76.2,
    "y1": 76.2,
-   "thickness": 18.3
+   "thickness": 18.3,
+   "thickness_range": [
+    17.5,
+    18.5
+   ],
+   "thickness_note": "design range (carriage); the underside is 62 - thickness, 43.5..44.5"
   },
   "top_above_table": 62.0,
   "truck_x": [
@@ -153,31 +158,35 @@
    "bolt": "M5 x 30 up into a flanged M5 insert in the plank underside, one per idler (no fork)",
    "idler": "20T GT2 smooth, OD 16, flange 18, 11 high",
    "idler_z_below_plank_underside": [
-    -14.7,
-    -3.7
+    -14.2,
+    -3.2
    ],
    "spacer": {
     "od": 7.6,
     "id": 5.4,
-    "length": 3.7,
+    "length": 3.2,
     "flange_od": 12.0,
     "qty": 4
    },
    "source": "hardware/simul_rail/manual/rev3_parts.py (PR #591)"
   },
   "tower_slots": {
-   "rear": [
-    -105.2,
-    -39.2
-   ],
-   "front": [
-    203.0,
-    269.0
-   ],
    "width_y": [
     38.0,
-    44.0
-   ]
+    38.0
+   ],
+   "y": [
+    [
+     22.0,
+     60.0
+    ],
+    [
+     -60.0,
+     -22.0
+    ]
+   ],
+   "truck_bolt_holes": "round 5.8 at y +14, +68; slots 5.8 x 7.8 (+-1 mm in y) at y -14, -68, at the truck centres",
+   "source": "carriage rev 5f"
   },
   "mast": {
    "post_x": -190.0,
@@ -266,7 +275,7 @@
    "y_half": 15.0,
    "z": [
     0.0,
-    40.0
+    41.0
    ],
    "on": "end joist between the tubes",
    "note": "static box; the plank underside is at 43.7 (audit 2 B2: top must stay below it, carriage chooses the value)"
@@ -278,14 +287,14 @@
    ],
    "len": 64.0,
    "abs_y": [
-    60.0,
+    65.0,
     75.0
    ],
    "z": [
-    25.0,
+    22.0,
     42.0
    ],
-   "note": "the outer wall of each truck (the part that could meet a board edge; the tube bore side is left out so the boxes do not overlap the static tubes). z0 = 25 is main's requirement: the lower outer corner is chamfered up to 25 mm over y 70..78 so a board edge (top at 20) always clears; carriage to confirm the part allows it"
+   "note": "carriage rev 5f safe box: x +-32 of each truck centre, |y_tube| <= 34 (table y up to 75), z 22..42 (wall bottom z 22 for table y 73..75, lowest outer nut 28); the tube-bore side is left out so the boxes do not overlap the static tubes. A board top is 20: with NEAR 78 the margin is 3 mm in y and 2 mm in z"
   },
   "option_R_recessed_servo": {
    "adopted": false,
@@ -429,9 +438,9 @@
    "centre_x": 586.0,
    "x_left": 332.0,
    "x_right": 840.0,
-   "y_near": -75.0,
-   "y_far": -583.0,
-   "centre_y": -329.0,
+   "y_near": -78.0,
+   "y_far": -586.0,
+   "centre_y": -332.0,
    "square_mm": 57.0,
    "border_mm": 26.0,
    "thickness_mm": 20.0,
@@ -447,9 +456,9 @@
    "centre_x": 1224.0,
    "x_left": 970.0,
    "x_right": 1478.0,
-   "y_near": -75.0,
-   "y_far": -583.0,
-   "centre_y": -329.0,
+   "y_near": -78.0,
+   "y_far": -586.0,
+   "centre_y": -332.0,
    "square_mm": 57.0,
    "border_mm": 26.0,
    "thickness_mm": 20.0,
@@ -465,9 +474,9 @@
    "centre_x": 1862.0,
    "x_left": 1608.0,
    "x_right": 2116.0,
-   "y_near": -75.0,
-   "y_far": -583.0,
-   "centre_y": -329.0,
+   "y_near": -78.0,
+   "y_far": -586.0,
+   "centre_y": -332.0,
    "square_mm": 57.0,
    "border_mm": 26.0,
    "thickness_mm": 20.0,
@@ -483,9 +492,9 @@
    "centre_x": 2500.0,
    "x_left": 2246.0,
    "x_right": 2754.0,
-   "y_near": -75.0,
-   "y_far": -583.0,
-   "centre_y": -329.0,
+   "y_near": -78.0,
+   "y_far": -586.0,
+   "centre_y": -332.0,
    "square_mm": 57.0,
    "border_mm": 26.0,
    "thickness_mm": 20.0,
@@ -501,9 +510,9 @@
    "centre_x": 586.0,
    "x_left": 332.0,
    "x_right": 840.0,
-   "y_near": 75.0,
-   "y_far": 583.0,
-   "centre_y": 329.0,
+   "y_near": 78.0,
+   "y_far": 586.0,
+   "centre_y": 332.0,
    "square_mm": 57.0,
    "border_mm": 26.0,
    "thickness_mm": 20.0,
@@ -519,9 +528,9 @@
    "centre_x": 1224.0,
    "x_left": 970.0,
    "x_right": 1478.0,
-   "y_near": 75.0,
-   "y_far": 583.0,
-   "centre_y": 329.0,
+   "y_near": 78.0,
+   "y_far": 586.0,
+   "centre_y": 332.0,
    "square_mm": 57.0,
    "border_mm": 26.0,
    "thickness_mm": 20.0,
@@ -537,9 +546,9 @@
    "centre_x": 1862.0,
    "x_left": 1608.0,
    "x_right": 2116.0,
-   "y_near": 75.0,
-   "y_far": 583.0,
-   "centre_y": 329.0,
+   "y_near": 78.0,
+   "y_far": 586.0,
+   "centre_y": 332.0,
    "square_mm": 57.0,
    "border_mm": 26.0,
    "thickness_mm": 20.0,
@@ -555,9 +564,9 @@
    "centre_x": 2500.0,
    "x_left": 2246.0,
    "x_right": 2754.0,
-   "y_near": 75.0,
-   "y_far": 583.0,
-   "centre_y": 329.0,
+   "y_near": 78.0,
+   "y_far": 586.0,
+   "centre_y": 332.0,
    "square_mm": 57.0,
    "border_mm": 26.0,
    "thickness_mm": 20.0,
@@ -583,42 +592,42 @@
    {
     "name": "N1",
     "x": 905.0,
-    "y": 329.0,
+    "y": 332.0,
     "w_x": 90.0,
     "l_y": 365.0
    },
    {
     "name": "N2",
     "x": 1543.0,
-    "y": 329.0,
+    "y": 332.0,
     "w_x": 90.0,
     "l_y": 365.0
    },
    {
     "name": "N3",
     "x": 2181.0,
-    "y": 329.0,
+    "y": 332.0,
     "w_x": 90.0,
     "l_y": 365.0
    },
    {
     "name": "S1",
     "x": 905.0,
-    "y": -329.0,
+    "y": -332.0,
     "w_x": 90.0,
     "l_y": 365.0
    },
    {
     "name": "S2",
     "x": 1543.0,
-    "y": -329.0,
+    "y": -332.0,
     "w_x": 90.0,
     "l_y": 365.0
    },
    {
     "name": "S3",
     "x": 2181.0,
-    "y": -329.0,
+    "y": -332.0,
     "w_x": 90.0,
     "l_y": 365.0
    }
@@ -657,7 +666,7 @@
      8
     ],
     "x": 905.0,
-    "y": 236.5,
+    "y": 239.5,
     "w_x": 90.0,
     "l_y": 180.0
    },
@@ -670,7 +679,7 @@
      18
     ],
     "x": 905.0,
-    "y": 421.5,
+    "y": 424.5,
     "w_x": 90.0,
     "l_y": 180.0
    },
@@ -683,7 +692,7 @@
      28
     ],
     "x": 1543.0,
-    "y": 236.5,
+    "y": 239.5,
     "w_x": 90.0,
     "l_y": 180.0
    },
@@ -696,7 +705,7 @@
      38
     ],
     "x": 1543.0,
-    "y": 421.5,
+    "y": 424.5,
     "w_x": 90.0,
     "l_y": 180.0
    },
@@ -709,7 +718,7 @@
      48
     ],
     "x": 2181.0,
-    "y": 236.5,
+    "y": 239.5,
     "w_x": 90.0,
     "l_y": 180.0
    },
@@ -722,7 +731,7 @@
      58
     ],
     "x": 2181.0,
-    "y": 421.5,
+    "y": 424.5,
     "w_x": 90.0,
     "l_y": 180.0
    },
@@ -735,7 +744,7 @@
      68
     ],
     "x": 905.0,
-    "y": -421.5,
+    "y": -424.5,
     "w_x": 90.0,
     "l_y": 180.0
    },
@@ -748,7 +757,7 @@
      78
     ],
     "x": 905.0,
-    "y": -236.5,
+    "y": -239.5,
     "w_x": 90.0,
     "l_y": 180.0
    },
@@ -761,7 +770,7 @@
      88
     ],
     "x": 1543.0,
-    "y": -421.5,
+    "y": -424.5,
     "w_x": 90.0,
     "l_y": 180.0
    },
@@ -774,7 +783,7 @@
      98
     ],
     "x": 1543.0,
-    "y": -236.5,
+    "y": -239.5,
     "w_x": 90.0,
     "l_y": 180.0
    },
@@ -787,7 +796,7 @@
      108
     ],
     "x": 2181.0,
-    "y": -421.5,
+    "y": -424.5,
     "w_x": 90.0,
     "l_y": 180.0
    },
@@ -800,7 +809,7 @@
      118
     ],
     "x": 2181.0,
-    "y": -236.5,
+    "y": -239.5,
     "w_x": 90.0,
     "l_y": 180.0
    },
@@ -2240,7 +2249,7 @@
      "R1B0",
      "R2B0"
     ],
-    "min_hfov_deg": 86.0
+    "min_hfov_deg": 85.8
    },
    "dgt_plastic_95": {
     "king_mm": 95.0,
@@ -2248,14 +2257,14 @@
      "R1B1",
      "R2B2"
     ],
-    "min_hfov_deg": 86.0
+    "min_hfov_deg": 85.8
    },
    "wood_war_admiral_44": {
     "king_mm": 112.0,
     "boards": [
      "R1B2"
     ],
-    "min_hfov_deg": 88.0
+    "min_hfov_deg": 87.8
    },
    "polyhaven_staunton": {
     "king_mm": 63.0,
@@ -2263,17 +2272,17 @@
      "R1B3",
      "R2B1"
     ],
-    "min_hfov_deg": 82.3
+    "min_hfov_deg": 82.0
    },
    "kripner": {
     "king_mm": 63.0,
     "boards": [
      "R2B3"
     ],
-    "min_hfov_deg": 82.3
+    "min_hfov_deg": 82.0
    }
   },
-  "min_hfov_deg_overall": 88.0,
+  "min_hfov_deg_overall": 87.8,
   "min_hfov_note": "smallest horizontal FOV (1920 px wide, cameras where they are, 20 px frame margin) at which BOTH cameras of the row see all 64 squares and all 64 piece tops (king top, set's real king height) from the board's reading station; the camera choice must reach the overall value. The sets are the 10 ft executed boards (rail_bwood.BW_SETS).",
   "boards_sets": {
    "R1B0": {

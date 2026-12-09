@@ -49,7 +49,7 @@ def cameras_at(L, xp):
         w, h = c["image_px"]
         f = (w / 2) / math.tan(math.radians(c["hfov_deg"] / 2))
         sgn = 1.0 if c["platform_y"] > 0 else -1.0
-        near = 75.0
+        near = min(abs(b["y_near"]) for b in L["boards"] if b["row"] == c["row"])        # the row's board near edge (NEAR 78 from rev 11)
         aim = c["aim"] or [0.0, sgn * (near + 254.0), 0.0]
         p = np.array([xp + c["platform_x"], c["platform_y"], c["z_above_table"]])
         R = look_at(p, [xp + aim[0], aim[1], aim[2]])

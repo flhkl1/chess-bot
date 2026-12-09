@@ -57,7 +57,7 @@ def test_boards_on_table_clear_of_rail_and_each_other():
         r = board_rect(b)
         assert inside_table(r), b["id"]
         assert abs(b["x_right"] - b["x_left"]) == 508.0 and abs(b["y_far"] - b["y_near"]) == 508.0
-        assert min(abs(b["y_near"]), abs(b["y_far"])) == 75.0
+        assert min(abs(b["y_near"]), abs(b["y_far"])) == 78.0
         assert 8 * b["square_mm"] + 2 * b["border_mm"] == 508.0
         assert b["station_pan_x"] == b["centre_x"] + L["board_station_dx"]
     for a, b in itertools.combinations(bs, 2):
@@ -291,16 +291,19 @@ def test_camera_min_hfov_is_recomputed_and_stated_per_set():
 
 
 def test_statics_and_trucks_clear_the_plank_and_the_boards():
-    """Audit 2 B2/M9: the belt anchor posts stay below the plank underside at both stops, and the trucks' outer walls clear a board edge (top 20) at any hand placement."""
+    """Audit 2 B2/M9 (carriage rev 5f numbers): the belt anchor posts stay at least 2 mm under the thinnest-case plank underside (43.5) at both stops; the trucks' outer wall bottom (z 22) clears a board top
+    (20) by 2 mm and the wall stays off the board edge in y (NEAR 78)."""
     P = L["platform"]
-    under = P["top_above_table"] - P["plank"]["thickness"]
+    under = P["top_above_table"] - max(P["plank"]["thickness_range"])
+    assert under == 43.5
     for xp in L["travel"]["platform_centre_x"]:
         for x in P["belt_anchor_posts"]["x_centres"]:
             on_plank = P["plank"]["x0"] + xp - 1e-6 <= x <= P["plank"]["x1"] + xp + 1e-6
-            assert (not on_plank) or P["belt_anchor_posts"]["z"][1] <= under - 3.0, (xp, x)
+            assert (not on_plank) or P["belt_anchor_posts"]["z"][1] <= under - 2.0 + 1e-9, (xp, x)
     w = P["truck_outer_walls"]
-    board_top = L["boards"][0]["top_z_above_table"]
-    assert w["z"][0] >= board_top + 5.0 and w["abs_y"][1] == L["boards"][0]["y_near"] and w["z"][1] == 42.0
+    for b in L["boards"]:
+        assert w["z"][0] >= b["top_z_above_table"] + 2.0 and w["abs_y"][1] + 3.0 <= min(abs(b["y_near"]), abs(b["y_far"])), b["id"]
+    assert w["z"][1] == 42.0 and P["belt_anchor_posts"]["z"] == [0.0, 41.0]
 
 
 def test_driver_range_and_base_yaw_come_from_the_file():
