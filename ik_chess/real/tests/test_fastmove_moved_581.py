@@ -99,36 +99,50 @@ def true_world_clearance(tw, board, mv, p, jobs):
     return res
 
 
-def true_world_carried(tw, board, mv, p, jobs):
-    """The piece in the jaw (as the executor holds it: its centre one grip radius from the TCP, pressed against the fixed pad) against every piece
-    standing during that job, tick by tick over the job's carry ticks: [(label, smallest gap m, tick, who)] per job. The pieces of the earlier
-    jobs stand at their destinations, as in true_world_clearance; the gap is read with the contact margin on the carried piece (held_seen)."""
+def _rel_in_jaw(tw, p, c, name):
+    """The piece's pose in the gripper body's frame at grasp tick c, as the executor holds it: its centre one grip radius from the TCP, pressed
+    against the fixed pad (the piece stands where the twin has it now)."""
     import mujoco
-    assert len(p.checkpoints) == len(jobs), f"{len(p.checkpoints)} grasps for {len(jobs)} jobs"
-    bounds = [0] + _job_ends(p.kinds) + [len(p.traj)]
     cl = tw.mo.cl
     gb = cl.rb["gbody"]
+    for a, v in zip(cl.rb["qadr"], p.traj[c]):
+        cl.pd.qpos[a] = v
+    mujoco.mj_kinematics(cl.pm, cl.pd)
+    T, Tp = np.eye(4), np.eye(4)
+    T[:3, :3], T[:3, 3] = cl.pd.xmat[gb].reshape(3, 3), cl.pd.xpos[gb]
+    Tp[:3, :3], Tp[:3, 3] = tw.w.mat(name), tw.w.pos(name)
+    tcp = np.asarray(tw.kin.fk(p.traj[c][:5])[0], float)
+    yaw = np.radians(tw.kin.tilt_yaw_deg(p.traj[c][:5])[1])
+    Tp[:2, 3] = tcp[:2] - float(tw.mo.spec(name)[2]) * np.array([np.cos(yaw), np.sin(yaw)])
+    return np.linalg.inv(T) @ Tp
+
+
+def _held_gap(tw, q, name, rel):
+    """(gap m, who) of the carried piece at tick pose q against every standing piece (the contact margin on it: held_seen); 1.0 = nothing near."""
+    cl = tw.mo.cl
+    _, who = cl.min_dist(np.asarray(q, float), held=name, rel=rel, ignore=(name,), statics=False, detail=True, held_seen=True)
+    return float(cl.held_best), (who[2:] if who else None)
+
+
+def true_world_carried(tw, board, mv, p, jobs):
+    """The piece in the jaw (as the executor holds it: see _rel_in_jaw) against every piece standing during that job, tick by tick over the job's
+    carry ticks: [(label, smallest gap m, tick, who)] per job. The pieces of the earlier jobs stand at their destinations, as in
+    true_world_clearance. 1000 mm = nothing within the contact margin. This guards the CARRIED PIECE against its neighbours; the arm's own
+    collisions (the #581 gripper in the king) are true_world_clearance's."""
+    assert len(p.checkpoints) == len(jobs), f"{len(p.checkpoints)} grasps for {len(jobs)} jobs"
+    bounds = [0] + _job_ends(p.kinds) + [len(p.traj)]
     tw._begin(np.asarray(p.traj[0], float), board)
     rows = []
     for k, (name, _) in enumerate(jobs):
         for n, dst in jobs[:k]:
             tw.w.put(n, dst[:2], 0.0, z=float(dst[2]))
         c = p.checkpoints[k][0]                                                # this job's grasp tick
-        for a, v in zip(cl.rb["qadr"], p.traj[c]):
-            cl.pd.qpos[a] = v
-        mujoco.mj_kinematics(cl.pm, cl.pd)
-        T, Tp = np.eye(4), np.eye(4)
-        T[:3, :3], T[:3, 3] = cl.pd.xmat[gb].reshape(3, 3), cl.pd.xpos[gb]
-        Tp[:3, :3], Tp[:3, 3] = tw.w.mat(name), tw.w.pos(name)
-        tcp = np.asarray(tw.kin.fk(p.traj[c][:5])[0], float)
-        yaw = np.radians(tw.kin.tilt_yaw_deg(p.traj[c][:5])[1])
-        Tp[:2, 3] = tcp[:2] - float(tw.mo.spec(name)[2]) * np.array([np.cos(yaw), np.sin(yaw)])
-        rel = np.linalg.inv(T) @ Tp
+        rel = _rel_in_jaw(tw, p, c, name)
         worst = (1.0, None, None)
         for i in (i for i in range(c, bounds[k + 1]) if p.kinds[i] == "carry"):
-            _, who = cl.min_dist(np.asarray(p.traj[i], float), held=name, rel=rel, ignore=(name,), statics=False, detail=True, held_seen=True)
-            if cl.held_best < worst[0]:
-                worst = (cl.held_best, i, who[2:] if who else None)
+            g, who = _held_gap(tw, p.traj[i], name, rel)
+            if g < worst[0]:
+                worst = (g, i, who)
         rows.append((f"job {k}: {name} in the jaw", float(worst[0]), worst[1], worst[2]))
     return rows
 
@@ -185,7 +199,14 @@ def test_e8g8_next_to_the_base_keeps_the_arm_and_each_carried_piece_clear_within
     """#542 / #578 / #581: black's short castle next to the long arm's base, the riskiest kind (two jobs, the king on g8 beside the rook's f8).
     Every tick of each job is replayed against the pieces as they stand DURING that job (the earlier job's piece at its destination, the
     piece of this job in the jaw): the arm, and then the carried king and the carried rook, all >= FM.MIN_CLEAR; and the jaw stays within 15 deg
-    (0.05 deg of IK rounding) on every tick but the transit."""
+    (0.05 deg of IK rounding) on every tick but the transit.
+    What is validated, and what is not:
+      - the ARM replay (true_world_clearance) is RED-validated on the #581 collision: on the pre-#582 planner it reads -12.3 mm at tick 725
+        (r0_gripper / w_K_0, the e1g1 rook leg; ci-run 48221069298), and +15.2 mm with the fix.
+      - the CARRIED check guards the carried piece against its neighbours (the d8f6 / f8c5 bar). It was blind to the #581 collision (the rook
+        itself stayed clear; the gripper was in the king), so that collision says nothing about it; its own RED is the synthetic overlap test below.
+    Measured margins at 6417bf84 (diag run 48221072978): the arm on the rook leg is 7.1 mm from the king on g8 (tick 1150); the carried rook is
+    6.8 mm from b_P_2 (tick 1126); the carried king is more than 20 mm from everything."""
     monkeypatch.setattr(FM, "PLAN_BUDGET_S", 400.0)        # the king's lift next to the base searches ~80-110 s on a cold memo; the rig's 2.5 s budget is not tested here
     cfg, tw = long_twin
     rows, bad, p = _check(long_twin, OPEN_B, "e8g8")
@@ -197,3 +218,38 @@ def test_e8g8_next_to_the_base_keeps_the_arm_and_each_carried_piece_clear_within
     assert not badc, f"a carried piece is below {1000 * FM.MIN_CLEAR:.1f} mm: {_report(badc)}; all: {_report(carried)}"
     tilt = max(abs(tw.kin.tilt_yaw_deg(q[:5])[0]) for q, k in zip(p.traj, p.kinds) if k != "move")
     assert tilt <= 15.05, f"e8g8: the jaw tilts {tilt:.2f} deg"
+
+
+def test_a_standing_piece_in_the_carried_rooks_path_reads_as_an_overlap(long_twin):
+    """The RED of the carried check, synthetic: after e1g1 is planned, a standing pawn is put right where the carried rook is at the middle tick
+    of its carry (same body origin: the carried rook's own pose in the jaw). The carried gap must read an overlap (< 0); with the pawn on its
+    own square the same tick reads clear (>= MIN_CLEAR)."""
+    cfg, tw = long_twin
+    board, mv = chess.Board(OPEN_W), chess.Move.from_uci("e1g1")
+    p = FM.plan(tw, board, mv, _rest(tw), cfg, q_end=_rest(tw), cap_s=None)
+    jobs = _jobs(tw, board, mv)
+    clean = true_world_carried(tw, board, mv, p, jobs)[1]
+    assert clean[1] >= FM.MIN_CLEAR, f"the unmodified plan must read clear first: {_report([clean])}"
+    k, name = 1, jobs[1][0]
+    bounds = [0] + _job_ends(p.kinds) + [len(p.traj)]
+    c = p.checkpoints[k][0]
+    ticks = [i for i in range(c, bounds[k + 1]) if p.kinds[i] == "carry"]
+    i = ticks[len(ticks) // 2]
+    tw._begin(np.asarray(p.traj[0], float), board)
+    tw.w.put(*jobs[0][:1], jobs[0][1][:2], 0.0, z=float(jobs[0][1][2]))
+    rel = _rel_in_jaw(tw, p, c, name)
+    import mujoco
+    cl = tw.mo.cl
+    for a, v in zip(cl.rb["qadr"], p.traj[i]):
+        cl.pd.qpos[a] = v
+    mujoco.mj_kinematics(cl.pm, cl.pd)
+    T = np.eye(4)
+    T[:3, :3], T[:3, 3] = cl.pd.xmat[cl.rb["gbody"]].reshape(3, 3), cl.pd.xpos[cl.rb["gbody"]]
+    pos = (T @ rel)[:3, 3]                                      # where the carried rook's body origin is at tick i
+    ghost = tw.player.sq2name["a2"]
+    assert ghost not in (jobs[0][0], name)
+    gap0, _ = _held_gap(tw, p.traj[i], name, rel)
+    tw.w.put(ghost, pos[:2], 0.0, z=float(pos[2]))
+    gap1, who = _held_gap(tw, p.traj[i], name, rel)
+    assert gap0 >= FM.MIN_CLEAR, f"before: {1000 * gap0:.1f} mm"
+    assert gap1 < 0.0, f"a pawn in the carried rook's place reads {1000 * gap1:.1f} mm ({who}) at tick {i}: the carried check cannot see an overlap"

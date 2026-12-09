@@ -302,6 +302,17 @@ def test_the_rank_8_moves_next_to_the_base_move_within_the_cap_and_stay_clear_wi
     assert p.duration_s <= FM.CAP_S, f"{uci}: the plan moves for {p.duration_s:.1f} s, over the {FM.CAP_S:.0f} s cap"
 
 
+@pytest.mark.xfail(strict=True, reason="#542: e8g8 (the king's lift next to the base) needs ~80-110 s of search on a cold memo, not the rig's 2.5 s: the move is made by hand")
+def test_e8g8_plans_inside_the_rigs_search_budget(long_twin, monkeypatch):
+    """#542: the same bar as d8f6 (#578): from a cold grasp-IK memo e8g8 plans inside the rig's 2.5 s search budget. It does not yet (the king's lift
+    searches ~80-110 s: diag runs 48218867654 / 48218873277), so the test fails fast and is a strict xfail; it XPASSes, and fails the suite, the
+    day the plan is fast: then remove the mark."""
+    monkeypatch.setattr(FM, "PLAN_BUDGET_S", 2.5)
+    FM._IK_MEMO.clear()
+    cfg, tw = long_twin
+    _plan(cfg, tw, OPEN_B, "e8g8")
+
+
 @pytest.mark.parametrize("fen,uci", SCAN_CASES)
 def test_a_plan_that_plans_keeps_the_arm_clear_of_every_standing_piece_at_every_tick(long_twin, fen, uci):
     cfg, tw = long_twin
