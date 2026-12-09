@@ -9,8 +9,9 @@ import json
 import math
 from pathlib import Path
 
-REV = 7
+REV = 8
 CHANGELOG = [
+    "rev 8 (2026-12-08, geom10): plank width 152.4 (6 in rip, matches the cut list; y +-76.2, was 150; nothing in the platform used the 150, reach numbers unchanged); saddle_note corrected (saddles are 124 + 400k, 160.8 mm from the nearest seam); camera optics named in `camera_assumption` (81 deg horizontal over 1920 px, UNCONFIRMED until the user names the camera models, #400 H); parked-arm occlusion results are in the PR comments (arm at the stock rest). No reach, station or slot number changes.",
     "rev 7 (2026-12-08, geom10): option R block corrected by carriage (belt z 12, range 10.5..13.7; anchor post z follows; three failed part checks recorded; still adopted = false). No other change.",
     "rev 6 (2026-12-08, geom10): FREEZE CANDIDATE content: ALL 8 BOARDS SLIDE +19 mm in x (centres 586/1224/1862/2500; end margins 332 left, 294 right) so the +-105 deg slot wedge still holds 34 slots per left end side; pan limit +-105 deg in ONE constant (platform.pan_limit_deg; slot wedge tan 15 deg, left-end slots re-laid), table_top_z_world 760.4 (table agent: 29-1/2 in legs + 7/16 in OSB), idler spacers (one M5 insert each), servo cradle holes (3 x M4), rear truck towers (carriage rev 5).",
     "rev 5 (2026-12-08, geom10): carriage item H: bigger printed Pi box (x -258.7..-202.7, y +-63, z 75..181), servo 45.4 x 24.8 x 39.6, front truck towers (9 mm above the plank, x 204..268, |y| 24..58), belt anchor posts on the end joist (x 15 and 3033, 26 x 30 footprint, z 0..44), and the recessed-servo OPTION R recorded (not adopted; reach10 compares).",
@@ -129,9 +130,9 @@ def build():
                   "note": "4 x 8 OSB sheet plus two 12 in end strips (seams at x = 305 and 2743); top dimensions are parameters of the table agent until the freeze"},
         "rail": {"tubes_y": [-TUBE_Y, TUBE_Y], "tube_x0": 0.0, "tube_x1": TABLE_X1, "tube_od": 23.4, "tube_axis_z_above_table": 30.0,
                  "saddle_x": SADDLE_X, "saddle_len": 40.0, "saddle_seam_clearance_min": 25.0, "seams_x": [305.0, 2743.0],
-                 "saddle_note": "PROVISIONAL: 8 per tube at 400 mm pitch from x = 100 (sheet A's 124 puts a saddle across the seam at 305); the table agent owns the final positions",
+                 "saddle_note": "PROVISIONAL: 8 per tube at 400 mm pitch from x = 124 (sheet A), so saddles sit at 124 + 400k: no saddle across a seam (nearest seam 160.8 mm away); the table agent owns the final positions",
                  "end_stop_len": END_STOP, "end_stop_x": [END_STOP, TABLE_X1 - END_STOP]},
-        "platform": {"plank": {"x0": -227.0, "x1": 298.0, "y0": -75.0, "y1": 75.0, "thickness": 18.3},
+        "platform": {"plank": {"x0": -227.0, "x1": 298.0, "y0": -76.2, "y1": 76.2, "thickness": 18.3},
                      "top_above_table": 62.0, "truck_x": TRUCK_X, "truck_len": TRUCK_LEN, "truck_half_width_y": 34.0,
                      "arm_base_x": [-13.2, 73.8], "arm_base_y": [-55.3, 55.3], "arm_base_frame": {"x": [-18.5, 79.1], "y": [-60.6, 60.6]}, "arm_facing": "+x (pan 0 points along +x; carriage rev 4, from so101_long.xml)",
                      "lugs": {"front": {"x": 78.8, "y": [-40.0, 40.0]}, "rear": {"x": -23.2, "y": [-35.0, 35.0]}, "boss_radius": 9.0}, "pan_axis_offset": PAN_OFFSET, "pan_axis_offset_range_feasible": [-32.0, 49.0],
@@ -153,6 +154,7 @@ def build():
         "charuco": {"dictionary": "DICT_4X4_250", "tile_w_x": TILE_W, "tile_l_y": TILE_L, "panels": panels, "tiles": tiles},
         "captured_slots": {"pitch": SLOT_PITCH, "per_board": PER_BOARD, "spare_queens": 2, "captures_per_board": PER_BOARD - 2, "order": "n = 0 the robot's own-colour spare queen, n = 1 the other colour's (Layout.spare_slot), n >= 2 captures in order", "slots": slots,
                            "note": "15 captures + 2 spare queens per board (the robot takes only the opponent's non-king pieces; main 12-08: 15 is right). 30 captures per board do NOT fit: see PR #594. Candidate: reach NOT yet checked (reach10)."},
+        "camera_assumption": {"hfov_deg": 81.0, "image_px": [1920, 1080], "status": "UNCONFIRMED: option C's assumption (81 deg horizontal over 1920 px); the user has not named the camera models (#400 H). Every coverage and occlusion number depends on it."},
         "cameras": cams,
     }
 

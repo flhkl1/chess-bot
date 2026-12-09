@@ -251,3 +251,25 @@ def test_every_slot_is_inside_the_pan_range_from_its_station():
     for s in L["captured_slots"]["slots"]:
         behind = s["station_pan_x"] - s["x"]
         assert behind <= math.tan(math.radians(lim - 90.0)) * abs(s["y"]) - 15.0 + 1e-6, s          # 15 mm = the generator's WEDGE_MARGIN
+
+
+# ---- one file, no drift: the same pin sits in tests/test_rail_stops.py of the software-constants PR (#596), which carries a COPY of this file until #594 lands ----
+PIN_REV = 8
+PIN_SHA256 = "3bd200772e00e3aedd7c8ac9669331ad6cc942547ab1dfb8e057d2e9bf4e2f13"
+PIN_DRIVER_STROKE_MM = 2605.8          # CarriageConfig.for_layout().stroke_mm = travel.stroke_mm - home_backoff_mm (10)
+
+
+def test_layout_file_is_the_pinned_revision():
+    """A rev bump must change this pin AND the pin in #596's test in the same step: a stale copy of the file (or an unpinned edit) fails here."""
+    import hashlib
+    assert L["rev"] == PIN_REV
+    assert hashlib.sha256(LAYOUT.read_bytes()).hexdigest() == PIN_SHA256
+    assert L["travel"]["stroke_mm"] - 10.0 == PIN_DRIVER_STROKE_MM
+
+
+def test_plank_matches_the_cut_list_and_camera_optics_are_named():
+    pl = L["platform"]["plank"]
+    assert pl["x1"] - pl["x0"] == 525.0 and pl["y1"] - pl["y0"] == 152.4            # 6 in rip (cut list)
+    assert "UNCONFIRMED" in L["camera_assumption"]["status"]
+    assert all(c["hfov_deg"] == L["camera_assumption"]["hfov_deg"] and c["image_px"] == L["camera_assumption"]["image_px"] for c in L["cameras"])
+    assert "from x = 124" in L["rail"]["saddle_note"] and "160.8" in L["rail"]["saddle_note"]
