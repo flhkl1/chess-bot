@@ -55,7 +55,7 @@ print("\n=== 10 ft table, own inputs ===")
 import numpy as np
 IN = 0.0254
 T10 = dict(
-    rail_len_in=120.0, joists=9, joist_in=44.75, blocks_in=12*14.25 + 4*9.75, legs=6, leg_in=29.5, braces=8, brace_in=15.0, sisters_in=42.0,   # lumber as built
+    rail_len_in=120.0, joists=9, joist_in=44.75, blocks_in=12*14.25 + 4*9.75, legs=6, leg_in=29.5, braces=10, brace_in=15.0, sisters_in=42.0,   # lumber as built
     kg_per_in=4.2/92.25,                                    # 2x4 SPF, same ASSUMED 4.2 kg per 92-1/4 in board as above
     osb_kg=20.0*120*48/(96*48),                             # 7/16 OSB, same ASSUMED 20 kg per 4x8 sheet, 120 x 48 in of it (the two strips come from sheet 2)
     tubes_kg=2*3.05*0.59,                                   # 2 x 10 ft EMT, 0.59 kg/m (OD 23.4, wall 1.07, steel: derived)
@@ -72,6 +72,22 @@ kx, ky = sway(4, 2, 6, 4)                                    # 4 corner + 2 mid 
 for lab, m in (("bare + platform", m_dyn), ("with boards", m_full)):
     print(f"sway {lab} ({m:.0f} kg): along {kx:.0f} N/mm = {50/kx:.2f} mm at 50 N, {math.sqrt(kx*1000/m)/(2*math.pi):.1f} Hz; across {ky:.0f} N/mm = {50/ky:.2f} mm at 50 N, {math.sqrt(ky*1000/m)/(2*math.pi):.1f} Hz")
 kx0, ky0 = sway(4, 2, 4, 0)
+# SOFT-JOINT BOUND (audit 1, M4). sway() above treats every braced leg as a cantilever whose top is perfectly rigid (brace and its nails infinitely stiff).
+# Bound with the brace's own joints: axial spring of the brace = 1/(L/EA + slip), slip from 4 nails at the rail end + 2 toe fasteners at the leg end, 1 N/um each (ASSUMED),
+# acting at lever `a` from the leg/rail corner; it gives the top of the leg a rotational spring k_th = k_ax a^2 in series with the leg's own bending.
+# NOT modelled: the OSB diaphragm (stiffens), nail crushing and gaps at the brace ends (soften), the rail/joist joints, friction at the feet, the splices.
+def sway_soft(legs_braced_y, legs_braced_x, n_low=2, n_up=4, a_m=0.18, slip_um_per_n=1.0):
+    L_mm, A = 381.0, 1.5*3.5*25.4**2
+    comp = L_mm/(E*A) + (1.0/n_up + 1.0/n_low)*slip_um_per_n*1e-3        # mm/N, brace + both joints in series
+    k_th = (1.0/comp)*1000.0*a_m**2                                      # N.m/rad (k_ax in N/m times lever^2)
+    ky_leg = 1.0/(((h**3)/(3*EIw*1e-6)) + h**2/k_th)/1000.0                # N/mm per braced leg (weak axis across)
+    kx_leg = 1.0/(((h**3)/(3*EIs*1e-6)) + h**2/k_th)/1000.0                # strong axis along
+    return legs_braced_x*kx_leg, legs_braced_y*ky_leg, k_th
+kxs, kys, kth = sway_soft(6, 4)
+print(f"  SOFT-JOINT BOUND (brace joints 1 N/um per fastener, 2 toe at the leg end, 4 nails at the rail end; k_theta {kth:,.0f} N.m/rad; the diaphragm and gaps are NOT modelled): along {kxs:.0f} N/mm = {50/kxs:.2f} mm at 50 N; across {kys:.0f} N/mm = {50/kys:.2f} mm at 50 N (rigid-joint figures above: {50/kx:.2f} and {50/ky:.2f} mm)")
+for n_low, n_up, lab in ((1, 2, "half the fasteners (1 toe, 2 nails)"), (1, 1, "one fastener at each end")):
+    kxs2, kys2, _ = sway_soft(6, 4, n_low, n_up)
+    print(f"  soft bound, {lab}: along {50/kxs2:.2f} mm, across {50/kys2:.2f} mm at 50 N")
 print(f"  without the 4 along braces: along {kx0:.1f} N/mm = {50/kx0:.1f} mm at 50 N")
 # tipping: about the long leg line (legs at +-21.6 in), and about the end leg line; the fault torque 29 N.m is treated as external, 4 kg arm at 0.6 m (as the 8 ft model)
 M_over = 29.0 + 0.6*4.0*g
