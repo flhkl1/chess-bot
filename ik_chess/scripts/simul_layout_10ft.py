@@ -5,7 +5,7 @@ Nothing on main changes behaviour unless a script calls this: it adapts the file
     from simul_layout_10ft import load, compat_bwood, graveyard_for, static_boxes, platform_boxes
     J = load()                                  # rev is J["rev"]: RECORD IT IN EVERY RESULT
     Jb = compat_bwood(J)                        # same keys as layout_Bwood_lean.json: rail_bwood.build(Jb, board_index, ...) works unchanged
-    L = L.with_(**graveyard_for(J, "R2B0"))     # sliding-graveyard slots of one board (world metres, carriage x = pan axis)
+    L = L.with_(**graveyard_for(J, "R2B0", pool=False))     # sliding-graveyard slots of one board (world metres, carriage x = pan axis)
     L = L.with_(extra_statics=L.extra_statics + static_boxes(J))      # tubes, saddles, end stops
     boxes = platform_boxes(J, platform_x)       # plank, trucks, mast post, camera head, Pi box at this platform position (they ride with the carriage)
 
@@ -43,11 +43,13 @@ def compat_bwood(J):
             "pan_axis_in_plate_x": J["platform"]["pan_axis_offset"]}, "heights_z": {"table_top": J["table_top_z_world"], "base_height_above_table": J["platform"]["top_above_table"]}}
 
 
-def graveyard_for(J, board_id, pool=False):
+def graveyard_for(J, board_id, pool=None):
     """Layout.with_ kwargs for one board's captured-piece slots: graveyard_slots ((x, y, carriage_x), ...) and graveyard_pads ((cx, cy, hx, hy), ...), world metres.
     carriage_x is the PAN AXIS x that serves the slot (station_pan_x). Slot order = the file's `n`.
     pool=False (default, the classic 17-slot list): the row's shared spare queens n 0, 1 are the sim's slots 0, 1, then the board's captures n 2..16.
     pool=True (needs Layout.spare_pool / spare_per_colour from #596): all 4 pool slots (n 0, 1 = white queens, n 2, 3 = black queens) then the captures: 19 slots, spare_per_colour 2."""
+    if pool is None:
+        raise ValueError("graveyard_for needs pool=True (the row's shared spare-queen pool, 19 slots: needs Layout.spare_pool from #596) or pool=False (the classic 17-slot list, whose slots 0 and 1 are the row pool's two WHITE queens: only for layouts without colour-by-slot spares); audit 3 N8")
     off = J["world_y_offset_mm"]
     allS = J["captured_slots"]["slots"]
     caps = sorted((s for s in allS if s["board"] == board_id), key=lambda s: s["n"])

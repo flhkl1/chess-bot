@@ -3,6 +3,7 @@ Every check names what it protects; a failure here means the drawings, the sim a
 import importlib.util
 import itertools
 import json
+import pytest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -192,9 +193,9 @@ def test_sim_loader_feeds_rail_bwood_build_and_slots_and_boxes():
         assert abs(Lb.center[0] - bd["centre_x"] * 0.001) < 1e-9
         assert abs(Lb.arm_raise - 0.062) < 1e-9
         assert Lb.rail_axis[2] < 0 < Lb.rail_axis[3] or Lb.rail_axis[2] < Lb.rail_axis[3]
-    g = m.graveyard_for(J, "R2B0")
+    g = m.graveyard_for(J, "R2B0", pool=False)
     assert len(g["graveyard_slots"]) == 17 and all(0.1922 - 1e-9 <= s[2] <= 2.778 + 1e-9 and 0.6096 < s[1] < 1.2192 for s in g["graveyard_slots"])
-    g1 = m.graveyard_for(J, "R1B3")
+    g1 = m.graveyard_for(J, "R1B3", pool=False)
     assert all(0.0 < s[1] < 0.6096 for s in g1["graveyard_slots"])
     sb = m.static_boxes(J)
     assert len(sb) == 2 + 16 + 4 + 2 and all(b[0] == "box" for b in sb)
@@ -288,8 +289,8 @@ def test_file_boxes_match_the_stl_bounds_of_the_printed_parts():
 
 
 # ---- one file, no drift: the same pin sits in tests/test_rail_stops.py of the software-constants PR (#596), which carries a COPY of this file until #594 lands ----
-PIN_REV = 12
-PIN_SHA256 = "add3469ec641ebcf5658ff77d7423c94a14653631a3bcc22fec484efdc3a65c2"
+PIN_REV = 13
+PIN_SHA256 = "1a71be104c812a9e0a3928ea51a21f2213a8fcfd22f4a17e9b0c0b4ada4c6cf6"
 PIN_DRIVER_STROKE_MM = 2605.8          # CarriageConfig.for_layout().stroke_mm = travel.stroke_mm - home_backoff_mm (10)
 
 
@@ -348,9 +349,10 @@ def test_every_slot_is_reachable_by_radius_angle_and_travel_from_its_own_station
         assert rmin - 1e-6 <= r <= rmax + 1e-6, (s["board"], s["n"], round(r, 1))
         assert ang <= ang_lim + 1e-6, (s["board"], s["n"], round(ang, 1))
         assert s["z0_above_table"] == CS["slot_surface"]["z_above_table"] == 0.0               # the real slots sit on the table top, 20 mm below the board surface
-        assert abs(s["radius_from_station_mm"] - r) < 0.11 and s["executed_proven"] == (r <= CS["executed_max_radius_mm"]), s
-    only = CS["capacity"]["supply_if_only_executed_proven"]
-    assert len(only) == 2        # the supply without the unproven 561..600 mm slots is recorded (below 64 means options A-D if they fail)
+        assert abs(s["radius_from_station_mm"] - r) < 0.11 and s["radius_inside_executed_window"] == (r <= CS["executed_max_radius_mm"]), s
+        assert "executed_proven" not in s                                                  # the old formula flag is gone (audit 3 S5)
+    only = CS["capacity"]["supply_if_only_inside_executed_radius_window"]
+    assert len(only) == 2        # the supply without the 561..600 mm slots is recorded (below 64 means options A-D if they fail)
 
 
 def test_carry_constants_come_from_the_file():
@@ -364,7 +366,7 @@ def test_loader_pool_option_gives_the_four_pool_slots_then_the_captures():
     J = m.load()
     g = m.graveyard_for(J, "R2B0", pool=True)
     assert len(g["graveyard_slots"]) == 4 + 15 and g["spare_per_colour"] == 2 and g["spare_pool"] is True
-    assert len(m.graveyard_for(J, "R2B0")["graveyard_slots"]) == 17 and "spare_pool" not in m.graveyard_for(J, "R2B0")
+    assert len(m.graveyard_for(J, "R2B0", pool=False)["graveyard_slots"]) == 17 and "spare_pool" not in m.graveyard_for(J, "R2B0", pool=False)
     pool = sorted((s for s in J["captured_slots"]["slots"] if s["board"] == "R2POOL"), key=lambda s: s["n"])
     assert [s["n"] for s in pool] == [0, 1, 2, 3]
     assert [round(x[0] / 1e-3, 2) for x in g["graveyard_slots"][:4]] == [s["x"] for s in pool]
@@ -379,3 +381,66 @@ def test_far_limit_localization_is_a_named_physical_test_with_a_sim_result_insid
         assert min(r["corners_in_view_per_camera"]) >= 30, (k, r)                       # the rig matched 42 of 49; 30 is the physical pass floor
         assert r["platform_x_error_mm_p95"] <= 3.0 and r["platform_y_error_mm_p95"] <= 3.0 and r["rotation_error_deg_p95"] <= 0.3, (k, r)
     assert t["sim_result"]["platform_x"] == L["travel"]["platform_centre_x"][1]
+
+
+def test_executed_status_comes_from_a_named_run_in_the_data_file_not_from_a_formula():
+    """Audit 3 S5: a slot is 'passed'/'failed'/'not_run' only if its id is listed by a named run in hardware/simul_rail/executed_slots.json; 'pending' for every slot while the run has not landed."""
+    D = json.loads((ROOT / "hardware/simul_rail/executed_slots.json").read_text())
+    ids = {f"{s['board']}#{s['n']}": s for s in L["captured_slots"]["slots"]}
+    assert len(ids) == 128 and D["run"] and D["run_on_layout_rev"] and len(D["run_on_layout_sha256"]) == 64
+    assert set(D["passed"]) | set(D["failed"]) | set(D["not_run"]) <= set(ids)           # only real slot ids
+    assert not (set(D["passed"]) & set(D["failed"])) and not (set(D["passed"]) & set(D["not_run"]))
+    for sid, s in ids.items():
+        want = "pending" if D["status"] == "pending" else next((k for k in ("passed", "failed", "not_run") if sid in D[k]), "pending")
+        assert s["executed_status"] == want, sid
+    if D["status"] == "pending":
+        assert not (D["passed"] or D["failed"] or D["not_run"])
+        assert all(s["executed_status"] == "pending" for s in ids.values())
+    cp = L["captured_slots"]["capacity"]
+    assert cp["executed_provenance"]["run"] == D["run"] and cp["executed_counts"]["pending" if D["status"] == "pending" else "passed"] > 0
+    assert sum(cp["executed_counts"].values()) == 128
+
+
+def test_servo_cradle_is_open_to_the_plank_and_the_carry_base_matches():
+    """Audit 3 S4 (carriage option a): no pocket floor, the 39.6 mm servo rests on the plank, so its top is inside the 40 mm box and the 60 mm carry base keeps its 20 mm clearance."""
+    cr = L["platform"]["servo_cradle"]
+    assert cr["pocket_floor_mm"] == 0.0 and cr["servo_top_above_plank_mm"] == cr["servo_size"][2] == 39.6
+    assert cr["servo_top_above_plank_mm"] <= cr["height_above_plank_max"] == 40.0
+    assert L["captured_slots"]["carry_base_above_plank_mm"] - cr["height_above_plank_max"] == 20.0
+
+
+def test_cable_loop_and_bungee_post_are_stated_as_not_placed_with_a_placeholder_envelope():
+    """Audit 3 S10: no source places them yet; the file says so and gives the placeholder envelope behind the Pi box (125 mm or more behind anything the arm reaches)."""
+    n = L["platform"]["mast"]["cable_loop_and_bungee_post"]
+    assert n["in_collision_boxes"] is False and "not placed by any source" in n["note"] and "x -360..-259" in n["note"]
+
+
+def test_lens_is_at_the_bottom_of_the_camera_bodies_and_the_lens_table_is_monotone():
+    """Audit 3 S2: lens z 676 (not 700 inside the head plate); a wider lens or a taller mast; the table lists the lens height for 70.4 (C920), 78 and 81 deg."""
+    ca, bodies = L["camera_assumption"], L["platform"]["mast"]["camera_bodies"]
+    assert all(c["z_above_table"] == 676.0 == bodies["z0"] for c in L["cameras"]) and ca["lens_z_above_table"] == 676.0
+    assert ca["min_hfov_deg_overall"] >= 88.0 and ca["recommended_hfov_deg"] >= ca["min_hfov_deg_overall"] + ca["hfov_margin_deg"] - 1
+    T = ca["lens_height_table"]["hfov_deg"]
+    assert sorted(T, key=float) == ["70.4", "78", "81"]
+    z = [T[k]["all_sets_min_lens_z_above_table_mm"] for k in ("70.4", "78", "81")]
+    assert z[0] > z[1] > z[2] > 676.0                       # a narrower lens needs a taller mast
+    for k in T:
+        assert T[k]["wood_war_admiral_44"]["min_lens_z_above_table_mm"] >= T[k]["kripner"]["min_lens_z_above_table_mm"]
+
+
+def test_slots_near_a_board_edge_are_listed_and_the_finger_clearance_is_pending_with_reach10():
+    """Audit 3 S12: 18 slots have a pad edge 5.0 mm from a board edge; the file lists them and states the clearance they need."""
+    n = L["captured_slots"]["slots_near_a_board_edge"]
+    assert n["count"] == len(n["ids"]) == 18 and n["gap_mm_min_any_slot"] == 5.0 and "finger half-thickness + 3 mm" in n["needed_clearance_mm"]
+    assert n["needed_clearance_status"].startswith("PENDING")
+    assert all(s in {f"{x['board']}#{x['n']}" for x in L["captured_slots"]["slots"]} for s in n["ids"])
+
+
+def test_rev_label_and_result_record_rule():
+    assert L["rev_label"] == f"rev {L['rev']}" and "sha256" in L["result_record_rule"]
+
+
+def test_graveyard_for_refuses_an_unspecified_pool():
+    m = _loader()
+    with pytest.raises(ValueError):
+        m.graveyard_for(m.load(), "R2B0")

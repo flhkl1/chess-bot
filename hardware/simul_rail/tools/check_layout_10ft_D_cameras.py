@@ -1,6 +1,6 @@
 """Camera and ChArUco coverage on layout_10ft_D.json (pure numpy pinhole, no distortion; the camera MODELS are unknown: option C's
-assumption of 81 deg along the 1920 px axis, 1920 x 1080, is used). Cameras ride on the platform at (platform_x, +-75, z 700) and look at the
-middle of their row's board at the platform's x (CH's default_rig: look_at([dx, r*75, 700], [0, r*329, 0]), level roll).
+assumption of 81 deg along the 1920 px axis, 1920 x 1080, is used). Cameras ride on the platform at (platform_x, +-75, lens z 676 from rev 13: the bodies hang below the 6 mm head plate) and look at the
+middle of their row's board at the platform's x (CH's default_rig: look_at([dx, r*75, 676], [0, r*329, 0]), level roll).
 
 For every platform position (each board's station, and both travel limits) and each camera:
   * playing squares of the camera's own row board whose 4 corners (at board top) are inside the frame with a 20 px margin, seen by BOTH cameras of the pair (min), and the
@@ -120,6 +120,28 @@ def min_hfov_deg(L, piece_h, boards=None, lo=60.0, hi=130.0):
         mid = (lo + hi) / 2
         lo, hi = (lo, mid) if ok(mid) else (mid, hi)
     return round(hi, 1)
+
+
+def min_lens_z(L, fov, piece_h, boards=None, lo=None, hi=3000.0):
+    """Lowest lens height (mm above the table, 1 mm resolution) at which both cameras of every row see all 64 squares and piece tops of `boards` at horizontal FOV `fov` (a taller mast
+    looks down more steeply, so it needs less FOV). None if even `hi` is not enough. Same pinhole rule as min_hfov_deg."""
+    import copy
+    off = L["platform"]["pan_axis_offset"]
+    lo_t, hi_t = L["travel"]["platform_centre_x"]
+    lo = min(c["z_above_table"] for c in L["cameras"]) if lo is None else lo
+
+    def ok(z):
+        K = copy.copy(L)
+        K["cameras"] = [dict(c, z_above_table=z) for c in L["cameras"]]
+        return all(_board_ok(K, fov, b, piece_h, off, lo_t, hi_t) for b in (boards or L["boards"]))
+    if ok(lo):
+        return round(lo, 0)
+    if not ok(hi):
+        return None
+    while hi - lo > 1.0:
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if not ok(mid) else (lo, mid)
+    return float(math.ceil(hi))
 
 
 def _board_ok(L, fov, b, piece_h, off, lo_t, hi_t):
