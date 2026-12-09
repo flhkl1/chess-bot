@@ -824,3 +824,85 @@ def load_memo(path, key) -> int:
         return 0
     _IK_MEMO.update(d["memo"])
     return len(d["memo"])
+
+
+# ---- #598: the hover / corrected-descent split (both paths: Session.move_fast_first's wrist aim and Yuan's closed loop) -----------------------
+# A pick-and-place is planned as before (plan()); the split only names the boundary #597's hover gate uses (the last "move" tick before the first
+# "approach": the arm stands at the hover over the first piece it picks) and gives the two calls around the wrist look:
+#   sp = plan_to_hover(tw, board, mv, q0, where, aim, q_end)      the plan + its hover tick + the hover section alone
+#   <execute sp.hover (its end is the hover gate's tick: the replayer settles on the plan there), look, measure the piece's xy>
+#   where2 = corrected_where(tw, board, where, sp.sq, xy_seen)    the look's shift applied to every piece (the arm's error is shared)
+#   plan2 = replan_descent(tw, board, mv, q_measured, where2, aim, q_end)   the column, grasp, carry, place and retreat to the corrected target
+# Nothing here duplicates the column or the pick search: replan_descent is plan() from the measured hover pose, so the search (and nearbase's
+# changes to it), the slow column of #597 and the clearance check of every tick apply unchanged. Planning time is that of plan(): bound it
+# with budget_s.
+from dataclasses import dataclass  # noqa: E402
+
+
+@dataclass
+class HoverSplit:
+    mv: chess.Move
+    sq: str                  # the square of the first piece the plan picks (the victim of a capture)
+    plan: Plan               # the whole plan (execute it as is when no look is wanted)
+    i_hover: int             # the last tick of the approach to the hover (kinds[i_hover] == "move", kinds[i_hover + 1] == "approach")
+    hover: Plan              # plan.traj[:i_hover + 1]: the arm from where it stood to the hover over `sq`
+    plan_s: float = 0.0
+
+
+def first_pick_square(board: chess.Board, mv: chess.Move) -> str:
+    """The square the plan's first pick is on: the taken piece's for a capture (en passant: its own square), else the mover's."""
+    if board.is_en_passant(mv):
+        return chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))
+    return chess.square_name(mv.to_square if board.is_capture(mv) else mv.from_square)
+
+
+def hover_tick(plan: Plan) -> int | None:
+    """The last "move" tick before the plan's first "approach" run (None: no kinds, or no approach)."""
+    kinds = plan.kinds or []
+    for k in range(len(kinds) - 1):
+        if kinds[k] == "move" and kinds[k + 1] == "approach":
+            return k
+    return None
+
+
+def plan_to_hover(tw, board: chess.Board, mv: chess.Move, q0, where=None, aim=None, q_end=None, cap_s=None, budget_s=None) -> HoverSplit:
+    """plan() of the move from joints q0, split at the hover over the first piece it picks. -> HoverSplit; FastPlanError as plan() raises it
+    (and when the plan has no hover to stop at)."""
+    global PLAN_BUDGET_S
+    old = PLAN_BUDGET_S
+    PLAN_BUDGET_S = old if budget_s is None else float(budget_s)
+    try:
+        p = plan(tw, board, mv, q0, where=where, aim=aim, q_end=q_end, cap_s=cap_s)
+    finally:
+        PLAN_BUDGET_S = old
+    i = hover_tick(p)
+    if i is None:
+        raise FastPlanError(f"{mv.uci()}: the plan has no hover to stop at")
+    h = Plan(f"{p.name} (to the hover)", p.traj[:i + 1].copy(), p.dt, kinds=list(p.kinds[:i + 1]))
+    h.plan_s = p.plan_s
+    return HoverSplit(mv, first_pick_square(board, mv), p, i, h, p.plan_s)
+
+
+def corrected_where(tw, board: chess.Board, where, sq: str, xy_seen) -> dict:
+    """`where` ({square: (x, y)} in the arm's frame) with every piece shifted by what the look found on `sq`: the look measures the arm's own
+    error at the hover, which its neighbours share (match/hands.py, game 1, d2: the pawn alone moved 11.6 mm put the grasp into the king)."""
+    where = dict(where or {})
+    xy0 = np.asarray(where.get(sq, tw.L.square_xy(sq)), float)
+    d = np.asarray(xy_seen, float)[:2] - xy0
+    return {chess.square_name(t): (float(np.asarray(where.get(chess.square_name(t), tw.L.square_xy(chess.square_name(t))), float)[0] + d[0]),
+                                   float(np.asarray(where.get(chess.square_name(t), tw.L.square_xy(chess.square_name(t))), float)[1] + d[1]))
+            for t in board.piece_map()}
+
+
+def replan_descent(tw, board: chess.Board, mv: chess.Move, q_hover, where, aim=None, q_end=None, cap_s=None, budget_s=2.5) -> Plan:
+    """The move planned again from the MEASURED hover pose q_hover (6) with the pieces where the look put them: first the short settle at the hover
+    (the replayer's gate), then the slow column onto the corrected grasp, the carry, the place and the retreat; every tick is checked against the
+    pieces at `where`. The search starts from the arm's own heading (the least wrist turn first), so a few mm of correction keeps the jaw's
+    heading. -> Plan; FastPlanError when no clear grasp exists at the corrected target (the caller takes the piece out of the loop)."""
+    global PLAN_BUDGET_S
+    old = PLAN_BUDGET_S
+    PLAN_BUDGET_S = old if budget_s is None else float(budget_s)
+    try:
+        return plan(tw, board, mv, q_hover, where=where, aim=aim, q_end=q_end, cap_s=cap_s)
+    finally:
+        PLAN_BUDGET_S = old
