@@ -1,0 +1,29 @@
+{
+ "title": "moves f8c5",
+ "fen": "rnbqkb1r/pppp1ppp/5n2/4p3/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "Bc5",
+   "uci": "f8c5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "b",
+     "frm": "f8",
+     "to": "c5",
+     "ok": false,
+     "stage": "pick",
+     "why": "the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)",
+     "seconds": 26.1,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    }
+   ],
+   "done": false,
+   "why": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+   "seconds": 151.6
+  }
+ ],
+ "taken": []
+}

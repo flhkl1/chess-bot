@@ -1,8 +1,9 @@
 {
- "shoulder_lift": 8.13,
- "elbow_flex": -4.664,
- "wrist_flex": 9.468,
+ "shoulder_lift": 8.824,
+ "elbow_flex": 1.476,
+ "wrist_flex": 6.371,
  "_comment": "Jack's LONG follower: fitted with the board pose from teleop touches (runs/long_touch_1934/stills.json; leave-one-out median 7.5 mm) by scripts/long_arm/fit_board_touches.py. Never apply the stock rig's calib/joint_residual_deg.json to the long arm.",
- "wrist_roll": 0.997,
- "_fit_kinematics": "runs/20261203_231154/fit_kinematics.json: + joint offsets from the wrist-camera lattice sweep"
+ "wrist_roll": 2.057,
+ "_fit_kinematics": "runs/20261203_231154/fit_kinematics.json: + joint offsets from the wrist-camera lattice sweep",
+ "_fit_overnight": "2026-12-07 overnight (#542): + joint offsets from the wrist-camera sweep and Jack's ruler holds; see fit_overnight.json"
 }

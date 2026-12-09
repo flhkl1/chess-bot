@@ -1,0 +1,140 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+parking pose for this run: where the arm rests now (1.6 deg from the stored one, elbow); no snap onto the stored pose
+recording to runs/20261208_213455
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 0.9 s
+live game against Stockfish (Elo 1500), 0 plies; from ply 0: rnbqkbnr/p1p2ppp/1p2p3/3pP3/8/3P4/PPP2PPP/RNBQKBNR w KQkq - 0 4
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+ENGINE: Stockfish 16 at Elo 1500, 1 s a move. The person plays White on the board; the overhead camera reads the moves, nobody types. Stop: touch /home/jack/Desktop/chess/run_logs/STOP_GAME
+SAY: Let's play. You are white. Your move.
+YOUR MOVE (White, move 4): watching the board
+PLY 0 Qf3: yours, seen on the board after 12 s
+SAY: You played queen f3.
+ENGINE plays Bb7 (c8b7)
+SAY: bishop b7
+  the runner's open-loop planner makes c8b7 (c8 not for the loop (--open-loop auto))
+robot move Bb7 (c8b7) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 3.505998608662524,
+                      'safe goal_pos': 3.582417582417582}}
+  move c8b7: OK; 609 ticks = 12.2 s planned, 1 grasp checkpoint(s), planned in 26.3 s
+  clearance: closest approach to a neighbour 1.07 mm in the approach (per kind: approach 1.1, carry 42.1, retreat 40.4; target 5 mm)
+  WARNING clearance 1.07 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.24
+  jaw stalled on the piece at -1.6 deg: holding it at -3.6 deg (plan: -3.9 and closing; twin hold -5.6)
+  grasp: jaw -1.7 deg, planned squeeze -5.6 deg -> holding a piece
+  cameras (overhead): board matches
+PLY 1 Bb7: runner in 97.1 s (try 1); c8 not for the loop (--open-loop auto)
+PAUSE (--engine, no keyboard): after ply 1 Bb7 the board does not read as expected (b6: no piece seen (expected black)): put it right.
+SAY: Please check my last move on the board.
+YOUR MOVE (White, move 5): watching the board
+PLY 2 b4: yours, seen on the board after 38 s
+SAY: You played pawn b4.
+ENGINE plays Bxb4+ (f8b4)
+SAY: bishop  takes b4 check
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 1.07 mm in the approach (per kind: approach 1.1, carry 42.1, retreat 40.4, move 50.0; target 5 mm)
+  WARNING clearance 1.07 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover b4: OK; 83 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 1.7 s
+  clearance: closest approach to a neighbour 1.07 mm in the approach (per kind: approach 1.1, carry 42.1, retreat 40.4, move 50.0; target 5 mm)
+  WARNING clearance 1.07 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.62
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -6.905143978999218,
+                      'safe goal_pos': -6.8791208791208796}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -7.349710705683789,
+                      'safe goal_pos': -7.318681318681318}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -14.733330967829785,
+                      'safe goal_pos': -14.615384615384615}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -15.24050259868916,
+                      'safe goal_pos': -14.87912087912088}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -15.750714543269238,
+                      'safe goal_pos': -15.31868131868132}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -16.29740071575459,
+                      'safe goal_pos': -15.934065934065934}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -16.849324467585646,
+                      'safe goal_pos': -16.637362637362635}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -17.388537648127638,
+                      'safe goal_pos': -17.252747252747255}}
+  jog: OK; 25 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 1.07 mm in the approach (per kind: approach 1.1, carry 42.1, retreat 40.4, move 50.0; target 5 mm)
+  WARNING clearance 1.07 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+loop stopped: pick: no piece seen on the square from the hover; lifting straight up
+  jog: OK; 18 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 1.07 mm in the approach (per kind: approach 1.1, carry 42.1, retreat 40.4, move 50.0; target 5 mm)
+  WARNING clearance 1.07 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+4 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/stockfish6
+  hop b4 -> table (P): STOPPED at pick: pick: no piece seen on the square from the hover in 21.3 s
+  the runner's open-loop planner makes f8b4 (pick: pick: no piece seen on the square from the hover)
+robot move Bxb4+ (f8b4) mode=full speed x1
+  the arm is 173 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 115 ticks = 2.3 s planned, 0 grasp checkpoint(s), planned in 3.2 s
+  clearance: closest approach to a neighbour 1.07 mm in the approach (per kind: approach 1.1, carry 42.1, retreat 40.4, move 50.0; target 5 mm)
+  WARNING clearance 1.07 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 1.07 mm in the approach (per kind: approach 1.1, carry 42.1, retreat 40.4, move 50.0; target 5 mm)
+  WARNING clearance 1.07 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move f8b4: OK; 775 ticks = 15.5 s planned, 2 grasp checkpoint(s), planned in 24.5 s
+  clearance: closest approach to a neighbour 6.88 mm in the retreat (per kind: approach 12.9, carry 12.1, retreat 6.9; target 5 mm)
+  clearance search grasp w_P_4: default 3.87 mm -> 13.74 mm with 'every approach tilt' (tried: every approach tilt 13.74)
+  clearance search place w_P_4: default 4.57 mm -> 6.87 mm with 'every approach tilt' (tried: every approach tilt 6.87)
+  clearance search grasp b_B_0: default 2.79 mm -> 12.86 mm with 'every approach tilt' (tried: every approach tilt 12.86)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 10.4 mm, plain 2.79 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.21
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -15.375331166194043,
+                      'safe goal_pos': -15.142857142857142}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -15.743407490656933,
+                      'safe goal_pos': -15.142857142857142}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -15.974242451594433,
+                      'safe goal_pos': -15.23076923076923}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -16.187606099055373,
+                      'safe goal_pos': -15.406593406593407}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -16.400958302424513,
+                      'safe goal_pos': -15.758241758241759}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -16.61430096905049,
+                      'safe goal_pos': -16.197802197802197}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -16.82763219158467,
+                      'safe goal_pos': -16.637362637362635}}
+  grasp: jaw -3.5 deg, planned squeeze -2.8 deg -> CLOSED ON NOTHING
+PLY 3 Bxb4+: try 1 stopped (SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.); home, then again
+SAY: I stopped. Trying bishop  takes b4 check again.
+  go home: FAILED (torque: the path starts -5.8 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 8.6 s
+  clearance: closest approach to a neighbour 5.91 mm in the retreat (per kind: approach 39.7, carry 31.0, retreat 5.9, move 50.0; target 5 mm)
+PLY 3 Bxb4+: FAILED: PlanFailed: torque: the path starts -5.8 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused
+SAY: Something went wrong. If my gripper holds a piece, please take it out.
+  go home: FAILED (torque: the path starts -6.4 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 7.1 s
+  clearance: closest approach to a neighbour 5.91 mm in the retreat (per kind: approach 39.7, carry 31.0, retreat 5.9, move 6.5; target 5 mm)
+  the arm did not go home (PlanFailed: torque: the path starts -6.4 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused)
+PAUSE (--engine, no keyboard): make Bxb4+ (f8b4) by hand
+SAY: Please make my move for me: bishop  takes b4 check.
+GAME: 1 arm moves in 5.0 min: 0 by the loop, 0 partly, 1 by the runner's open loop, 0 by hand, 0 failed; 0 of 0 hops; 2 moves by the person; final rn1qkbnr/pbp2ppp/1p2p3/3pP3/1P6/3P1Q2/P1P2PPP/RNB1KBNR b KQkq - 0 5
+  go home: FAILED (torque: the path starts -6.4 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 7.2 s
+  clearance: closest approach to a neighbour 5.91 mm in the retreat (per kind: approach 39.7, carry 31.0, retreat 5.9, move 6.5; target 5 mm)
+go home failed: torque: the path starts -6.4 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused

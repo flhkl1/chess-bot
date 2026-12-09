@@ -62,6 +62,11 @@ class Session:
                                      drift_warn_mm=cfg.drift_warn_mm, drift_warn_s=cfg.drift_warn_s,
                                      drift_model=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02, tracking=__import__("real.servo_model", fromlist=["tracking_params"]).tracking_params(cfg.servo_model))) if cfg.drift_warn_mm > 0 else None),
                                      hooks=([recorder.on_replay] + self._lift_hooks(recorder, cfg)) if recorder else [])
+            st_ = cfg.setup or {}                # 12-07 (#542, long rig, b1/f1 at full reach): the hold trim against stiction
+            self.replayer.free_hold_window = int(st_.get("free_hold_window", 12))       # free-space holds: ticks without progress before the trim freezes
+            self.replayer.trim_keep_close = bool(st_.get("trim_keep_close", False))     # a stall within 0.5 deg keeps the correction (no bleed-off)
+            self.replayer.preclose_settle_ticks = int(st_.get("preclose_settle_ticks", 0))   # no camera look: the schedule still waits for the trim before a close
+            self.replayer.trim_pan_roll = bool(st_.get("trim_pan_roll", False))       # 12-07 queen d1: the pan and roll trim through the grasp descent (replay.Replayer._trim)
         if driver is not None and mode == FULL:
             preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection
         self.out("  " + self.twin.grasp_heights_line)

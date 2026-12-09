@@ -1,0 +1,595 @@
+{
+ "t": 1796803699.69,
+ "fen": "rnqr4/pb1k1ppp/1p2p3/4P3/1bB4Q/2N2N2/PP3PPP/3R1RK1 b - - 4 14",
+ "moves": [
+  {
+   "uci": "h8d8",
+   "san": "Rd8",
+   "t": 1796803052.2
+  },
+  {
+   "uci": "d4h4",
+   "san": "Qh4+",
+   "t": 1796803067.2
+  },
+  {
+   "uci": "e7d7",
+   "san": "Kd7",
+   "t": 1796803142.2
+  },
+  {
+   "uci": "a1d1",
+   "san": "Rad1+",
+   "t": 1796803167.2
+  }
+ ],
+ "ages": {
+  "overhead": 1.7,
+  "side": 1.7
+ },
+ "ok": true,
+ "n": 365,
+ "seconds": 0.33,
+ "still_cost": 1.7,
+ "best": {
+  "uci": "d7c7",
+  "cost": 1.7
+ },
+ "candidate": null,
+ "streak": 0,
+ "fused": {
+  "f7": {
+   "letter": "p",
+   "score": 1.8,
+   "votes": {
+    "overhead": [
+     "p",
+     0.91
+    ],
+    "side": [
+     "p",
+     0.89
+    ]
+   }
+  },
+  "a2": {
+   "letter": "P",
+   "score": 1.32,
+   "votes": {
+    "overhead": [
+     "P",
+     0.89
+    ],
+    "side": [
+     "P",
+     0.88
+    ]
+   }
+  },
+  "g1": {
+   "letter": "K",
+   "score": 1.35,
+   "votes": {
+    "overhead": [
+     "K",
+     0.9
+    ],
+    "side": [
+     "K",
+     0.9
+    ]
+   }
+  },
+  "e6": {
+   "letter": "p",
+   "score": 1.81,
+   "votes": {
+    "overhead": [
+     "p",
+     0.91
+    ],
+    "side": [
+     "p",
+     0.9
+    ]
+   }
+  },
+  "c3": {
+   "letter": "N",
+   "score": 1.35,
+   "votes": {
+    "overhead": [
+     "N",
+     0.89
+    ],
+    "side": [
+     "N",
+     0.9
+    ]
+   }
+  },
+  "h2": {
+   "letter": "P",
+   "score": 1.29,
+   "votes": {
+    "overhead": [
+     "P",
+     0.87
+    ],
+    "side": [
+     "P",
+     0.85
+    ]
+   }
+  },
+  "b2": {
+   "letter": "P",
+   "score": 1.34,
+   "votes": {
+    "overhead": [
+     "P",
+     0.89
+    ],
+    "side": [
+     "P",
+     0.89
+    ]
+   }
+  },
+  "a8": {
+   "letter": "r",
+   "score": 1.77,
+   "votes": {
+    "overhead": [
+     "r",
+     0.9
+    ],
+    "side": [
+     "r",
+     0.87
+    ]
+   }
+  },
+  "g2": {
+   "letter": "P",
+   "score": 1.33,
+   "votes": {
+    "overhead": [
+     "P",
+     0.89
+    ],
+    "side": [
+     "P",
+     0.88
+    ]
+   }
+  },
+  "h4": {
+   "letter": "K",
+   "score": 1.02,
+   "votes": {
+    "overhead": [
+     "K",
+     0.8
+    ],
+    "side": [
+     "K",
+     0.61
+    ]
+   }
+  },
+  "f3": {
+   "letter": "N",
+   "score": 1.35,
+   "votes": {
+    "overhead": [
+     "N",
+     0.86
+    ],
+    "side": [
+     "N",
+     0.92
+    ]
+   }
+  },
+  "b7": {
+   "letter": "b",
+   "score": 1.72,
+   "votes": {
+    "overhead": [
+     "b",
+     0.85
+    ],
+    "side": [
+     "b",
+     0.87
+    ]
+   }
+  },
+  "f1": {
+   "letter": "R",
+   "score": 1.37,
+   "votes": {
+    "overhead": [
+     "R",
+     0.9
+    ],
+    "side": [
+     "R",
+     0.92
+    ]
+   }
+  },
+  "a7": {
+   "letter": "p",
+   "score": 1.68,
+   "votes": {
+    "overhead": [
+     "p",
+     0.91
+    ],
+    "side": [
+     "p",
+     0.78
+    ]
+   }
+  },
+  "h7": {
+   "letter": "p",
+   "score": 1.79,
+   "votes": {
+    "overhead": [
+     "p",
+     0.89
+    ],
+    "side": [
+     "p",
+     0.89
+    ]
+   }
+  },
+  "d8": {
+   "letter": "k",
+   "score": 1.77,
+   "votes": {
+    "overhead": [
+     "k",
+     0.89
+    ],
+    "side": [
+     "k",
+     0.88
+    ]
+   }
+  },
+  "d1": {
+   "letter": "R",
+   "score": 1.37,
+   "votes": {
+    "overhead": [
+     "R",
+     0.91
+    ],
+    "side": [
+     "R",
+     0.92
+    ]
+   }
+  },
+  "b4": {
+   "letter": "b",
+   "score": 1.22,
+   "votes": {
+    "overhead": [
+     "b",
+     0.72
+    ],
+    "side": [
+     "b",
+     0.86
+    ]
+   }
+  },
+  "b8": {
+   "letter": "n",
+   "score": 0.91,
+   "votes": {
+    "overhead": [
+     "n",
+     0.91
+    ]
+   }
+  },
+  "e5": {
+   "letter": "P",
+   "score": 1.57,
+   "votes": {
+    "overhead": [
+     "P",
+     0.89
+    ],
+    "side": [
+     "P",
+     0.67
+    ]
+   }
+  },
+  "c8": {
+   "letter": "k",
+   "score": 1.66,
+   "votes": {
+    "overhead": [
+     "k",
+     0.9
+    ],
+    "side": [
+     "k",
+     0.77
+    ]
+   }
+  },
+  "f2": {
+   "letter": "P",
+   "score": 1.29,
+   "votes": {
+    "overhead": [
+     "P",
+     0.8
+    ],
+    "side": [
+     "P",
+     0.89
+    ]
+   }
+  },
+  "g7": {
+   "letter": "p",
+   "score": 1.81,
+   "votes": {
+    "overhead": [
+     "p",
+     0.91
+    ],
+    "side": [
+     "p",
+     0.9
+    ]
+   }
+  },
+  "b6": {
+   "letter": "p",
+   "score": 1.8,
+   "votes": {
+    "overhead": [
+     "p",
+     0.9
+    ],
+    "side": [
+     "p",
+     0.9
+    ]
+   }
+  },
+  "c4": {
+   "letter": "B",
+   "score": 1.32,
+   "votes": {
+    "overhead": [
+     "B",
+     0.85
+    ],
+    "side": [
+     "B",
+     0.89
+    ]
+   }
+  }
+ },
+ "per_cam": {
+  "overhead": {
+   "d1": {
+    "letter": "R",
+    "conf": 0.91
+   },
+   "e6": {
+    "letter": "p",
+    "conf": 0.91
+   },
+   "f7": {
+    "letter": "p",
+    "conf": 0.91
+   },
+   "a7": {
+    "letter": "p",
+    "conf": 0.91
+   },
+   "b8": {
+    "letter": "n",
+    "conf": 0.91
+   },
+   "g7": {
+    "letter": "p",
+    "conf": 0.91
+   },
+   "a8": {
+    "letter": "r",
+    "conf": 0.9
+   },
+   "b6": {
+    "letter": "p",
+    "conf": 0.9
+   },
+   "c8": {
+    "letter": "k",
+    "conf": 0.9
+   },
+   "f1": {
+    "letter": "R",
+    "conf": 0.9
+   },
+   "g1": {
+    "letter": "K",
+    "conf": 0.9
+   },
+   "g2": {
+    "letter": "P",
+    "conf": 0.89
+   },
+   "b2": {
+    "letter": "P",
+    "conf": 0.89
+   },
+   "e5": {
+    "letter": "P",
+    "conf": 0.89
+   },
+   "h7": {
+    "letter": "p",
+    "conf": 0.89
+   },
+   "a2": {
+    "letter": "P",
+    "conf": 0.89
+   },
+   "d8": {
+    "letter": "k",
+    "conf": 0.89
+   },
+   "c3": {
+    "letter": "N",
+    "conf": 0.89
+   },
+   "h2": {
+    "letter": "P",
+    "conf": 0.87
+   },
+   "f3": {
+    "letter": "N",
+    "conf": 0.86
+   },
+   "b7": {
+    "letter": "b",
+    "conf": 0.85
+   },
+   "c4": {
+    "letter": "B",
+    "conf": 0.85
+   },
+   "h4": {
+    "letter": "K",
+    "conf": 0.8
+   },
+   "f2": {
+    "letter": "P",
+    "conf": 0.8
+   },
+   "b4": {
+    "letter": "b",
+    "conf": 0.72
+   }
+  },
+  "side": {
+   "f3": {
+    "letter": "N",
+    "conf": 0.92
+   },
+   "d1": {
+    "letter": "R",
+    "conf": 0.92
+   },
+   "f1": {
+    "letter": "R",
+    "conf": 0.92
+   },
+   "c3": {
+    "letter": "N",
+    "conf": 0.9
+   },
+   "g7": {
+    "letter": "p",
+    "conf": 0.9
+   },
+   "b6": {
+    "letter": "p",
+    "conf": 0.9
+   },
+   "g1": {
+    "letter": "K",
+    "conf": 0.9
+   },
+   "e6": {
+    "letter": "p",
+    "conf": 0.9
+   },
+   "f7": {
+    "letter": "p",
+    "conf": 0.89
+   },
+   "h7": {
+    "letter": "p",
+    "conf": 0.89
+   },
+   "c4": {
+    "letter": "B",
+    "conf": 0.89
+   },
+   "b2": {
+    "letter": "P",
+    "conf": 0.89
+   },
+   "f2": {
+    "letter": "P",
+    "conf": 0.89
+   },
+   "g2": {
+    "letter": "P",
+    "conf": 0.88
+   },
+   "a2": {
+    "letter": "P",
+    "conf": 0.88
+   },
+   "d8": {
+    "letter": "k",
+    "conf": 0.88
+   },
+   "a8": {
+    "letter": "r",
+    "conf": 0.87
+   },
+   "b7": {
+    "letter": "b",
+    "conf": 0.87
+   },
+   "b4": {
+    "letter": "b",
+    "conf": 0.86
+   },
+   "h2": {
+    "letter": "P",
+    "conf": 0.85
+   },
+   "a7": {
+    "letter": "p",
+    "conf": 0.78
+   },
+   "c8": {
+    "letter": "k",
+    "conf": 0.77
+   },
+   "e5": {
+    "letter": "P",
+    "conf": 0.67
+   },
+   "h4": {
+    "letter": "K",
+    "conf": 0.61
+   }
+  }
+ },
+ "why": {},
+ "cams": [
+  "overhead",
+  "side"
+ ]
+}

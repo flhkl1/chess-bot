@@ -1,0 +1,32 @@
+{
+ "title": "moves h6h8,h8h6,h6h8,d7d5,d5d7",
+ "fen": "rnbqkbn1/pppppppp/7r/8/8/8/PPPPPPPP/RNBQKBNR b Qq - 0 1",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "h6h8",
+   "uci": "h6h8",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "r",
+     "frm": "h6",
+     "to": "h8",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 40.1,
+     "jaw_deg": -1.75,
+     "seen_err_mm": [
+      -4.47,
+      -5.01
+     ]
+    }
+   ],
+   "done": false,
+   "why": "SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 108 mm below the floor 114 mm at tick 0",
+   "seconds": 41.0
+  }
+ ],
+ "taken": []
+}

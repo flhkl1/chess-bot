@@ -50,6 +50,23 @@ def rocm_safe_nms():
     N.nms_boxes = nms_boxes
 
 
+
+def wb_grey(bgr):
+    """Grey-world white balance of a whole wrist frame (main 2026-12-06: the rig's light is orange; Andrew: 'preprocessing on the photo
+    like white balance')."""
+    m = bgr.reshape(-1, 3).astype(np.float32).mean(0)
+    return np.clip(bgr.astype(np.float32) * (m.mean() / np.maximum(m, 1.0)), 0, 255).astype(np.uint8)
+
+
+def dedupe(kp, names, cf, px=20.0):
+    """One detection per piece: PiecePose often reports one piece twice with different classes ('p' 0.57 and 'P' 0.39 at the same base,
+    2026-12-06), which broke the 'one piece near' rule. Keeps the most confident of the detections whose base points lie within px."""
+    keep = []
+    for i in np.argsort(-np.asarray(cf)):
+        if all(np.linalg.norm(kp[i, 0] - kp[j, 0]) > px for j in keep):
+            keep.append(int(i))
+    return kp[keep], [names[i] for i in keep], np.asarray(cf)[keep]
+
 def load_bias(arm):
     """(along, across) m: the look's bias at the hover in the jaw frame (scripts/long_arm/look_calib.py), or (0, 0)."""
     import json
@@ -87,13 +104,14 @@ class WristAim:
     def detect(self, rgb):
         """-> base (n, 2), top (n, 2) in the frame's pixels, letters (n,), conf (n,)."""
         import cv2
-        bgr = cv2.rotate(np.ascontiguousarray(rgb[..., ::-1]), cv2.ROTATE_180)
+        bgr = wb_grey(cv2.rotate(np.ascontiguousarray(rgb[..., ::-1]), cv2.ROTATE_180))
         r = self.model.predict(bgr, imgsz=self.imgsz, conf=self.conf, iou=0.6, verbose=False, device=self.device, max_det=60)[0]
         if r.keypoints is None or not len(r.boxes):
             return np.zeros((0, 2)), np.zeros((0, 2)), [], np.zeros(0)
         h, w = rgb.shape[:2]
         kp = np.array([w - 1, h - 1], float) - r.keypoints.xy.cpu().numpy()          # back from the turned frame
-        return kp[:, 0], kp[:, 1], [self.names[int(c)] for c in r.boxes.cls.cpu().numpy()], r.boxes.conf.cpu().numpy()
+        kp, names, cf = dedupe(kp, [self.names[int(c)] for c in r.boxes.cls.cpu().numpy()], r.boxes.conf.cpu().numpy())
+        return kp[:, 0], kp[:, 1], names, cf
 
     def cam_pose(self, q5):
         """T_scene<-camera: the twin's gripper pose (its own frame, where the pieces are planned) and the hand-eye mount."""
@@ -169,6 +187,11 @@ class WristAim:
         same = [i for i in range(len(names)) if letter is not None and names[i] == letter and d[i] <= MAX_TYPED_MM]
         same = same if len(same) == 1 else [i for i in same if d[i] <= max_mm]      # two of its kind this near: only a near one is it
         colour = [i for i in near if letter is not None and names[i].isupper() == letter.isupper()]
+        lone = [i for i in range(len(names)) if d[i] <= MAX_TYPED_MM]
+        lone_ok = (not same and len(lone) == 1 and cf[lone[0]] >= CONF)          # 12-06 01:30: whatever type AND colour it is read as
+                                                                                # (the wrist reads this pawn p / P / r / R by turns)
+        if lone_ok:                 # main 2026-12-06: the ONE piece of the expected colour this near, whatever type it is read as (the 42 mm
+            same = lone             # board's wooden pawn reads 'r'/'q' 0.4-0.5, 17-32 mm off the plan: every look was dropped, every grasp missed)
         pool = same or colour or near
         if not pool:
             info["why"] = f"no piece within {max_mm:.0f} mm of the plan ({len(names)} seen)"
@@ -178,13 +201,13 @@ class WristAim:
         sq = float(self.tw.L.square)
         info.update(letter=names[i], conf=round(float(cf[i]), 2), shift_mm=[round(float(v) * 1000.0, 1) for v in xy[i] - np.asarray(xy_plan, float)],
                     d_mm=round(float(d[i]), 1), base_px=[round(float(v), 1) for v in base[i]], top_px=[round(float(v), 1) for v in top[i]],
-                    matched="type" if same else ("colour" if colour else "nearest"), stand_miss_mm=round(miss * 1000.0, 1),
+                    matched="lone" if lone_ok else "type" if same else ("colour" if colour else "nearest"), stand_miss_mm=round(miss * 1000.0, 1),
                     stand_h_mm=round(high * 1000.0, 1))
         if miss > STAND_MISS * sq or high < STAND_LOW * sq:
             info["why"] = f"the {names[i]} lies on its side (top {miss * 1000:.0f} mm off its base's vertical, {high * 1000:.0f} mm up)"
             info["lying"] = True
             return None, info
-        if letter is not None and not ((names[i] == letter and cf[i] >= TRUST_TYPE) or
+        if letter is not None and not (lone_ok or (names[i] == letter and cf[i] >= TRUST_TYPE) or
                                        (names[i].isupper() == letter.isupper() and cf[i] >= TRUST_COLOUR)):
             info["why"] = f"read {names[i]} {cf[i]:.2f} where a {letter} should stand: not trusted"
             return None, info

@@ -1,0 +1,129 @@
+{
+ "title": "moves d6f4,f4f8,h8h6,h6h8,d8d6,d6g5,g5d6,d6d8,d5d7,c4f6,f6g8",
+ "fen": "rnbqkb1r/ppp1pppp/8/3p4/2n5/8/PPPPPPPP/RNBQKBNR b KQq - 4 5",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "Bf4",
+   "uci": "d6f4",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "b",
+     "frm": "d6",
+     "to": "f4",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 53.2,
+     "jaw_deg": -0.7,
+     "seen_err_mm": [
+      -0.73,
+      -3.04
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 66.4,
+   "read": []
+  },
+  {
+   "ply": 1,
+   "san": "f4f8",
+   "uci": "f4f8",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "b",
+     "frm": "f4",
+     "to": "f8",
+     "ok": false,
+     "stage": "pick",
+     "why": "the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there)",
+     "seconds": 44.0,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "runner",
+   "why": "pick: the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there)",
+   "verified": true,
+   "note": "cameras (overhead): board matches",
+   "done": true,
+   "seconds": 120.3,
+   "read": []
+  },
+  {
+   "ply": 2,
+   "san": "h8h6",
+   "uci": "h8h6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "r",
+     "frm": "h8",
+     "to": "h6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 60.7,
+     "jaw_deg": -2.5,
+     "seen_err_mm": [
+      -3.66,
+      -7.71
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 76.0,
+   "read": [
+    "h5: a black piece seen (expected empty)"
+   ]
+  },
+  {
+   "ply": 3,
+   "san": "h6h8",
+   "uci": "h6h8",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "r",
+     "frm": "h6",
+     "to": "h8",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 48.1,
+     "jaw_deg": -1.9,
+     "seen_err_mm": [
+      -6.37,
+      -11.11
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 63.3,
+   "read": []
+  },
+  {
+   "ply": 4,
+   "san": "Qd6",
+   "uci": "d8d6",
+   "tries": 1,
+   "hops": [],
+   "by": "runner",
+   "why": "d8 not for the loop (--open-loop auto)",
+   "verified": true,
+   "note": "cameras (overhead): board matches",
+   "done": true,
+   "seconds": 278.1,
+   "read": [
+    "d6: no piece seen (expected black)"
+   ]
+  }
+ ],
+ "taken": []
+}

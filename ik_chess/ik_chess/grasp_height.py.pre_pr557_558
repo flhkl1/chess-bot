@@ -1,0 +1,116 @@
+"""[CORE] Grasp height per piece type chosen from the radius profile (#142, #167: ONE chooser, used by the sim player (ik_chess.motion) and the real runner (real.twin)): the whole pad contact must sit where the piece's surface is nearly vertical.
+
+Why: with pad friction mu the friction angle is atan(mu) (16.7 deg at 0.3). A pad on a surface sloping more than that squeezes the piece out however hard the jaws close (the real queen slipped and fell when the pads
+closed on the crown flare, 2026-11-21; the rook flare in the sim). One fraction of the height cannot suit every piece: the knight's 24 mm is a -33.6 deg step.
+
+Profile: `piece_profiles.json` radius samples at 5 mm bin centres (the planner's `pieces.profile_points`). The surface slope at height z is the 5 mm secant of r(z) (the silhouette is only known at that resolution).
+The pad contact is `pad_extent_mm` tall (ASSUMED 4 mm, inside one 5 mm slice: the stock jaw pad's vertical contact patch has not been measured; set `setup.pad_extent_mm`): the contact [z - e/2, z + e/2] must overlap no sample-to-sample profile segment steeper than max_slope_deg, and the height is the centre of the flat band.
+The chosen centre is the feasible one nearest the planner's preferred height. If no height passes, the least-bad one is returned and flagged."""
+from __future__ import annotations
+
+import numpy as np
+
+SECANT_MM = 5.0
+
+
+def slope_deg(z_m, r_m, z):
+    """5 mm secant slope (deg, + = the radius grows with height) of the piecewise-linear profile at height z (m)."""
+    h = 0.5 * SECANT_MM / 1000.0
+    lo, hi = max(z - h, z_m[0]), min(z + h, z_m[-1])
+    if hi - lo < 1e-9:
+        return 0.0
+    return float(np.degrees(np.arctan((np.interp(hi, z_m, r_m) - np.interp(lo, z_m, r_m)) / (hi - lo))))
+
+
+def contact_max_slope(z_m, r_m, z, extent_m):
+    zs = np.linspace(z - extent_m / 2, z + extent_m / 2, 9)
+    return max(abs(slope_deg(z_m, r_m, float(u))) for u in zs)
+
+
+def profile_samples(pset, typ, convention="team"):
+    """(z, r) in metres of the slice radii. convention="team" (REAL measured profiles): slice k is [dz k, dz (k + 1)] and its radius sits at its LOWER edge; convention="sim" (the simulator's own piece meshes,
+    `pieces.profile_points`): the same radii sit at slice MID-heights. The team convention: slice k is [dz k, dz (k + 1)] and its radius sits at its LOWER edge z = dz k, so the segment from sample k to k + 1 is the slice's slope
+    ("30-35 mm is -14.1 deg" for the queen). The sim's `pieces.profile_points` puts the same radii at slice mid-heights (+2.5 mm); the real queen slipped at a TCP height of 30 mm, which only the lower-edge convention
+    explains (a contact [27.5, 32.5] touches the 30-35 mm drop), so this module uses the lower-edge convention for the real arm."""
+    from ik_chess.geometry import PIECE_SETS
+    p = PIECE_SETS[pset][typ]
+    r = np.array(p["r"], float) * 1e-3
+    dz = p.get("dz", 0.005)
+    z = (np.arange(len(r)) + (0.5 if convention == "sim" else 0.0)) * dz
+    return list(zip(z.tolist(), r.tolist())), float(p["h"])
+
+
+def segment_slopes(pts):
+    """Sample-to-sample segment slopes (deg): [(z0, z1, slope)]."""
+    z = np.array([p[0] for p in pts], float)
+    r = np.array([p[1] for p in pts], float)
+    return [(float(z[i]), float(z[i + 1]), float(np.degrees(np.arctan((r[i + 1] - r[i]) / max(z[i + 1] - z[i], 1e-9))))) for i in range(len(z) - 1)]
+
+
+def overlap_slope(segs, lo, hi, eps=1e-4):
+    """Steepest |slope| of any segment the contact [lo, hi] overlaps by more than eps (touching an end point is not overlap)."""
+    return max([abs(sl) for z0, z1, sl in segs if z1 > lo + eps and z0 < hi - eps] + [0.0])
+
+
+PREFER_HIGH = ("king",)               # grip the HIGHEST flat band: the jaws then sit above the (shorter) neighbours. Reach agent, 64 of 64 squares: king 37.5 mm -> pad margin >= 4.08 mm, neighbour >= 9.6 mm; 27.5 mm -> neighbour about 2-4 mm
+MAX_Z_FRAC = {"knight": 0.6}          # the knight is grasped on its round body, never on the head (not round)
+
+
+def choose_height(pts, h_m, preferred_m, pad_extent_mm=4.0, max_slope_deg=8.0, z_lo_mm=3.0, max_z_frac=1.0, prefer_high=False):
+    """The pad contact [c - e/2, c + e/2] must overlap no segment steeper than `max_slope_deg`. Feasible centres form runs (flat bands); the height is the CENTRE of the run nearest the preferred height (a slice boundary
+    is a slope change: never centre on one). If nothing is feasible: the least steep centre nearest the preferred height (ok False). Returns (height_m, steepest overlapped segment deg, ok)."""
+    segs = segment_slopes(pts)
+    e = pad_extent_mm / 1000.0
+    top = min(h_m * max_z_frac, float(pts[-1][0]))          # no contact above the last measured sample: there the profile is UNKNOWN (no segment = falsely 'flat'); reach agent's repro: queen at 47.5 mm
+    cands = np.arange(z_lo_mm / 1000.0 + e / 2, top - e / 2 + 1e-9, 0.00025)
+    if not len(cands):
+        return float(preferred_m), float("nan"), False
+    sl = np.array([overlap_slope(segs, c - e / 2, c + e / 2) for c in cands])
+    ok = sl < max_slope_deg
+    if ok.any():
+        idx = np.flatnonzero(ok)
+        runs = np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1)
+        centres = [0.5 * (cands[r[0]] + cands[r[-1]]) for r in runs]
+        k = int(np.argmax(centres)) if prefer_high else int(np.argmin([abs(c - preferred_m) for c in centres]))
+        c = centres[k]
+        j = int(np.argmin(np.abs(cands - c)))
+        return float(c), float(sl[j]), True
+    best = sl.min()
+    near = np.flatnonzero(sl <= best + 1.5)
+    i = near[int(np.argmin(np.abs(cands[near] - preferred_m)))]
+    return float(cands[i]), float(sl[i]), False
+
+
+def choose_all(pset, preferred, pad_extent_mm=4.0, max_slope_deg=8.0, mu=0.3, convention="team", prefer_high=PREFER_HIGH):
+    """-> {type: dict(height_m, slope_deg, ok, friction_margin_deg, preferred_m, preferred_slope_deg)}. `preferred`: {type: TCP height (m) the planner would use}. friction_margin = atan(mu) - slope."""
+    out = {}
+    fa = float(np.degrees(np.arctan(mu)))
+    for t, pref in preferred.items():
+        pts, h_m = profile_samples(pset, t, convention)
+        segs = segment_slopes(pts)
+        h, sl, ok = choose_height(pts, h_m, pref, pad_extent_mm, max_slope_deg, max_z_frac=MAX_Z_FRAC.get(t, 1.0), prefer_high=t in prefer_high)
+        out[t] = dict(height_m=h, slope_deg=sl, ok=ok, friction_margin_deg=fa - sl, preferred_m=pref,
+                      preferred_slope_deg=overlap_slope(segs, pref - pad_extent_mm / 2000.0, pref + pad_extent_mm / 2000.0),
+                      contact_m=(h - pad_extent_mm / 2000.0, h + pad_extent_mm / 2000.0))
+    return out
+
+
+SIM_PAWN_PREF = {"kripner": 0.50, "polyhaven_staunton": 0.41}      # per SET, measured in the sim (a sweep of the pawn grasp height in the determinism and put_down worlds): kripner's pawn (33.9 mm, round head) holds at 12-18 mm and the jaws close on nothing at 21+ mm, where the table (28 mm) and the chooser's band (27.5 mm) put them. Fraction of the pawn's height (polyhaven: grasps at 12 and 14 mm hold, 15 and 17 mm close on nothing: a sharp window: 12.5 mm made the release stick in CI, so 13.9 mm); other sets keep the chooser's own result (polyhaven_staunton: the same 33.9 mm pawn, the chooser gave 25 mm and test_king_e2 failed on it intermittently)
+
+
+def sim_overrides(pset, table, kripner="kripner", pad_extent_mm=4.0, max_slope_deg=8.0, collar_m=0.013, max_shift_mm=8.0):
+    """Per-type grasp heights (TCP height above the piece base, m) for a SIMULATED real-size set, chosen from its radius profile with the simulator's convention (radii at slice mid-heights). `table` is the planner's
+    GRASP_H (tuned on the kripner set): its height scaled to this set is each type's PREFERRED height (the knight's collar offset removed). Types whose profile cannot give a flat band within `max_shift_mm` of the tuned height keep the table height."""
+    from .geometry import PIECE_SETS
+    kr, ps = PIECE_SETS[kripner], PIECE_SETS[pset]
+    pref = {}
+    for t in kr:
+        g = table[t] * ps[t]["h"] / kr[t]["h"]
+        pref[t] = g - (collar_m if t == "knight" else 0.0)
+    if pset in SIM_PAWN_PREF:          # the table (tuned on pieces scaled up 1.84x) is on the HEAD of this real-size pawn (#188)
+        pref["pawn"] = min(pref["pawn"], SIM_PAWN_PREF[pset] * ps["pawn"]["h"])
+    rep = choose_all(pset, pref, pad_extent_mm, max_slope_deg, convention="sim", prefer_high=())          # PREFER_HIGH (the real king) is a real-piece finding, not for simulated sets
+    out = {t: r["height_m"] for t, r in rep.items() if r["ok"] and abs(r["height_m"] - pref[t]) * 1000.0 <= max_shift_mm}
+    if pset in SIM_PAWN_PREF:
+        out.setdefault("pawn", pref["pawn"])          # no trusted flat band: such a pawn must still not fall back to the table height (its head)
+    return out          # a band far from the tuned height is not trusted: that type keeps the table

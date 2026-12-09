@@ -1,0 +1,13 @@
+{
+ "title": "live game against Stockfish (Elo 1500)",
+ "fen": "rnq1k1nr/pb3ppp/1p2p3/2ppP1B1/1bPP4/2NB1N2/PP3PPP/R2QK2R b KQkq - 3 8",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "Bd3",
+   "uci": "f1d3",
+   "by": "human"
+  }
+ ],
+ "taken": []
+}

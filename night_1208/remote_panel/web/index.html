@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess Robot Panel</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
+<link rel="stylesheet" href="observe.css">
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e3e1dc;
+    --accent: #2f5bd3; --ok: #1f9d55; --busy: #d98a00; --off: #9a9891; --danger: #c8322b; --warn-bg: #fff4d6;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151513; --card: #1f1f1c; --ink: #ecebe6; --muted: #a09f99; --line: #34332f;
+      --accent: #7c9cff; --ok: #3cc47a; --busy: #f0a92a; --off: #6d6c66; --danger: #ef5b53; --warn-bg: #3a3019;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { font-size: 17px; margin: 0; flex: 1; }
+  header .who { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .col { display: grid; gap: 16px; min-width: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  button { font: inherit; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 8px 14px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.stop { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 700; font-size: 17px; width: 100%; padding: 12px; }
+  input, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; min-width: 0; }
+  label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .row > label { flex: 1 1 120px; }
+  .status { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--off); flex: none; }
+  .dot.ok { background: var(--ok); } .dot.busy { background: var(--busy); } .dot.off { background: var(--off); }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 4px; overflow-wrap: anywhere; }
+  .prompt { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--warn-bg); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .prompt span { flex: 1 1 200px; overflow-wrap: anywhere; }
+  .help { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .check { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; margin-top: 12px; }
+  .check input { width: 18px; height: 18px; }
+  pre { margin: 0; font: 12px/1.45 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; height: 340px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cam { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; display: block; }
+  ul.jobs { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  ul.jobs li { padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  ul.jobs li:first-child { border-top: 0; }
+  .bad { color: var(--danger); } .good { color: var(--ok); }
+  .gate { max-width: 440px; margin: 12vh auto; text-align: center; }
+  .gate p { color: var(--muted); }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); padding: 9px 14px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: .95; } #toast.err { background: var(--danger); color: #fff; }
+  header h1 { flex: none; }
+  nav.tabs { display: flex; gap: 4px; flex: 1; }
+  nav.tabs button { border: 0; background: none; padding: 6px 10px; color: var(--muted); }
+  nav.tabs button.on { background: var(--bg); color: var(--ink); font-weight: 600; }
+  #termview { padding: 12px 16px; }
+  .termbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .termbar .sub { margin: 0; flex: 1 1 200px; }
+  #term { height: calc(100vh - 170px); min-height: 320px; background: #111; border-radius: 8px; padding: 6px; overflow: hidden; }
+  [hidden] { display: none !important; }
+  @media (max-width: 640px) {   /* phones: the tabs get their own row */
+    header { flex-wrap: wrap; gap: 6px 10px; padding: 10px 12px; }
+    header .who { display: none; }
+    nav.tabs { order: 3; flex-basis: 100%; overflow-x: auto; }
+    header #signout { margin-left: auto; padding: 5px 10px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Chess robot</h1>
+  <nav class="tabs" id="tabs" hidden><button data-tab="robot">Robot</button><button data-tab="observe">Observe</button><button data-tab="terminal">Terminal</button><button data-tab="activity">Activity</button></nav>
+  <span class="who" id="who"></span>
+  <button id="signout" hidden>Sign out</button>
+</header>
+
+<div class="gate" id="gate" hidden>
+  <h2>Sign in to run the robot</h2>
+  <p>Only invited Google accounts can see or control the robot.</p>
+  <button class="primary" id="signin">Sign in with Google</button>
+</div>
+
+<div class="gate" id="denied" hidden>
+  <h2>Not on the list</h2>
+  <p><b id="denied-email"></b> is not allowed to use this panel. Ask the robot's owner to add it, or sign in with another account.</p>
+  <button id="signout2">Sign out</button>
+</div>
+
+<main id="panel" hidden>
+  <div class="grid">
+    <div class="col">
+      <section class="card">
+        <div class="status"><span class="dot" id="dot"></span><span id="state">Connecting…</span></div>
+        <div class="sub" id="jobline"></div>
+        <div class="prompt" id="prompt" hidden><span id="prompt-text"></span><button class="primary" id="continue">Continue (Enter)</button></div>
+      </section>
+
+      <section class="card">
+        <h2>Start</h2>
+        <div class="row">
+          <label>What to run
+            <select id="job">
+              <option value="selfplay">Self-play a recorded game</option>
+              <option value="play">Play Stockfish (someone at the board)</option>
+              <option value="selfcheck">Self-check (no hardware)</option>
+            </select>
+          </label>
+        </div>
+        <div id="p-selfplay">
+          <div class="row" style="margin-top:10px">
+            <label style="flex-basis:100%">Game (type to search)<input id="game" list="games" placeholder="PCAChamp1993#1" autocomplete="off"></label>
+            <datalist id="games"></datalist>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label>Start after ply<input id="from" type="number" min="0" max="400" value="0"></label>
+            <label>At most plies<input id="max" type="number" min="1" max="400" value="400"></label>
+          </div>
+          <p class="help">The robot plays both sides of a World Championship game. Start after ply N if the board already shows that position.</p>
+        </div>
+        <div id="p-play" hidden>
+          <div class="row" style="margin-top:10px">
+            <label>Stockfish Elo (0 = full strength)<input id="elo" type="number" min="0" max="3190" value="1500"></label>
+          </div>
+          <p class="help">Someone at the board plays the other side; the robot reads their move with the camera. In a dry run, type your moves in Send to the run below.</p>
+        </div>
+        <div id="p-selfcheck" hidden><p class="help">Checks the config and the planner. Touches no hardware.</p></div>
+        <label class="check" id="real-wrap"><input type="checkbox" id="real"> Real arm (unchecked = dry run: plans only, nothing moves)</label>
+        <div class="row" style="margin-top:12px"><button class="primary" id="start">Start</button></div>
+      </section>
+
+      <section class="card">
+        <button class="stop" id="stop" disabled>STOP</button>
+        <p class="help">Same as Ctrl-C at the robot: the run's e-stop. Anyone signed in can press it.</p>
+      </section>
+
+      <section class="card">
+        <h2>Send to the run</h2>
+        <div class="row">
+          <label style="flex:1 1 200px">A line of text (a move like e2e4, or an answer)<input id="text" maxlength="80" autocomplete="off"></label>
+          <button id="send" disabled>Send</button>
+          <button id="enter" disabled>Enter</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <h2>Camera</h2>
+        <img class="cam" id="cam" alt="Latest photo from the robot's camera">
+        <div class="sub" id="camline">No photo yet.</div>
+        <div class="row" style="margin-top:10px">
+          <button id="snap-overhead">Photo: overhead</button>
+          <button id="snap-side">Photo: side</button>
+        </div>
+        <p class="help">During a real-arm run the newest photo the run saves appears here by itself.</p>
+      </section>
+
+      <section class="card">
+        <h2>Log</h2>
+        <pre id="log"></pre>
+      </section>
+
+      <section class="card">
+        <h2>Recent runs</h2>
+        <ul class="jobs" id="jobs"><li class="sub">None yet.</li></ul>
+      </section>
+    </div>
+  </div>
+</main>
+
+<main id="actview" hidden>
+  <div class="grid">
+    <div class="col">
+      <section class="card"><h2>Connected now</h2><ul class="jobs" id="act-conns"></ul></section>
+      <section class="card">
+        <h2>Running</h2>
+        <ul class="jobs" id="act-jobs"></ul>
+        <p class="help">Programs started from the Terminal tab, chessbot or the Robot tab, plus every robot program, even one started at the PC itself.</p>
+      </section>
+    </div>
+    <div class="col">
+      <section class="card"><h2>Terminal sessions (tmux)</h2><ul class="jobs" id="act-sessions"></ul></section>
+      <section class="card"><h2>Recent connections</h2><ul class="jobs" id="act-recent"></ul></section>
+      <p class="sub" id="act-at"></p>
+    </div>
+  </div>
+</main>
+
+<main id="obsview" hidden></main>
+
+<section id="termview" hidden>
+  <div class="termbar">
+    <button class="primary" id="connect">Connect</button>
+    <button id="disconnect" disabled>Disconnect</button>
+    <span class="sub" id="termstate">Not connected.</span>
+  </div>
+  <div id="term"></div>
+  <p class="help">A shell on the robot PC as <b>jack</b>, inside tmux: closing this tab leaves your programs running, and Connect reattaches.
+    Scroll with the wheel; hold Shift while dragging to select text to copy. In Claude Code, type <code>\</code> then Enter for a new line.</p>
+</section>
+
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { getFirestore, doc, collection, addDoc, getDoc, setDoc, onSnapshot, serverTimestamp, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { createObserve } from "./observe.js";
+
+const $ = id => document.getElementById(id);
+const app = initializeApp(await (await fetch("/__/firebase/init.json")).json());
+const auth = getAuth(app), db = getFirestore(app);
+let user = null, robot = {}, subs = [], toastTimer = 0;
+let term = null, fit = null, sh = null, triedOnce = false;   // the terminal tab (below)
+const VIEWS = { robot: "panel", observe: "obsview", terminal: "termview", activity: "actview" };
+// Observe tab (observe.js): listens to observe/* only while the tab is open, and says so (observe_watch/{uid}: the robot PC
+// sends live camera frames only while someone watches)
+const obs = createObserve($("obsview"), (name, cb, err) => onSnapshot(doc(db, "observe/" + name), s => cb(s.data() || null), err),
+  on => { if (user) setDoc(doc(db, "observe_watch", user.uid), { by: user.email, at: serverTimestamp(), on }).catch(e => console.warn("observe_watch", e)); },
+  (key, value) => setDoc(doc(db, "observe/controls"), { [key]: value, by: user.email, at: serverTimestamp() }));   // the Observe tab's toggles
+const obsFail = e => {
+  if (e.code === "permission-denied") { $("denied-email").textContent = user?.email || ""; show("denied"); }
+  else toast(e.message, true);
+};
+let tab = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "robot";
+
+// "app" = the signed-in view of the current tab
+function show(view) {
+  if (view === "app") view = VIEWS[tab];
+  for (const v of ["gate", "denied", ...Object.values(VIEWS)]) $(v).hidden = v !== view;
+  $("signout").hidden = !user;
+  $("tabs").hidden = !Object.values(VIEWS).includes(view);
+  for (const b of document.querySelectorAll("#tabs button")) b.classList.toggle("on", b.dataset.tab === tab);
+  if (view === "termview") requestAnimationFrame(() => { ensureTerm(); fit.fit(); if (!sh && !triedOnce) connect(); });
+  document.body.classList.toggle("obs", view === "obsview");
+  if (view === "obsview" && user) obs.show(obsFail); else obs.hide();
+}
+
+for (const b of document.querySelectorAll("#tabs button")) b.onclick = () => {
+  tab = b.dataset.tab;
+  history.replaceState(null, "", tab === "robot" ? location.pathname : "#" + tab);
+  show("app");
+};
+
+function toast(msg, err = false) {
+  const t = $("toast");
+  t.textContent = msg; t.className = "show" + (err ? " err" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = "", err ? 7000 : 3500);
+}
+
+$("signin").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => toast(e.message, true));
+$("signout").onclick = $("signout2").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, u => {
+  subs.forEach(f => f()); subs = []; user = u;
+  sh?.end("Signed out");
+  $("who").textContent = u ? u.email : "";
+  show(u ? "app" : "gate");
+  if (!u) return;
+  const fail = e => {
+    if (e.code === "permission-denied") { $("denied-email").textContent = u.email; show("denied"); }
+    else toast(e.message, true);
+  };
+  subs.push(onSnapshot(doc(db, "status/robot"), s => { robot = s.data() || {}; render(); }, fail));
+  subs.push(onSnapshot(doc(db, "status/log"), s => renderLog(s.data()), fail));
+  subs.push(onSnapshot(doc(db, "status/camera"), s => renderCam(s.data()), fail));
+  subs.push(onSnapshot(doc(db, "meta/games"), s => fillGames(s.data()), fail));
+  subs.push(onSnapshot(doc(db, "status/activity"), s => { activity = s.data() || null; renderActivity(); }, fail));
+  subs.push(onSnapshot(query(collection(db, "jobs"), orderBy("ended", "desc"), limit(8)), s => renderJobs(s.docs.map(d => d.data())), fail));
+});
+
+async function send(cmd) {
+  try {
+    const ref = await addDoc(collection(db, "commands"), { ...cmd, by: user.email, at: serverTimestamp(), state: "new" });
+    toast("Sent, waiting for the robot PC…");
+    let answered = false;
+    const un = onSnapshot(ref, s => {
+      const d = s.data();
+      if (d && d.state !== "new") { answered = true; un(); toast(d.state === "done" ? (d.note || "Done") : "Refused: " + d.note, d.state !== "done"); }
+    });
+    setTimeout(() => { if (!answered) { un(); toast("No answer from the robot PC: is it online?", true); } }, 20000);
+  } catch (e) { toast(e.message, true); }
+}
+
+const int = id => Number.parseInt($(id).value, 10);
+const JOBS = { selfplay: "Self-play", play: "Play Stockfish", selfcheck: "Self-check" };
+
+$("job").onchange = () => {
+  const j = $("job").value;
+  for (const k of Object.keys(JOBS)) $("p-" + k).hidden = k !== j;
+  $("real-wrap").hidden = j === "selfcheck";
+};
+
+$("start").onclick = () => {
+  const job = $("job").value, real = job !== "selfcheck" && $("real").checked, params = { real };
+  if (job === "selfplay") Object.assign(params, { game: $("game").value.trim(), from_ply: int("from"), max_plies: int("max") });
+  if (job === "play") params.elo = int("elo");
+  if (real && !confirm("The REAL ARM will move.\n\nIs someone at the robot, or are you watching the camera and ready to press STOP?")) return;
+  send({ action: "start", job, params });
+};
+$("stop").onclick = () => send({ action: "stop" });
+$("send").onclick = () => { send({ action: "input", text: $("text").value }); $("text").value = ""; };
+$("text").onkeydown = e => { if (e.key === "Enter" && !$("send").disabled) $("send").click(); };
+$("enter").onclick = $("continue").onclick = () => send({ action: "input", text: "" });
+$("snap-overhead").onclick = () => send({ action: "snapshot", params: { cam: "overhead" } });
+$("snap-side").onclick = () => send({ action: "snapshot", params: { cam: "side" } });
+
+function ago(sec) {
+  sec = Math.max(0, Math.round(sec));
+  return sec < 60 ? `${sec} s` : sec < 3600 ? `${Math.floor(sec / 60)} min ${sec % 60} s` : `${Math.floor(sec / 3600)} h ${Math.floor(sec / 60) % 60} min`;
+}
+
+function describe(j) {
+  const p = j.params || {}, mode = p.real ? "REAL ARM" : (j.job === "selfcheck" ? "" : "dry run");
+  const what = j.job === "selfplay" ? `${p.game}${p.from_ply ? " from ply " + p.from_ply : ""}` : j.job === "play" ? `Elo ${p.elo}` : "";
+  return [JOBS[j.job] || j.job, what, mode].filter(Boolean).join(" · ");
+}
+
+function render() {
+  const hb = robot.heartbeat?.toMillis?.(), online = !!hb && Date.now() - hb < 150e3 && robot.state !== "offline";
+  const st = robot.state, running = online && (st === "running" || st === "stopping");
+  $("dot").className = "dot " + (!online ? "off" : running ? "busy" : "ok");
+  $("state").textContent = !online ? "Robot PC offline" : st === "stopping" ? "Stopping…" : running ? "Running" : "Idle, ready";
+  const j = robot.job, last = robot.last;
+  $("jobline").textContent = running && j ? `${describe(j)} · started by ${j.by} · ${ago(Date.now() / 1000 - j.started)}`
+    : last ? `Last run: ${JOBS[last.job] || last.job} by ${last.by}, ${last.rc === 0 ? "finished" : "ended with code " + last.rc}` : "";
+  $("prompt").hidden = !(running && robot.prompt);
+  $("prompt-text").textContent = robot.prompt || "";
+  $("start").disabled = !online || running;
+  $("stop").disabled = !running;
+  $("send").disabled = $("enter").disabled = !running;
+  $("snap-overhead").disabled = $("snap-side").disabled = !online;
+}
+setInterval(render, 1000);
+
+function renderLog(d) {
+  const el = $("log"), atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  el.textContent = d?.lines?.join("\n") || "";
+  if (atEnd) el.scrollTop = el.scrollHeight;
+}
+
+function renderCam(d) {
+  if (!d?.jpeg) return;
+  $("cam").src = "data:image/jpeg;base64," + d.jpeg.toBase64();
+  const at = d.at?.toDate?.();
+  $("camline").textContent = `${d.source}${at ? " · " + at.toLocaleTimeString() : ""}${d.by ? " · asked by " + d.by : ""}`;
+}
+
+function fillGames(d) {
+  const list = $("games");
+  list.replaceChildren(...(d?.games || []).map(g => { const o = document.createElement("option"); o.value = g.id; o.label = g.label; return o; }));
+}
+
+// ---- Activity: who is connected and what runs (status/activity, written by activity.py on the robot PC)
+let activity = null;
+const HOW = { "web/shell": "Terminal tab", "cli-attach/shell": "chessbot attach", "cli/run": "chessbot run", "cli/put": "chessbot put", "cli/get": "chessbot get",
+  "ssh/shell": "SSH (home network)", "ssh/run": "SSH command (home network)" };
+const how = c => HOW[`${c.client}/${c.mode}`] || `${c.client} ${c.mode}`;
+const person = email => email ? email.split("@")[0] : "at the PC itself";
+const firstLine = s => (s || "").trim().split("\n")[0];
+
+function rows(ul, items, fmt, empty) {
+  ul.replaceChildren(...(items.length ? items.map(x => {
+    const [name, text, full] = fmt(x), li = document.createElement("li"), b = document.createElement("b");
+    b.textContent = name;
+    li.append(b, " · " + text);
+    if (full) li.title = full;
+    return li;
+  }) : [Object.assign(document.createElement("li"), { className: "sub", textContent: empty })]));
+}
+
+function renderActivity() {
+  const a = activity, now = Date.now() / 1000;
+  if (!a) return;
+  rows($("act-conns"), a.connections || [], c => [person(c.by),
+    [how(c), c.mode === "shell" ? "" : firstLine(c.detail).slice(0, 140), "for " + ago(now - c.since)].filter(Boolean).join(" · "), c.detail],
+    "Nobody is connected.");
+  rows($("act-jobs"), a.jobs || [], j => [person(j.by),
+    [j.robot ? "ROBOT" : "", j.cmd.slice(0, 180), ago(now - j.started), j.via === "robot tab" ? "from the Robot tab" : ""].filter(Boolean).join(" · "), j.cmd],
+    "Nothing running.");
+  rows($("act-sessions"), a.sessions || [], s => [person(s.by),
+    [s.attached ? "attached" : "detached (still running)", s.fg ? "in front: " + s.fg.slice(0, 120) : "", "last input " + ago(now - s.active) + " ago"].filter(Boolean).join(" · "), s.fg],
+    "No terminal sessions.");
+  rows($("act-recent"), a.recent || [], c => [person(c.by),
+    [how(c), c.mode === "shell" ? "" : firstLine(c.detail).slice(0, 100),
+     new Date(c.since * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }), ago(c.closed - c.since)].filter(Boolean).join(" · "), c.detail],
+    "None yet.");
+  const at = a.at?.toMillis?.();
+  $("act-at").textContent = at ? `Collected on the robot PC ${ago((Date.now() - at) / 1000)} ago (it updates when something changes).` : "";
+}
+setInterval(renderActivity, 15000);
+
+// ---- Terminal: a WebRTC data channel straight to shell.py on the robot PC; Firestore carries only the handshake.
+
+function ensureTerm() {
+  if (term) return;
+  term = new Terminal({ cursorBlink: true, fontSize: 14, scrollback: 5000, theme: { background: "#111111" },
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace' });
+  fit = new FitAddon.FitAddon();
+  term.loadAddon(fit);
+  term.open($("term"));
+  term.onData(d => { if (sh?.ch?.readyState === "open") sh.ch.send("d" + d); });
+  term.onResize(({ cols, rows }) => { if (sh?.ch?.readyState === "open") sh.ch.send("r" + JSON.stringify([cols, rows])); });
+  new ResizeObserver(() => { if (!$("termview").hidden) fit.fit(); }).observe($("term"));
+}
+
+function termState(msg) {
+  $("termstate").textContent = msg;
+  $("connect").disabled = !!sh;
+  $("disconnect").disabled = !sh;
+}
+
+const gathered = (pc, ms) => new Promise(done => {
+  if (pc.iceGatheringState === "complete") return done();
+  const t = setTimeout(done, ms);
+  pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); done(); } });
+});
+
+async function connect() {
+  if (sh || !user) return;
+  triedOnce = true;
+  ensureTerm(); fit.fit();
+  // claim the one connection before the first await, so a second Connect click cannot start another
+  const me = sh = { pc: null, ch: null, un: null };
+  me.end = msg => {
+    if (sh !== me) return;
+    sh = null; me.un?.(); me.pc?.close();
+    termState(msg);
+    term.write(`\r\n\x1b[90m[${msg}]\x1b[0m\r\n`);
+  };
+  termState("Connecting…");
+  let servers;
+  try { servers = (await getDoc(doc(db, "meta/ice"))).data()?.servers; } catch (e) { return me.end("Error: " + e.message); }
+  if (sh !== me) return;
+  const pc = me.pc = new RTCPeerConnection({ iceServers: servers || [{ urls: "stun:stun.l.google.com:19302" }] });
+  const ch = me.ch = pc.createDataChannel("tty");
+  ch.binaryType = "arraybuffer";
+  ch.onopen = () => {
+    if (sh !== me) return pc.close();
+    me.un?.(); me.un = null;
+    termState("Connected as " + user.email);
+    ch.send("r" + JSON.stringify([term.cols, term.rows]));
+    term.focus();
+  };
+  ch.onmessage = e => term.write(typeof e.data === "string" ? e.data : new Uint8Array(e.data));
+  ch.onclose = () => me.end("Disconnected");
+  pc.onconnectionstatechange = () => { if (pc.connectionState === "failed") me.end("Connection failed: this network blocks direct connections"); };
+  try {
+    await pc.setLocalDescription(await pc.createOffer());
+    await gathered(pc, 5000);
+    const ref = await addDoc(collection(db, "shells"), {
+      by: user.email, at: serverTimestamp(), state: "offer", token: await user.getIdToken(),
+      offer: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, cols: term.cols, rows: term.rows });
+    me.un = onSnapshot(ref, s => {
+      const d = s.data();
+      if (!d || sh !== me) return;
+      if (d.state === "answer" && !pc.remoteDescription) pc.setRemoteDescription(d.answer).catch(e => me.end("Bad answer: " + e.message));
+      else if (d.state === "rejected") me.end("Refused: " + d.note);
+    }, e => me.end("Error: " + e.message));
+    setTimeout(() => { if (sh === me && ch.readyState !== "open") me.end("No connection after 30 s: is the robot PC online?"); }, 30000);
+  } catch (e) { me.end("Error: " + e.message); }
+}
+
+$("connect").onclick = () => connect();
+$("disconnect").onclick = () => sh?.end("Disconnected (tmux keeps your session)");
+window.addEventListener("beforeunload", e => { if (sh) { e.preventDefault(); e.returnValue = ""; } });
+
+function renderJobs(jobs) {
+  const ul = $("jobs");
+  if (!jobs.length) return;
+  ul.replaceChildren(...jobs.map(j => {
+    const li = document.createElement("li"), when = j.ended?.toDate?.();
+    const end = document.createElement("span");
+    end.className = j.rc === 0 ? "good" : "bad";
+    end.textContent = j.stopped ? ` · ${j.stopped}` : j.rc === 0 ? " · finished" : ` · exit ${j.rc}`;
+    li.append(`${when ? when.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " · " : ""}${describe(j)} · ${j.by}`, end);
+    return li;
+  }));
+}
+</script>
+</body>
+</html>

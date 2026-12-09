@@ -1,0 +1,150 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+parking pose for this run: where the arm rests now (1.5 deg from the stored one, elbow); no snap onto the stored pose
+recording to runs/20261208_212724
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 0.9 s
+live game against Stockfish (Elo 1500), 0 plies; from ply 0: rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+ENGINE: Stockfish 16 at Elo 1500, 1 s a move. The person plays White on the board; the overhead camera reads the moves, nobody types. Stop: touch /home/jack/Desktop/chess/run_logs/STOP_GAME
+SAY: Let's play. You are white. I move first.
+ENGINE plays e6 (e7e6)
+SAY: pawn e6
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover e7: OK; 62 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 1.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.45
+  jog: OK; 20 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 30 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+Traceback (most recent call last):
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/run_real.py", line 631, in hop
+    pk = ctrl.pick(prior, letter, h, z_g, mode="loop", r_g=P["r_g"], r_pad=P.get("r_pad"))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 983, in pick
+    return self.descend(mode, z_g, z_hover)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 1013, in descend
+    self.go(z_hover)
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 284, in go
+    self.w.move_tcp(self.cmd_xy, z + self.cmd_dz)
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/real_world.py", line 653, in move_tcp
+    self._jog(p, True)
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/real_world.py", line 182, in _jog
+    ses.execute(plan, floor=min(floor_real, p_real[2] - 0.001), lock=q[5])
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 145, in execute
+    return self.replayer.run(plan)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/replay.py", line 88, in run
+    return self._stream(plan)
+           ^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/replay.py", line 431, in _stream
+    self.d.send_q(q_send)
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/driver.py", line 227, in send_q
+    self.robot.send_action(self.units.to_lerobot(q6))
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/utils/decorators.py", line 29, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/robots/so_follower/so_follower.py", line 224, in send_action
+    present_pos = self.bus.sync_read("Present_Position", num_retry=self.config.num_read_retries)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/utils/decorators.py", line 29, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/motors/motors_bus.py", line 1161, in sync_read
+    raw_ids_values, _ = self._sync_read(
+                        ^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/motors/motors_bus.py", line 1194, in _sync_read
+    raise ConnectionError(f"{err_msg} {self.packet_handler.getTxRxResult(comm)}")
+ConnectionError: Failed to sync read 'Present_Position' on ids=[1, 2, 3, 4, 5, 6] after 3 tries. [TxRxResult] There is no status packet!
+loop failed (ConnectionError); lifting straight up
+Traceback (most recent call last):
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/run_real.py", line 631, in hop
+    pk = ctrl.pick(prior, letter, h, z_g, mode="loop", r_g=P["r_g"], r_pad=P.get("r_pad"))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 983, in pick
+    return self.descend(mode, z_g, z_hover)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 1013, in descend
+    self.go(z_hover)
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 284, in go
+    self.w.move_tcp(self.cmd_xy, z + self.cmd_dz)
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/real_world.py", line 653, in move_tcp
+    self._jog(p, True)
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/real_world.py", line 182, in _jog
+    ses.execute(plan, floor=min(floor_real, p_real[2] - 0.001), lock=q[5])
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 145, in execute
+    return self.replayer.run(plan)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/replay.py", line 88, in run
+    return self._stream(plan)
+           ^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/replay.py", line 431, in _stream
+    self.d.send_q(q_send)
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/driver.py", line 227, in send_q
+    self.robot.send_action(self.units.to_lerobot(q6))
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/utils/decorators.py", line 29, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/robots/so_follower/so_follower.py", line 224, in send_action
+    present_pos = self.bus.sync_read("Present_Position", num_retry=self.config.num_read_retries)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/utils/decorators.py", line 29, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/motors/motors_bus.py", line 1161, in sync_read
+    raw_ids_values, _ = self._sync_read(
+                        ^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/motors/motors_bus.py", line 1194, in _sync_read
+    raise ConnectionError(f"{err_msg} {self.packet_handler.getTxRxResult(comm)}")
+ConnectionError: Failed to sync read 'Present_Position' on ids=[1, 2, 3, 4, 5, 6] after 3 tries. [TxRxResult] There is no status packet!
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/run_real.py", line 754, in hop
+    w.lift_clear(max(0.092, h + 0.035) + sag(prior))
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/real_world.py", line 681, in lift_clear
+    T = self.tcp_B()
+        ^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/real_world.py", line 149, in tcp_B
+    T = inv(self.T_RB) @ self.T_R_tcp(np.asarray(self.ses.q_now(), float)[:5])
+                                                 ^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 112, in q_now
+    return self.driver.read_q() if self.driver is not None else self._sim_q.copy()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/driver.py", line 208, in read_q
+    q = self.units.from_lerobot(self._present())
+                                ^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/driver.py", line 204, in _present
+    p = self.robot.bus.sync_read("Present_Position")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/utils/decorators.py", line 29, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/motors/motors_bus.py", line 1161, in sync_read
+    raw_ids_values, _ = self._sync_read(
+                        ^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/motors/motors_bus.py", line 1194, in _sync_read
+    raise ConnectionError(f"{err_msg} {self.packet_handler.getTxRxResult(comm)}")
+ConnectionError: Failed to sync read 'Present_Position' on ids=[1, 2, 3, 4, 5, 6] after 1 tries. [TxRxResult] There is no status packet!
+2 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/stockfish4
+  hop e7 -> e6 (p): STOPPED at pick: ConnectionError: Failed to sync read 'Present_Position' on ids=[1, 2, 3, 4, 5, 6] after 3 tries. [TxRxResult] There is no status packet! in 20.4 s
+  the runner's open-loop planner makes e7e6 (pick: ConnectionError: Failed to sync read 'Present_Position' on ids=[1, 2, 3, 4, 5, 6] after 3 tries. [TxRxResult] There is no status packet!)
+robot move e6 (e7e6) mode=full speed x1
+PLY 0 e6: FAILED: ConnectionError: Failed to sync read 'Present_Position' on ids=[1, 2, 3, 4, 5, 6] after 1 tries. [TxRxResult] There is no status packet!
+SAY: Something went wrong. If my gripper holds a piece, please take it out.
+  the arm did not go home (error: (5, 'Input/output error'))
+PAUSE (--engine, no keyboard): make e6 (e7e6) by hand
+SAY: Please make my move for me: pawn e6.
+GAME: 0 arm moves in 1.5 min: 0 by the loop, 0 partly, 0 by the runner's open loop, 0 by hand, 0 failed; 0 of 0 hops; 0 moves by the person; final rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1
+go home failed: Failed to sync read 'Present_Position' on ids=[1, 2, 3, 4, 5, 6] after 1 tries. [TxRxResult] Port is in use!

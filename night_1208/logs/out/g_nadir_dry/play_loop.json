@@ -1,0 +1,33 @@
+{
+ "title": "moves d6f4",
+ "fen": "rnbqk2r/ppp1pppp/8/3p4/2n2b2/8/PPPPPPPP/RNBQKBNR w KQkq - 1 2",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "Bf4",
+   "uci": "d6f4",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "b",
+     "frm": "d6",
+     "to": "f4",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 13.8,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 16.3,
+   "read": []
+  }
+ ],
+ "taken": []
+}

@@ -1,0 +1,36 @@
+start 23:27:01
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261208_232704
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 1.0 s
+board frame: square 42.00 mm, hinge gap 0.0 mm; king on e8: height 73.0 mm, grasp at 55.0 mm
+camera -> TCP (mm): [-1.2, 19.6, 57.7]
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.32
+  hover e8: OK; 59 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 4.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.61
+  jog: OK; 41 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+loop stopped: no orientation with level jaws reaches the grasp height here; lifting straight up, then the runner parks the arm
+  jog: OK; 32 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+2 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/kxe7_hop
+  go home: OK; 144 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 8.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.47
+done; torque stays ON (the arm holds its rest pose)
+EXIT 0 23:27:51
+--- summary
+  jaw_open: commanded 18.0 deg, reads 17.37 deg
+    hover0:  8 corners 0.34 px track vision-pred [-2.9, -4.2, 0.2] | frames 1/1 spread 0.0 mm | cmd [21.0, 147.0] dz 0.0 | piece b at [19.4, 149.4]
+sheet: 1 of 1 frames -> /home/jack/Desktop/chess/yuan-closed-loop/out/kxe7_hop/sheet.jpg
+SUMMARY DONE

@@ -1,0 +1,78 @@
+{
+ "version": 1,
+ "frame": "robot_base",
+ "corners_mm": {
+  "a1": [
+   218.19318022473388,
+   627.5015835213312,
+   26.8
+  ],
+  "h1": [
+   -116.01024931840493,
+   662.2012619291252,
+   26.8
+  ],
+  "h8": [
+   -150.70992772619897,
+   327.9978323859863,
+   26.8
+  ],
+  "a8": [
+   183.49350181693987,
+   293.2981539781924,
+   26.8
+  ]
+ },
+ "corner_sigma_mm": {},
+ "square_mm": 42.0,
+ "square_sigma_mm": 0.0,
+ "playing_area_mm": 336.0,
+ "top_surface_z_mm": 26.8,
+ "z_sigma_mm": 0.0,
+ "normal": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "yaw_deg": 174.07233269581621,
+ "yaw_sigma_deg": 0.0,
+ "center_mm": [
+  33.741626249267476,
+  477.74970795365874,
+  26.8
+ ],
+ "origin_mm": [
+  218.19318022473388,
+  627.5015835213312,
+  26.8
+ ],
+ "files_dir": [
+  -0.9946530641164847,
+  0.10327285240414878,
+  0.0
+ ],
+ "ranks_dir": [
+  -0.10327285240414881,
+  -0.9946530641164846,
+  0.0
+ ],
+ "border_mm": null,
+ "thickness_mm": 25.0,
+ "views_used": [],
+ "reproj_rms_px": {},
+ "method": "nominal_main42_tape_plus_h8_shift",
+ "notes": {
+  "source": "42 mm board: tape (240 mm, centred, 25 mm thick) + the h8 wrist-look shift (+17.6, +6.2) mm, yaw left at 180 (3 local corners cannot fix yaw)",
+  "wrist_board": {
+   "dx_mm": -0.59,
+   "dy_mm": 0.56,
+   "yaw_deg": -3.18,
+   "centroid_mm": [
+    52.85586622209236,
+    481.29961566505557
+   ],
+   "rms_mm": 5.6,
+   "n": 7
+  }
+ }
+}
