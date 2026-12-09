@@ -3,7 +3,8 @@ assumption of 81 deg along the 1920 px axis, 1920 x 1080, is used). Cameras ride
 middle of their row's board at the platform's x (CH's default_rig: look_at([dx, r*75, 700], [0, r*329, 0]), level roll).
 
 For every platform position (each board's station, and both travel limits) and each camera:
-  * playing squares of the camera's own row board whose 4 corners (at board top) are inside the frame with a 20 px margin
+  * playing squares of the camera's own row board whose 4 corners (at board top) are inside the frame with a 20 px margin, seen by BOTH cameras of the pair (min), and the
+    centre of every square at piece-top height (37 mm) likewise
   * ChArUco tiles with all 4 corners in frame and at least 3 px per 4 mm marker cell (CH's rule), counted over ALL four cameras
     (the platform is rigid, both pairs count)
 Prints JSON lines. Usage: python3 check_layout_10ft_D_cameras.py [layout.json]
@@ -74,6 +75,17 @@ def squares_seen(L, board, cam):
     return seen
 
 
+def piece_tops_seen(L, board, cam, piece_h=37.0):
+    """Squares whose piece-top point (square centre, board top + the tallest piece, option C's 37 mm) is in frame: the far rank is the worst case."""
+    c, p, R, f, w, h = cam
+    s, b = board["square_mm"], board["border_mm"]
+    sg = 1.0 if board["y_near"] > 0 else -1.0
+    x0, y0 = board["centre_x"] - 4 * s, board["y_near"] + sg * b
+    pts = np.array([[x0 + (i + 0.5) * s, y0 + sg * (j + 0.5) * s, board["top_z_above_table"] + piece_h] for j in range(8) for i in range(8)])
+    u, v, zz = project(R, p, f, w, h, pts)
+    return int(in_frame(u, v, zz, w, h).sum())
+
+
 def tiles_seen(L, cams, ztab=0.0):
     out = {}
     for t in L["charuco"]["tiles"]:
@@ -110,7 +122,8 @@ def main(path):
                "squares": {}}
         for b in L["boards"]:
             row_cams = [c for c in cams if c[0]["row"] == b["row"]]
-            rec["squares"][b["id"]] = max(squares_seen(L, b, c) for c in row_cams)
+            rec["squares"][b["id"]] = min(squares_seen(L, b, c) for c in row_cams)          # a stereo pair needs BOTH cameras to see a square
+            rec.setdefault("piece_tops", {})[b["id"]] = min(piece_tops_seen(L, b, c) for c in row_cams)
         res.append(rec)
         print(json.dumps(rec))
     return res

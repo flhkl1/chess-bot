@@ -118,6 +118,7 @@ def test_saddles_on_the_tube_and_off_the_seams():
         for seam in R["seams_x"]:
             assert abs(x - seam) >= R["saddle_seam_clearance_min"] + R["saddle_len"] / 2, (x, seam)
     assert R["tubes_y"] == [-41.0, 41.0]
+    assert [round(x - 1524.0, 6) for x in xs] == [-round(x - 1524.0, 6) for x in reversed(xs)]       # the table agent's saddles are symmetric about 1524
 
 
 def test_slot_counts_and_attribution():
@@ -153,7 +154,7 @@ def test_camera_coverage_at_every_station_and_both_travel_limits():
         assert r["rev"] == L["rev"]
         if r["stop"].startswith("station_"):
             bid = r["stop"][len("station_"):]
-            assert r["squares"][bid] == 64, r
+            assert r["squares"][bid] == 64 and r["piece_tops"][bid] == 64, r
             assert r["n_tiles"] >= 2, r
         else:
             assert r["n_tiles"] >= 2 and r["corners"] >= 8, r
@@ -175,17 +176,33 @@ def test_sim_loader_feeds_rail_bwood_build_and_slots_and_boxes():
     import rail_bwood
     J = m.load()
     Jb = m.compat_bwood(J)
-    assert Jb["table"]["y1"] == 1219.2 and Jb["carriage_travel_x"] == [250.0, 2867.8]
+    assert Jb["table"]["y1"] == 1219.2 and Jb["carriage_travel_x"] == [250.0, 2906.2]
     for bi in (0, 3, 4, 7):
         Lb, bd = rail_bwood.build(Jb, bi)
         assert abs(Lb.center[0] - bd["centre_x"] * 0.001) < 1e-9
         assert abs(Lb.arm_raise - 0.062) < 1e-9
         assert Lb.rail_axis[2] < 0 < Lb.rail_axis[3] or Lb.rail_axis[2] < Lb.rail_axis[3]
     g = m.graveyard_for(J, "R2B0")
-    assert len(g["graveyard_slots"]) == 15 and all(0.25 <= s[2] <= 2.8678 and 0.6096 < s[1] < 1.2192 for s in g["graveyard_slots"])
+    assert len(g["graveyard_slots"]) == 17 and all(0.25 <= s[2] <= 2.9062 and 0.6096 < s[1] < 1.2192 for s in g["graveyard_slots"])
     g1 = m.graveyard_for(J, "R1B3")
     assert all(0.0 < s[1] < 0.6096 for s in g1["graveyard_slots"])
     sb = m.static_boxes(J)
     assert len(sb) == 2 + 16 + 4 and all(b[0] == "box" for b in sb)
     pb = m.platform_boxes(J, 1000.0)
     assert len(pb) == 1 + 4 + 3 and abs(pb[0][1] - 1.0) < 1e-9
+
+
+def test_slot_order_and_trip_times_nearest_end():
+    """n = 0, 1 are the spare queens (rig tray convention), n >= 2 captures; each board's slots are at its nearest table end, and the trip model gives seconds per capture."""
+    import sys
+    sys.path.insert(0, str(ROOT / "hardware/simul_rail/tools"))
+    import slot_trip_times_10ft_D as trips
+    assert abs(trips.move_s(1000.0) - (1000 / 70.0 + 70.0 / 400.0)) < 1e-9 and trips.move_s(0) == 0.0
+    assert abs(trips.move_s(5.0) - 2 * (5.0 / 400.0) ** 0.5) < 1e-9
+    r = trips.main(LAYOUT)
+    assert r["rev"] == L["rev"] and r["all_captures"]["n"] == 120
+    mid = L["table"]["x1"] / 2
+    for s in L["captured_slots"]["slots"]:
+        b = next(b for b in L["boards"] if b["id"] == s["board"])
+        assert (s["x"] < mid) == (b["centre_x"] < mid), s                     # nearest end
+        assert (s["y"] > 0) == (b["row"] == 2), s                              # same side of the rail as its board
