@@ -1,0 +1,136 @@
+"""hardware/simul_rail/layout_10ft_D.json: the canonical 10 ft option D geometry (#593). Pure JSON geometry, no MuJoCo.
+Every check names what it protects; a failure here means the drawings, the sim and rail_stops.py would disagree."""
+import importlib.util
+import itertools
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+LAYOUT = ROOT / "hardware/simul_rail/layout_10ft_D.json"
+L = json.loads(LAYOUT.read_text())
+T = L["table"]
+RAIL_STRIP = 75.0           # |y| < 75 belongs to the platform, the tubes and the saddles
+
+
+def rect(cx, cy, w, h):
+    return (cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2)
+
+
+def overlap(a, b, tol=1e-6):
+    return a[0] < b[1] - tol and b[0] < a[1] - tol and a[2] < b[3] - tol and b[2] < a[3] - tol
+
+
+def inside_table(r):
+    return r[0] >= T["x0"] - 1e-6 and r[1] <= T["x1"] + 1e-6 and r[2] >= T["y0"] - 1e-6 and r[3] <= T["y1"] + 1e-6
+
+
+def board_rect(b):
+    return (b["x_left"], b["x_right"], min(b["y_near"], b["y_far"]), max(b["y_near"], b["y_far"]))
+
+
+def tile_rect(t):
+    return rect(t["x"], t["y"], t["w_x"], t["l_y"])
+
+
+def slot_rect(s):
+    p = L["captured_slots"]["pitch"]
+    return rect(s["x"], s["y"], p, p)
+
+
+def test_rev_and_units():
+    assert isinstance(L["rev"], int) and L["rev"] >= 1
+    assert L["units"] == "mm" and L["changelog"] and any(f"rev {L['rev']}" in c for c in L["changelog"])
+    assert (T["x1"] - T["x0"], T["width"]) == (3048.0, 1219.2)                 # 10 ft x 4 ft; a metres value here would be 3.048
+
+
+def test_json_matches_generator():
+    spec = importlib.util.spec_from_file_location("gen", ROOT / "hardware/simul_rail/tools/gen_layout_10ft_D.py")
+    g = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(g)
+    assert json.loads(json.dumps(g.build())) == L, "layout_10ft_D.json is stale: rerun hardware/simul_rail/tools/gen_layout_10ft_D.py"
+
+
+def test_boards_on_table_clear_of_rail_and_each_other():
+    bs = L["boards"]
+    assert len(bs) == 8 and sorted(b["centre_x"] for b in bs[:4]) == [567.0, 1205.0, 1843.0, 2481.0]
+    for b in bs:
+        r = board_rect(b)
+        assert inside_table(r), b["id"]
+        assert abs(b["x_right"] - b["x_left"]) == 508.0 and abs(b["y_far"] - b["y_near"]) == 508.0
+        assert min(abs(b["y_near"]), abs(b["y_far"])) == 75.0
+        assert 8 * b["square_mm"] + 2 * b["border_mm"] == 508.0
+        assert b["station_pan_x"] == b["centre_x"] + L["board_station_dx"]
+    for a, b in itertools.combinations(bs, 2):
+        assert not overlap(board_rect(a), board_rect(b)), (a["id"], b["id"])
+
+
+def test_tiles_panels_slots_do_not_overlap_anything():
+    boards = [board_rect(b) for b in L["boards"]]
+    tiles = L["charuco"]["tiles"]
+    assert len(tiles) == 16 and sorted(t["tile"] for t in tiles) == list(range(16))
+    items = [("tile " + t["name"], tile_rect(t)) for t in tiles] + [(f"slot {s['board']}#{s['n']}", slot_rect(s)) for s in L["captured_slots"]["slots"]]
+    for name, r in items:
+        assert inside_table(r), name
+        assert r[2] >= RAIL_STRIP - 1e-6 or r[3] <= -RAIL_STRIP + 1e-6, f"{name} in the rail strip"
+        for i, b in enumerate(boards):
+            assert not overlap(r, b), (name, L["boards"][i]["id"])
+    for (na, ra), (nb, rb) in itertools.combinations(items, 2):
+        assert not overlap(ra, rb), (na, nb)
+
+
+def test_gap_panels_sit_between_boards_with_20mm_each_side():
+    for t in L["charuco"]["tiles"]:
+        if t["kind"] != "gap":
+            continue
+        left = max(b["x_right"] for b in L["boards"] if b["x_right"] <= t["x"])
+        right = min(b["x_left"] for b in L["boards"] if b["x_left"] >= t["x"])
+        assert (t["x"] - t["w_x"] / 2) - left >= 20.0 - 1e-6 and right - (t["x"] + t["w_x"] / 2) >= 20.0 - 1e-6, t["name"]
+
+
+def test_travel_agrees_with_stops_and_truck_length():
+    R, P, Tv = L["rail"], L["platform"], L["travel"]
+    assert R["end_stop_x"] == [R["end_stop_len"], R["tube_x1"] - R["end_stop_len"]]
+    rear = min(P["truck_x"]) - P["truck_len"] / 2
+    front = max(P["truck_x"]) + P["truck_len"] / 2
+    lo, hi = R["end_stop_x"][0] - rear, R["end_stop_x"][1] - front
+    assert (round(Tv["platform_centre_x"][0], 6), round(Tv["platform_centre_x"][1], 6)) == (round(lo, 6), round(hi, 6))
+    assert abs(Tv["stroke_mm"] - (hi - lo)) < 1e-6
+    assert [round(v, 6) for v in Tv["pan_axis_x"]] == [round(lo + P["pan_axis_offset"], 6), round(hi + P["pan_axis_offset"], 6)]
+    lo_f, hi_f = P["pan_axis_offset_range_feasible"]
+    assert lo_f <= P["pan_axis_offset"] <= hi_f
+    assert P["plank"]["x1"] - P["plank"]["x0"] == 450.0 and P["top_above_table"] == 62.0
+
+
+def test_stations_and_slot_stations_are_reachable_by_the_carriage():
+    lo, hi = L["travel"]["pan_axis_x"]
+    for b in L["boards"]:
+        assert lo <= b["station_pan_x"] <= hi, b["id"]
+    for s in L["captured_slots"]["slots"]:
+        assert lo <= s["station_pan_x"] <= hi, s
+
+
+def test_saddles_on_the_tube_and_off_the_seams():
+    R = L["rail"]
+    xs = R["saddle_x"]
+    assert len(xs) == 8 and xs == sorted(xs) and len(R["tubes_y"]) == 2          # 8 per tube, 16 in all
+    for x in xs:
+        assert R["tube_x0"] + R["end_stop_len"] < x - R["saddle_len"] / 2 and x + R["saddle_len"] / 2 < R["tube_x1"] - R["end_stop_len"]
+        for seam in R["seams_x"]:
+            assert abs(x - seam) >= R["saddle_seam_clearance_min"] + R["saddle_len"] / 2, (x, seam)
+    assert R["tubes_y"] == [-41.0, 41.0]
+
+
+def test_slot_counts_and_attribution():
+    S = L["captured_slots"]
+    per = {}
+    for s in S["slots"]:
+        per.setdefault(s["board"], []).append(s["n"])
+    assert sorted(per) == sorted(b["id"] for b in L["boards"])
+    for ids in per.values():
+        assert sorted(ids) == list(range(S["per_board"]))
+
+
+def test_cameras_are_the_option_c_pairs():
+    cams = L["cameras"]
+    assert len(cams) == 4
+    assert {(c["platform_x"], abs(c["platform_y"]), c["z_above_table"]) for c in cams} == {(-365.0, 75.0, 700.0), (-215.0, 75.0, 700.0)}
