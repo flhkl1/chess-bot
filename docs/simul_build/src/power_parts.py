@@ -14,7 +14,12 @@ def total(low=False):
     return round(sum(p for n, p in POWER) - ((XT60[1] - XT60_LOW) if low else 0.0), 2)
 def without_fuses(low=False):
     return round(total(low) - sum(p for n, p in POWER if n.startswith(("4 fuse", "3 fuse"))), 2)
+PI5_CONVERTER = ("5 V converter Mean Well RSD-60G-5 (Pi 5 variant)", 43.70)      # Bravo Electro, read 12-08; replaces CONVERTER if the Pi is a Pi 5
+PI5_DELTA = round(PI5_CONVERTER[1] - CONVERTER[1], 2)                              # +9.50
+def total_pi5(low=False):
+    return round(total(low) + PI5_DELTA, 2)
 FALLBACKS = {"SD-50A-5": 32.70, "two Pololu D24V50F5": 65.90}
 if __name__ == "__main__":
     for n, p in POWER: print("%-52s %7.2f" % (n, p))
     print("total %.2f (low %.2f); without fuses %.2f (low %.2f)" % (total(), total(True), without_fuses(), without_fuses(True)))
+    print("Pi 5 variant (RSD-60G-5): delta +%.2f, total %.2f" % (PI5_DELTA, total_pi5()))

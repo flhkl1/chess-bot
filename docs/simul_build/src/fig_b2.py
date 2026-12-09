@@ -19,6 +19,7 @@ def parts(ax, zoom):
     ax.add_patch(Rectangle((-202.7, 62), 25.4, 635 if not zoom else 180, fc=(0.6, 0.6, 0.6), ec="k", zorder=6))   # post
     ax.add_patch(Rectangle((-258.7, 75), 56, 106, fc=(0.7, 0.9, 0.7), ec="k", zorder=5))                      # Pi box
     ax.add_patch(Rectangle((-209.7, 210), 7, 60, fc=(0.75, 0.9, 0.75), ec="k", zorder=5))                      # DC mount plate (rev 5d)
+    ax.add_patch(Rectangle((-234.7, 220), 25, 60, fc="none", ec=(0.6, 0.3, 0), lw=1.5, ls="--", zorder=5))                     # RSD-60G-5 alternative (Pi 5), 25 deep on its plate
     ax.add_patch(Rectangle((-268.1, 195), 58.4, 90, fc=(1, 0.85, 0.6), ec=(0.6, 0.3, 0), lw=1.5, zorder=5))     # DDR-60G-5 envelope (58.4 deep from the plate face), 216 g
     ax.add_patch(Rectangle((-110, 62), 0.1, 0.1))
     ax.plot([-31.6, -31.6], [62, 200 if not zoom else 160], color=(0.7, 0.1, 0.1), lw=1, ls=":"); ax.plot([127.6, 127.6], [62, 200 if not zoom else 160], color=(0.7, 0.1, 0.1), lw=1, ls=":")
@@ -47,13 +48,13 @@ key = fig.add_axes([0.48, 0.04, 0.51, 0.46]); key.axis("off")
 L = ["1, 2  trucks at x = -72.2 and 236.0 (64 long, towers to z 71); the base (3) is between them, on bare plank; the servo drive is in FRONT of the base. 3  plank 525 x 150 (x -227 to 298), z 43.7 to 62.",
 "4  arm base: stock flange region hatched (17.5 high), frame wall dashed (14 high), x -13.2 to 73.8 (the arm faces +x, toward the right): flat on 62, no tower under it (rev 5). 9  printed T foot of the mast, 6 thick, with 4 M5x10 inserts.",
 "5  servo ID 7 in its cradle (x 128 to 188, in front of the base: the arm sweeps over it: placeholder height), shaft down through the plank to the 60-tooth pulley (6) with its hub flush to the underside: belt z about 35. Idlers at x 126 and 190. The dotted red verticals are the r 79.6 keep-out round the pan axis; the cradle's near edge is on it (0.4 mm).",
-"7  mast: 25.4 square x 1.2 steel tube, 635 long (cut from a 3 ft stock length), x = -190. 10  Pi, hub in a printed box on the post at z 75 to 181 (it hangs 31.7 mm past the plank end); 11  DDR-60G-5 converter (orange, 216 g) on a printed plate and rail above the box, z 195 to 285. 8  cameras at x = -365 and -215, y = +-75, z about 703 on a printed head 6 thick with 20 mm ribs.",
-"Mast stiffness (ESTIMATE; the 0.29 kg converter assembly moves it under 0.1 Hz, power_check.py): the tube alone is about 29 Hz with the head and box masses (C said 37 Hz with a rigid foot and no head). With the foot's own compliance (insert stiffness 0.6 N/um ASSUMED, no source) and the plank, about 15 Hz. Measure it with a tap test on the built mast. At 15 Hz and 1 percent damping the ring-down is 1 to 2 s.",
+"7  mast: 25.4 square x 1.2 steel tube, 635 long (cut from a 3 ft stock length), x = -190. 10  Pi, hub in a printed box on the post at z 75 to 181 (it hangs 31.7 mm past the plank end); 11  converter on a printed plate above the box: DDR-60G-5 (orange, Pi 4) or RSD-60G-5 (dashed, Pi 5). 8  cameras at x = -365 and -215, y = +-75, z about 703 on a printed head 6 thick with 20 mm ribs.",
+"Mast stiffness (ESTIMATE; the 0.29 kg (DDR) or 0.39 kg (RSD) converter assembly moves it under 0.1 Hz, power_check.py): the tube alone is about 29 Hz with the head and box masses (C said 37 Hz with a rigid foot and no head). With the foot's own compliance (insert stiffness 0.6 N/um ASSUMED, no source) and the plank, about 15 Hz. Measure it with a tap test on the built mast. At 15 Hz and 1 percent damping the ring-down is 1 to 2 s.",
 "Clearance of the arm to the post: C's 27 mm (sweeps, #345, need 25) assumed a 25 x 25 post with its front face at x = -177: kept (front face -177.3). The box and the head are further back (x < -203) than anything C checked: reach10 should re-run with these boxes.",
 "At the rear stop (frame origin c = 134.2 on the table, pan axis 182.2) the post stands at table x = -55.8 and the cameras at -230.8 and -80.8: the camera head hangs about 231 mm past the table end, the Pi box about 109 mm, the converter 9 mm more. At the front stop the front truck face is on the stop and the plank front end is flush with the table end."]
 y = 1.0
 for l in L:
     w = textwrap.fill(l, 100); key.text(0, y, w, fontsize=10.5, va="top"); y -= 0.0385*(w.count("\n") + 1) + 0.012
-fig.text(0.02, 0.965, "B2 geometry rev 9, carriage rev 5d.   Side view of the platform with mast, cameras, Pi, drive", fontsize=17, fontweight="bold")
+fig.text(0.02, 0.965, "B2 geometry rev 9, carriage rev 5e.   Side view of the platform with mast, cameras, Pi, drive", fontsize=17, fontweight="bold")
 fig.text(0.02, 0.012, "Sources: D rev 2 (heights, trucks, plank), C (mast, cameras), carriage_layout.py (positions), layout_Bwood_lean.json (pan axis 48). Platform frame: origin = pan axis - 48; plank x -227 to 298. Servo and cradle heights are placeholders (#400).", fontsize=10.5)
 fig.savefig(OUT + "b2_side_view.png", dpi=100)

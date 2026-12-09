@@ -219,6 +219,26 @@
   },
   "install": "crown on the plate rear face (Z 7), centred X 0, Y 30; 2 x M3 x 8 at X +-22"
  },
+ "dc_plate_rsd": {
+  "extent_mm": [
+   140.0,
+   110.0,
+   7.0
+  ],
+  "extent_print_mm": [
+   140.0,
+   110.0,
+   7.0
+  ],
+  "watertight": true,
+  "volume_cm3": 106.53,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "Pi 5 alternative (RSD-60G-5): front face on the post rear face (x = -202.7), plate bottom at z 195; unit on the rear face at Y 25..85; instead of dc_plate + dc_rail"
+ },
  "option_d_parts_regenerated_2026-12-08": "truck, tube_saddle and pulley60_hub regenerate bit-identical to the stored stl_d files. end_stop is CHANGED in rev 5 (carriage, 12-08): through holes r 2.4 at (0, +-19) with 9.4 counterbores from the top (floor z 14); it is open-topped (bore r 11.9 breaks through its 32 mm top).",
  "insert_edge_distance_mm_min": {
   "mast_foot": 20.0,

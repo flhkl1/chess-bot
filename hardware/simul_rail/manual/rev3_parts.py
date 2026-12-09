@@ -132,6 +132,18 @@ def dc_plate():
     for sx in (-1, 1):
         c = trimesh.creation.cylinder(radius=1.3, height=7.0, sections=16); c.apply_translation([sx*22.0, 30.0, DC_T-6.0+3.5]); cs.append(c)     # pilot 2.6, 6 deep from the rear face
     return cut(m, *cs)
+def dc_plate_rsd():
+    """Mean Well RSD-60G-5 (128 x 60 x 25, screw mount, 290 g) mount: the Pi 5 alternative to dc_plate + dc_rail (rev 5e); fit ONE of the two.  LOCAL frame as dc_plate: X = across (platform y), Y = height (platform z up), Z = rearward from the front face (0, on the post rear face x = -202.7) to 7.
+    Plate 140 x 110 x 7.  The unit lies on the rear face, its 128 mm along X (X +-64) and 60 mm along Y at Y 25..85; its four 3.5 mm ear holes (datasheet drawing: 120 x 52 mm centres) are at X = +-60, Y = 29 and 81: pilots 2.6 x 6 deep for M3 x 8 (owned pack; the ear thickness is CHECK).
+    2 zip-tie slot pairs 3.4 x 12 at X = +-19, Y = 12 and 98 (below and above the unit, so the tie heads lie on the rear face outside its footprint).  With the plate bottom at z 195 the unit spans z 220 to 280 and x -209.7 to -234.7 (25 deep): 39 mm above the Pi box top (z 181).
+    Print: front face DOWN (Z up), no supports."""
+    W, H, T = 140.0, 110.0, 7.0
+    m = bx(-W/2, W/2, 0, H, 0, T)
+    cs = [bx(sx*19.0-1.7, sx*19.0+1.7, v-6, v+6, -1, T+1) for sx in (-1, 1) for v in (12.0, 98.0)]
+    for sx in (-1, 1):
+        for v in (29.0, 81.0):
+            c = trimesh.creation.cylinder(radius=1.3, height=7.0, sections=16); c.apply_translation([sx*60.0, v, T-6.0+3.5]); cs.append(c)
+    return cut(m, *cs)
 def dc_rail():
     """Printed TS35 x 7.5 DIN-rail section, 60 long (the unit's clip is about 25 wide: the unit is 52.5 wide and may overhang).  LOCAL frame: X = along the rail, Y = across (35 wide), Z = out of the crown (0 = crown face against the plate, up to 7.5 = the lips).
     Hat profile: crown 27 wide x 1.5, walls 1.5, lips 4 wide x 1.0 at z 6.5..7.5 (the standard rail is 1.0 mm steel: the DDR's clip gap is made for that, so a print that is thicker than 1.0 at the lips will not snap on: print a 10 mm test length first).
@@ -171,7 +183,7 @@ def servo_cradle():
 
 from option_d_parts import end_stop
 PARTS = {"end_stop": end_stop, "belt_anchor_bar": belt_anchor_bar, "belt_anchor_cap": belt_anchor_cap, "mast_foot": mast_foot, "mast_head": mast_head, "pi_box": pi_box, "pi_box_lid": pi_box_lid,
-         "idler_spacer": idler_spacer, "servo_cradle": servo_cradle, "dc_plate": dc_plate, "dc_rail": dc_rail}
+         "idler_spacer": idler_spacer, "servo_cradle": servo_cradle, "dc_plate": dc_plate, "dc_rail": dc_rail, "dc_plate_rsd": dc_plate_rsd}
 PLACE = {
  "end_stop": dict(qty=4, install="one per tube end on the end joist: table x 0..30 (rear) and 3018..3048 (front, same part turned 180 deg about z), tube y = 41 +- 0; z 0 = table top; 2 x #8 x 2-1/2 in through the counterbores at local (0, +-19); print base down, no supports", print_axes=(0, 1, 2)),
  "belt_anchor_bar": dict(qty=2, install="table frame: x from the table end; the front one rotated 180 deg about z (table x 3048 - x); z 0 = table top", print_axes=(0, 1, 2)),
@@ -182,6 +194,7 @@ PLACE = {
  "pi_box_lid": dict(qty=1, install="rear opening", print_axes=(0, 1, 2)),
  "idler_spacer": dict(qty=4, install="idler axes at platform (126, 8) and (190, 8); local z 0 = plank underside (43.7 above the table)", print_axes=(0, 1, 2)),
  "dc_plate": dict(qty=1, install="front face on the post rear face (x = -202.7), plate bottom at z 210; local X = y, Y = z up, Z = rearward; 4 zip ties round the post", print_axes=(0, 1, 2)),
+ "dc_plate_rsd": dict(qty=1, install="Pi 5 alternative (RSD-60G-5): front face on the post rear face (x = -202.7), plate bottom at z 195; unit on the rear face at Y 25..85; instead of dc_plate + dc_rail", print_axes=(0, 1, 2)),
  "dc_rail": dict(qty=1, install="crown on the plate rear face (Z 7), centred X 0, Y 30; 2 x M3 x 8 at X +-22", print_axes=(1, 2, 0)),
  "servo_cradle": dict(qty=1, install="origin at platform (158, -5.1), z 0 = plank top", print_axes=(0, 1, 2)),
 }

@@ -190,13 +190,15 @@ def whole_build():
     materials = round(hdtot + m3tot + online + power + TRUCK, 2)                       # materials and the truck, no tools
     total = round(materials + lvtot, 2)                                                 # plus the PRICED tool (the level); the other tools have no read price
     return dict(home_depot=(hd, hdtax, hdtot), m3_ship=(m3, m3tax, m3tot), level=(lv, lvtax, lvtot), online=online, power=power, truck=TRUCK, materials=materials, total=total,
-                optional=dict(board15=store([("2x4", 1, 3.65)])[2], tube3=store([("EMT", 1, 14.84)])[2]))
+                pi5=dict(delta=PP.PI5_DELTA, materials=round(materials + PP.PI5_DELTA, 2), total=round(total + PP.PI5_DELTA, 2)), optional=dict(board15=store([("2x4", 1, 3.65)])[2], tube3=store([("EMT", 1, 14.84)])[2]))
 
 def guide_matches(path="docs/SIMUL_BUILD_GUIDE.md"):
     """The guide's power and whole-build numbers must equal power_parts / whole_build() (they were typed by hand and drifted twice).  Returns a list of mismatches."""
     g = open(path).read(); w = whole_build(); bad = []
     for label, val in (("power total", PP.total()), ("power total, low XT60", PP.total(True)), ("power without fuses", PP.without_fuses()), ("materials only", w["materials"]), ("materials plus tools", w["total"])):
         if "$%.2f" % val not in g: bad.append("%s $%.2f not in the guide" % (label, val))
+    for label, val in (("Pi 5 power total", PP.total_pi5()), ("Pi 5 materials only", w["pi5"]["materials"]), ("Pi 5 materials plus tools", w["pi5"]["total"]), ("Pi 5 delta", PP.PI5_DELTA)):
+        if "$%.2f" % val not in g and "+$%.2f" % val not in g: bad.append("%s $%.2f not in the guide" % (label, val))
     for stale in ("$140.50", "$510.18", "$493.64", "$139 to $141", "$123.16", "$124.51", "$17.21"):
         if stale in g: bad.append("stale number %s still in the guide" % stale)
     return bad

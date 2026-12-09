@@ -30,7 +30,8 @@ print()
 # 5 V path, rev 5d: ONE Mean Well DDR-60G-5 (main's decision, 12-08).  Datasheet DDR-60 (read 12-08, page 1 and 3 and the unit's own label "5V 8.1A (9-18Vin), 5V 10.8A (18-36Vin)"):
 # input 9-36 V, output adjustable 4.5-5.5 V, efficiency 87.5 percent typ., 216 g; with an input of 18 V or less the load is derated to 75 percent (8.1 A) up to 50 C ambient (curve read), so at 12 V and 40 C it gives 8.1 A, NOT 10.8 A.
 # Fallback: SD-50A-5 (10 A, 70 percent, 100 percent load up to 40 C, 430 g).  Two Pololu D24V50F5 are the Pi 4 only fallback.
-CONV = {"DDR-60G-5": dict(amps=10.8 * 0.75, eff=0.875, kg=0.216, vmin=9.0), "SD-50A-5": dict(amps=10.0, eff=0.70, kg=0.43, vmin=9.2)}
+# RSD-60G-5 (datasheet RSD-60, read 12-08): 12 A, 9-36 V, 88 percent, 290 g, 128 x 60 x 25 screw mount, 100 percent to 55 C; its input derating (right-hand curve) runs from 80 percent at 9 V to 100 percent at 18 V: 86.7 percent = 10.4 A at 12 V, 82.9 percent = 9.95 A at 10.3 V.
+CONV = {"DDR-60G-5": dict(amps=10.8 * 0.75, eff=0.875, kg=0.216, vmin=9.0), "RSD-60G-5": dict(amps=12.0 * (0.80 + 0.20 * (12 - 9) / 9), eff=0.88, kg=0.29, vmin=9.0), "SD-50A-5": dict(amps=10.0, eff=0.70, kg=0.43, vmin=9.2)}
 V_OUT = 5.2
 PI5_W = 5.0 * 5.1                  # Pi 5 at its 5 A supply rating
 HUB_A = HUB_W / 5.0
@@ -46,18 +47,21 @@ print("  (Pi 4 worst: Pi 15.3 W + hub 10.5 W = 5.1 A at 5.1 V; Pi 5 worst: Pi 25
 print("  Fallback, two Pololu D24V50F5 (5 A each): Pi 4 case Pi 3.0 A = 60 percent, hub %.1f A = %.0f percent; a Pi 5 alone is 5.0 A = 100 percent of one part (does NOT work)." % (HUB_A, 100 * HUB_A / 5))
 # mast with the converter assembly (guide section 6 item 4): first mode of a cantilever, a point mass m at height a above the foot counts as m * (1.5 (a/L)^2 - 0.5 (a/L)^3)^2 at the tip
 import math
-L_M, a_conv, m_conv = 0.635, (240 - 62) / 1000.0, 0.216 + 0.045 + 0.025        # unit + printed plate and rail (about 45 g, estimate) + 4 ties and 2 screws and leads (25 g)
-tipfac = (1.5 * (a_conv / L_M) ** 2 - 0.5 * (a_conv / L_M) ** 3) ** 2
-m_eff0 = 0.40 + 0.25 + 0.236 * 0.77
+L_M = 0.635
 E_, I_ = 200e9, (25.4 ** 4 - (25.4 - 2 * 1.214) ** 4) / 12 * 1e-12
 c_beam = L_M ** 3 / (3 * E_ * I_); c_foot = L_M ** 2 / min(2 * 0.6e6 * (0.082 / 2) ** 2 * 2, 4 * 0.6e6 * 0.045 ** 2)
-f0 = math.sqrt(1 / ((c_beam + c_foot) * m_eff0)) / (2 * math.pi); f1 = math.sqrt(1 / ((c_beam + c_foot) * (m_eff0 + m_conv * tipfac))) / (2 * math.pi)
-print("mast first mode with the converter assembly (%.0f g at z 240, tip-equivalent %.4f kg): %.2f Hz without, %.2f Hz with (pass 10 Hz; estimate, foot compliance assumed)" % (1000 * m_conv, m_conv * tipfac, f0, f1))
-print("roll: the assembly sits at platform y = 0, so it adds no roll moment about the rail line; it adds %.0f g of dead load on the trucks" % (1000 * m_conv))
+m_eff0 = 0.40 + 0.25 + 0.236 * 0.77
+f0 = math.sqrt(1 / ((c_beam + c_foot) * m_eff0)) / (2 * math.pi)
+# assemblies: unit + printed plate (and rail) + ties, screws, leads; a point mass at height a above the foot counts as m * (1.5 (a/L)^2 - 0.5 (a/L)^3)^2 at the tip
+for nm, z_c, m_conv in (("DDR-60G-5 + dc_plate + dc_rail", 240, 0.216 + 0.045 + 0.025), ("RSD-60G-5 + dc_plate_rsd", 250, 0.290 + 0.070 + 0.025)):
+    a_conv = (z_c - 62) / 1000.0; tipfac = (1.5 * (a_conv / L_M) ** 2 - 0.5 * (a_conv / L_M) ** 3) ** 2
+    f1 = math.sqrt(1 / ((c_beam + c_foot) * (m_eff0 + m_conv * tipfac))) / (2 * math.pi)
+    print("mast first mode with %s (%.0f g at z %d, tip-equivalent %.4f kg): %.2f Hz without, %.2f Hz with (pass 10 Hz; estimate, foot compliance assumed)" % (nm, 1000 * m_conv, z_c, m_conv * tipfac, f0, f1))
+print("roll: either assembly sits at platform y = 0, so it adds no roll moment about the rail line; it adds 0.29 kg (DDR) or 0.39 kg (RSD) of dead load on the trucks")
 import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "docs" / "simul_build" / "src"))
 import power_parts as PP
-print("power parts (ONE source, docs/simul_build/src/power_parts.py): total $%.2f ($%.2f with the cheaper XT60 estimate); without fuses $%.2f" % (PP.total(), PP.total(True), PP.without_fuses()))
+print("power parts (ONE source, docs/simul_build/src/power_parts.py): total $%.2f ($%.2f with the cheaper XT60 estimate); without fuses $%.2f; Pi 5 variant (RSD-60G-5) +$%.2f = $%.2f" % (PP.total(), PP.total(True), PP.without_fuses(), PP.PI5_DELTA, PP.total_pi5()))
 print()
 print("Branch table (rating source in the guide, section 6 item 5):")
 for r in (("trunk", "14 AWG pair 4.57 m + 2 x XT60 (30 A cont.)", "F1 20 A at the supply end", "hard short in the trunk only; it cannot trip on the %.0f A stall" % full),
