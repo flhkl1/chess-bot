@@ -254,8 +254,8 @@ def test_every_slot_is_inside_the_pan_range_from_its_station():
 
 
 # ---- one file, no drift: the same pin sits in tests/test_rail_stops.py of the software-constants PR (#596), which carries a COPY of this file until #594 lands ----
-PIN_REV = 8
-PIN_SHA256 = "3bd200772e00e3aedd7c8ac9669331ad6cc942547ab1dfb8e057d2e9bf4e2f13"
+PIN_REV = 9
+PIN_SHA256 = "767c94812ed7143fe8fbef82410e3f57d3346ef5e737681932cf65c0678be6ba"
 PIN_DRIVER_STROKE_MM = 2605.8          # CarriageConfig.for_layout().stroke_mm = travel.stroke_mm - home_backoff_mm (10)
 
 
@@ -273,3 +273,9 @@ def test_plank_matches_the_cut_list_and_camera_optics_are_named():
     assert "UNCONFIRMED" in L["camera_assumption"]["status"]
     assert all(c["hfov_deg"] == L["camera_assumption"]["hfov_deg"] and c["image_px"] == L["camera_assumption"]["image_px"] for c in L["cameras"])
     assert "from x = 124" in L["rail"]["saddle_note"] and "160.8" in L["rail"]["saddle_note"]
+
+
+def test_driver_stroke_and_reading_rule_are_written_in_the_file():
+    assert L["travel"]["driver_stroke_mm"] == PIN_DRIVER_STROKE_MM == L["travel"]["stroke_mm"] - 10.0
+    assert "home backoff" in L["travel"]["driver_stroke_note"] and L["travel"]["platform_centre_x"] == [134.2, 2750.0]
+    assert "READ" in L["camera_assumption"]["reading_rule"] and "reaching, not for reading" in L["camera_assumption"]["reading_rule"]

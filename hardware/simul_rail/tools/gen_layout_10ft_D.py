@@ -9,8 +9,9 @@ import json
 import math
 from pathlib import Path
 
-REV = 8
+REV = 9
 CHANGELOG = [
+    "rev 9 (2026-12-08, geom10; main): `camera_assumption.reading_rule` written down (the board is READ only at its reading station with the arm at the stock rest; slide stations are for reaching, not reading; cameras unchanged; re-run if the real FOV is narrower than 81 deg) and `travel.driver_stroke_mm` 2605.8 with its reason (travel stroke 2615.8 minus the driver's 10 mm home backoff; the travel itself did NOT change since rev 5). No geometry change.",
     "rev 8 (2026-12-08, geom10): plank width 152.4 (6 in rip, matches the cut list; y +-76.2, was 150; nothing in the platform used the 150, reach numbers unchanged); saddle_note corrected (saddles are 124 + 400k, 160.8 mm from the nearest seam); camera optics named in `camera_assumption` (81 deg horizontal over 1920 px, UNCONFIRMED until the user names the camera models, #400 H); parked-arm occlusion results are in the PR comments (arm at the stock rest). No reach, station or slot number changes.",
     "rev 7 (2026-12-08, geom10): option R block corrected by carriage (belt z 12, range 10.5..13.7; anchor post z follows; three failed part checks recorded; still adopted = false). No other change.",
     "rev 6 (2026-12-08, geom10): FREEZE CANDIDATE content: ALL 8 BOARDS SLIDE +19 mm in x (centres 586/1224/1862/2500; end margins 332 left, 294 right) so the +-105 deg slot wedge still holds 34 slots per left end side; pan limit +-105 deg in ONE constant (platform.pan_limit_deg; slot wedge tan 15 deg, left-end slots re-laid), table_top_z_world 760.4 (table agent: 29-1/2 in legs + 7/16 in OSB), idler spacers (one M5 insert each), servo cradle holes (3 x M4), rear truck towers (carriage rev 5).",
@@ -148,13 +149,14 @@ def build():
                      "servo_cradle": {"x0": 128.0, "x1": 188.0, "y0": -24.0, "y1": 14.0, "height_above_plank_max": 40.0, "servo_size": [45.4, 24.8, 39.6], "holes": {"m4_clearance_mm": 4.5, "counterbore": [8.5, 3.0], "positions": [[134.0, -24.6], [182.0, -24.6], [158.0, 14.4]], "into": "owned M4 x 10 inserts in the plank", "pocket": "PLACEHOLDER until the servo is measured (#400)"}, "servo_axis": [158.0, -5.1], "note": "IN FRONT of the base, outside the keep-out by 0.4 mm: reach10 to collision-check the arm sweeping over x 128..188, y -24..14, z 62..102"},
                      "pulley": {"axis": [158.0, -5.1], "flange_radius": 21.0}, "idlers": [{"x": 126.0, "y": 8.0, "r": 8.0}, {"x": 190.0, "y": 8.0, "r": 8.0}], "belt_anchor_x": [15.0, 3033.0], "belt_y": 0.0, "belt_z_above_table": 35.0,
                      "source": "carriage rev 3 message to geom10, 2026-12-08 (PR #591 hardware/simul_rail/tools/carriage_layout.py)"},
-        "travel": {"platform_centre_x": [c_lo, c_hi], "pan_axis_x": [c_lo + PAN_OFFSET, c_hi + PAN_OFFSET], "stroke_mm": c_hi - c_lo,
+        "travel": {"platform_centre_x": [c_lo, c_hi], "pan_axis_x": [c_lo + PAN_OFFSET, c_hi + PAN_OFFSET], "stroke_mm": c_hi - c_lo, "driver_stroke_mm": c_hi - c_lo - 10.0,
+                   "driver_stroke_note": "src/robot/carriage_driver.py CarriageConfig.for_layout: homing stalls at the c_lo stop, backs off home_backoff_mm (10) and defines x = 0 there, so the far stop is at x = stroke_mm = 2615.8 - 10 = 2605.8. This is the home backoff, NOT the soft margins (soft_margin_mm 20 only shortens the far soft limit to 2585.8). The platform-centre travel 134.2..2750.0 (stroke 2615.8) is unchanged since rev 5.",
                    "rule": "platform centre: tube end + 30 mm stop + truck extent (rear truck -104.2, front +268.0); pan axis = platform centre + pan_axis_offset"},
         "boards": boards, "board_station_dx": STATION_DX, "board_shift_x": BOARD_SHIFT_X, "board_base_centres_x": [567.0, 1205.0, 1843.0, 2481.0],
         "charuco": {"dictionary": "DICT_4X4_250", "tile_w_x": TILE_W, "tile_l_y": TILE_L, "panels": panels, "tiles": tiles},
         "captured_slots": {"pitch": SLOT_PITCH, "per_board": PER_BOARD, "spare_queens": 2, "captures_per_board": PER_BOARD - 2, "order": "n = 0 the robot's own-colour spare queen, n = 1 the other colour's (Layout.spare_slot), n >= 2 captures in order", "slots": slots,
                            "note": "15 captures + 2 spare queens per board (the robot takes only the opponent's non-king pieces; main 12-08: 15 is right). 30 captures per board do NOT fit: see PR #594. Candidate: reach NOT yet checked (reach10)."},
-        "camera_assumption": {"hfov_deg": 81.0, "image_px": [1920, 1080], "status": "UNCONFIRMED: option C's assumption (81 deg horizontal over 1920 px); the user has not named the camera models (#400 H). Every coverage and occlusion number depends on it."},
+        "camera_assumption": {"hfov_deg": 81.0, "image_px": [1920, 1080], "reading_rule": "The board is READ (all 64 squares and piece tops) only at its reading station (platform x = station_platform_x) with the arm parked at the stock SO-101 rest; at that position both cameras of the row see every square and piece top (parked-arm occlusion run, rev 8). Slide stations are for reaching, not for reading. Camera positions stay as listed. If the real FOV (#400 H) is narrower than 81 deg, re-run the coverage and parked-arm checks.", "status": "UNCONFIRMED: option C's assumption (81 deg horizontal over 1920 px); the user has not named the camera models (#400 H). Every coverage and occlusion number depends on it."},
         "cameras": cams,
     }
 
