@@ -88,6 +88,7 @@ def main():
         p.add_argument("--nb-want-mm", type=float, default=5.0, help="... and the first jaw heading that keeps this much is taken")
         p.add_argument("--carry-over-mm", type=float, default=15.0, help="the carry takes the held piece's base this far over the tallest "
                        "other piece on the board")
+        p.add_argument("--ignore", default="", help="squares the overhead check skips (2026-12-08: the a-file corner misread in the evening light)")
         p.add_argument("--max-temp", type=float, default=50.0, help="a servo at this or more (two readings): the arm parks and waits")
         p.add_argument("--cool-to", type=float, default=42.0)
     a = ap.parse_args()
@@ -151,8 +152,12 @@ def main():
             json.dump(dict(title=title, fen=board.fen(), rows=rows, taken=taken), open(os.path.join(R.out, "play_loop.json"), "w"), indent=1,
                       default=lambda x: x.tolist() if hasattr(x, "tolist") else str(x))
 
-        def read_check(expect):
-            """The overhead read against the expected position -> list of problems ([] = matches, or no overhead camera)."""
+        IGNORE = {q.strip() for q in a.ignore.split(",") if q.strip()}
+
+        def read_check(expect, near=None):
+            """The overhead read against the expected position -> list of problems ([] = matches, or no overhead camera).
+            near: only problems on these squares count (2026-12-08: in the evening light the reader misses or misplaces the small far
+            pieces of the a-file corner on every read, so a whole-board check paused every move and never passed a move of Jack's)."""
             cam = s.rig.get("overhead")
             if cam is None:
                 return []
@@ -161,7 +166,17 @@ def main():
             reader = make_reader(s.cfg, cam, None)
             seen = reader.more(reader.read())
             reader.calibrate(expect, seen)
-            return describe_read(expect, seen, reader)[0]
+            probs = [p for p in describe_read(expect, seen, reader)[0] if p.split(":")[0] not in IGNORE]
+            return probs if near is None else [p for p in probs if p.split(":")[0] in near]
+
+        def around(b, mv):
+            """The squares a move changes (castling: all four, en passant: the taken pawn's) and, for the arm's moves, their neighbours
+            (a jaw or the carried piece may knock one over)."""
+            after = b.copy()
+            after.push(mv)
+            moved = {q for q in chess.SQUARES if b.piece_at(q) != after.piece_at(q)}
+            return {chess.square_name(q) for q in moved}, {chess.square_name(n) for q in moved for n in chess.SQUARES
+                                                           if chess.square_distance(q, n) <= 1}
 
         def temps():
             if s.driver is None or not hasattr(s.driver, "read_telemetry"):
@@ -274,6 +289,43 @@ def main():
                         where.pop(y, None)
                         if res["post"] and res["post"].get("seen_xy") is not None:
                             where[y] = np.asarray(res["post"]["seen_xy"], float)
+                        # 2026-12-08 (Jack: "after placing the piece, the closed loop planner should evaluate how far off center the
+                        # piece is and try to ADJUST it"; a rook landed 18 mm off h6, held 18 mm off centre in the jaw): a piece the
+                        # post-release look sees --adjust-mm or more off its square's centre is taken again from where it was seen and
+                        # placed aiming that far the other way (it seats the same way in the jaw again); at most --adjust-tries times
+                        shift = np.zeros(2)
+                        for k in range(a.adjust_tries if (a.adjust_mm > 0 and res["ok"]) else 0):
+                            post = res["post"] or {}
+                            err = post.get("seen_err_mm")
+                            if err is None or post.get("seen_xy") is None:
+                                break
+                            # post_look measures from where the place AIMED (the centre + shift), not from the centre (12-08: an
+                            # adjustment that had put the rook 3 mm from h8's centre read 15.8 mm "off", and the next one overshot)
+                            err = np.asarray(err, float) + shift * 1000
+                            if float(np.hypot(*err)) < a.adjust_mm:
+                                break
+                            shift = shift - err / 1000
+                            say(f"  adjust {y}: the {typ} stands {float(np.hypot(*err)):.1f} mm off the centre {np.round(err, 1).tolist()} mm; taking it "
+                                f"again, the place aimed {np.round(shift * 1000, 1).tolist()} mm off the centre (adjustment {k + 1} of {a.adjust_tries})")
+                            badj = res["board"]
+                            # from_here=False: the adjustment starts with the planner's way out by the ready pose; from the post-release
+                            # look's pose (TCP 108 mm) the runner's hover refused to start under its 114 mm floor (12-08)
+                            res = RR.hop(a, R, badj, y, y, P=P[typ], prior=np.asarray(post["seen_xy"], float), from_here=False,
+                                         live=a.cmd == "play", crowd=True, z_tall=tallest(badj, but=(y,)), place_shift=shift,
+                                         log_name=f"loop_log_{row['ply']:03d}_{y}{y}_adj{k + 1}.json")
+                            e2 = (res["post"] or {}).get("seen_err_mm")
+                            h2 = dict(piece=pc.symbol(), frm=y, to=y, adjust=k + 1, ok=res["ok"], stage=res["stage"], why=res["why"],
+                                      seen_err_mm=None if e2 is None else np.round(np.asarray(e2, float) + shift * 1000, 2).tolist())
+                            row["hops"].append(h2)
+                            say(f"  adjust {y}: {'done' if res['ok'] else 'STOPPED at ' + res['stage'] + ': ' + str(res['why'])}"
+                                + (f"; now {h2['seen_err_mm']} mm from the centre" if h2["seen_err_mm"] is not None else ""))
+                            if res["post"] and res["post"].get("seen_xy") is not None:
+                                where[y] = np.asarray(res["post"]["seen_xy"], float)
+                            if not res["ok"]:
+                                if res["stage"] in HELD:         # the piece is in the jaw over the board: the person takes it
+                                    give_up_piece(f"{typ} of {y}")
+                                    pause(f"put the {typ} back on {y}, hands clear.", "Enter when done")
+                                break
                     continue
                 why = f"{res['stage']}: {res['why']}"
                 if res["stage"] in HELD:
@@ -328,7 +380,7 @@ def main():
                     ans = pause(f"your move (White): make {san} ({mv.uci()}) on the board, hands clear.", "Enter when made, q = stop")
                     if ans == "q":
                         break
-                    probs = read_check(after)
+                    probs = read_check(after, near=around(board, mv)[0])
                     if not probs:
                         say(f"PLY {ply} {san}: made by hand; the board reads right")
                         break
@@ -355,13 +407,13 @@ def main():
                     row.update(done=True, seconds=round(time.monotonic() - t0, 1))
                     say(f"PLY {ply} {san}: {row.get('by')} in {row['seconds']} s (try {tries})" + (f"; {row['why']}" if row.get("why") else ""))
                     if ans == "" and row.get("by") != "hand":
-                        probs = read_check(after)
+                        probs = read_check(after, near=around(board, mv)[1])
                         row["read"] = probs
                         if probs:
                             ans = pause(f"after ply {ply} {san} the board does not read as expected ({'; '.join(probs[:6])}): put it right.",
                                         "Enter when right, q = stop")
-                            for sq in (mv.from_square, mv.to_square):
-                                where.pop(chess.square_name(sq), None)
+                            for sq in {p.split(":")[0] for p in probs}:      # only what the person may have touched (12-08: every move
+                                where.pop(sq, None)                           # paused on the a-file corner and forgot where the arm put its pieces)
                 except Exception as ex:  # noqa: BLE001  (a safety stop, a refused plan: the person makes the move, or the arm retries)
                     row.update(done=False, why=f"{type(ex).__name__}: {ex}", seconds=round(time.monotonic() - t0, 1))
                     say(f"PLY {ply} {san}: FAILED (try {tries}): {row['why']}")

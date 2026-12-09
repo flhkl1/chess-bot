@@ -302,6 +302,25 @@ the same move home follows every capture here.
 
 How to run it: [`rig/NEXT_RUN.md`](rig/NEXT_RUN.md), section 7 (`game.sh`).
 
+## The rig edits of 2026-12-08 (Jack and his agent, on the arm)
+
+On the evening of 12-08 Jack and his agent ran this loop on the arm (the robot PC's `out/g_*`, 17:00 to 20:17: pawns,
+knights, a bishop and a rook picked) and edited `run_real.py`, `controller.py` and `play_loop.py` there. Those edits
+are copied here unchanged, as they stood at 20:15. Every new option is off by default, so a run without them is the
+run of before.
+
+| option | what it does |
+|---|---|
+| `--grasp-retries N`, `--held-deg D` | after the close and the lift, the jaw angle decides whether the piece is held: held pieces stopped the jaw 2.8 deg or more above its command, misses 0.2 to 0.6. A miss is set down, opened and taken again over where the piece was read, N times |
+| `--nadir-tall QKB` | these pieces are also read from straight above, and the two views are averaged (a bishop read from the side was 5.8 mm off) |
+| `--recenter-mm M` | a piece read M mm or more from where the hover stood is read once more from a hover over it |
+| `--adjust-mm M`, `--adjust-tries N` | `play_loop`: a piece the look after the release sees M mm or more off its square's centre is taken again and placed aiming that far the other way. On the arm it did not converge yet (a rook 16 then 8 then 9 mm off) |
+| `--ignore SQUARES` | `play_loop`: the overhead check skips these squares (the far a-file corner was misread in the evening light) |
+
+Without options: the piece is read on every frame of a look (the median of the reads within 6 mm); a hover over an
+edge square that sees too few corners looks again after the inward look; and `play_loop`'s overhead check counts only
+the squares the move changes (after the person's move) or those and their neighbours (after the arm's move).
+
 ## What the loop may and may not do
 
 - Every move is refused if it is more than 8 mm sideways from where the TCP is, more than 15 mm from the planner's

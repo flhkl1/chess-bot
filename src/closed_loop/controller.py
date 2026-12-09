@@ -296,6 +296,7 @@ class WristServo:
         else:
             bp = self.per.board_pose(img, pred, trusted=self.trusted)
         steady = None
+        self.steady_good = []
         if self.c.look_frames > 1 or self.c.look_retries > 0:
             img, bp, steady = self.steady_look(tag, img, bp, pred, pred0 if seed else None)
             pred = bp.get("pred_used", pred)
@@ -364,6 +365,19 @@ class WristServo:
                 elif piece and not read:
                     pc = pr["xy"]
                     self.piece_obs.append((bp["T"], np.asarray(pr["base_px"], float), np.asarray(pr["top_px"], float)))
+                    # 2026-12-08 (Jack, at the rig, after two misses on e7): the piece read on EVERY frame of the look, not only the
+                    # kept one, so the fit (update_piece) averages 4-5 reads; a read over 6 mm from the kept frame's is left out
+                    xs = [np.asarray(pc, float)]
+                    for im2, b2, _ in self.steady_good:
+                        if b2 is bp:
+                            continue
+                        p2 = self.per.piece(im2, b2["T"], self.piece_est, self.letter, imgsz=self.c.pp_imgsz, rot180=rot)
+                        if p2["ok"] and np.linalg.norm(np.asarray(p2["xy"], float) - xs[0]) <= 0.006:
+                            self.piece_obs.append((b2["T"], np.asarray(p2["base_px"], float), np.asarray(p2["top_px"], float)))
+                            xs.append(np.asarray(p2["xy"], float))
+                    if len(xs) > 1:
+                        pc = np.median(xs, axis=0)
+                        rec["piece_xy_frames_mm"] = (np.array(xs) * 1000).round(2).tolist()
                 else:
                     rec["read_only"] = True
             elif piece:
@@ -395,6 +409,7 @@ class WristServo:
                "frames_why": [t[1].get("why") for t in tried if not t[1]["ok"]]}
         if not good:
             return img, bp, log
+        self.steady_good = good
         P = np.array([b["T"][:3, 3] for _, b, _ in good])
         k = int(np.argmin(np.linalg.norm(P - np.median(P, 0), axis=1)))
         log.update(frame=good[k][2], spread_mm=round(float(np.max(np.linalg.norm(P[:, None] - P[None], axis=2))) * 1000, 2),
@@ -963,6 +978,7 @@ class WristServo:
         z_hover = max(c.hover_min, h_est + c.hover_clear)
         self.z_hover = z_hover
         self.cmd_xy, self.cmd_dz = np.asarray(prior_xy, float).copy(), float(self.dz0)
+        self.prior_xy = np.asarray(prior_xy, float).copy()     # where the hover stands for the first read (recenter, in descend)
         self.go(z_hover)
         return self.descend(mode, z_g, z_hover)
 
@@ -975,12 +991,33 @@ class WristServo:
         if mode in ("hover", "loop"):
             T_last = self.servo(lambda: self.piece_est, z_hover, "hover", tries=(3 if dec else 2) if mode == "loop" else 1, piece=True, move=not dec)
             if T_last is None and mode == "loop" and c.edge_look:
-                self.inward_look(lambda: self.piece_est, z_hover, "hover")
+                T_in = self.inward_look(lambda: self.piece_est, z_hover, "hover")
+                if T_in is not None and not self.piece_obs:
+                    # 2026-12-08 (g_fast2, a knight on b8): over an edge square by the base the first look sees 3 board corners, too
+                    # few for a pose from FK, so the hover read no piece; the inward look then found the board (6-7 corners) and
+                    # came back over the square, but nothing looked again and need_piece stopped the pick. Look again from here:
+                    # tracked from the inward pose, 3 corners fit (prior / few pose; offline on that run's 9 hover frames: within
+                    # 1.4 mm of the prediction, the knight read in every one) and the piece is read as from any hover
+                    T_b = self.servo(lambda: self.piece_est, z_hover, "hoverB", tries=3 if dec else 2, piece=True, move=not dec)
+                    T_last = T_b if T_b is not None else T_last
             if mode == "loop" and c.nadir_look:
                 self.nadir_look(z_hover)
             if c.need_piece and not self.piece_obs and hasattr(self.w, "no_measurement"):
                 # the square may be empty or the piece elsewhere (a person set it): never close on a square nothing was seen on
                 self.w.no_measurement("pick: no piece seen on the square from the hover")
+            rc = getattr(self, "recenter_m", 0.0)
+            if dec and rc > 0 and self.piece_obs and not self.piece_locked and np.linalg.norm(np.asarray(self.piece_est, float) - self.prior_xy) > rc:
+                # 2026-12-08 (Jack, at the rig: "don't think the pieces are always in the centre"; a knight the arm had put 7 mm off
+                # b6 was missed): a piece read this far from where the hover stood was seen from the side. Hover over it and read it
+                # again; the fit then has two views of it. The read gate is widened for this one look: the new view is the better one
+                self.go(z_hover)
+                gate, self.c.read_gate = self.c.read_gate, max(self.c.read_gate, 0.012)
+                try:
+                    self.servo(lambda: self.piece_est, z_hover, "hoverC", tries=1, piece=True, move=True)
+                finally:
+                    self.c.read_gate = gate
+                self.log.append({"tag": "recenter", "from_mm": (self.prior_xy * 1000).round(2).tolist(),
+                                 "piece_mm": (np.asarray(self.piece_est, float) * 1000).round(2).tolist()})
             if c.decisive and mode == "loop":
                 # the piece is known now (read with the camera as the runner's hover holds it, the view PiecePose works in): lock it,
                 # turn the gripper to the orientation of the grasp, and from here on only the board pose steers
