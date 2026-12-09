@@ -9,8 +9,9 @@ import json
 import math
 from pathlib import Path
 
-REV = 4
+REV = 5
 CHANGELOG = [
+    "rev 5 (2026-12-08, geom10): carriage item H: bigger printed Pi box (x -258.7..-202.7, y +-63, z 75..181), servo 45.4 x 24.8 x 39.6, front truck towers (9 mm above the plank, x 204..268, |y| 24..58), belt anchor posts on the end joist (x 15 and 3033, 26 x 30 footprint, z 0..44), and the recessed-servo OPTION R recorded (not adopted; reach10 compares).",
     "rev 4 (2026-12-08, geom10): left-end slots re-laid inside the wedge the +-110 deg pan range can serve from the pan minimum (reach10 executed smoke: a slot may lie at most 0.364 x its lateral offset behind the pan axis); left spare tiles T1a, T1b moved into the void beside the rail strip (x 55, y +-175, portrait).",
     "rev 3 (2026-12-08, geom10): FRONT-DRIVE platform (carriage rev 5; main: working design): servo cradle, pulley and idlers ahead of the base, plank 525 x 150 (x -227..298), trucks at -72.2 and +236.0, belt anchors at table x 15 and 3033; travel platform centre 134.2..2750.0, pan axis 182.2..2798.0 (board 0 corner reachable kinematically; board 3 needs only 2371). Slot stations follow the new travel.",
     "rev 2 (2026-12-08, geom10): carriage rev 4 numbers: the arm faces +x with the pan axis at platform x +48, so the front truck moves 166.2 -> 127.8 (travel: platform centre 202..2858.2, pan axis 250..2906.2), base footprint x -13.2..73.8; saddles 124 + 400k (table agent, symmetric, 160 mm off both seams); slot pitch 54.8 (widest base 42.8 + 12, as graveyard_slots_Bwood); 17 slots per board = 2 spare queens (n = 0 the robot's colour, 1 the other colour: the rig tray convention, Layout.spare_slot, first_free_slot = 2) + 15 captures; 5 x 7 slots per end side; spare ChArUco tiles turned 90 degrees (180 along x) above the slot field.",
@@ -127,8 +128,11 @@ def build():
                      "pan_axis_offset_note": "from carriage rev 3 (free in [-32, +49] by plank length); 48 is what every reach scan used; NOT measured",
                      "keepout_radius_about_pan_axis": 79.6, "tower_slots": {"rear": [-105.2, -39.2], "front": [203.0, 269.0], "width_y": [38.0, 44.0]},
                      "mast": {"post_x": -190.0, "post_y": 0.0, "post_size": 25.4, "z0": 62.0, "z1": 697.0, "camera_head": {"x0": -380.0, "x1": -170.0, "y0": -90.0, "y1": 90.0, "z0": 697.0, "z1": 703.0},
-                              "pi_box": {"x0": -243.0, "x1": -203.0, "y0": -55.0, "y1": 55.0, "z0": 75.0, "z1": 175.0}},
-                     "servo_cradle": {"x0": 128.0, "x1": 188.0, "y0": -24.0, "y1": 14.0, "height_above_plank_max": 40.0, "servo_axis": [158.0, -5.1], "note": "IN FRONT of the base, outside the keep-out by 0.4 mm: reach10 to collision-check the arm sweeping over x 128..188, y -24..14, z 62..102"},
+                              "pi_box": {"x0": -258.7, "x1": -202.7, "y0": -63.0, "y1": 63.0, "z0": 75.0, "z1": 181.0}},
+                     "front_truck_towers": {"x": [204.0, 268.0], "abs_y": [24.0, 58.0], "height_above_plank": 9.0},
+                     "belt_anchor_posts": {"x_centres": [15.0, 3033.0], "y": 0.0, "footprint": [26.0, 30.0], "y_half": 15.0, "z": [0.0, 44.0], "on": "end joist between the tubes"},
+                     "option_R_recessed_servo": {"adopted": False, "plank_pocket": {"x": [122.8, 168.2], "y": [-17.5, 7.3]}, "no_box_above_plank": True, "pulley_axis": [158.0, -5.1], "belt_z_above_table": 15.0, "idlers_hung_lower": True, "anchor_post_z": 15.0, "source": "carriage item H, 2026-12-08"},
+                     "servo_cradle": {"x0": 128.0, "x1": 188.0, "y0": -24.0, "y1": 14.0, "height_above_plank_max": 40.0, "servo_size": [45.4, 24.8, 39.6], "servo_axis": [158.0, -5.1], "note": "IN FRONT of the base, outside the keep-out by 0.4 mm: reach10 to collision-check the arm sweeping over x 128..188, y -24..14, z 62..102"},
                      "pulley": {"axis": [158.0, -5.1], "flange_radius": 21.0}, "idlers": [{"x": 126.0, "y": 8.0, "r": 8.0}, {"x": 190.0, "y": 8.0, "r": 8.0}], "belt_anchor_x": [15.0, 3033.0], "belt_y": 0.0, "belt_z_above_table": 35.0,
                      "source": "carriage rev 3 message to geom10, 2026-12-08 (PR #591 hardware/simul_rail/tools/carriage_layout.py)"},
         "travel": {"platform_centre_x": [c_lo, c_hi], "pan_axis_x": [c_lo + PAN_OFFSET, c_hi + PAN_OFFSET], "stroke_mm": c_hi - c_lo,

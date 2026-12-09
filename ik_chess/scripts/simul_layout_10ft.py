@@ -102,7 +102,7 @@ def platform_boxes(J, platform_x):
 BASE_TO_PAN_MM = 38.8        # so101_long.xml: the shoulder-pan axis is 38.8 mm ahead of the arm base origin (carriage rev 4); the sim's carriage body origin is the base origin
 
 
-def carriage_boxes(J, parts=("plank", "cradle", "mast", "head", "pi")):
+def carriage_boxes(J, parts=("plank", "cradle", "mast", "head", "pi", "towers")):
     """Collision boxes that RIDE with the carriage, for `Layout.with_(carriage_boxes=...)` (scene.build adds them to the carriage body, so they move with the rail joint).
     Frame: the carriage body = the arm base origin; x ahead along the rail (the arm faces +x), z above the platform top (62 mm over the table). Metres, ('box', cx, cy, z0, hx, hy, hz).
     Trucks are left out on purpose (they hang between the tubes, below anything the arm or a piece can touch, and would collide with the static tubes). The arm's -2.5 deg base yaw
@@ -130,4 +130,9 @@ def carriage_boxes(J, parts=("plank", "cradle", "mast", "head", "pi")):
     if "pi" in parts:
         q = m["pi_box"]
         box(q["x0"], q["x1"], q["y0"], q["y1"], q["z0"], q["z1"])
+    if "towers" in parts:                                  # the front trucks' towers stand above the plank (carriage item H)
+        t = P["front_truck_towers"]
+        for sgn in (-1, 1):
+            ys = sorted((sgn * t["abs_y"][0], sgn * t["abs_y"][1]))
+            box(t["x"][0], t["x"][1], ys[0], ys[1], top, top + t["height_above_plank"])
     return tuple(out)
