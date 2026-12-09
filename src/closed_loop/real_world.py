@@ -38,6 +38,19 @@ from controller import G_FROM_TCP
 from perceive import inv
 
 
+
+def _TMAX():
+    """12-08 (Jack: the closed loop in all cases): CL_TILT_MAX_DEG widens the approach tilts tried (default 44)."""
+    return float(os.environ.get("CL_TILT_MAX_DEG", "44"))
+
+
+def _WMAX(d):
+    return float(os.environ.get("CL_WRIST_MAX_DEG", d))
+
+
+def _MARG(d):
+    return float(os.environ.get("CL_MARGIN_DEG", d))
+
 class LoopAbort(RuntimeError):
     pass
 
@@ -259,6 +272,7 @@ class RealWorld:
         if self.nb is not None:
             return self.orient_clear(xy, z_lo, z_hi, wrist_max_deg, margin_deg)
         from ik_chess import arm as ARM
+        wrist_max_deg, margin_deg = _WMAX(wrist_max_deg), _MARG(margin_deg)
         tw, ses = self.ses.twin, self.ses
         q0 = np.asarray(ses.q_now(), float)
         t0, y0 = (float(v) for v in tw.kin.tilt_yaw_deg(q0[:5]))
@@ -294,6 +308,7 @@ class RealWorld:
         under wrist_max_deg, every other joint margin_deg inside its range and the wrist roll inside the cable's window.
         The turn is made in steps of step_deg with the TCP held, so nothing swings."""
         from ik_chess import arm as ARM
+        wrist_max_deg, margin_deg = _WMAX(wrist_max_deg), _MARG(margin_deg)
         tw, ses = self.ses.twin, self.ses
         q0 = np.asarray(ses.q_now(), float)
         lo, hi = ARM.LO + np.radians(margin_deg), ARM.HI - np.radians(margin_deg)
@@ -306,7 +321,7 @@ class RealWorld:
         rad = p_lo[:2] - np.asarray(tw.kin.pan_xy, float)[:2]
         phi = float(np.arctan2(rad[1], rad[0]))
         best = None
-        for tilt in sorted(np.arange(-44.0, 44.1, 4.0), key=abs):
+        for tilt in sorted(np.arange(-_TMAX(), _TMAX() + 0.1, 4.0), key=abs):
             for yaw in (phi + np.pi / 2, phi - np.pi / 2):
                 qa, ea, ta, ha = tw.kin.solve(p_hi, yaw, tilt, q0[:5], iters=80)
                 qb, eb, tb, hb = tw.kin.solve(p_lo, yaw, tilt, qa, iters=80)
@@ -399,6 +414,7 @@ class RealWorld:
           with nb["place"], the room the destination leaves for a piece held that way counts the same (see below).
         The jaw is set to the opening chosen. True when the gripper turned."""
         from ik_chess import arm as ARM
+        wrist_max_deg, margin_deg = _WMAX(wrist_max_deg), _MARG(margin_deg)
         tw, ses, nb = self.ses.twin, self.ses, self.nb
         q0 = np.asarray(ses.q_now(), float)
         t0, y0 = (float(v) for v in tw.kin.tilt_yaw_deg(q0[:5]))
@@ -412,7 +428,7 @@ class RealWorld:
         phi = float(np.arctan2(rad[1], rad[0]))
         near = sorted((1, -1), key=lambda sg: abs((phi + sg * np.pi / 2 - y0 + np.pi) % (2 * np.pi) - np.pi))     # the side that turns the gripper less first
         cands = [(0.0, y0 + float(np.radians(d))) for d in sorted(np.arange(-90.0, 90.1, 15.0), key=abs)]
-        cands += [(float(t), phi + sg * np.pi / 2) for t in sorted(np.arange(-44.0, 44.1, 4.0), key=abs) if abs(t) > 1e-9 for sg in near]
+        cands += [(float(t), phi + sg * np.pi / 2) for t in sorted(np.arange(-_TMAX(), _TMAX() + 0.1, 4.0), key=abs) if abs(t) > 1e-9 for sg in near]
         cols, later = [], []
         for k, (tilt, yaw) in enumerate(cands):
             if tilt != 0.0 and len([c for c in cols if c[0] != 0.0]) >= 4:
@@ -516,6 +532,7 @@ class RealWorld:
           else what keeps most.
         -> (best: (clearance m, tilt, yaw, joints at z_hi, at z_lo, jaw deg) or None when nothing reaches, the rows tried)."""
         from ik_chess import arm as ARM
+        wrist_max_deg, margin_deg = _WMAX(wrist_max_deg), _MARG(margin_deg)
         tw, ses = self.ses.twin, self.ses
         q0 = np.asarray(ses.q_now(), float)
         y0 = float(tw.kin.tilt_yaw_deg(q0[:5])[1])
@@ -531,7 +548,7 @@ class RealWorld:
         sides = ((1,) if rel > 0 else (-1,)) if abs(tg) >= 1.0 else \
             sorted((1, -1), key=lambda sg: abs((phi + sg * np.pi / 2 - y0 + np.pi) % (2 * np.pi) - np.pi))      # the side that turns the gripper less first
         cands = [(0.0, y0 + float(np.radians(d))) for d in sorted(np.arange(-90.0, 90.1, 15.0), key=abs)] if abs(tg) < 1.0 else []
-        cands += [(float(t), phi + sg * np.pi / 2) for t in sorted(np.arange(-44.0, 44.1, 4.0), key=lambda t: abs(t - tg))
+        cands += [(float(t), phi + sg * np.pi / 2) for t in sorted(np.arange(-_TMAX(), _TMAX() + 0.1, 4.0), key=lambda t: abs(t - tg))
                   if abs(t) > 1e-9 for sg in sides]
         cols = []
         for tilt, yaw in cands:

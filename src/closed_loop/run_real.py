@@ -403,6 +403,18 @@ def loop_args(p):
     p.add_argument("--look-frames", type=int, default=1, help="frames with a board pose taken per look, the median one is used "
                    "(the arm stands still: against a flickering detector). 3 on the real arm")
     p.add_argument("--look-retries", type=int, default=0, help="... and this many more frames when some gave no pose")
+    p.add_argument("--grasp-retries", type=int, default=0, help="real arm: after the close and the lift, a grasp the check calls missed "
+                   "(grasp_check) is opened and taken again over where the piece was just seen, this many times (2026-12-08)")
+    p.add_argument("--held-deg", type=float, default=1.5, help="grasp_check: the jaw stopped this far or more above its command holds "
+                   "the piece (12-08: held pawns 4 deg, knights 2.8-3.7; misses 0.2-0.4, and one thin knight grip 0.25 that still carried)")
+    p.add_argument("--jaw-ease-deg", type=float, default=2.0, help="real arm: a jaw stopped by a piece is then held this far past where it stopped, not at the full close (the gripper's overload limit, 12-08); 0 = off")
+    p.add_argument("--nadir-tall", default="", help="piece letters also read from above (nadir_look, the two views averaged) even with "
+                   "--no-nadir-look, e.g. QKB (2026-12-08: a bishop read from the side was 5.8 mm off)")
+    p.add_argument("--adjust-mm", type=float, default=0.0, help="play_loop: a piece the post-release look sees this far or more from its "
+                   "square's centre is picked up again and placed aiming that far the other way (2026-12-08, Jack; 0 = off)")
+    p.add_argument("--adjust-tries", type=int, default=2, help="... at most this many times per move")
+    p.add_argument("--recenter-mm", type=float, default=0.0, help="decisive: a piece read this far from where the hover stood is read "
+                   "once more from a hover over it before the descent (2026-12-08; 0 = off)")
     p.add_argument("--decisive", action="store_true", help="the real arm's way: the piece is read from the hover only, the gripper "
                    "turns once to level jaws at a tilt it can keep down to the grasp, one level above the piece, fewer looks, "
                    "looser tolerances, a short carry in the same orientation")
@@ -491,16 +503,46 @@ def near_squares(board, sq, reach=2.3, skip=()):
     return out
 
 
-def hover_checked(R, board, key, xy_scene, z, z_min):
-    """The runner's hover from where the arm stands (Session.hover_squares with from_here, the same plan, floor and jaw lock), with a
-    piece in the jaw: the plan is refused BEFORE anything moves if its way over the board takes the TCP under z_min above the board
-    top. The planner does not know of the held piece, and when it finds no way at the height asked it falls back to its lower
-    transit heights (92 and 80 mm: a held pawn's base would then pass through a queen)."""
+def floor_margin(ses, plan, floor):
+    """The plan's least TCP height over the hover floor the runner holds it to (m; under 0 Session.execute refuses it, nothing moves),
+    measured as real.safety.validate_trajectory does: the flat floor + the board plane's slope + the measured surface under the TCP."""
+    import copy
+    from real.safety import floor_at
+    lim = copy.copy(ses.base_lim)
+    lim.z_floor, lim.plane, lim.floor_extra = floor, ses.twin.plane_slope(), ses.twin.floor_extra()
+    tcp = ses.twin.tcp_of
+    return min(float(tcp(q[:5])[2] - floor_at(lim, tcp(q[:5]))) for q in np.asarray(plan.traj, float))
+
+
+def hover_checked(R, board, key, xy_scene, z, z_min=None):
+    """The runner's hover from where the arm stands (Session.hover_squares with from_here: the same plan, floor and jaw lock), planned
+    from the joints the arm was last COMMANDED to (RealWorld.q_plan, as every jog of the loop), not from the measured ones. With a
+    piece in the jaw (z_min): the plan is refused BEFORE anything moves if its way over the board takes the TCP under z_min above the
+    board top. The planner does not know of the held piece, and when it finds no way at the height asked it falls back to its lower
+    transit heights (92 and 80 mm: a held pawn's base would then pass through a queen).
+    2026-12-08 (stockfish13, 8...dxc4, the c4 pawn to the table): planned from the MEASURED joints, the carry started 12 mm under its
+    112 mm (the elbow 2.2 deg short of its goal with the pawn at that reach), at a pose the planner's IK does not reproduce: its first
+    ticks blended the arm into the IK's own pose for that point and the TCP dipped 7.5 mm more, 0.5 mm under the session's floor
+    (top_max + 83 mm = 120 mm): "trajectory rejected, nothing was moved" with the pawn in the jaw. From the command the same plan
+    starts at 112 mm and only rises (19 mm over that floor). A plan that still comes within 2 mm of the floor (an arm farther from its
+    command than q_plan takes) is not sent: the arm first rises straight up by the shortfall + 5 mm and plans again, once."""
     ses, w = R.ses, R.w
     L = ses.twin.L
-    q = ses.q_now()
-    plan = ses.twin.plan_hover(board, [key], q, z, False, xy={key: xy_scene})
-    if getattr(plan, "ok", True) and len(getattr(plan, "traj", ())):
+    king_clear = L.piece_height("king") + 0.006 + 0.004
+    floor = L.top_max + min(z, king_clear + 0.015) - 0.015            # as Session.hover_squares: the transit may dip below z
+    for again in (False, True):
+        q = w.q_plan()
+        plan = ses.twin.plan_hover(board, [key], q, z, False, xy={key: xy_scene})
+        if again or not (getattr(plan, "ok", True) and len(getattr(plan, "traj", ()))):
+            break
+        m = floor_margin(ses, plan, floor)
+        if m >= 0.002:
+            break
+        up = 0.002 - m + 0.005
+        z_now = float((inv(w.T_RB) @ w.T_R_tcp(np.asarray(q, float)[:5]))[2, 3])
+        getattr(ses, "out", print)(f"  the way to {key} comes {m * 1000:+.1f} mm over the runner's floor: {up * 1000:.0f} mm straight up first")
+        w.lift_clear(z_now + up)
+    if z_min is not None and getattr(plan, "ok", True) and len(getattr(plan, "traj", ())):
         low = None
         p0 = (inv(w.T_RB) @ w.T_R_tcp(np.asarray(q, float)[:5]))[:3, 3]
         for qq in np.asarray(plan.traj, float)[::3]:
@@ -511,11 +553,46 @@ def hover_checked(R, board, key, xy_scene, z, z_min):
             raise LoopAbort(f"the planner's way to {key} dips to {low * 1000:.0f} mm over the board: the held piece needs {z_min * 1000:.0f}")
         say = getattr(ses, "out", print)
         say(f"  carry at {z * 1000:.0f} mm" + ("" if low is None else f": lowest over the board {low * 1000:.0f} mm (the held piece needs {z_min * 1000:.0f})"))
-    king_clear = L.piece_height("king") + 0.006 + 0.004
-    ses.execute(plan, floor=L.top_max + min(z, king_clear + 0.015) - 0.015, lock=q[5])
+    ses.execute(plan, floor=floor, lock=q[5])
 
 
-def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=False, live=False, log_name="loop_log.json", crowd=False, z_tall=0.0):
+
+def grasp_check(a, ses, P):
+    """After the close and the lift (2026-12-08, Jack: "detect if you have grasped it after you close the gripper and lift it"):
+    -> (held, why). Held when the jaw stopped --held-deg or more above its command (12-08: held pawns 4-4.8 deg, knights 2.8-3.7;
+    misses 0.2-0.6). The jaw alone decides: a wrist look from the lifted pose cannot see the square, the closed jaws hang between the
+    camera and it (12-08: a bishop missed on d6 still stood there, the look saw nothing and called it held)."""
+    gap = float(np.degrees(ses.q_now()[5])) - P["close_deg"]
+    if gap >= a.held_deg:
+        return True, f"the jaw stopped {gap:.1f} deg above its command"
+    return False, f"the jaw stopped only {gap:.1f} deg above its command (a held piece stops it {a.held_deg:.1f} or more)"
+
+
+def jaw_holds(a, R, close_deg=None):
+    """After a safety stop (play_loop's retry, 2026-12-08): is a piece in the jaw? READ ONLY: nothing is commanded (after a stop the jaw
+    stays where it is; RealWorld.jaw_here would also re-send the arm's goals). -> (held: True / False, why); (None, why) without the
+    real jaw (the twin).
+      close_deg  the jaw's hold command of the hop that closed it (run_real.hop's res["close_deg"]): grasp_check's rule, the jaw
+                 stopped held_deg or more above it. (Every later plan locks the jaw at its reading, so a piece that slipped out
+                 leaves the jaw where it was: this can say "held" for a jaw that lost its piece, never "empty" for one that holds it.)
+      None       a stop of the runner's own move (Session.robot_move: its jaw commands are not known here): held when the reading lies
+                 between a jaw closed on nothing and the runner's release opening (12-08 joint logs: pieces held at -2.6 to +2.4 deg,
+                 the runner's releases and transits at 7.3 to 11.2, its misses at its close command).
+    A jaw standing open (6 deg or less under --open-deg) holds nothing."""
+    ses = R.ses
+    if ses.driver is None:
+        return None, "no jaw to read (twin)"
+    deg = float(np.degrees(ses.q_now()[5]))
+    if deg >= float(a.open_deg) - 6.0:
+        return False, f"the jaw stands open ({deg:.1f} deg)"
+    if close_deg is not None:
+        held, why = grasp_check(a, ses, dict(close_deg=float(close_deg)))
+        return held, f"{why} ({deg:.1f} against {float(close_deg):.1f} deg)"
+    held = -6.0 < deg < 7.0
+    return held, f"the jaw reads {deg:.1f} deg: {'a piece may be in it' if held else 'closed on nothing' if deg <= -6.0 else 'open'}"
+
+def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=False, live=False, log_name="loop_log.json", crowd=False, z_tall=0.0,
+        place_shift=None):
     """ONE piece with the wrist loop: from `square` (believed at `prior`, board frame, m; default the square's centre) to the square
     `to`; or, with drop = dict(xy: the planner's scene frame, z: the table there in the board frame), onto the table beside the
     board (a captured piece). The body of `pick` and `dry`, and play_loop.py's unit.
@@ -526,6 +603,8 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
       crowd      a full board: the jaw's heading at the pick and its opening at the release are chosen against the neighbours in
                  the runner's twin (RealWorld.orient_clear, release_deg). A piece with nothing within 2.3 squares goes as before.
       z_tall     the tallest other piece on the board (m): the carry goes high enough for the held piece's base to pass 15 mm over it
+      place_shift  board frame (m): the place aims this far from the centre of `to` (play_loop's adjustment: minus where the piece
+                 landed off the centre the time before, 2026-12-08)
     Never exits and never parks the arm: after a stop the arm stands lifted over the place of the stop.
     -> dict(ok, stage, why, board (after), post, error). stage, the last one begun: hover, pick (nothing touched yet), closed, lifted,
     carry, place (the piece is in the jaw), released, done."""
@@ -549,7 +628,10 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
         print(f"expected sag: {sag(prior) * 1000:.0f} mm over {square}" + (f", {sag(square_xy(to, w.s, hinge)) * 1000:.0f} mm over {to}" if to else "")
               + "; the hover, the lift and the carry are commanded that much higher")
     try:
-        ses.hover_squares(board, [square], max(0.092, h + 0.035) + sag(prior), xy={square: scene_xy(prior)}, from_here=from_here)
+        if from_here:                       # after another hop: from where that hop's last jog was commanded (hover_checked, 12-08)
+            hover_checked(R, board, square, scene_xy(prior), max(0.092, h + 0.035) + sag(prior))
+        else:
+            ses.hover_squares(board, [square], max(0.092, h + 0.035) + sag(prior), xy={square: scene_xy(prior)}, from_here=from_here)
     except PlanFailed as e:
         res["why"] = f"no hover over {square}: {e}"
         return res
@@ -571,7 +653,7 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
         if crowd and to is not None:
             # what the destination leaves for a grasp of a given tilt (RealWorld.orient_clear asks before it chooses): the release
             # clearance there; none where the arm cannot hold that tilt at the destination (the piece would be set down leaning)
-            dest0, nb_to = square_xy(to, w.s, hinge), names(near_squares(board, to, skip=(square,)))
+            dest0, nb_to = square_xy(to, w.s, hinge) + (0.0 if place_shift is None else np.asarray(place_shift, float)), names(near_squares(board, to, skip=(square,)))
             wide = 2 * (P.get("r_pad") or P["r_g"])
             rel_jaws = [float(P["open_deg"])] + [g for g in (gap_deg(wide + 0.014), gap_deg(wide + 0.009)) if g < P["open_deg"] - 1.0]
             want = getattr(a, "nb_want_mm", 5.0) / 1000
@@ -591,36 +673,89 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
         jr = w.jaw_here(P["open_deg"])
         w.record({"tag": "jaw_open", "t": round(time.time(), 3), "deg_cmd": P["open_deg"], "deg_read": round(float(np.degrees(ses.q_now()[5])), 2), **(jr or {})})
     w.start()
-    try:
-        res["stage"] = "pick"
-        pk = ctrl.pick(prior, letter, h, z_g, mode="loop", r_g=P["r_g"], r_pad=P.get("r_pad"))
-        print(f"pick: piece at {np.round(pk['piece_est'] * 1000, 1).tolist()} mm, v in the jaw {pk['v_est'] * 1000:+.1f} mm")
-        res["piece_xy"] = np.asarray(pk["piece_est"], float).round(5).tolist()
-        res["stage"] = "closed"
-        if live:
-            jr = w.jaw_here(P["close_deg"])
-            w.record({"tag": "jaw_close", "t": round(time.time(), 3), "deg_cmd": P["close_deg"], "deg_read": round(float(np.degrees(ses.q_now()[5])), 2),
-                      "q": np.round(np.asarray(ses.q_now(), float), 5).tolist(), **(jr or {})})
-            res["jaw_deg"] = round(float(np.degrees(ses.q_now()[5])), 2)
-            print(f"jaw closed: commanded {P['close_deg']:.1f} deg, reads {np.degrees(ses.q_now()[5]):.1f} deg"
-                  + ("" if jr is None else f"; the arm joints moved {np.abs(jr['arm_moved_deg']).max():.2f} deg while it closed"))
-            if a.jaw_gap_cal:
-                (d0, g0), (d1, g1) = [tuple(float(v) for v in s.split(":")) for s in a.jaw_gap_cal.split(",")]
-                deg = float(np.degrees(ses.q_now()[5]))
-                ctrl.gap_held = (g0 + (g1 - g0) * (deg - d0) / (d1 - d0)) / 1000
-                print(f"jaw stopped at {deg:.1f} deg: gap {ctrl.gap_held * 1000:.1f} mm (the piece axis {ctrl.gap_held * 500:.1f} mm from the fixed pad)")
-                d = ctrl.reclose_shift(ctrl.gap_held) if a.close_twice else None
-                if d is not None:                       # close twice (controller.reclose_shift)
-                    w.jaw_here(P["open_deg"])
-                    ctrl.shift_gentle(d)
-                    w.jaw_here(P["close_deg"])
+    ctrl.recenter_m = getattr(a, "recenter_mm", 0.0) / 1000
+    if letter in str(getattr(a, "nadir_tall", "") or "").upper():
+        # 2026-12-08: a tall piece read from the hover's side view lands off along the view (a bishop 5.8 mm on d6, missed): read it
+        # from above as well (nadir_look) and take the mean of the two views; the gate is wide, the side view is the suspect one here
+        ctrl.c.nadir_look, ctrl.c.fuse_views, ctrl.c.view_gate = True, True, 0.012
+    pk = grasp = None
+
+    def grasp_part():
+        """The pick, the close and the lift (with the grasp check's retries), then finish()."""
+        nonlocal prior, pk, grasp
+        for attempt in range(1 + (getattr(a, "grasp_retries", 0) if live else 0)):
+            if attempt:                     # a retry: the jaw opens over the square, the pick starts again from a hover over the piece
+                w.jaw_here(P["open_deg"])
+                w.record({"tag": "jaw_open", "t": round(time.time(), 3), "deg_cmd": P["open_deg"],
+                          "deg_read": round(float(np.degrees(ses.q_now()[5])), 2), "retry": attempt})
+            res["stage"] = "pick"
+            pk = ctrl.pick(prior, letter, h, z_g, mode="loop", r_g=P["r_g"], r_pad=P.get("r_pad"))
+            print(f"pick: piece at {np.round(pk['piece_est'] * 1000, 1).tolist()} mm, v in the jaw {pk['v_est'] * 1000:+.1f} mm")
+            res["piece_xy"] = np.asarray(pk["piece_est"], float).round(5).tolist()
+            res["stage"] = "closed"
+            if live:
+                jr = w.jaw_here(P["close_deg"])
+                w.record({"tag": "jaw_close", "t": round(time.time(), 3), "deg_cmd": P["close_deg"], "deg_read": round(float(np.degrees(ses.q_now()[5])), 2),
+                          "q": np.round(np.asarray(ses.q_now(), float), 5).tolist(), **(jr or {})})
+                res["jaw_deg"] = round(float(np.degrees(ses.q_now()[5])), 2)
+                print(f"jaw closed: commanded {P['close_deg']:.1f} deg, reads {np.degrees(ses.q_now()[5]):.1f} deg"
+                      + ("" if jr is None else f"; the arm joints moved {np.abs(jr['arm_moved_deg']).max():.2f} deg while it closed"))
+                held_at = float(np.degrees(ses.q_now()[5]))
+                if a.jaw_ease_deg > 0 and held_at - P["close_deg"] >= a.held_deg + 1.0:
+                    # 12-08 (the c7 pawn: the gripper's overload flag, Status 0x20, during the lift; LeRobot gives the gripper Overload_Torque
+                    # 25 % for 2 s and the close held 4 deg of squeeze): hold the piece a few deg past where it stopped the jaw, as the runner does
+                    w.jaw_here(held_at - a.jaw_ease_deg, seconds=0.3)
+                    Pc = dict(P, close_deg=held_at - a.jaw_ease_deg)
+                    print(f"jaw eased to {Pc['close_deg']:.1f} deg ({a.jaw_ease_deg:g} deg past the piece), reads {np.degrees(ses.q_now()[5]):.1f} deg")
+                else:
+                    Pc = P
+                res["close_deg"] = float(Pc["close_deg"])  # the jaw's hold command (play_loop's jaw test after a stop, 12-08)
+                if a.jaw_gap_cal:
+                    (d0, g0), (d1, g1) = [tuple(float(v) for v in s.split(":")) for s in a.jaw_gap_cal.split(",")]
                     deg = float(np.degrees(ses.q_now()[5]))
                     ctrl.gap_held = (g0 + (g1 - g0) * (deg - d0) / (d1 - d0)) / 1000
-                    print(f"closed twice after a {np.linalg.norm(d) * 1000:.1f} mm step toward the piece: gap {ctrl.gap_held * 1000:.1f} mm")
-        grasp = w.grasp_orientation()
-        w.move_tcp(ctrl.cmd_xy, pk["z_hover"] + ctrl.cmd_dz)      # + the height correction the pick ended with: a true lift
-        res["stage"] = "lifted"
+                    print(f"jaw stopped at {deg:.1f} deg: gap {ctrl.gap_held * 1000:.1f} mm (the piece axis {ctrl.gap_held * 500:.1f} mm from the fixed pad)")
+                    d = ctrl.reclose_shift(ctrl.gap_held) if a.close_twice else None
+                    if d is not None:                       # close twice (controller.reclose_shift)
+                        w.jaw_here(P["open_deg"])
+                        ctrl.shift_gentle(d)
+                        w.jaw_here(P["close_deg"])
+                        deg = float(np.degrees(ses.q_now()[5]))
+                        ctrl.gap_held = (g0 + (g1 - g0) * (deg - d0) / (d1 - d0)) / 1000
+                        print(f"closed twice after a {np.linalg.norm(d) * 1000:.1f} mm step toward the piece: gap {ctrl.gap_held * 1000:.1f} mm")
+            grasp = w.grasp_orientation()
+            w.move_tcp(ctrl.cmd_xy, pk["z_hover"] + ctrl.cmd_dz)      # + the height correction the pick ended with: a true lift
+            res["stage"] = "lifted"
+            if not live or not getattr(a, "grasp_retries", 0):
+                break
+            held, why = grasp_check(a, ses, Pc if live else P)
+            res.setdefault("grasp_checks", []).append(dict(held=held, why=why))
+            last = attempt >= a.grasp_retries
+            print(f"grasp check: {'held' if held else 'MISSED'}: {why}"
+                  + ("" if held else ("; no retries left" if last else f"; opening and taking it again (retry {attempt + 1} of {a.grasp_retries})")))
+            if held:
+                break
+            if letter == "N":
+                # back down to where the jaw closed before it opens: a knight held by its head after all (the jaw then closes almost to
+                # the command) is set down where it stood, not dropped from the lift
+                w.move_tcp(ctrl.cmd_xy, ctrl.z_g + ctrl.cmd_dz)
+                w.jaw_here(P["open_deg"])
+                w.move_tcp(ctrl.cmd_xy, pk["z_hover"] + ctrl.cmd_dz)
+            else:
+                # 12-08: any other piece the jaw says it missed is not in the jaw; opening it back down at the grasp height swung the
+                # moving jaw into the pawn standing beside it (d7, d5 knocked over). Open where the arm is, lifted clear of the board
+                w.jaw_here(P["open_deg"])
+            if last:                            # nothing in the jaw: stop before the carry (play_loop hands the move to the planner)
+                res["stage"] = "pick"
+                raise LoopAbort(f"the grasp missed {attempt + 1} times ({why})")
+            prior = np.asarray(pk["piece_est"], float)     # the next hover stands over where the piece was read, not the square's centre
         board2.remove_piece_at(chess.parse_square(square))
+        finish()
+
+    def finish():
+        """From the lift on, the piece in the jaw: the carry, the place, the release (and the look after it). Every way here starts with
+        a straight lift (lift_clear, RealWorld.carry, the runner's hover from where the arm stands), so it may begin wherever a stop
+        left the held piece: it is also a stopped hop's continuation (res["resume"]: play_loop's retry, 2026-12-08)."""
         over = (z_g + z_tall + getattr(a, "carry_over_mm", 15.0) / 1000) if z_tall else 0.0     # the held piece's base over the tallest piece on the board
         if drop is not None:
             # a captured piece: the planner's hover over the table point, straight down, open, straight up. No vision there: the
@@ -641,7 +776,7 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
             print(f"set down on the table at {np.round(np.asarray(drop['xy'], float) * 1000).tolist()} mm (the planner's frame), TCP {z_d * 1000:.0f} mm over the board top")
             res.update(ok=True, stage="done", board=board2)
             return res
-        dest = square_xy(to, w.s, hinge)
+        dest = square_xy(to, w.s, hinge) + (0.0 if place_shift is None else np.asarray(place_shift, float))
         z_c = max(0.092, z_g + 0.07, over) + max(sag(prior), sag(dest))
         res["stage"] = "carry"
         # (the short carry measures from where the grasp point stands: the grasp bias and the loop's corrections put it up to 8 mm
@@ -681,31 +816,48 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
         print("post-release look:", post)
         board2.set_piece_at(chess.parse_square(to), pc)
         res.update(ok=True, stage="done", board=board2, post=post)
-    except LoopAbort as e:
-        held = res["stage"] in ("closed", "lifted", "carry", "place")
-        print(f"loop stopped: {e}; lifting straight up" + ("" if log_name != "loop_log.json" else ", then the runner parks the arm")
-              + (" (the jaw may hold the piece: support it)" if ctrl.held or held else ""))
-        res["why"] = str(e)
-        w.lift_clear(max(0.092, h + 0.035) + sag(prior))
-    except Exception as e:
-        # anything else (a bug of the loop's own: the third real pick died in the frame annotation and left the arm in the air
-        # over e4 with the torque on): lift and let the runner park the arm. NOT after a safety stop of the runner's: the arm holds.
-        import traceback
-        traceback.print_exc()
-        res["error"], res["why"] = e, f"{type(e).__name__}: {e}"
-        if type(e).__name__ in ("SafetyAbort", "EStopped", "EStop") or os.path.exists("ESTOP"):
-            raise
-        print(f"loop failed ({type(e).__name__}); lifting straight up"
-              + (" (the jaw may hold the piece: support it)" if ctrl.held or res["stage"] in ("closed", "lifted", "carry", "place") else ""))
+
+    def guarded(part):
+        res.pop("resume", None)
+        res["error"] = res["why"] = None    # a continuation starts clean (the stop before it is in play_loop's row)
         try:
+            part()
+        except LoopAbort as e:
+            held = res["stage"] in ("closed", "lifted", "carry", "place")
+            print(f"loop stopped: {e}; lifting straight up" + ("" if log_name != "loop_log.json" else ", then the runner parks the arm")
+                  + (" (the jaw may hold the piece: support it)" if ctrl.held or held else ""))
+            res["why"] = str(e)
             w.lift_clear(max(0.092, h + 0.035) + sag(prior))
-        except Exception:
+        except Exception as e:
+            # anything else (a bug of the loop's own: the third real pick died in the frame annotation and left the arm in the air
+            # over e4 with the torque on): lift and let the runner park the arm. NOT after a safety stop of the runner's: the arm holds.
+            import traceback
             traceback.print_exc()
-    finally:
-        w.nb = None
-        json.dump(ctrl.log, open(os.path.join(R.out, log_name), "w"), indent=1, default=lambda x: x.tolist() if hasattr(x, "tolist") else str(x))
-        print(f"{len(ctrl.log)} looks, {ctrl.fails} without a board pose; frames and log in {R.out}")
-    return res
+            res["error"], res["why"] = e, f"{type(e).__name__}: {e}"
+            if type(e).__name__ in ("SafetyAbort", "EStopped", "EStop") or os.path.exists("ESTOP"):
+                # 2026-12-08 (stockfish13: a refused carry with the c4 pawn in the jaw, then play_loop's retry started the move over and
+                # hovered to pick that pawn again): the stop goes up with what the hop had done (e.hop_res = res: its stage, the jaw's
+                # hold command) and, the piece in the jaw, how to go on from where the arm holds it (res["resume"]: the carry and the
+                # place again, from a straight lift). Nothing here moves the arm; play_loop decides (never after an e-stop).
+                if "nothing was moved" not in str(e):
+                    w.last_plan_end = None       # the replayer stopped the arm on its way: the last plan's end is not its goal any more
+                if pk is not None and res["stage"] in ("closed", "lifted", "carry", "place"):
+                    res["resume"] = lambda: guarded(finish)
+                e.hop_res = res
+                raise
+            print(f"loop failed ({type(e).__name__}); lifting straight up"
+                  + (" (the jaw may hold the piece: support it)" if ctrl.held or res["stage"] in ("closed", "lifted", "carry", "place") else ""))
+            try:
+                w.lift_clear(max(0.092, h + 0.035) + sag(prior))
+            except Exception:
+                traceback.print_exc()
+        finally:
+            w.nb = None
+            json.dump(ctrl.log, open(os.path.join(R.out, log_name), "w"), indent=1, default=lambda x: x.tolist() if hasattr(x, "tolist") else str(x))
+            print(f"{len(ctrl.log)} looks, {ctrl.fails} without a board pose; frames and log in {R.out}")
+        return res
+
+    return guarded(grasp_part)
 
 
 def main():
