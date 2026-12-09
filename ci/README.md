@@ -46,6 +46,10 @@ Both are needed: either alone still gave a different grasp trajectory on the AVX
 Every pytest session prints a `hw:` header (CPU model and flags, numpy SIMD targets, BLAS core, mujoco, libc, the pins): bucket any future flake by it. Pass `-q` and the header is hidden; use `--no-header`-free runs when you need it.
 Pinned code is NOT bit-identical to an unpinned run, to a different numpy/scipy/OpenBLAS version, or to your own machine.
 
+## Nightly jitter check (#556, tracking issue #586)
+
+`.github/workflows/jitter.yml` (09:30 UTC and dispatch; report-only, never a required check) re-runs the fast tier with `IK_JITTER=<seed>:<amp>`, a tiny perturbation of the sim's START pose (`world.start_jitter`; unset = byte-identical, only the sim reads it), for seed 1 each night (manual dispatch defaults to seeds 1 2 3; 3 nightly seeds only after a week of seed-1 nights shows the flip rate is worth it), and compares per-test OUTCOMES with the un-jittered run (main's push `tests` run when its head SHA matches, else its own un-jittered pass) with `ci/jitter_report.py`. A test whose outcome flips has zero margin. It posts one comment on #586, only when something flips. Amplitude ladder when a night is clean: `gh workflow run jitter.yml -f amp=1e-6`, then `-f amp=1e-4`. Phase 1 compares outcomes only; millimetre spreads are not parsed.
+
 ## Parity: GitHub vs the local machine
 
 Same Python (3.12), numpy 2.2.6, scipy 1.18.1, mujoco 3.12.0 (ci/requirements-ci.txt matches the team venv); the GitHub runner has a different CPU and BLAS, no GPU, osmesa instead of EGL, and torch is the CPU build. Differences found when the GitHub gate was first run (2026-12-05):
