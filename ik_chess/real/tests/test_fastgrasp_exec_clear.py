@@ -1,0 +1,36 @@
+"""#597: the EXECUTED path of a fast move must not touch a standing piece, with the goal clamp and the servo's lag in the loop.
+scripts/long_arm/fastgrasp_exec_clear.py plans the move on the long rig's config (the real twin), runs it through the real Session / Replayer
+against a clamped, frictional servo plant, and recomputes the twin's clearance at every tick of the planned rows and of the measured joints.
+e7e5 (the pawn on e7 stands in front of the king on e8): planned +2.76 mm, executed -2.73 mm (switches off) / -3.25 mm (on) at the lift-off,
+jaw against the king (12-08, before the slow lift-off). The plant's constants come from one rig number (g1), see the script: this is 'if the arm
+behaves like that', not a rig measurement. Needs hardware/ (the long twin): ci-run extra_paths=hardware."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+SCRIPT = ROOT / "scripts" / "long_arm" / "fastgrasp_exec_clear.py"
+pytestmark = pytest.mark.skipif(not (ROOT / "calib" / "piece_profiles_long.json").exists(), reason="needs the long rig's wooden-set profiles")
+
+
+def _run(tmp_path, move, variant):
+    out = tmp_path / f"{move}_{variant}.jsonl"
+    r = subprocess.run([sys.executable, str(SCRIPT), "--workers", "1", "--only", move, "--variants", variant, "--out", str(out)],
+                       cwd=ROOT, capture_output=True, text=True, timeout=900)
+    assert out.exists(), r.stdout[-1500:] + r.stderr[-1500:]
+    rec = json.loads(out.read_text().splitlines()[0])
+    assert "error" not in rec, rec["error"] + rec.get("tb", "")
+    return rec
+
+
+@pytest.mark.parametrize("variant", ["on"])
+def test_e7e5_executed_path_keeps_clear_of_the_king_on_e8(tmp_path, variant):
+    rec = _run(tmp_path, "e7e5", variant)
+    assert "refused" not in rec, rec.get("refused")
+    c = rec["clearance_mm"]["nonflat"]
+    assert c["planned_mm"] > 0.0, f"the PLANNED path touches something: {c}"
+    assert c["executed_mm"] >= 0.0, (f"the EXECUTED path goes {c['executed_mm']} mm (planned {c['planned_mm']}) at the lift-off: "
+                                      f"{rec['worst_executed_nonflat']}; peak lag {rec['peak_lag_deg']} deg")

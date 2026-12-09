@@ -486,7 +486,7 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
             if not band.fits(*[q[4] for q in qa + qb + qc]):
                 WHY.append(f"{tag}: roll outside {band}")
                 continue
-            rows_b, kinds_b = _place_rows(qa[-1], qb, qc, g_deep, g_open)
+            rows_b, kinds_b = _place_rows(qa[-1], qb, qc, g_deep, g_open, n_col=nb1)
             worst = _clear(tw, rows_b, kinds_b, ign, held=name, rel=rel)
             if worst is not None:
                 w4 = worst[3] or ("?", "?", "?", "?")
@@ -619,9 +619,15 @@ def _pick_rows(q_s, qa, n_hover, n_a, g_open, g_deep, g_hold, name, g_pre=None):
     return np.array(rows), kinds, ck
 
 
-def _place_rows(qg, qb, qc, g_deep, g_open):
+def _place_rows(qg, qb, qc, g_deep, g_open, n_col=None):
     """Sections B (lift, carry, down) and C (retreat) timed, with the settle and the release between: (ticks (n, 6), kinds)."""
-    B = _section([qg] + qb)
+    if COLUMN_DPS > 0 and n_col and 0 < n_col < len(qb):         # #597: the same slow column onto the place (n_col: the waypoint over the target)
+        wps = [qg] + list(qb)
+        B1 = _section(wps[:n_col + 1])
+        B2 = _section(wps[n_col:], vmax=np.minimum(VMAX, np.radians(COLUMN_DPS) * 0.97))
+        B = np.r_[B1, np.repeat(B1[-1:], max(1, int(HOVER_HOLD_S / DT)), axis=0), B2[1:]]
+    else:
+        B = _section([qg] + qb)
     C = _section([qb[-1]] + qc, t_min=0.3)
     n_settle = max(1, int(SETTLE_S / DT))
     n_open = max(2, int(np.ceil(max(g_open - g_deep, 0.05) / OPEN_RATE / DT)))
