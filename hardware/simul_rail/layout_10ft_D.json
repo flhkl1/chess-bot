@@ -1,7 +1,8 @@
 {
  "variant": "10ft-D",
- "rev": 8,
+ "rev": 9,
  "changelog": [
+  "rev 9 (2026-12-08, geom10; main): `camera_assumption.reading_rule` written down (the board is READ only at its reading station with the arm at the stock rest; slide stations are for reaching, not reading; cameras unchanged; re-run if the real FOV is narrower than 81 deg) and `travel.driver_stroke_mm` 2605.8 with its reason (travel stroke 2615.8 minus the driver's 10 mm home backoff; the travel itself did NOT change since rev 5). No geometry change.",
   "rev 8 (2026-12-08, geom10): plank width 152.4 (6 in rip, matches the cut list; y +-76.2, was 150; nothing in the platform used the 150, reach numbers unchanged); saddle_note corrected (saddles are 124 + 400k, 160.8 mm from the nearest seam); camera optics named in `camera_assumption` (81 deg horizontal over 1920 px, UNCONFIRMED until the user names the camera models, #400 H); parked-arm occlusion results are in the PR comments (arm at the stock rest). No reach, station or slot number changes.",
   "rev 7 (2026-12-08, geom10): option R block corrected by carriage (belt z 12, range 10.5..13.7; anchor post z follows; three failed part checks recorded; still adopted = false). No other change.",
   "rev 6 (2026-12-08, geom10): FREEZE CANDIDATE content: ALL 8 BOARDS SLIDE +19 mm in x (centres 586/1224/1862/2500; end margins 332 left, 294 right) so the +-105 deg slot wedge still holds 34 slots per left end side; pan limit +-105 deg in ONE constant (platform.pan_limit_deg; slot wedge tan 15 deg, left-end slots re-laid), table_top_z_world 760.4 (table agent: 29-1/2 in legs + 7/16 in OSB), idler spacers (one M5 insert each), servo cradle holes (3 x M4), rear truck towers (carriage rev 5).",
@@ -337,6 +338,8 @@
    2798.0
   ],
   "stroke_mm": 2615.8,
+  "driver_stroke_mm": 2605.8,
+  "driver_stroke_note": "src/robot/carriage_driver.py CarriageConfig.for_layout: homing stalls at the c_lo stop, backs off home_backoff_mm (10) and defines x = 0 there, so the far stop is at x = stroke_mm = 2615.8 - 10 = 2605.8. This is the home backoff, NOT the soft margins (soft_margin_mm 20 only shortens the far soft limit to 2585.8). The platform-centre travel 134.2..2750.0 (stroke 2615.8) is unchanged since rev 5.",
   "rule": "platform centre: tube end + 30 mm stop + truck extent (rear truck -104.2, front +268.0); pan axis = platform centre + pan_axis_offset"
  },
  "boards": [
@@ -1992,6 +1995,7 @@
    1920,
    1080
   ],
+  "reading_rule": "The board is READ (all 64 squares and piece tops) only at its reading station (platform x = station_platform_x) with the arm parked at the stock SO-101 rest; at that position both cameras of the row see every square and piece top (parked-arm occlusion run, rev 8). Slide stations are for reaching, not for reading. Camera positions stay as listed. If the real FOV (#400 H) is narrower than 81 deg, re-run the coverage and parked-arm checks.",
   "status": "UNCONFIRMED: option C's assumption (81 deg horizontal over 1920 px); the user has not named the camera models (#400 H). Every coverage and occlusion number depends on it."
  },
  "cameras": [
