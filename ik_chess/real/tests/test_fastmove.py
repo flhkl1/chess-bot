@@ -313,7 +313,7 @@ class _Cl:
     def visible_range(self):
         return self.margin
 
-    def min_dist(self, q, ignore=(), detail=False):
+    def min_dist(self, q, ignore=(), detail=False, exact=False):
         self.calls += 1
         true = np.inf if self.x is None else abs(self.x - float(q[0])) - 0.005
         d = true if true < self.margin else (1.0 if self.floor_cap is None else self.floor_cap)
@@ -351,7 +351,7 @@ def test_clear_with_no_visible_range_checks_every_tick():
     class Blind:
         calls = 0
 
-        def min_dist(self, q, ignore=(), detail=False):
+        def min_dist(self, q, ignore=(), detail=False, exact=False):
             Blind.calls += 1
             return (1.0, None) if detail else 1.0
 
@@ -371,7 +371,7 @@ class _HeldCl:
     def visible_range(self):
         return self.margin
 
-    def min_dist(self, q, held=None, rel=None, ignore=(), detail=False, held_seen=False):
+    def min_dist(self, q, held=None, rel=None, ignore=(), detail=False, held_seen=False, exact=False):
         if held is None:
             self.plain_calls += 1
             return (1.0, None) if detail else 1.0
