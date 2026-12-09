@@ -238,13 +238,13 @@ def test_carriage_boxes_ride_with_the_carriage_in_the_scene():
     J = m.load()
     Lb, _ = rail_bwood.build(m.compat_bwood(J), 1)
     cb = m.carriage_boxes(J)
-    assert len(cb) == 24 and Lb.carriage_boxes == ()
+    assert len(cb) == 20 and Lb.carriage_boxes == ()
     plain = scene.build(Lb, with_pieces=False, arm="ext:140,150")
     withb = scene.build(Lb.with_(carriage_boxes=cb), with_pieces=False, arm="ext:140,150")
     mp, mw = (x[0] if isinstance(x, tuple) else x for x in (plain, withb))
     assert not [g for g in range(mp.ngeom) if (mujoco.mj_id2name(mp, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("r0_cb")]
     ids = [g for g in range(mw.ngeom) if (mujoco.mj_id2name(mw, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("r0_cb")]
-    assert len(ids) == 24
+    assert len(ids) == 20
     d = mujoco.MjData(mw)
     jq = mw.joint("r0_rail").qposadr[0]
     mujoco.mj_forward(mw, d)
