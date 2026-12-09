@@ -3,6 +3,7 @@ Every check names what it protects; a failure here means the drawings, the sim a
 import importlib.util
 import itertools
 import json
+import math
 import pytest
 from pathlib import Path
 
@@ -239,13 +240,13 @@ def test_carriage_boxes_ride_with_the_carriage_in_the_scene():
     J = m.load()
     Lb, _ = rail_bwood.build(m.compat_bwood(J), 1)
     cb = m.carriage_boxes(J)
-    assert len(cb) == 20 and Lb.carriage_boxes == ()
+    assert len(cb) == 22 and Lb.carriage_boxes == ()
     plain = scene.build(Lb, with_pieces=False, arm="ext:140,150")
     withb = scene.build(Lb.with_(carriage_boxes=cb), with_pieces=False, arm="ext:140,150")
     mp, mw = (x[0] if isinstance(x, tuple) else x for x in (plain, withb))
     assert not [g for g in range(mp.ngeom) if (mujoco.mj_id2name(mp, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("r0_cb")]
     ids = [g for g in range(mw.ngeom) if (mujoco.mj_id2name(mw, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("r0_cb")]
-    assert len(ids) == 20
+    assert len(ids) == 22
     d = mujoco.MjData(mw)
     jq = mw.joint("r0_rail").qposadr[0]
     mujoco.mj_forward(mw, d)
@@ -290,7 +291,7 @@ def test_file_boxes_match_the_stl_bounds_of_the_printed_parts():
 
 # ---- one file, no drift: the same pin sits in tests/test_rail_stops.py of the software-constants PR (#596), which carries a COPY of this file until #594 lands ----
 PIN_REV = 13
-PIN_SHA256 = "1a71be104c812a9e0a3928ea51a21f2213a8fcfd22f4a17e9b0c0b4ada4c6cf6"
+PIN_SHA256 = "b7fed5b7f6e6b2f883d6e43d76dd2a4f6dfd2fa076ead886d8b918375aac33e6"
 PIN_DRIVER_STROKE_MM = 2605.8          # CarriageConfig.for_layout().stroke_mm = travel.stroke_mm - home_backoff_mm (10)
 
 
@@ -409,21 +410,34 @@ def test_servo_cradle_is_open_to_the_plank_and_the_carry_base_matches():
     assert L["captured_slots"]["carry_base_above_plank_mm"] - cr["height_above_plank_max"] == 20.0
 
 
-def test_cable_loop_and_bungee_post_are_stated_as_not_placed_with_a_placeholder_envelope():
-    """Audit 3 S10: no source places them yet; the file says so and gives the placeholder envelope behind the Pi box (125 mm or more behind anything the arm reaches)."""
+def test_cable_loop_and_bungee_post_have_positions_and_collision_boxes():
+    """Audit 3 S10 (main: real parts get positions): carriage's placeholder envelope behind the Pi box is the design position, in the file and in the carriage box list (loop + post)."""
     n = L["platform"]["mast"]["cable_loop_and_bungee_post"]
-    assert n["in_collision_boxes"] is False and "not placed by any source" in n["note"] and "x -360..-259" in n["note"]
+    v = n["envelope"]
+    assert n["in_collision_boxes"] is True and (v["x0"], v["x1"], v["y0"], v["y1"], v["z0"], v["z1"]) == (-360.0, -259.0, -100.0, 100.0, 0.0, 200.0)
+    assert v["x1"] <= L["platform"]["mast"]["pi_box"]["x0"] + 1e-6 or v["x1"] <= -258.7 + 1e-6        # behind the Pi box rear face
+    m = _loader()
+    J = m.load()
+    full = m.carriage_boxes(J)
+    without = m.carriage_boxes(J, tuple(p for p in ("plank", "cradle", "mast", "head", "pi", "towers", "dc", "foot", "camera_bodies", "trucks")))
+    loop = full[len(without):]
+    assert len(full) == len(without) + 2 == 22 and len(loop) == 2
+    dx = m.BASE_TO_PAN_MM - J["platform"]["pan_axis_offset"]
+    for b in loop:
+        assert abs(b[1] - ((v["x0"] + v["x1"]) / 2 + dx) * 1e-3) < 1e-9 and abs(b[2]) < 1e-9 and b[4] == 0.0505 and b[5] == 0.1
 
 
 def test_lens_is_at_the_bottom_of_the_camera_bodies_and_the_lens_table_is_monotone():
     """Audit 3 S2: lens z 676 (not 700 inside the head plate); a wider lens or a taller mast; the table lists the lens height for 70.4 (C920), 78 and 81 deg."""
     ca, bodies = L["camera_assumption"], L["platform"]["mast"]["camera_bodies"]
     assert all(c["z_above_table"] == 676.0 == bodies["z0"] for c in L["cameras"]) and ca["lens_z_above_table"] == 676.0
-    assert ca["min_hfov_deg_overall"] >= 88.0 and ca["recommended_hfov_deg"] >= ca["min_hfov_deg_overall"] + ca["hfov_margin_deg"] - 1
+    assert ca["min_hfov_deg_overall"] >= 88.0 and ca["mount_error_deg"] == 2.0
+    assert ca["required_hfov_deg"] == math.ceil(ca["min_hfov_deg_overall_with_mount_error"]) and ca["required_hfov_deg"] > ca["min_hfov_deg_overall"] + 3 and ca["required_hfov_deg"] <= 100
     T = ca["lens_height_table"]["hfov_deg"]
     assert sorted(T, key=float) == ["70.4", "78", "81"]
     z = [T[k]["all_sets_min_lens_z_above_table_mm"] for k in ("70.4", "78", "81")]
     assert z[0] > z[1] > z[2] > 676.0                       # a narrower lens needs a taller mast
+    assert all(T[k]["all_sets_min_lens_z_above_table_mm"] > T[k]["all_sets_min_lens_z_no_mount_error_mm"] for k in T)       # the +-2 deg mounting error costs mast height
     for k in T:
         assert T[k]["wood_war_admiral_44"]["min_lens_z_above_table_mm"] >= T[k]["kripner"]["min_lens_z_above_table_mm"]
 

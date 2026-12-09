@@ -115,7 +115,7 @@ def platform_boxes(J, platform_x):
 BASE_TO_PAN_MM = 38.8        # so101_long.xml: the shoulder-pan axis is 38.8 mm ahead of the arm base origin (carriage rev 4); the sim's carriage body origin is the base origin
 
 
-def carriage_boxes(J, parts=("plank", "cradle", "mast", "head", "pi", "towers", "dc", "foot", "camera_bodies", "trucks")):
+def carriage_boxes(J, parts=("plank", "cradle", "mast", "head", "pi", "towers", "dc", "foot", "camera_bodies", "trucks", "loop")):
     """Collision boxes that RIDE with the carriage, for `Layout.with_(carriage_boxes=...)` (scene.build adds them to the carriage body, so they move with the rail joint).
     Frame: the carriage body = the arm base origin; x ahead along the rail (the arm faces +x), z above the platform top (62 mm over the table). Metres, ('box', cx, cy, z0, hx, hy, hz).
     Trucks are left out on purpose (they hang between the tubes, below anything the arm or a piece can touch, and would collide with the static tubes). The arm's -2.5 deg base yaw
@@ -166,4 +166,9 @@ def carriage_boxes(J, parts=("plank", "cradle", "mast", "head", "pi", "towers", 
             for sgn in (-1, 1):
                 ys = sorted((sgn * w["abs_y"][0], sgn * w["abs_y"][1]))
                 box(tx - w["len"] / 2, tx + w["len"] / 2, ys[0], ys[1], w["z"][0], w["z"][1])
+    if "loop" in parts:                                    # the cable loop and the bungee post (audit 3 S10): carriage's placeholder envelope behind the Pi box, above the plank
+        e = m["cable_loop_and_bungee_post"]
+        v = e["envelope"]
+        for _ in range(2):                                 # the loop, then the post (same envelope until carriage gives the post's own size)
+            box(v["x0"], v["x1"], v["y0"], v["y1"], e["box_z_from"], v["z1"])
     return tuple(out)

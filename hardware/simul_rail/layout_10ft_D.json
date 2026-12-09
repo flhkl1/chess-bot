@@ -2,9 +2,9 @@
  "variant": "10ft-D",
  "rev": 13,
  "rev_label": "rev 13",
- "result_record_rule": "Every result, sheet and guide caption takes its rev from THIS field (rev_label) and records the layout file's sha256 too: two contents may share a rev only if no run used the first (audit 3 N10).",
+ "result_record_rule": "Every result, sheet and guide caption takes its rev from THIS field (rev_label) and records the layout file's sha256 too: a change after any run has used the file bumps the rev, text-only changes included (main, audit 3 N10).",
  "changelog": [
-  "rev 13 (2026-12-09, geom10; audit 3 + main): S2 the lens is at its true z 676 (the bottom of the camera bodies, not 700 inside the head plate): minimum horizontal FOV recomputed (88.7 deg overall at the 112 mm king; recommended_hfov_deg adds a 2 deg margin) and camera_assumption.lens_height_table lists the lens height needed for 70.4 (C920), 78 and 81 deg. S4 the servo cradle is OPEN to the plank (carriage option a: servo top 39.6 above the plank, inside the 40 mm box; carry base stays 60; no change for reach10). S5 slot `executed_proven` is gone: `radius_inside_executed_window` is the geometry flag and `executed_status` is read from hardware/simul_rail/executed_slots.json (named run; every slot 'pending' until reach10's rev 11 run 12480 is posted). S10 the cable loop and bungee post are stated as not placed (carriage) with a placeholder envelope. S12 the 18 slots 5.0 mm from a board edge are listed (captured_slots.slots_near_a_board_edge) with the finger clearance they need pending reach10. N8 graveyard_for requires pool=. N10 rev_label and result_record_rule. NO slot, board, station or travel number moved since rev 12.",
+  "rev 13 (2026-12-09, geom10; audit 3 + main): S2 the lens is at its true z 676 (the bottom of the camera bodies, not 700 inside the head plate; the post is 632 mm so the head bottom is at 697, carriage N3): minimum horizontal FOV recomputed (88.7 deg bare at the 112 mm king) and camera_assumption.lens_height_table lists the lens height needed for 70.4 (C920), 78 and 81 deg. S4 the servo cradle is OPEN to the plank (carriage option a: servo top 39.6 above the plank, inside the 40 mm box; carry base stays 60; no change for reach10). S5 slot `executed_proven` is gone: `radius_inside_executed_window` is the geometry flag and `executed_status` is read from hardware/simul_rail/executed_slots.json (named run; every slot 'pending' until reach10's rev 11 run 12480 is posted). S10 the cable loop and bungee post get positions (carriage's placeholder envelope behind the Pi box) and 2 collision boxes (22 carriage boxes). S2 also: the requirement survives +-2 deg camera yaw and pitch mounting error (required_hfov_deg, whole degrees, beside the bare 88.7). S12 the 18 slots 5.0 mm from a board edge are listed (captured_slots.slots_near_a_board_edge) with the finger clearance they need pending reach10. N8 graveyard_for requires pool=. N10 rev_label and result_record_rule. NO slot, board, station or travel number moved since rev 12.",
   "rev 12 (2026-12-08, geom10; main's decisions after rev 11; tolerance confirmed by main and reference roles stated, text only, before any run used the file): GEOMETRY UNCHANGED since rev 11 (same boards, stations, slots, travel). (1) T2a/T2b stay LOOSE (main): the far-limit localization is now a NAMED physical test in camera_assumption.far_limit_localization_test with a sim check (tools/check_far_limit_localization_10ft_D.py); fallback = mount T2a/T2b and take a capacity option. (2) The spare-queen pool colour convention is written down: R{row}POOL n 0, 1 = WHITE queens, n 2, 3 = BLACK queens (software: Layout.spare_pool / spare_per_colour in #596). Relabel sheets to rev 12.",
   "rev 11 (2026-12-08, geom10; audit 2 + reach10 + carriage rev 5f; DRAFT, slot field NOT final): driver soft range in the file (travel.driver, commandable_*), stations/slots inside it; platform.base_yaw_deg (-2.5, worst-case sign) read by the sim; NEAR 78 (truck wall bottom z 22 cannot lift; trade in board_near_edge_note); pad 45 / pitch 57, slots clear of the OSB seam, explicit slot z 0, carry constants (60 mm, 0.20..0.35 m); T2a/T2b loose spares; real king heights and min FOV per set (87.8 overall); boxes: cradle 48 wide, mast foot, camera bodies, truck outer walls, belt posts (top 41, static); idler z, tower slots, plank thickness range from carriage rev 5f; radius window PENDING.",
   "rev 10 (2026-12-08, geom10; carriage rev 5d via main): 5 V converter on the post's rear face as COLLISION boxes (mast.dc_converter): DDR-60G-5 envelope (plate + rail + converter, x -268.1..-202.7, y +-46, z 195..285) and the RSD-60G-5 (Pi 5) alternative (x -234.7..-202.7, y +-64, z 210..270); both are in carriage_boxes so reach10's executed runs check the arm's clearance to them; the Pi box was already there. No other change.",
@@ -217,8 +217,21 @@
     "source": "rev3_parts.mast_foot bounds (carriage); z = plank top to plank top + 36"
    },
    "cable_loop_and_bungee_post": {
-    "in_collision_boxes": false,
-    "note": "The cable loop (radius 100 mm) and its bungee post are not placed by any source (D step 10 gives a radius only); carriage will place them in the rear dead zone behind the Pi box, outside the arm's reach (pan limit 105 deg, nothing of the arm gets behind platform x -134), and a box is added when they are designed. Placeholder envelope if wanted: x -360..-259 (platform frame, behind the Pi box rear face -258.7), y -100..100, z 0..200 above the table; it moves with the platform and is 125 mm or more behind anything the arm reaches."
+    "in_collision_boxes": true,
+    "design_position": "carriage's placeholder envelope behind the Pi box (the design position until carriage places them: D step 10 gives only the loop radius, 100 mm; nothing of the arm gets behind platform x -134, pan limit 105 deg)",
+    "envelope": {
+     "x0": -360.0,
+     "x1": -259.0,
+     "y0": -100.0,
+     "y1": 100.0,
+     "z0": 0.0,
+     "z1": 200.0,
+     "frame": "platform x, y; z above the TABLE"
+    },
+    "box_z_from": 62.0,
+    "box_note": "the sim boxes cover the envelope above the plank top (z 62..200): below it the plank and the table side are not touched by the arm",
+    "bungee_post_box": "the same envelope until carriage gives the post's own size (the post stands inside the loop)",
+    "note": "Real parts, so they have positions (main). If the arm's sweep hits them the final re-run finds out; the envelope moves with the platform and is 125 mm or more behind anything the arm reaches (carriage)."
    },
    "camera_bodies": {
     "size": [
@@ -2638,7 +2651,8 @@
      "R1B0",
      "R2B0"
     ],
-    "min_hfov_deg": 86.7
+    "min_hfov_deg": 86.7,
+    "min_hfov_deg_with_mount_error": 92.0
    },
    "dgt_plastic_95": {
     "king_mm": 95.0,
@@ -2646,14 +2660,16 @@
      "R1B1",
      "R2B2"
     ],
-    "min_hfov_deg": 86.7
+    "min_hfov_deg": 86.7,
+    "min_hfov_deg_with_mount_error": 92.0
    },
    "wood_war_admiral_44": {
     "king_mm": 112.0,
     "boards": [
      "R1B2"
     ],
-    "min_hfov_deg": 88.7
+    "min_hfov_deg": 88.7,
+    "min_hfov_deg_with_mount_error": 94.0
    },
    "polyhaven_staunton": {
     "king_mm": 63.0,
@@ -2661,93 +2677,115 @@
      "R1B3",
      "R2B1"
     ],
-    "min_hfov_deg": 82.8
+    "min_hfov_deg": 82.8,
+    "min_hfov_deg_with_mount_error": 88.4
    },
    "kripner": {
     "king_mm": 63.0,
     "boards": [
      "R2B3"
     ],
-    "min_hfov_deg": 82.8
+    "min_hfov_deg": 82.8,
+    "min_hfov_deg_with_mount_error": 88.4
    }
   },
   "min_hfov_deg_overall": 88.7,
   "lens_z_above_table": 676.0,
-  "recommended_hfov_deg": 91,
-  "hfov_margin_deg": 2.0,
+  "min_hfov_deg_overall_with_mount_error": 94.0,
+  "required_hfov_deg": 94,
+  "mount_error_deg": 2.0,
+  "required_hfov_note": "REQUIREMENT: horizontal FOV of at least required_hfov_deg (the worst-case minimum with every camera yawed AND pitched by +-mount_error_deg, rounded UP to a whole degree). The bare minimum without mounting error (min_hfov_deg_overall) is stated beside it for reference only.",
   "lens_height_table": {
    "hfov_deg": {
     "70.4": {
      "fide_c02": {
       "king_mm": 95.0,
-      "min_lens_z_above_table_mm": 1075.0
+      "min_lens_z_above_table_mm": 1250.0,
+      "min_lens_z_no_mount_error_mm": 1075.0
      },
      "dgt_plastic_95": {
       "king_mm": 95.0,
-      "min_lens_z_above_table_mm": 1075.0
+      "min_lens_z_above_table_mm": 1250.0,
+      "min_lens_z_no_mount_error_mm": 1075.0
      },
      "wood_war_admiral_44": {
       "king_mm": 112.0,
-      "min_lens_z_above_table_mm": 1111.0
+      "min_lens_z_above_table_mm": 1291.0,
+      "min_lens_z_no_mount_error_mm": 1111.0
      },
      "polyhaven_staunton": {
       "king_mm": 63.0,
-      "min_lens_z_above_table_mm": 1006.0
+      "min_lens_z_above_table_mm": 1183.0,
+      "min_lens_z_no_mount_error_mm": 1006.0
      },
      "kripner": {
       "king_mm": 63.0,
-      "min_lens_z_above_table_mm": 1006.0
+      "min_lens_z_above_table_mm": 1183.0,
+      "min_lens_z_no_mount_error_mm": 1006.0
      },
-     "all_sets_min_lens_z_above_table_mm": 1111.0
+     "all_sets_min_lens_z_above_table_mm": 1291.0,
+     "all_sets_min_lens_z_no_mount_error_mm": 1111.0
     },
     "78": {
      "fide_c02": {
       "king_mm": 95.0,
-      "min_lens_z_above_table_mm": 889.0
+      "min_lens_z_above_table_mm": 1037.0,
+      "min_lens_z_no_mount_error_mm": 889.0
      },
      "dgt_plastic_95": {
       "king_mm": 95.0,
-      "min_lens_z_above_table_mm": 889.0
+      "min_lens_z_above_table_mm": 1037.0,
+      "min_lens_z_no_mount_error_mm": 889.0
      },
      "wood_war_admiral_44": {
       "king_mm": 112.0,
-      "min_lens_z_above_table_mm": 928.0
+      "min_lens_z_above_table_mm": 1073.0,
+      "min_lens_z_no_mount_error_mm": 928.0
      },
      "polyhaven_staunton": {
       "king_mm": 63.0,
-      "min_lens_z_above_table_mm": 808.0
+      "min_lens_z_above_table_mm": 966.0,
+      "min_lens_z_no_mount_error_mm": 808.0
      },
      "kripner": {
       "king_mm": 63.0,
-      "min_lens_z_above_table_mm": 808.0
+      "min_lens_z_above_table_mm": 966.0,
+      "min_lens_z_no_mount_error_mm": 808.0
      },
-     "all_sets_min_lens_z_above_table_mm": 928.0
+     "all_sets_min_lens_z_above_table_mm": 1073.0,
+     "all_sets_min_lens_z_no_mount_error_mm": 928.0
     },
     "81": {
      "fide_c02": {
       "king_mm": 95.0,
-      "min_lens_z_above_table_mm": 817.0
+      "min_lens_z_above_table_mm": 960.0,
+      "min_lens_z_no_mount_error_mm": 817.0
      },
      "dgt_plastic_95": {
       "king_mm": 95.0,
-      "min_lens_z_above_table_mm": 817.0
+      "min_lens_z_above_table_mm": 960.0,
+      "min_lens_z_no_mount_error_mm": 817.0
      },
      "wood_war_admiral_44": {
       "king_mm": 112.0,
-      "min_lens_z_above_table_mm": 859.0
+      "min_lens_z_above_table_mm": 997.0,
+      "min_lens_z_no_mount_error_mm": 859.0
      },
      "polyhaven_staunton": {
       "king_mm": 63.0,
-      "min_lens_z_above_table_mm": 728.0
+      "min_lens_z_above_table_mm": 884.0,
+      "min_lens_z_no_mount_error_mm": 728.0
      },
      "kripner": {
       "king_mm": 63.0,
-      "min_lens_z_above_table_mm": 728.0
+      "min_lens_z_above_table_mm": 884.0,
+      "min_lens_z_no_mount_error_mm": 728.0
      },
-     "all_sets_min_lens_z_above_table_mm": 859.0
+     "all_sets_min_lens_z_above_table_mm": 997.0,
+     "all_sets_min_lens_z_no_mount_error_mm": 859.0
     }
    },
-   "note": "Lowest lens height (mm above the table, cameras at the file's x and y, aimed at their row's board centre, 20 px frame margin, 1 mm resolution) at which BOTH cameras of each row see all 64 squares and all 64 piece tops (king top) of every board of that piece set from the reading station, for a camera of that horizontal FOV. 70.4 deg is a Logitech C920 (1920 x 1080, 16:9). The lens now sits at 676 (the bottom of the camera bodies); the post would have to rise by (table value - 676) mm. Purely optical: a taller mast also needs a stiffer post (the 37 Hz sway figure was for 635 mm), a taller foot and a re-run of the parked-arm occlusion, which are NOT done.",
+   "note": "Lowest lens height (mm above the table, cameras at the file's x and y, aimed at their row's board centre, 20 px frame margin, 1 mm resolution) at which BOTH cameras of each row see all 64 squares and all 64 piece tops (king top) of every board of that piece set from the reading station with every camera yawed and pitched by +-mount_error_deg (min_lens_z_no_mount_error_mm: without), for a camera of that horizontal FOV. 70.4 deg is a Logitech C920 (1920 x 1080, 16:9). The lens now sits at 676 (the bottom of the camera bodies); the post would have to rise by (table value - 676) mm. Purely optical: a taller mast also needs a stiffer post (the 37 Hz sway figure was for 635 mm), a taller foot and a re-run of the parked-arm occlusion, which are NOT done.",
    "lens_z_now": 676.0
   },
   "min_hfov_note": "smallest horizontal FOV (1920 px wide, cameras where they are, 20 px frame margin) at which BOTH cameras of the row see all 64 squares and all 64 piece tops (king top, set's real king height) from the board's reading station; the camera choice must reach the overall value. The sets are the 10 ft executed boards (rail_bwood.BW_SETS).",

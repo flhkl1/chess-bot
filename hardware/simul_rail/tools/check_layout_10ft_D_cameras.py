@@ -43,7 +43,14 @@ def in_frame(u, v, z, w, h):
     return (z > 1) & (u > MARGIN_PX) & (u < w - MARGIN_PX) & (v > MARGIN_PX) & (v < h - MARGIN_PX)
 
 
-def cameras_at(L, xp):
+def _rot(axis, deg):
+    a = np.radians(deg)
+    axis = np.asarray(axis, float) / np.linalg.norm(axis)
+    K = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+    return np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K
+
+
+def cameras_at(L, xp, yaw=0.0, pitch=0.0):
     cams = []
     for c in L["cameras"]:
         w, h = c["image_px"]
@@ -53,6 +60,8 @@ def cameras_at(L, xp):
         aim = c["aim"] or [0.0, sgn * (near + 254.0), 0.0]
         p = np.array([xp + c["platform_x"], c["platform_y"], c["z_above_table"]])
         R = look_at(p, [xp + aim[0], aim[1], aim[2]])
+        if yaw or pitch:                                   # mounting error: pitch about the camera's own right axis, then yaw about the world vertical
+            R = _rot([0, 0, 1.0], yaw) @ _rot(R[:, 0], pitch) @ R
         cams.append((c, p, R, f, w, h))
     return cams
 
@@ -107,13 +116,13 @@ def tiles_seen(L, cams, ztab=0.0):
     return out
 
 
-def min_hfov_deg(L, piece_h, boards=None, lo=60.0, hi=130.0):
+def min_hfov_deg(L, piece_h, boards=None, lo=60.0, hi=130.0, err=0.0):
     """Smallest horizontal FOV (deg, 0.1 resolution) at which BOTH cameras of a row see all 64 squares and all 64 piece tops (king height `piece_h` mm) at the board's reading station
     (the rule: boards are read only there). Bisection on the cameras' hfov; boards = list of board dicts (default all)."""
     import copy
     off = L["platform"]["pan_axis_offset"]
     lo_t, hi_t = L["travel"]["platform_centre_x"]
-    ok = lambda fov: all(_board_ok(L, fov, b, piece_h, off, lo_t, hi_t) for b in (boards or L["boards"]))
+    ok = lambda fov: all(_board_ok(L, fov, b, piece_h, off, lo_t, hi_t, err) for b in (boards or L["boards"]))
     if not ok(hi):
         return None
     while hi - lo > 0.1:
@@ -122,7 +131,7 @@ def min_hfov_deg(L, piece_h, boards=None, lo=60.0, hi=130.0):
     return round(hi, 1)
 
 
-def min_lens_z(L, fov, piece_h, boards=None, lo=None, hi=3000.0):
+def min_lens_z(L, fov, piece_h, boards=None, lo=None, hi=3000.0, err=0.0):
     """Lowest lens height (mm above the table, 1 mm resolution) at which both cameras of every row see all 64 squares and piece tops of `boards` at horizontal FOV `fov` (a taller mast
     looks down more steeply, so it needs less FOV). None if even `hi` is not enough. Same pinhole rule as min_hfov_deg."""
     import copy
@@ -133,7 +142,7 @@ def min_lens_z(L, fov, piece_h, boards=None, lo=None, hi=3000.0):
     def ok(z):
         K = copy.copy(L)
         K["cameras"] = [dict(c, z_above_table=z) for c in L["cameras"]]
-        return all(_board_ok(K, fov, b, piece_h, off, lo_t, hi_t) for b in (boards or L["boards"]))
+        return all(_board_ok(K, fov, b, piece_h, off, lo_t, hi_t, err) for b in (boards or L["boards"]))
     if ok(lo):
         return round(lo, 0)
     if not ok(hi):
@@ -144,13 +153,18 @@ def min_lens_z(L, fov, piece_h, boards=None, lo=None, hi=3000.0):
     return float(math.ceil(hi))
 
 
-def _board_ok(L, fov, b, piece_h, off, lo_t, hi_t):
+def _board_ok(L, fov, b, piece_h, off, lo_t, hi_t, err=0.0):
+    """True if every camera of the board's row sees all 64 squares and piece tops; with err > 0 each camera is tried at every combination of yaw and pitch of +-err deg (worst case)."""
     import copy
     K = copy.copy(L)
     K["cameras"] = [dict(c, hfov_deg=fov) for c in L["cameras"]]
     xp = min(max(b["station_pan_x"] - off, lo_t), hi_t)
-    cams = [c for c in cameras_at(K, xp) if c[0]["row"] == b["row"]]
-    return all(squares_seen(K, b, c) == 64 and piece_tops_seen(K, b, c, piece_h) == 64 for c in cams)
+    combos = [(0.0, 0.0)] if not err else [(y, p) for y in (-err, err) for p in (-err, err)]
+    for yaw, pitch in combos:
+        cams = [c for c in cameras_at(K, xp, yaw, pitch) if c[0]["row"] == b["row"]]
+        if not all(squares_seen(K, b, c) == 64 and piece_tops_seen(K, b, c, piece_h) == 64 for c in cams):
+            return False
+    return True
 
 
 def main(path):
