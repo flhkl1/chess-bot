@@ -2,6 +2,8 @@
 clearly-flagged oracle perception mode; the planner reads piece positions through `perception`)."""
 from __future__ import annotations
 
+import os
+
 import chess
 import mujoco
 import numpy as np
@@ -18,6 +20,19 @@ def quat_to_mat(q):
     m = np.zeros(9)
     mujoco.mju_quat2Mat(m, np.asarray(q, float))
     return m.reshape(3, 3)
+
+
+def start_jitter(q, k=0):
+    """#556: the sim's START pose with an optional tiny perturbation, for the nightly jitter check (ci/jitter report): a test whose outcome flips under 1e-9 rad has zero margin.
+    IK_JITTER=<seed>[:<amplitude rad>] (default amplitude 1e-9) adds amplitude x N(0,1) to the five arm joints of robot k (never the gripper), from default_rng((seed, k)).
+    Unset or empty: returns `q` itself, so the default path is byte-for-byte what it always was. Only this start pose reads the variable (nothing under ik_chess/real does)."""
+    v = os.environ.get("IK_JITTER", "")
+    if not v:
+        return q
+    seed, _, amp = v.partition(":")
+    out = np.array(q, float)
+    out[:5] += float(amp or 1e-9) * np.random.default_rng((int(seed), int(k))).standard_normal(5)
+    return out
 
 
 class SimWorld:
@@ -108,7 +123,7 @@ class SimWorld:
 
     def reset_arms(self):
         for k, s in enumerate(self.servos):
-            s.set_pose(self.home_q[k])
+            s.set_pose(start_jitter(self.home_q[k], k))
 
     # ---- placement with random offsets ---------------------------------------------------------
     def start_yaw(self, name):

@@ -1,4 +1,5 @@
 name: ci-run
+run-name: "ci-run ${{ inputs.ref }} | ${{ inputs.command }}"       # #556: the run list shows WHICH ref and command each dispatch is (every run was titled just "ci-run"); GitHub truncates long titles
 # TEST / BUILD runner on GitHub instead of this machine's dibs queue. ALLOWED: test suites, PR verification (a flag on/off as pytest runs), building artifacts and fixtures.
 # NOT ALLOWED (user, 2026-12-05): design or research sweeps, rendering, training, data generation. Enforced loosely: every command line must be a pytest run or a ci/ tool (see the check in `plan`).
 #   gh workflow run ci-run.yml --ref <any-branch> -f ref=<branch|sha> -f command='python ik_chess/scripts/x.py --out "$OUT_DIR"' [-f shards=4] [-f timeout=120]
