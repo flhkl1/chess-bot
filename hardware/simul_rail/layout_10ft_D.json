@@ -576,6 +576,7 @@
    "station_platform_x": 2282.0
   }
  ],
+ "board_near_edge_note": "NEAR 78 (was 75 to rev 10): carriage rev 5f cannot lift the truck wall bottom above z 22 at table y 73..75 (nut pocket wall), so the board edge moves to 78. TRADE: +3 mm in y and +2 mm in z of truck-to-board clearance (board top 20, wall bottom 22) against 3 mm MORE REACH to the far row. Rev 11 executed runs must report far-row error, tilt and lean at 78 next to rev 10's at 75 (board 0 passed all 64 squares at 75; a7->c5 place was 7.0 mm); any square that passed at 75 and fails at 78 goes back to main. Board edge mark at 78, tape at 80.",
  "board_station_dx": -170.0,
  "board_shift_x": 19.0,
  "board_base_centres_x": [
