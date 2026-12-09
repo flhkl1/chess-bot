@@ -98,7 +98,7 @@ def test_travel_agrees_with_stops_and_truck_length():
     assert [round(v, 6) for v in Tv["pan_axis_x"]] == [round(lo + P["pan_axis_offset"], 6), round(hi + P["pan_axis_offset"], 6)]
     lo_f, hi_f = P["pan_axis_offset_range_feasible"]
     assert lo_f <= P["pan_axis_offset"] <= hi_f
-    assert P["plank"]["x1"] - P["plank"]["x0"] == 450.0 and P["top_above_table"] == 62.0
+    assert P["plank"]["x1"] - P["plank"]["x0"] == 525.0 and P["top_above_table"] == 62.0
 
 
 def test_stations_and_slot_stations_are_reachable_by_the_carriage():
@@ -176,20 +176,20 @@ def test_sim_loader_feeds_rail_bwood_build_and_slots_and_boxes():
     import rail_bwood
     J = m.load()
     Jb = m.compat_bwood(J)
-    assert Jb["table"]["y1"] == 1219.2 and Jb["carriage_travel_x"] == [250.0, 2906.2]
+    assert Jb["table"]["y1"] == 1219.2 and Jb["carriage_travel_x"] == [182.2, 2798.0]
     for bi in (0, 3, 4, 7):
         Lb, bd = rail_bwood.build(Jb, bi)
         assert abs(Lb.center[0] - bd["centre_x"] * 0.001) < 1e-9
         assert abs(Lb.arm_raise - 0.062) < 1e-9
         assert Lb.rail_axis[2] < 0 < Lb.rail_axis[3] or Lb.rail_axis[2] < Lb.rail_axis[3]
     g = m.graveyard_for(J, "R2B0")
-    assert len(g["graveyard_slots"]) == 17 and all(0.25 <= s[2] <= 2.9062 and 0.6096 < s[1] < 1.2192 for s in g["graveyard_slots"])
+    assert len(g["graveyard_slots"]) == 17 and all(0.1822 <= s[2] <= 2.798 and 0.6096 < s[1] < 1.2192 for s in g["graveyard_slots"])
     g1 = m.graveyard_for(J, "R1B3")
     assert all(0.0 < s[1] < 0.6096 for s in g1["graveyard_slots"])
     sb = m.static_boxes(J)
     assert len(sb) == 2 + 16 + 4 and all(b[0] == "box" for b in sb)
     pb = m.platform_boxes(J, 1000.0)
-    assert len(pb) == 1 + 4 + 3 and abs(pb[0][1] - 1.0) < 1e-9
+    assert len(pb) == 1 + 4 + 1 + 3 and abs(pb[0][1] - (1000.0 + (J["platform"]["plank"]["x0"] + J["platform"]["plank"]["x1"]) / 2) * 1e-3) < 1e-9
 
 
 def test_slot_order_and_trip_times_nearest_end():

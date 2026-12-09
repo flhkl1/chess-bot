@@ -73,7 +73,7 @@ def static_boxes(J):
 
 def platform_boxes(J, platform_x):
     # NOT static: these bodies ride the carriage. Valid only for the platform position given; a sim that slides the carriage must move them with it (NOT done: the scene has no carriage-attached boxes yet).
-    """Boxes of the carriage body at platform-centre x `platform_x` (mm), world metres: plank, 4 trucks, mast post, camera head, Pi box."""
+    """Boxes of the carriage body at platform-centre x `platform_x` (mm), world metres: plank, 4 trucks, servo cradle, mast post, camera head, Pi box."""
     P, off = J["platform"], J["world_y_offset_mm"]
     pl, top = P["plank"], P["top_above_table"]
     out = []
@@ -92,6 +92,8 @@ def platform_boxes(J, platform_x):
     box(m["post_x"] - s, m["post_x"] + s, m["post_y"] - s, m["post_y"] + s, m["z0"], m["z1"])
     h = m["camera_head"]
     box(h["x0"], h["x1"], h["y0"], h["y1"], h["z0"], h["z1"])
+    cr = P["servo_cradle"]
+    box(cr["x0"], cr["x1"], cr["y0"], cr["y1"], top, top + cr["height_above_plank_max"])
     q = m["pi_box"]
     box(q["x0"], q["x1"], q["y0"], q["y1"], q["z0"], q["z1"])
     return tuple(out)

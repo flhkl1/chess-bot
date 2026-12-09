@@ -8,8 +8,9 @@ CHANGELOG entry for every change; every result anyone reports must name the rev 
 import json
 from pathlib import Path
 
-REV = 2
+REV = 3
 CHANGELOG = [
+    "rev 3 (2026-12-08, geom10): FRONT-DRIVE platform (carriage rev 5; main: working design): servo cradle, pulley and idlers ahead of the base, plank 525 x 150 (x -227..298), trucks at -72.2 and +236.0, belt anchors at table x 15 and 3033; travel platform centre 134.2..2750.0, pan axis 182.2..2798.0 (board 0 corner reachable kinematically; board 3 needs only 2371). Slot stations follow the new travel.",
     "rev 2 (2026-12-08, geom10): carriage rev 4 numbers: the arm faces +x with the pan axis at platform x +48, so the front truck moves 166.2 -> 127.8 (travel: platform centre 202..2858.2, pan axis 250..2906.2), base footprint x -13.2..73.8; saddles 124 + 400k (table agent, symmetric, 160 mm off both seams); slot pitch 54.8 (widest base 42.8 + 12, as graveyard_slots_Bwood); 17 slots per board = 2 spare queens (n = 0 the robot's colour, 1 the other colour: the rig tray convention, Layout.spare_slot, first_free_slot = 2) + 15 captures; 5 x 7 slots per end side; spare ChArUco tiles turned 90 degrees (180 along x) above the slot field.",
     "rev 1 (2026-12-08, geom10, v0 from the build guide + carriage rev 3 numbers): first canonical file. NOT FROZEN; main declares the freeze.",
 ]
@@ -19,7 +20,7 @@ TOP_Z = 737.0                       # table top above the floor (layout_Bwood, 1
 TUBE_Y = 41.0
 END_STOP = 30.0
 # carriage rev 3 (PR #591 tools/carriage_layout.py): trucks 64 long, centres below, platform frame x = 0 at the plank centre
-TRUCK_X = [-140.0, 127.8]
+TRUCK_X = [-72.2, 236.0]
 TRUCK_LEN = 64.0
 PAN_OFFSET = 48.0                   # pan axis minus platform centre (carriage: free in [-32, +49]; 48 = what the reach scans used; NOT measured)
 BOARD_MM, SQUARE_MM, BORDER_MM = 508.0, 57.0, 26.0
@@ -105,18 +106,19 @@ def build():
                  "saddle_x": SADDLE_X, "saddle_len": 40.0, "saddle_seam_clearance_min": 25.0, "seams_x": [305.0, 2743.0],
                  "saddle_note": "PROVISIONAL: 8 per tube at 400 mm pitch from x = 100 (sheet A's 124 puts a saddle across the seam at 305); the table agent owns the final positions",
                  "end_stop_len": END_STOP, "end_stop_x": [END_STOP, TABLE_X1 - END_STOP]},
-        "platform": {"plank": {"x0": -225.0, "x1": 225.0, "y0": -75.0, "y1": 75.0, "thickness": 18.3},
+        "platform": {"plank": {"x0": -227.0, "x1": 298.0, "y0": -75.0, "y1": 75.0, "thickness": 18.3},
                      "top_above_table": 62.0, "truck_x": TRUCK_X, "truck_len": TRUCK_LEN, "truck_half_width_y": 34.0,
                      "arm_base_x": [-13.2, 73.8], "arm_base_y": [-55.3, 55.3], "arm_base_frame": {"x": [-18.5, 79.1], "y": [-60.6, 60.6]}, "arm_facing": "+x (pan 0 points along +x; carriage rev 4, from so101_long.xml)",
                      "lugs": {"front": {"x": 78.8, "y": [-40.0, 40.0]}, "rear": {"x": -23.2, "y": [-35.0, 35.0]}, "boss_radius": 9.0}, "pan_axis_offset": PAN_OFFSET, "pan_axis_offset_range_feasible": [-32.0, 49.0],
                      "pan_axis_offset_note": "from carriage rev 3 (free in [-32, +49] by plank length); 48 is what every reach scan used; NOT measured",
-                     "keepout_radius_about_pan_axis": 79.6,
+                     "keepout_radius_about_pan_axis": 79.6, "tower_slots": {"rear": [-105.2, -39.2], "front": [203.0, 269.0], "width_y": [38.0, 44.0]},
                      "mast": {"post_x": -190.0, "post_y": 0.0, "post_size": 25.4, "z0": 62.0, "z1": 697.0, "camera_head": {"x0": -380.0, "x1": -170.0, "y0": -90.0, "y1": 90.0, "z0": 697.0, "z1": 703.0},
                               "pi_box": {"x0": -243.0, "x1": -203.0, "y0": -55.0, "y1": 55.0, "z0": 75.0, "z1": 175.0}},
-                     "servo_cradle": {"x0": -92.0, "x1": -32.0, "y0": -24.0, "y1": 14.0}, "belt_y": 0.0, "belt_z_above_table": 35.0,
+                     "servo_cradle": {"x0": 128.0, "x1": 188.0, "y0": -24.0, "y1": 14.0, "height_above_plank_max": 40.0, "servo_axis": [158.0, -5.1], "note": "IN FRONT of the base, outside the keep-out by 0.4 mm: reach10 to collision-check the arm sweeping over x 128..188, y -24..14, z 62..102"},
+                     "pulley": {"axis": [158.0, -5.1], "flange_radius": 21.0}, "idlers": [{"x": 126.0, "y": 8.0, "r": 8.0}, {"x": 190.0, "y": 8.0, "r": 8.0}], "belt_anchor_x": [15.0, 3033.0], "belt_y": 0.0, "belt_z_above_table": 35.0,
                      "source": "carriage rev 3 message to geom10, 2026-12-08 (PR #591 hardware/simul_rail/tools/carriage_layout.py)"},
         "travel": {"platform_centre_x": [c_lo, c_hi], "pan_axis_x": [c_lo + PAN_OFFSET, c_hi + PAN_OFFSET], "stroke_mm": c_hi - c_lo,
-                   "rule": "platform centre: tube end + 30 mm stop + truck extent (rear truck -172, front +159.8); pan axis = platform centre + pan_axis_offset"},
+                   "rule": "platform centre: tube end + 30 mm stop + truck extent (rear truck -104.2, front +268.0); pan axis = platform centre + pan_axis_offset"},
         "boards": boards, "board_station_dx": STATION_DX,
         "charuco": {"dictionary": "DICT_4X4_250", "tile_w_x": TILE_W, "tile_l_y": TILE_L, "panels": panels, "tiles": tiles},
         "captured_slots": {"pitch": SLOT_PITCH, "per_board": PER_BOARD, "spare_queens": 2, "captures_per_board": PER_BOARD - 2, "order": "n = 0 the robot's own-colour spare queen, n = 1 the other colour's (Layout.spare_slot), n >= 2 captures in order", "slots": slots,
