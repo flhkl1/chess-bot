@@ -26,7 +26,7 @@ SQ, BORDER = 57.0, (BOARD - 8 * 57.0) / 2       # 20 in board with 57 mm squares
 STOP = 30.0; TRUCK_HALF = 107.0                  # D / S7: stop 30 mm in; truck half length 107
 TRUCK_XS = (-72.2, 236.0)                       # rev 5 (carriage_layout.py): trucks straddle the arm base; towers must not be under it
 LIM_HI = 2750.0; LIM_LO = 134.2                   # rev 5: platform-centre travel 134.2 to 2750.0 (S7 / D rev 2 said 137 to 2911 with trucks at +-75)
-PLANK_L, PLANK_W = 450.0, 150.0                 # D: plank 450 x 150 (S7 7.2: 17-3/4 x 6 in)
+PLANK_L, PLANK_W = 525.0, 150.0                 # rev 5: plank 525 x 150, x -227..298 (D's 450 x 150 is stale; audit B1)
 TRUCK_X = 75.0                                   # D: trucks at x = +-75
 PAN_OFF = 48.0                                   # layout_Bwood_lean.json carriage.pan_axis_in_plate_x / #345: pan axis 48 mm ahead of the platform centre (NOT measured)
 import os

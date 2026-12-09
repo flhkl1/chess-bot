@@ -40,7 +40,7 @@ EDGE_MIN = 16.0
 def belt_anchor_bar():
     """Local frame: x 0 = table end (the part spans x 2..28), y 0 = rail line, z 0 = table top.  Base 26 x 30 x 8 between the two end stops (the stops start at |y| = 16: 1 mm gap), 2 x #8 counterbored (4.5, head recess 9.4 x 4) at (15, +-10) down into the END JOIST
     (2x4 on edge, x 0..38.1, table agent 12-08: any y in +-540 is wood).  Fixed half of the belt clamp: x 5..25, y -7..0, z 8..44, belt pocket on its y = 0 face (z 31.7..38.3, 0.9 deep); 4 x M3 pilot 2.5, blind 6 deep from the y = 0 face, at x (9, 21), z (30, 40).
-    The belt (z 32..38, teeth toward the pocket) runs along +x at y = 0.  Belt pull is INWARD (away from the end): the 2 screws take it in shear, 23 mm of wood from x = 15 to the joist's inner face.  Print: base down, tower up, no supports."""
+    The belt (z 32..38, teeth toward the pocket) runs along +x at y = 0.  Belt pull is INWARD (away from the end) at about z 35: the post tips about its inner base edge (x = 28), so the 2 screws (13 mm from it) take about 205 N of WITHDRAWAL each plus 76 N shear for a 152 N pull (550 N design, guide section 5 step 5).  Print: base down, tower up, no supports."""
     m = uni(bx(2, 28, -15, 15, 0, 8), bx(5, 25, -7, 0, 8, 44))
     cs = [cyl(2.25, -1, 9, 15, y) for y in (-10, 10)] + [cyl(4.7, 4.0, 9, 15, y) for y in (-10, 10)] + [bx(5, 25, -0.9, 0.01, 31.7, 38.3)]
     cs += [cyl_y(1.25, -6.0, 0.5, x, z, 16) for x in (9, 21) for z in (30.0, 40.0)]
