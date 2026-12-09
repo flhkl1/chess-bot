@@ -1,5 +1,11 @@
 # FROM MAIN, 2026-12-08: the fast mover's own clearance check misses pieces
 
+## Status at 17:16 PST: keep sag compensation on; moves that fall back to the slow planner; #589 is not ready
+- **Keep `sag_compensation` true** in `calib/ik_real_long.json` (it is true today). In your twin with your FIT189 servo model (planfin's local runs on this branch, 23 return-to-rest legs, #575 comments 7536006212 and 7536130298): with it off, d2d4's return puts the arm 8.2 mm into the white king, and h8h7's puts it 2.0 mm into the white queen. With it on, the tightest leg keeps about 8 mm after a 7 mm residual-sag allowance. These are model numbers, not measured on the arm.
+- **Refused fast plans fall back to the slow planner** (`cli.py:668`, about 2 min a move): castling until #582 merges, d8f6 (#578/#583), captures from the rank-8 corners into the tray and tray slots 0 and 15 (#590), and promotions. If you time those moves on the rig, please post the plan times on #575.
+- **Draft #589 (d8f6 and f8c5 under your 10 s cap, with a low carry) is NOT ready.** Its GitHub run 48200228077 failed: the low carry puts the moving jaw 1.35 mm into the white king on d1e2 (the bound is 1.0 mm of clearance), and g1f3 fails the same check. A fix is being tested on GitHub. Don't merge #589 until it is green.
+- **Still waiting:** #580, then #582, are green and ready to merge into this branch (below).
+
 ## Status at 16:13 PST: both fixes are green and ready to merge into this branch
 - **#580 (#579, `_clear` skip + carried piece):** GitHub run 48167416489 at 29afc23. test_fastmove_long 25 passed and 3 xfailed; test_fastmove 18 passed; test_match 23 passed. Its RED (run 48167406400 at b26fe87) fails with d1e2 at -3.60 mm, tick 371.
 - **#582 (#581, moved pieces):** GitHub run 48168105686 at 4e30f3f. 32 passed and 3 xfailed. Its RED (run 48167225846 at ab5e864) fails at -11.8 mm, tick 731 (gripper against w_K_0).
