@@ -1,0 +1,178 @@
+"""Printed parts that carriage rev 3/4/5 of the 10 ft simul table adds or changes (guide sections 5 and 6, PR #591). DRAFT, ESTIMATES, nothing printed or fitted.
+Same libraries and style as option_d_parts.py (trimesh + shapely + manifold3d).  python3 rev3_parts.py <outdir>  -> STLs + parts_check_rev3.json
+Parts (LOCAL frame, install placement and print orientation in each docstring and in PLACE):
+  belt_anchor_bar.stl (x2)  base screwed to the END JOIST, fixed half of a two-piece GT2 6 mm belt clamp at y = 0     belt_anchor_cap.stl (x2)  the other half (2 x M3)
+  mast_foot.stl   T foot of the camera mast on the plank (4 x M5 x 16 into owned M5x10 inserts), epoxy socket for the 1 in square post
+  mast_head.stl   camera head at the post top: cross arm + two camera bars (y = +-75), epoxy collar
+  pi_box.stl, pi_box_lid.stl   vented electronics box strapped to the post's rear face
+  idler_spacer.stl (x4)   spacer sleeves that hang a 20T GT2 smooth idler from ONE M5 bolt into a plank-underside insert (rev 5: a fork does not fit, see the docstring)
+  servo_cradle.stl   STS3215 cradle on top of the plank, 3 x M4 into owned M4x10 inserts (PLACEHOLDER pocket, #400)
+All dimensions mm.  Platform frame: x along the rail, origin = pan axis - 48, z = 0 at the plank top (62 above the table), arm faces +x, pan axis x = +48, plank x -227..298 (525 x 150), rear truck centre -72.2, front truck 236.0.
+Checks: each part against the beds (X1C 256 x 256, MK3S+ 250 x 210) in its print orientation, watertight, edge distance of every plank insert to the plank edges and tower slots (rule 16 mm)."""
+import sys, json, math, pathlib
+import numpy as np, trimesh
+from shapely.geometry import Polygon, Point, box as sbox
+from shapely.ops import unary_union
+BEDS = {"X1C": (256, 256), "MK3S+": (250, 210)}
+RT = trimesh.transformations.rotation_matrix
+def ext(poly, h, z0=0.0):
+    m = trimesh.creation.extrude_polygon(poly, h); m.apply_translation([0, 0, z0]); return m
+def bx(x0, x1, y0, y1, z0, z1):
+    m = trimesh.creation.box([x1-x0, y1-y0, z1-z0]); m.apply_translation([(x0+x1)/2, (y0+y1)/2, (z0+z1)/2]); return m
+def cyl(r, z0, z1, x=0.0, y=0.0, n=32):
+    """vertical cylinder from z0 to z1 at (x, y)"""
+    m = trimesh.creation.cylinder(radius=r, height=z1-z0, sections=n); m.apply_translation([x, y, (z0+z1)/2]); return m
+def cyl_y(r, y0, y1, x, z, n=24):
+    """cylinder along y from y0 to y1 at (x, z)"""
+    m = trimesh.creation.cylinder(radius=r, height=y1-y0, sections=n); m.apply_transform(RT(math.pi/2, [1, 0, 0])); m.apply_translation([x, (y0+y1)/2, z]); return m
+def cut(m, *cs):
+    for c in cs: m = m.difference(c, engine="manifold")
+    return m
+def uni(*ms): return trimesh.boolean.union(list(ms), engine="manifold")
+
+PAN = 48.0; POST_X = -190.0; POST = 25.4; POST_FIT = 25.8           # post 1 in square steel tube, socket clearance 0.2 per side
+PLANK = (-227.0, 298.0); PLANK_HALF_Y = 75.0
+SLOTS = [(-105.2, -39.2), (203.0, 269.0)]                           # rev 5 tower slots (x ranges); y bands +y 22..60, -y -63..-19
+SLOT_Y = [(22.0, 60.0), (-63.0, -19.0)]
+EDGE_MIN = 16.0
+
+# ------------------------------------------------------------------ 1. belt anchor, local frame: x from the table end, y = rail line, z up from the table top
+def belt_anchor_bar():
+    """Local frame: x 0 = table end (the part spans x 2..28), y 0 = rail line, z 0 = table top.  Base 26 x 30 x 8 between the two end stops (the stops start at |y| = 16: 1 mm gap), 2 x #8 counterbored (4.5, head recess 9.4 x 4) at (15, +-10) down into the END JOIST
+    (2x4 on edge, x 0..38.1, table agent 12-08: any y in +-540 is wood).  Fixed half of the belt clamp: x 5..25, y -7..0, z 8..44, belt pocket on its y = 0 face (z 31.7..38.3, 0.9 deep); 4 x M3 pilot 2.5, blind 6 deep from the y = 0 face, at x (9, 21), z (30, 40).
+    The belt (z 32..38, teeth toward the pocket) runs along +x at y = 0.  Belt pull is INWARD (away from the end): the 2 screws take it in shear, 23 mm of wood from x = 15 to the joist's inner face.  Print: base down, tower up, no supports."""
+    m = uni(bx(2, 28, -15, 15, 0, 8), bx(5, 25, -7, 0, 8, 44))
+    cs = [cyl(2.25, -1, 9, 15, y) for y in (-10, 10)] + [cyl(4.7, 4.0, 9, 15, y) for y in (-10, 10)] + [bx(5, 25, -0.9, 0.01, 31.7, 38.3)]
+    cs += [cyl_y(1.25, -6.0, 0.5, x, z, 16) for x in (9, 21) for z in (30.0, 40.0)]
+    return cut(m, *cs)
+def belt_anchor_cap():
+    """Local frame as installed on the bar: x 5..25, y 0..7, z 28..44; its y = 0 face clamps the belt.  4 x M3 clearance 3.2 with a 6.2 x 2.5 head recess.  Print: on its y = 0 face, no supports."""
+    m = bx(5, 25, 0, 7, 28, 44)
+    cs = []
+    for x in (9, 21):
+        for z in (30.0, 40.0): cs += [cyl_y(1.6, -1, 8, x, z, 16), cyl_y(3.1, 4.5, 8, x, z)]
+    return cut(m, *cs)
+
+# ------------------------------------------------------------------ 2. mast foot, platform frame, z 0 = plank top
+FOOT_HOLES = [(-207.0, 45.0), (-207.0, -45.0), (-165.0, 0.0), (-125.0, 0.0)]
+def mast_foot():
+    """Platform frame, z 0 = plank top.  Plate x -222..-176, y +-55, 6 thick; tongue 32 wide (y +-16) to x -118 (rear tower slots are at x -105.2..-39.2 in rev 5, so the tongue now ends in free plank);
+    socket for the 25.4 mm post at x = -190: cavity 25.8 sq, 3 mm floor, wall 3 (outer 31.8 sq, 36 high); 3 gussets 4 thick (+y, -y, and rearward); 4 x M5 clearance 5.5 with a 10.5 x 3 counterbore at the insert positions (the inserts are in the PLANK).
+    Screw M5 x 16: 3 mm floor + 10 mm insert + 3 mm past it.  Print: plate down, socket up, no supports."""
+    m = ext(unary_union([sbox(-222, -55, -176, 55), sbox(-176.5, -16, -118, 16)]), 6.0)
+    gus = []
+    for s in (1, -1):                                              # side gussets: triangle in (y, z), thickness 4 in x
+        g = trimesh.creation.extrude_polygon(Polygon([(s*15.9, 6), (s*48.0, 6), (s*15.9, 31)]), 4.0)
+        V = g.vertices.copy(); gus.append(trimesh.Trimesh(np.stack([V[:, 2]+POST_X-2, V[:, 0], V[:, 1]], 1), g.faces))
+    g = trimesh.creation.extrude_polygon(Polygon([(-205.9, 6), (-221.0, 6), (-205.9, 31)]), 4.0)      # rear gusset: triangle in (x, z), thickness 4 in y
+    V = g.vertices.copy(); gus.append(trimesh.Trimesh(np.stack([V[:, 0], V[:, 2]-2, V[:, 1]], 1), g.faces[:, ::-1]))
+    for g in gus: g.fix_normals()
+    m = uni(m, bx(POST_X-15.9, POST_X+15.9, -15.9, 15.9, 0, 36), *gus)
+    cs = [bx(POST_X-POST_FIT/2, POST_X+POST_FIT/2, -POST_FIT/2, POST_FIT/2, 3, 40)]
+    for x, y in FOOT_HOLES: cs += [cyl(2.75, -1, 7, x, y), cyl(5.25, 3.0, 7, x, y)]
+    return cut(m, *cs)
+
+# ------------------------------------------------------------------ 3. mast head, local z 0 = underside of the plate (697 above the table)
+CAMS = [(-365.0, 75.0), (-365.0, -75.0), (-215.0, 75.0), (-215.0, -75.0)]
+def mast_head():
+    """Platform frame x, y; z 0 = underside of the plate (697 above the table; the post top butts it), plate 6 thick (top face = 703).  Cross arm x -204..-176, y +-90; two camera bars x -380..-170, y = +-75 (20 wide);
+    downward webs 4 thick x 20 deep under both bars and under the cross arm; collar for the post top: cavity 25.8 sq 30 deep, wall 3; camera sites x -365 and -215, y +-75: 6.8 hole (1/4-20) + 2 x M3 at +-9 along x (PLACEHOLDER: camera model unknown).
+    Print FLIPPED (top face on the bed, webs and collar up), no supports."""
+    m = ext(unary_union([sbox(-204, -90, -176, 90), sbox(-380, 65, -170, 85), sbox(-380, -85, -170, -65)]), 6.0)
+    m = uni(m, bx(POST_X-15.9, POST_X+15.9, -15.9, 15.9, -30, 0), bx(-380, -170, 73, 77, -20, 0), bx(-380, -170, -77, -73, -20, 0), bx(-192, -188, -90, 90, -20, 0))
+    cs = [bx(POST_X-POST_FIT/2, POST_X+POST_FIT/2, -POST_FIT/2, POST_FIT/2, -31, 0.0)]
+    for x, y in CAMS: cs += [cyl(3.4, -22, 7, x, y)] + [cyl(1.6, -22, 7, x+d, y, 16) for d in (-9, 9)]
+    return cut(m, *cs)
+
+# ------------------------------------------------------------------ 4. Pi box (print frame: X = across (y), Y = height (z), Z = rearward from the post face (x), Z up on the bed)
+BOX_W, BOX_H, BOX_D = 126.0, 106.0, 56.0
+def pi_box():
+    """Local frame X = across (platform y, +-63), Y = height above the box bottom (0..106, platform z 75..181), Z = rearward from the front wall's outer face (0) to the open rear (56); installed front face on the post's rear face x = -202.7, so x = -202.7 - Z.
+    Wall 3, front wall 4 (interior 120 x 100 x 52); 4 tie slots 3.4 x 12 in the front wall at X = +-19, Y = 25 and 81; Pi 4 standoffs (58 x 49, pilot 2.2, 5 high) inside, Pi long axis along Y; 4 corner posts 7 x 7 with M3 pilots for the lid;
+    vents: 2.2 x 76 slots in both side walls, 2.2 x 100 slots in the top and bottom walls; 12 mm cable hole and a 40 x 8 USB slot in the bottom wall.  Print: front wall DOWN (Z up), open top, no supports.
+    NOTE: the outside is 126 x 106 x 56, bigger than the x -243..-203, y +-55, z 75..175 placeholder (that cannot hold a Pi + hub + buck): installed x -258.7..-202.7, y +-63, z 75..181."""
+    W, H, D = BOX_W, BOX_H, BOX_D
+    m = cut(bx(-W/2, W/2, 0, H, 0, D), bx(-W/2+3, W/2-3, 3, H-3, 4, D+1))
+    corners = [(sx*(W/2-6.5), v) for sx in (-1, 1) for v in (6.5, H-6.5)]
+    sp = [(-30+dx, 50+dv) for dx in (-24.5, 24.5) for dv in (-29.0, 29.0)]
+    m = uni(m, *[bx(x-3.5, x+3.5, v-3.5, v+3.5, 4, D) for x, v in corners])
+    for x, v in sp:
+        c = trimesh.creation.cylinder(radius=3.0, height=5.5, sections=24); c.apply_translation([x, v, 6.75]); m = uni(m, c)
+    cs = []
+    for x, v in corners:
+        c = trimesh.creation.cylinder(radius=1.25, height=13, sections=16); c.apply_translation([x, v, D-6]); cs.append(c)
+    for x, v in sp:
+        c = trimesh.creation.cylinder(radius=1.1, height=7, sections=16); c.apply_translation([x, v, 7]); cs.append(c)
+    for u in (-19.0, 19.0):
+        for v in (25.0, 81.0): cs.append(bx(u-1.7, u+1.7, v-6, v+6, -1, 5.0))
+    for k in range(5):
+        z0 = 12+k*9.5
+        for sx in (-1, 1): cs.append(bx(sx*W/2-2, sx*W/2+2, 15, 91, z0, z0+2.2))
+        cs.append(bx(-50, 50, H-4, H+1, z0, z0+2.2)); cs.append(bx(-50, 50, -1, 4, z0, z0+2.2))
+    c = trimesh.creation.cylinder(radius=6.0, height=8, sections=32); c.apply_transform(RT(math.pi/2, [1, 0, 0])); c.apply_translation([-40, 2, 28]); cs.append(c)
+    cs.append(bx(15, 55, -1, 5, 24, 32))
+    return cut(m, *cs)
+def pi_box_lid():
+    """Lid 126 x 106 x 3 for the open rear; 4 x M3 clearance at the corner posts, 5 vent slots.  Print flat."""
+    W, H = BOX_W, BOX_H
+    cs = [cyl(1.6, -1, 4, sx*(W/2-6.5), v, 16) for sx in (-1, 1) for v in (6.5, H-6.5)] + [bx(-45, 45, 20+k*15, 22.2+k*15, -1, 4) for k in range(5)]
+    return cut(bx(-W/2, W/2, 0, H, 0, 3), *cs)
+
+# ------------------------------------------------------------------ 5. idler spacers, local z 0 = plank underside, down = -z
+def idler_spacer():
+    """One idler hangs from ONE M5 x 30 bolt screwed UP into an M5 flanged insert in the plank underside at the idler axis (rev 5: A (126, 8), B (190, 8)); the bolt passes washer, idler (20T GT2 smooth, OD 16, flange 18, 11 high),
+    this sleeve.  Rev 3/4 had a fork with 2 inserts per idler; in rev 5 it cannot work: the top plate would sit on the pulley flange (r 21 at (158, -5.1), 2.1 mm from the wall), and at idler B the second insert would be < 16 mm from the front slot edge (x 203).
+    Sleeve OD 7.6 (inside the idler's inner race), ID 5.4, 3.7 long (idler top at z -3.7: idler z -14.7..-3.7, belt z 35 = installed -8.7, the idler's middle), with a 1.0 thick flange OD 12 that bears on the plank.  Print 4 (2 per idler): one is the top sleeve; trim the other to 1.2 mm for the bottom spacer.
+    Print: flange down, no supports.  Load: belt side force about 100 to 150 N at 8.7 mm below the plank gives about 250 N on the insert end (tilt), under the 600 N pull test; if it loosens, add a stadium plate and a second insert on the +y side."""
+    m = uni(cyl(3.8, -3.7, 0, 0, 0, 32), cyl(6.0, -1.0, 0, 0, 0, 32))
+    return cut(m, cyl(2.7, -5, 1, 0, 0, 24))
+
+# ------------------------------------------------------------------ 6. servo cradle, local frame: servo output axis at the origin, z 0 = plank top
+def servo_cradle():
+    """Local frame: servo output axis at the origin = platform (158, -5.1) in rev 5 (shift by it); z 0 = plank top.  Base 60 x 48 x 4 (x +-30, y -24..24), wall block 51 x 30.2 x 16 high (x +-25.5, y +-15.1) with a 46.2 x 25.6 pocket (STS3215 body 45.4 x 24.8 + 0.4 clearance) open to the top, 11 deep;
+    12 mm shaft hole at the origin (PLACEHOLDER: the real output boss is off centre, measure the servo, #400); 4 zip-tie slots 3.2 x 5 at (+-12, +-17); 3 x M4 clearance 4.5 with an 8.5 x 3 counterbore at (-24, -19.5), (24, -19.5), (0, 19.5) = platform (134, -24.6), (182, -24.6), (158, 14.4) into M4x10 inserts
+    (the earlier guide said 4: the flange beside the pocket is too narrow for a head on the +-x sides).  Height target: servo body about 35 (unmeasured) on a 4 mm floor = about 39 mm above the plank (<= 40 asked).  Print: pocket up, no supports."""
+    SB = (45.4, 24.8)
+    m = uni(bx(-30, 30, -24, 24, 0, 4), bx(-25.5, 25.5, -15.1, 15.1, 4, 16))
+    cs = [bx(-(SB[0]+0.8)/2, (SB[0]+0.8)/2, -(SB[1]+0.8)/2, (SB[1]+0.8)/2, 5, 17), cyl(6.0, -1, 6)]
+    for x, y in ((-24, -19.5), (24, -19.5), (0, 19.5)): cs += [cyl(2.25, -1, 5, x, y), cyl(4.25, 1.0, 5, x, y)]
+    cs += [bx(x-1.6, x+1.6, y-2.5, y+2.5, -1, 5) for x in (-12, 12) for y in (-17, 17)]
+    return cut(m, *cs)
+
+PARTS = {"belt_anchor_bar": belt_anchor_bar, "belt_anchor_cap": belt_anchor_cap, "mast_foot": mast_foot, "mast_head": mast_head, "pi_box": pi_box, "pi_box_lid": pi_box_lid,
+         "idler_spacer": idler_spacer, "servo_cradle": servo_cradle}
+PLACE = {
+ "belt_anchor_bar": dict(qty=2, install="table frame: x from the table end; the front one rotated 180 deg about z (table x 3048 - x); z 0 = table top", print_axes=(0, 1, 2)),
+ "belt_anchor_cap": dict(qty=2, install="on the bar: x 5..25, y 0..7, z 28..44", print_axes=(0, 2, 1)),
+ "mast_foot": dict(qty=1, install="platform frame, z 0 = plank top, as drawn", print_axes=(0, 1, 2)),
+ "mast_head": dict(qty=1, install="platform x, y; z 0 = 697 above the table; PRINT FLIPPED", print_axes=(0, 1, 2)),
+ "pi_box": dict(qty=1, install="front face on the post rear face (x = -202.7), bottom at z 75; local X = y, Y = z up, Z = rearward", print_axes=(0, 1, 2)),
+ "pi_box_lid": dict(qty=1, install="rear opening", print_axes=(0, 1, 2)),
+ "idler_spacer": dict(qty=4, install="idler axes at platform (126, 8) and (190, 8); local z 0 = plank underside (43.7 above the table)", print_axes=(0, 1, 2)),
+ "servo_cradle": dict(qty=1, install="origin at platform (158, -5.1), z 0 = plank top", print_axes=(0, 1, 2)),
+}
+def insert_checks():
+    """Distance from every plank insert (rev 5 list) to the plank edges and tower-slot edges (16 mm rule)."""
+    ins = {"mast_foot": FOOT_HOLES, "idler_A_B": [(126.0, 8.0), (190.0, 8.0)], "servo_cradle_M4": [(134.0, -24.6), (182.0, -24.6), (158.0, 14.4)],
+           "base_rear": [(PAN-71.2, 35.0), (PAN-71.2, -35.0)], "base_front": [(PAN+30.8, 40.0), (PAN+30.8, -40.0)]}
+    out = {}
+    for k, pts in ins.items():
+        worst = 1e9
+        for x, y in pts:
+            d = min(x-PLANK[0], PLANK[1]-x, PLANK_HALF_Y-abs(y))
+            for (x0, x1) in SLOTS:
+                for (y0, y1) in SLOT_Y: d = min(d, math.hypot(max(x0-x, 0, x-x1), max(y0-y, 0, y-y1)))
+            worst = min(worst, d)
+        out[k] = round(worst, 1)
+    return out
+def check(name, m):
+    ax = PLACE[name]["print_axes"]; e = m.bounds[1]-m.bounds[0]; ep = [float(e[i]) for i in ax]
+    return dict(extent_mm=[round(float(v), 1) for v in e], extent_print_mm=[round(v, 1) for v in ep], watertight=bool(m.is_watertight), volume_cm3=round(float(m.volume)/1000, 2), qty=PLACE[name]["qty"],
+                fits={b: bool(max(ep[:2]) <= max(d) and min(ep[:2]) <= min(d)) for b, d in BEDS.items()}, install=PLACE[name]["install"])
+if __name__ == "__main__":
+    out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); rec = {}
+    for name, fn in PARTS.items():
+        m = fn(); m.export(out/f"{name}.stl"); rec[name] = check(name, m)
+    rec["option_d_parts_regenerated_2026-12-08"] = "truck, tube_saddle, end_stop, pulley60_hub regenerate bit-identical (bounds, volume) to the stored stl_d files; no part change needed for rev 3/4/5 (only the slot positions in the plank move). end_stop bore (r 11.9 at z 30) breaks through its 32 mm top: it is OPEN-TOPPED, not a closed bore. pulley60_hub is installed FLIPPED (hub disc up against the plank underside, belt z 35)."
+    rec["insert_edge_distance_mm_min"] = insert_checks(); rec["rule_mm"] = EDGE_MIN
+    json.dump(rec, open(out/"parts_check_rev3.json", "w"), indent=1); print(json.dumps(rec, indent=1))

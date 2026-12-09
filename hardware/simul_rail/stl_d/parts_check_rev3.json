@@ -1,0 +1,171 @@
+{
+ "belt_anchor_bar": {
+  "extent_mm": [
+   26.0,
+   30.0,
+   44.0
+  ],
+  "extent_print_mm": [
+   26.0,
+   30.0,
+   44.0
+  ],
+  "watertight": true,
+  "volume_cm3": 10.36,
+  "qty": 2,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "table frame: x from the table end; the front one rotated 180 deg about z (table x 3048 - x); z 0 = table top"
+ },
+ "belt_anchor_cap": {
+  "extent_mm": [
+   20.0,
+   7.0,
+   16.0
+  ],
+  "extent_print_mm": [
+   20.0,
+   16.0,
+   7.0
+  ],
+  "watertight": true,
+  "volume_cm3": 1.82,
+  "qty": 2,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "on the bar: x 5..25, y 0..7, z 28..44"
+ },
+ "mast_foot": {
+  "extent_mm": [
+   104.0,
+   110.0,
+   36.0
+  ],
+  "extent_print_mm": [
+   104.0,
+   110.0,
+   36.0
+  ],
+  "watertight": true,
+  "volume_cm3": 52.52,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "platform frame, z 0 = plank top, as drawn"
+ },
+ "mast_head": {
+  "extent_mm": [
+   210.0,
+   180.0,
+   36.0
+  ],
+  "extent_print_mm": [
+   210.0,
+   180.0,
+   36.0
+  ],
+  "watertight": true,
+  "volume_cm3": 124.57,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "platform x, y; z 0 = 697 above the table; PRINT FLIPPED"
+ },
+ "pi_box": {
+  "extent_mm": [
+   126.0,
+   106.0,
+   56.0
+  ],
+  "extent_print_mm": [
+   126.0,
+   106.0,
+   56.0
+  ],
+  "watertight": true,
+  "volume_cm3": 122.68,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "front face on the post rear face (x = -202.7), bottom at z 75; local X = y, Y = z up, Z = rearward"
+ },
+ "pi_box_lid": {
+  "extent_mm": [
+   126.0,
+   106.0,
+   3.0
+  ],
+  "extent_print_mm": [
+   126.0,
+   106.0,
+   3.0
+  ],
+  "watertight": true,
+  "volume_cm3": 37.0,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "rear opening"
+ },
+ "idler_spacer": {
+  "extent_mm": [
+   12.0,
+   12.0,
+   3.7
+  ],
+  "extent_print_mm": [
+   12.0,
+   12.0,
+   3.7
+  ],
+  "watertight": true,
+  "volume_cm3": 0.15,
+  "qty": 4,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "idler axes at platform (126, 8) and (190, 8); local z 0 = plank underside (43.7 above the table)"
+ },
+ "servo_cradle": {
+  "extent_mm": [
+   60.0,
+   48.0,
+   16.0
+  ],
+  "extent_print_mm": [
+   60.0,
+   48.0,
+   16.0
+  ],
+  "watertight": true,
+  "volume_cm3": 15.61,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "origin at platform (158, -5.1), z 0 = plank top"
+ },
+ "option_d_parts_regenerated_2026-12-08": "truck, tube_saddle, end_stop, pulley60_hub regenerate bit-identical (bounds, volume) to the stored stl_d files; no part change needed for rev 3/4/5 (only the slot positions in the plank move). end_stop bore (r 11.9 at z 30) breaks through its 32 mm top: it is OPEN-TOPPED, not a closed bore. pulley60_hub is installed FLIPPED (hub disc up against the plank underside, belt z 35).",
+ "insert_edge_distance_mm_min": {
+  "mast_foot": 20.0,
+  "idler_A_B": 19.1,
+  "servo_cradle_M4": 21.0,
+  "base_rear": 16.0,
+  "base_front": 35.0
+ },
+ "rule_mm": 16.0
+}
