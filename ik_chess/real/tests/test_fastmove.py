@@ -301,3 +301,93 @@ def test_a_stop_on_the_way_to_rest_before_a_move_is_a_stuck_move_not_a_crash(mon
     h.rest = stall
     played = h.play(chess.Board(), chess.Move.from_uci("g1f3"))
     assert not played.done and played.stuck and "on the way to rest" in played.why
+
+
+# ---- #579: _clear's skip may only trust a reading inside the contact margin ------------------------------------------------------------
+class _Cl:
+    """min_dist as the planner's Clearance gives it: the nearest piece only while it is inside the arm geoms' contact margin; beyond it 1.0
+    (IK_FLOOR_IN_MODEL=0) or the floor plane's 0.05 cap. The arm is joint 0 (m); a piece 10 mm thick stands at x_obstacle."""
+
+    def __init__(self, x_obstacle=None, margin=0.02, floor_cap=None):
+        self.x, self.margin, self.floor_cap, self.calls = x_obstacle, margin, floor_cap, 0
+
+    def visible_range(self):
+        return self.margin
+
+    def min_dist(self, q, ignore=(), detail=False):
+        self.calls += 1
+        true = np.inf if self.x is None else abs(self.x - float(q[0])) - 0.005
+        d = true if true < self.margin else (1.0 if self.floor_cap is None else self.floor_cap)
+        return (d, ("arm", "", "piece", "w_K_0") if true < self.margin else (None if self.floor_cap is None else ("floor", "", "wrist", "floor"))) if detail else d
+
+
+def _approach(n=101, stop=0.1):
+    rows = np.zeros((n, 6))
+    rows[:, 0] = np.linspace(0.0, stop, n)           # 1 mm per tick, REACH[0] = 0.70 m per rad: the bound counts 0.7 mm per tick
+    return rows, ["carry"] * n
+
+
+@pytest.mark.parametrize("floor_cap", [None, 0.05], ids=["floor_off_reads_1.0", "floor_on_reads_0.05_cap"])
+def test_clear_finds_a_piece_the_first_reading_could_not_see(floor_cap):
+    """A piece 50 mm ahead is outside the 20 mm margin at tick 0 (the reading is 1.0 or 0.05): the skip may take only the margin's room, so
+    the check lands on the contact instead of jumping over the piece (a 49 mm skip ends 15 mm past it) or to the end of the path."""
+    rows, kinds = _approach()
+    cl = _Cl(x_obstacle=0.05, floor_cap=floor_cap)
+    hit = FM._clear(types.SimpleNamespace(mo=types.SimpleNamespace(cl=cl)), rows, kinds, ())
+    assert hit is not None, "the path runs through the piece and was passed"
+    i, d, kind, who = hit
+    assert d < FM.MIN_CLEAR and 0.044 < rows[i, 0] < 0.056
+
+
+@pytest.mark.parametrize("floor_cap", [None, 0.05])
+def test_clear_still_skips_in_the_open(floor_cap):
+    rows, kinds = _approach()
+    cl = _Cl(x_obstacle=None, floor_cap=floor_cap)
+    assert FM._clear(types.SimpleNamespace(mo=types.SimpleNamespace(cl=cl)), rows, kinds, ()) is None
+    assert cl.calls < 30, f"{cl.calls} readings for 101 ticks: the skip is gone"
+
+
+def test_clear_with_no_visible_range_checks_every_tick():
+    """A clearance object that cannot say how far its readings reach is checked tick by tick, never skipped."""
+    class Blind:
+        calls = 0
+
+        def min_dist(self, q, ignore=(), detail=False):
+            Blind.calls += 1
+            return (1.0, None) if detail else 1.0
+
+    rows, kinds = _approach(n=21, stop=0.02)
+    assert FM._clear(types.SimpleNamespace(mo=types.SimpleNamespace(cl=Blind())), rows, kinds, ()) is None
+    assert Blind.calls == 21
+
+
+class _HeldCl:
+    """A clearance where the arm is clear all along and the carried piece (held= given) meets a piece 10 mm thick at x = 0.05 m: the
+    carried piece rides 0.03 m ahead of the arm's joint 0 and shows the piece only inside the contact margin (held_seen)."""
+    margin = 0.02
+
+    def __init__(self):
+        self.held_calls = self.plain_calls = 0
+
+    def visible_range(self):
+        return self.margin
+
+    def min_dist(self, q, held=None, rel=None, ignore=(), detail=False, held_seen=False):
+        if held is None:
+            self.plain_calls += 1
+            return (1.0, None) if detail else 1.0
+        assert held_seen and rel is not None, "a held reading without the margin sees a piece only on overlap"
+        self.held_calls += 1
+        true = abs(0.05 - (float(q[0]) + 0.03)) - 0.005
+        d = true if true < self.margin else 1.0
+        return (d, ("piece", "w_K_0", "b_Q_0", "w_K_0")) if detail else d
+
+
+def test_clear_checks_the_carried_piece_on_the_carry_ticks():
+    rows, _ = _approach()
+    cl = _HeldCl()
+    tw = types.SimpleNamespace(mo=types.SimpleNamespace(cl=cl))
+    hit = FM._clear(tw, rows, ["carry"] * len(rows), (), held="b_Q_0", rel=np.eye(4))
+    assert hit is not None and hit[1] < FM.MIN_CLEAR, "the carried piece went through a standing piece unseen"
+    assert 0.014 < rows[hit[0], 0] < 0.026
+    assert FM._clear(tw, rows, ["move"] * len(rows), (), held="b_Q_0", rel=np.eye(4)) is None, "off the carry ticks the piece is not in the jaw"

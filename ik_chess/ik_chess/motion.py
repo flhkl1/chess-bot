@@ -135,6 +135,7 @@ class Clearance:
                 x = m.body_parentid[x]
         self.arm_g = np.flatnonzero(np.isin(m.geom_bodyid, list(arm_bodies)) & (m.geom_contype > 0))
         m.geom_margin[self.arm_g] = margin
+        self.contact_margin = float(margin)      # min_dist sees a piece or a solid only through a contact, and the arm geoms make one from this far (#579)
         self.pd = mujoco.MjData(m)
         self.n_calls = 0                 # #167: clearance evaluations so far; the planner's search budgets count these (deterministic), never the wall clock
         self.piece_g = {n: np.flatnonzero(m.geom_bodyid == w.bid[n]) for n in w.names}
@@ -259,7 +260,39 @@ class Clearance:
                     sg[int(g)] = k * float(sig)
         return sg
 
-    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True):
+    def visible_range(self, inflate=True):
+        """How far (m) from the arm a piece or solid is guaranteed to be seen by min_dist (#579). It gets those distances from contacts
+        only, and the arm geoms make a contact from `contact_margin`: beyond it a reading is 1.0, or the floor's 0.05 cap, whatever stands
+        there. A piece the planner only perceives counts k x sigma closer than its estimate, and min_dist applies that only to a piece
+        that makes a contact: one just outside the margin can be that much nearer than the margin shows. A path check may therefore
+        take no more of a reading than this: slack = min(d, visible_range) - MIN_CLEAR."""
+        infl = 0.0
+        per = getattr(self.w, "perceived", None) if inflate else None
+        if per:
+            infl = float(getattr(self.w, "perceived_k", 2.0)) * max(float(v[2]) for v in per.values())
+        return max(self.contact_margin - infl, 0.0)
+
+    def grip_rel(self, q6, name, xy=None):
+        """The pose of piece `name` (upright, as the planner believes it stands; its centre moved to `xy` when given: pressed against the fixed pad) in the gripper frame with the arm at q6: the `rel` a held-piece check takes (#579)."""
+        w, pd = self.w, self.pd
+        self._sync(pd)
+        for a, v in zip(self.rb["qadr"], q6):
+            pd.qpos[a] = v
+        mujoco.mj_kinematics(self.pm, pd)
+        gb = self.rb["gbody"]
+        T, Tp = np.eye(4), np.eye(4)
+        T[:3, :3], T[:3, 3] = pd.xmat[gb].reshape(3, 3), pd.xpos[gb]
+        a = w.qadr[name]
+        Tp[:3, 3] = pd.qpos[a:a + 3]
+        if xy is not None:
+            Tp[:2, 3] = xy
+        R = np.zeros(9)
+        mujoco.mju_quat2Mat(R, pd.qpos[a + 3:a + 7])
+        Tp[:3, :3] = R.reshape(3, 3)
+        return np.linalg.inv(T) @ Tp
+
+    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True, held_seen=False):
+        """held_seen: the held piece's geoms get the arm geoms' contact margin for this call, so a piece within `contact_margin` of it makes a contact and a reading is valid out to `visible_range` for the carried piece as for the arm (#579); off, a piece shows only on overlap (every other caller)."""
         self.n_calls += 1                  # #307: the planner's evaluation counter (the budgets count calls, not seconds)
         w, pd = self.w, self.pd
         sg_ = self._sync(pd) if inflate else (self._sync(pd) and {})      # inflate=False: the best estimate only (the executor's contact guard: the arm stands where it stands, k x sigma is a PLANNING margin)
@@ -278,7 +311,15 @@ class Clearance:
             mujoco.mju_mat2Quat(qq, Tp[:3, :3].flatten())
             pd.qpos[a + 3:a + 7] = qq
         mujoco.mj_kinematics(self.pm, pd)
-        mujoco.mj_collision(self.pm, pd)
+        hgm = self.piece_g[held] if (held is not None and held_seen) else None
+        if hgm is not None:
+            saved = self.pm.geom_margin[hgm].copy()
+            self.pm.geom_margin[hgm] = self.contact_margin
+        try:
+            mujoco.mj_collision(self.pm, pd)
+        finally:
+            if hgm is not None:
+                self.pm.geom_margin[hgm] = saved
         A = set(self.arm_g.tolist())
         if held is not None:
             A |= set(self.piece_g[held].tolist())
