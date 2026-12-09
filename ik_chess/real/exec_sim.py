@@ -32,6 +32,22 @@ MOVES = [
     ("d8f6", "rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPPQPPP/RNB1KB1R b KQkq - 1 3"),
     ("f8c5", "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2"),
 ]
+def _twin_moves():
+    """The 12 pick-and-places Jack ran on the twin on 12-08 (#439), in fastmerge's assumed position: each from the position with the piece on its source."""
+    import chess
+    steps = [("c4f6", []), ("f6g8", [("c4", "f6")]), ("b8c6", []), ("c6b8", [("b8", "c6")]), ("e7e5", []), ("e5e7", [("e7", "e5")]),
+             ("h8h6", []), ("h6h8", [("h8", "h6")]), ("d6d8", []), ("f8d6", None), ("d5d7", []), ("d6e5", [])]
+    out = []
+    for uci, pre in steps:
+        fen = FEN_B if pre is None else FEN_A
+        b = chess.Board(fen)
+        for a, c in (pre or []):
+            b.set_piece_at(chess.parse_square(c), b.piece_at(chess.parse_square(a)))
+            b.remove_piece_at(chess.parse_square(a))
+        out.append((uci, b.fen()))
+    return out
+
+
 KPD = 10.5            # % of max load per deg of servo error at P32
 STICK = {0: 10.0, 1: 24.0, 2: 24.0, 3: 24.0, 4: 10.0}      # % load of static friction per joint (lift / elbow / flex: g1's 24)
 VTRACK_DPS = 45.0     # deg/s a joint follows at the clamp
@@ -73,8 +89,10 @@ def _run_one(uci, fen, variant):
     setup = dict(cfg.setup or {})
     for k in SWITCHES:
         setup.pop(k, None)
-    if variant == "on":
+    if variant.startswith("on"):                          # "on", or "onF6" = on with a 6 mm planned-clearance floor
         setup.update(SWITCHES)
+        if "F" in variant:
+            setup["fast_clearance_floor_mm"] = float(variant.split("F")[1])
     cfg.setup = setup
     cfg.stall_guard_mm = float(os.environ.get("FG_STALL_MM", "0"))      # 0: measure the whole path (the rig's 40 mm guard would stop the run where it trips)
     gain = np.asarray(cfg.sag_gain_rad_per_nm, float)
@@ -145,6 +163,8 @@ def _run_one(uci, fen, variant):
     finally:
         FM._clear = orig_clear
     plan_s = time.time() - t0
+    if os.environ.get("FG_PLAN_ONLY"):
+        return dict(move=uci, variant=variant, planned=True, plan_s=round(plan_s, 1), planned_motion_s=round(plan.duration_s, 2))
     traj = np.asarray(plan.traj, float)
     ck = plan.checkpoints
     plant.pinch = float(ck[0][1]) + FM.SQUEEZE if ck else None
@@ -248,9 +268,10 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--only", default="")
     ap.add_argument("--variants", default="off,on")
+    ap.add_argument("--set", default="main", help="main (the 9 moves) or twin (the 12 of 12-08)")
     a = ap.parse_args()
     only = {x for x in a.only.split(",") if x}
-    jobs = [(u, f, v) for u, f in MOVES for v in a.variants.split(",") if not only or u in only]
+    jobs = [(u, f, v) for u, f in (MOVES if a.set == "main" else _twin_moves()) for v in a.variants.split(",") if not only or u in only]
     with ProcessPoolExecutor(a.workers, initializer=_init) as ex, open(a.out, "a") as fh:
         for r in ex.map(run_one, jobs):
             fh.write(json.dumps(r, default=str) + "\n")

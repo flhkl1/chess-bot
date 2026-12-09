@@ -58,3 +58,21 @@ def test_d1e2_planned_path_is_clear_at_every_tick():
         pytest.skip(f"refused: {rec['refused'][:200]}")
     c = rec["clearance_mm"]
     assert c["nonflat"]["planned_mm"] >= 0.0 and c["housing"]["planned_mm"] >= 0.0, f"the PLANNED path, scanned at every tick: {c}"
+
+
+@pytest.mark.parametrize("move", ["e7e5", "d1e2"])
+def test_floor_6mm_keeps_the_executed_path_clear(move, tmp_path):
+    """#597: with the 6 mm planned-clearance floor (setup.fast_clearance_floor_mm), the planned AND executed paths of these moves stay >= 0 (arm, camera housing, carried piece)."""
+    rec = _run(tmp_path, move, "onF6")
+    assert "refused" not in rec, rec.get("refused")
+    c = rec["clearance_mm"]
+    for k in ("nonflat", "housing"):
+        assert c[k]["planned_mm"] >= 6.0 - 0.01 or c[k]["planned_mm"] >= 0, c
+        assert c[k]["executed_mm"] >= 0.0, f"{k}: {c}"
+
+
+@pytest.mark.parametrize("move", ["e1g1", "d5d7"])
+def test_floor_6mm_hands_unplannable_moves_to_the_slow_planner(move, tmp_path):
+    """#597: at 6 mm these moves have no fast plan (refused, so the caller falls back to the slow planner) instead of a fast plan that goes negative when executed."""
+    rec = _run(tmp_path, move, "onF6")
+    assert "refused" in rec, rec

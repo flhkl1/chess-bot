@@ -40,6 +40,8 @@ PRE_CONTACT = 0.003      # gripper should close with finesse"); the release star
 HOLD_S = 0.25            # the closed jaw held before the lift (the stall-mode check judges here)
 SQUEEZE = 0.035          # rad: the planned hold, below the twin's pinch
 MIN_CLEAR = 0.001        # m: twin clearance to every piece but the one moved (the slow planner ran at 1 mm)
+FLOOR = 0.0              # m: the planned path's clearance floor to every standing piece (and the carried one) beyond MIN_CLEAR (setup.fast_clearance_floor_mm, 0 = MIN_CLEAR)
+NEAR_ALL = 0.02          # m: nearer than this to anything, every tick is checked
 MIN_CLEAR_BOARD = 0.0002 # m: to the board surface or the floor: no contact
 LIFT_DPS = 0.0           # deg/s: > 0 = also lift the grasped piece straight up the pick column at this speed (setup.fast_lift_dps; 12-08: no help, the arm sticks at the reversal, +2-4 s a move)
 COLUMN_DPS = 0.0         # deg/s: > 0 = stop at the hover and go down the grasp column at this joint speed (#597; setup.fast_column_dps, 0 = off)
@@ -92,7 +94,8 @@ def set_speeds(cfg):
     """Time every section within the rig's per-joint caps (cfg.joint_speed_dps, the speeds the team measured the joints to follow):
     the replayer's retime() otherwise slows a whole plan to the slowest joint's ratio (2026-12-05: the first tour ran at x0.25)."""
     caps = np.radians(np.asarray(getattr(cfg, "joint_speed_dps", ()) or (), float)) if cfg is not None else np.zeros(0)
-    global COLUMN_DPS, LIFT_DPS
+    global COLUMN_DPS, LIFT_DPS, FLOOR
+    FLOOR = float(((getattr(cfg, "setup", None) or {}).get("fast_clearance_floor_mm", 0.0)) if cfg is not None else 0.0) / 1000.0
     LIFT_DPS = float(((getattr(cfg, "setup", None) or {}).get("fast_lift_dps", 0.0)) if cfg is not None else 0.0)
     COLUMN_DPS = float(((getattr(cfg, "setup", None) or {}).get("fast_column_dps", 0.0)) if cfg is not None else 0.0)
     VMAX[:] = V_PEAK
@@ -679,15 +682,33 @@ def _clear(tw, rows, kinds, ign, held=None, rel=None):
     i, n = 0, len(rows)
     cl = tw.mo.cl
     seen = float(cl.visible_range()) if hasattr(cl, "visible_range") else 0.0      # how far a reading can be trusted (#579); unknown: check every tick
+    thr = max(MIN_CLEAR, FLOOR)                  # #597: the planned path keeps at least this far from every standing piece and the carried one
+    veto0 = getattr(cl, "housing_veto", None)
+    if veto0 is not None:
+        cl.housing_veto = max(veto0, thr)        # ...and the measured wrist camera housing counts like any arm geom inside it (default: only inside 2 mm)
+    try:
+        return _clear_scan(tw, cl, rows, kinds, ign, held, rel, step, seen, thr)
+    finally:
+        if veto0 is not None:
+            cl.housing_veto = veto0
+
+
+def _clear_scan(tw, cl, rows, kinds, ign, held, rel, step, seen, thr):
+    i, n = 0, len(rows)
     while True:
         if held is not None and kinds[i] == "carry":
             d, who = cl.min_dist(rows[i], held=held, rel=rel, ignore=ign, detail=True, held_seen=True)
         else:
             d, who = cl.min_dist(rows[i], ignore=ign, detail=True)
         flat = who is not None and any(k in ("board", "floor") for k in (who[2], who[3]))
-        if d < (MIN_CLEAR_BOARD if flat else MIN_CLEAR):
+        if d < (MIN_CLEAR_BOARD if flat else thr):
             return i, d, kinds[i], who
-        slack = min(d, seen) - MIN_CLEAR     # #579: a reading is the nearest piece only inside the contact margin; past it, d is 1.0 or the floor's 0.05 cap
+        if d < NEAR_ALL:                     # #597: within 2 cm of anything every tick is checked (the planned path of d1e2 held -1.35 mm between skipped checks)
+            i += 1
+            if i >= n:
+                return None
+            continue
+        slack = min(d, seen) - thr           # #579: a reading is the nearest piece only inside the contact margin; past it, d is 1.0 or the floor's 0.05 cap
         k = int(np.searchsorted(step, step[i] + slack, side="left"))     # the first tick the arm may have travelled `slack` by
         i = max(k, i + 1)
         if i >= n:             # the last tick was checked (a slack <= 0 steps one tick at a time)
