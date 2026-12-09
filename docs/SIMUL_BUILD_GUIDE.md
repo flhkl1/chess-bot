@@ -115,7 +115,7 @@ Walking order by aisle. Prices are S7 7.2 (listings read 12-05); only the nails 
 
 Arithmetic: 5.98 + 7.97 + 7.80 + 5.94 + 44.22 + 6.87 + 9.14 + 11.98 + 51.10 + 27.26 + 15.98 + 29.68 = 223.92 (S7's own sum with 3 boxes, 201.81, re-added and correct). Tax 223.92 x 0.105 = 23.51. Whole build: $247.43 + $71.97 (online) + $19.00 (truck) = **$338.40**, plus optional items, the M3 screws, servo shipping and everything marked CHECK.
 
-**A 15th board ($3.65 + $0.38 tax, recommended, optional):** the frame uses all 10 braces; a spare board gives 6 more braces for the racking-test fallback.
+**A 15th board ($3.65 + $0.38 tax = $4.03, RECOMMENDED; you buy it):** the frame uses all 10 braces; a spare board gives 6 more braces for the racking-test fallback.
 
 **Third tube for bench test 5 (your call, main recommends it):** +1 EMT $14.84, +$1.56 tax = $16.40 (same listing).
 
@@ -186,7 +186,7 @@ The table is built from the numbers in this section and on sheet A. They come fr
 
    How: push with a 5 kg weight over a pulley or a spring scale at top height; dial indicator on a stand fixed to the wall or the floor, not to the table. Rail sag under the table's own weight is 0.09 mm with the middle legs and **2.8 mm without** them (0.6 mm with a free-hinge splice). **If across is 0.5 to 1.0 mm or a splice sags:** glue the joists and splice (Titebond, optional list) and re-nail; **a 15th board ($3.65, recommended) supplies 6 more braces** to put across on the first-bay joists. **If anything is worse:** stop and look for a loose joint; do not go on to the rail.
    **Tipping (same model):** about the long leg line safety 9.3 bare, 10.9 with boards; about the end leg line 14.9 bare and 17.5 with boards (arm fault torque 29 N.m treated as external). **A person on the end edge (the legs are 14-1/2 in in from the ends):** 400 N leaning 8.2, 1,000 N sitting or standing 3.3 (still above 3). The end cantilever bounces at about 36 Hz (rails only). Tell people not to sit on the end.
-   **Frequency matters to the cameras:** the across mode is about 6 Hz. A 6 Hz mode with 3 % damping (assumed) rings for about 0.9 s per e-fold, so the **"wait 2 s after a move" rule (C, 37 Hz mast) may not be enough for the table**: measure the ring-down at the first power-on (a tap on a long side with a phone accelerometer, or the camera's own image jitter) and set the settle wait from it.
+   **Frequency matters to the cameras:** the across mode is about 6 Hz. A 6 Hz mode with 3 % damping (assumed) rings for about 0.9 s per e-fold, so the **"wait 2 s after a move" rule (C, 37 Hz mast) is replaced by a measured settle wait**: section 8 step 5 gives the ring-down measurement, the pass number (1.0 s) and the formula (1.5 x worst measured time, at least 0.5 s).
 
 ## 3. Bench test the truck on a whole tube (before bonding anything)
 
@@ -288,7 +288,13 @@ Checked against rev 5: `truck.stl`, `tube_saddle.stl` and `pulley60_hub.stl` reg
 2. Mount, then home by stall: `src/robot/carriage_driver.py` homes at 15 mm/s with a gentle torque limit against the end stop (arm stowed first). **Set `stroke_mm` for this table: the default is 2300 and D says about 2350; the platform-centre travel here is 2616 mm in rev 5** (134.2 to 2750.0; D had 137 to 2911). Never run on hardware without your say-so.
 3. Carriage moves: short jogs first, watch the belt S-bend, the cable loop and the clamps at both ends.
 4. Measure roll stiffness at 10 N.m about the beam line on the built platform (rev 5 estimate 1,993 N.m/rad on D's model, D rev 2 was 2,507; the sim stayed clean down to 1,210). Also tap-test the mast (estimate 15 Hz, not 37)..
-5. Hold at power-off and end-stop repeatability: unmeasured (#400).
+5. **Across-mode ring-down (table, about 6.6 Hz in the model, NOT measured; do this before any game).** Phone accelerometer (or the camera's own image jitter) on the OSB mid-span, on the long side.
+   - **a. After a carriage stop:** move 500 mm at the planned acceleration, stop, record 5 s. **b. After an arm move:** one pick-and-place excursion, stop, record 5 s. Repeat each 3 times; use the worst.
+   - **Read:** the ring frequency (expect 5 to 8 Hz) and the time t until the peak amplitude stays under **0.5 mm** at the board (the across criterion). For a frequency f and amplitude A0 at the stop, t = ln(A0/0.5 mm) / (zeta x 2 pi f); the measured envelope is better than this formula.
+   - **Pass:** t is **1.0 s or less** after the carriage stop and after an arm move, 3 of 3 runs, with the 2 extra braces fitted.
+   - **If it fails:** first lower the carriage acceleration (halve it, rerun); if still over 1.0 s, add a brace (the racking fallback in section 2: 6 spare brace lengths from the 15th board); if still over, report it: do not just lengthen the wait.
+   - **Software settle wait = 1.5 x the worst measured t, rounded up to 0.1 s, and never below 0.5 s.** It replaces the "wait 2 s" rule (which came from the 37 Hz mast). Re-measure after any change to the table, platform or arm payload.
+6. Hold at power-off and end-stop repeatability: unmeasured (#400).
 
 **What is still draft and blocks games on the rail:** PR #481 `railctl` (carriage interface, belt error model, closed-loop `move_to`; `RealCarriage` needs `user_approved=True`; its `rail_stops.py` hard-codes the 8 ft table: TABLE_LEN 2438.4 mm and 92 in tubes), PR #482 charuco (localiser and mapping, never run on real frames), and the rail-aware planner (#220: stop per move and carry hop). **Until those land the rail is not usable for games.**
 
