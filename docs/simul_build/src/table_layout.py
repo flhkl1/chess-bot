@@ -172,12 +172,12 @@ def store(lines=S7_LINES):
     sub = round(sum(q*p for _, q, p in lines), 2); tax = round(sub*0.105, 2); return sub, tax, round(sub + tax, 2)
 # ------------------------------------------------------------------ the store list after audit 1 (guide section 1) and the whole-build total (M9)
 HD_LINES = [("epoxy", 1, 5.98), ("spade bit", 1, 7.97), ("M5x40 screw 2pc", 4, 1.95), ("M5 washer 4pc", 2, 2.97), ("10d nails 1 lb", 6, 7.37),
-            ("5/16 nylock 15pk", 2, 4.57), ("5/16x1 hex bolt 50pk", 1, 11.98), ("2x4x92-1/4", 14, 3.65), ("OSB 7/16", 2, 13.63), ("plywood 2x2", 1, 15.98), ("EMT 10ft", 2, 14.84)]
+            ("5/16 nylock 15pk", 2, 4.57), ("5/16x1 hex bolt 50pk", 1, 11.98), ("2x4x92-1/4", 14, 3.65), ("OSB 7/16", 2, 13.63), ("plywood 2x2", 1, 15.98), ("EMT 10ft", 2, 14.84), ("Titebond 5063 8 oz", 1, 3.98)]
 # the #8 x 1-1/2 50 pk (32 saddle screws) is GONE: every #8 screw is now 2-1/2 in (64: 32 saddles, 8 stops, 4 anchors, 20 brace toe screws): NOT PRICED, so not in HD_LINES
 SCREWS_25 = 32 + 8 + 4 + 20
 M3_SHIP = [("M3x8 25pk", 1, 8.30), ("M3x10 20pk", 1, 5.98), ("M3 lock nut 4pc", 1, 1.95)]       # Home Depot ship-to-store (taxed)
 ONLINE = [("bearings 2 x 20", 17.98), ("servo", 22.00), ("belt", 31.99)]                                     # before shipping
-POWER = [("12 V 12.5 A supply", 29.00), ("14 AWG wire 15 ft", 15*2.25), ("XT60 x3", 3*2.95), ("buck D24V50F5", 32.95)]   # read 12-08; carriage may change the buck (M8)
+POWER = [("12 V 29 A supply LRS-350-12", 32.00), ("14 AWG wire 15 ft", 15*2.25), ("XT60 x3", 3*2.95), ("2 x buck D24V50F5", 2*32.95)]   # read 12-08, carriage rev 5b (audit M7, M8); re-add here if carriage changes it
 LEVEL = ("Stanley 48 in level (the flatness check, step 6, is REQUIRED: borrow one or buy)", 14.97)
 TRUCK = 19.00
 def whole_build():
@@ -187,6 +187,19 @@ def whole_build():
     total = round(hdtot + m3tot + lvtot + online + power + TRUCK, 2)
     return dict(home_depot=(hd, hdtax, hdtot), m3_ship=(m3, m3tax, m3tot), level=(lv, lvtax, lvtot), online=online, power=power, truck=TRUCK, total=total,
                 optional=dict(board15=store([("2x4", 1, 3.65)])[2], tube3=store([("EMT", 1, 14.84)])[2]))
+
+def yaml_matches(path="docs/simul_table_parts.yaml"):
+    """The parts yaml must agree with this script (audit 1 minor 9: the yaml went stale twice). Returns a list of mismatches."""
+    import yaml
+    y = yaml.safe_load(open(path)); bad = []
+    hd = {h["id"]: h for h in y["homedepot"]}
+    if y["item_count"]["nails_needed"] != sum(nails().values()): bad.append("nails")
+    if hd["H07"]["qty"] != SCREWS_25: bad.append("screws")
+    if y["item_count"]["screws_8x2_5"] != SCREWS_25: bad.append("screws count")
+    if hd["H02"]["qty"] != 14: bad.append("boards")
+    if sum(p["qty"] for p in y["print"] if p["file"].endswith("end_stop.stl")) != 4: bad.append("stops")
+    if sum(p["qty"] for p in y["print"] if p["file"].endswith("tube_saddle.stl")) != 16: bad.append("saddles")
+    return bad
 if __name__ == "__main__":
     print("rail extension", EXT, "in; joint on joist centre", JOINT_J)
     print("joist centres (in):", JC, "\n (mm):", [round(c*IN, 1) for c in JC])
@@ -206,5 +219,7 @@ if __name__ == "__main__":
     for sd in ("left", "right"):
         print(f"mitred along brace, 55 deg, {sd}:", brace_mitre(sd, 55)); print(f"mitred across brace, 45 deg, {sd} (vertical leg face; no joist beside it, so margin ignored):", brace_mitre(sd, 45, margin=-999))
     print("plank cut (mm, fits the 2x2 ft panel, rest in):", plank_cut_ok())
+    try: print("yaml mismatches:", yaml_matches())
+    except FileNotFoundError: print("yaml: run from the repo root to check docs/simul_table_parts.yaml")
     print("screw bite (mm, need >= %.0f):" % SCREW_BITE_MIN, BITES)
     for k, v in NAIL_PATHS.items(): print("  nail", k, "->", nail_bite(v))
