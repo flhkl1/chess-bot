@@ -50,17 +50,32 @@ def test_10ft_limits_and_driver_stroke_come_from_the_layout_file():
     from carriage_driver import CarriageConfig
     lay = json.loads(LAYOUT_10FT.read_text())
     lim = Limits.from_layout()
-    assert (lim.lo_mm, lim.hi_mm) == tuple(lay["travel"]["pan_axis_x"])
+    assert (lim.lo_mm, lim.hi_mm) == tuple(lay["travel"]["commandable_pan_axis_x"])          # what the driver accepts, not stop to stop
+    hard = Limits.hard_from_layout()
+    assert (hard.lo_mm, hard.hi_mm) == tuple(lay["travel"]["pan_axis_x"])
     assert board_centres_from_layout() == [c + lay["board_shift_x"] for c in lay["board_base_centres_x"]]
     cfg = CarriageConfig.for_layout()
     c_lo, c_hi = lay["travel"]["platform_centre_x"]
-    assert cfg.stroke_mm == pytest.approx(lim.hi_mm - lim.lo_mm - cfg.home_backoff_mm)        # x = 0 is home_backoff_mm off the home stop: the far stop is at x = stroke
+    assert cfg.home_backoff_mm == lay["travel"]["driver"]["home_backoff_mm"] and cfg.soft_margin_mm == lay["travel"]["driver"]["far_soft_margin_mm"]      # one source
+    assert cfg.stroke_mm == pytest.approx(hard.hi_mm - hard.lo_mm - cfg.home_backoff_mm)        # x = 0 is home_backoff_mm off the home stop: the far stop is at x = stroke
     assert c_lo + cfg.home_backoff_mm + cfg.stroke_mm == pytest.approx(c_hi)                   # driver x -> platform centre x on the table
     assert cfg.hi_mm < cfg.stroke_mm and cfg.lo_mm > -cfg.home_backoff_mm                      # the soft limits sit inside both stops
     assert c_lo + cfg.home_backoff_mm + cfg.hi_mm < c_hi - 10.0
     assert CarriageConfig().stroke_mm == 2300.0                          # the default is untouched until the freeze
     stops = [station_for(c, lay["board_station_dx"], lim) for c in board_centres_from_layout()]
     assert not any(s.clamped for s in stops)                              # every station is inside the 10 ft travel (the 8 ft table clamps board 1)
+    # audit 2 B1: EVERY station in the file (boards and captured-piece slots) is inside the driver's SOFT range, so move_to never raises LimitError
+    off = lay["platform"]["pan_axis_offset"]
+    pans = [b["station_pan_x"] for b in lay["boards"]] + [sl["station_pan_x"] for sl in lay["captured_slots"]["slots"]]
+    for pan in pans:
+        x = pan - off - (c_lo + cfg.home_backoff_mm)                      # driver x of this pan-axis position
+        assert cfg.lo_mm - 1e-6 <= x <= cfg.hi_mm + 1e-6, pan
+    # the real path and the orchestrator use the same range as the planner
+    import inspect
+    import rail_carriage
+    assert rail_carriage.LAYOUT_CFG().stroke_mm == pytest.approx(cfg.stroke_mm) and "LAYOUT_CFG(servo_id=servo_id)" in inspect.getsource(rail_carriage.RealCarriage.open)
+    orch = (Path(__file__).resolve().parents[1] / "ik_chess" / "scripts" / "simul_orchestrate.py").read_text()
+    assert "Limits.from_layout()" in orch and "Limits.table()" not in orch and "LAYOUT_CFG()" in orch
 
 
 # ---- ONE layout file: this branch carries a COPY of #594's hardware/simul_rail/layout_10ft_D.json until #594 lands on main (then the copy is removed by a merge from main, never a rebase) ----
@@ -80,7 +95,7 @@ def test_layout_copy_is_the_pinned_revision_and_the_constants_follow_it():
     assert hashlib.sha256(LAYOUT_10FT.read_bytes()).hexdigest() == PIN_SHA256
     assert CarriageConfig.for_layout().stroke_mm == pytest.approx(PIN_DRIVER_STROKE_MM)         # the driver's stroke cannot drift from the frozen rev
     lim = Limits.from_layout()
-    assert (lim.lo_mm, lim.hi_mm) == tuple(json.loads(LAYOUT_10FT.read_text())["travel"]["pan_axis_x"])
+    assert (lim.lo_mm, lim.hi_mm) == tuple(json.loads(LAYOUT_10FT.read_text())["travel"]["commandable_pan_axis_x"])
 
 
 def test_layout_copy_equals_the_canonical_file_on_the_other_branch_when_it_is_visible():

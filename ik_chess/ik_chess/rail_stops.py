@@ -1,4 +1,4 @@
-"""Legal carriage stops on the 4x8 simul table (pure geometry, no MuJoCo).
+"""Legal carriage stops on the simul table (pure geometry, no MuJoCo). NOTE: `Limits.table()` and the prose below are the LEGACY 4x8 (8 ft) table; the 10 ft option D table is `Limits.from_layout()` (layout_10ft_D.json).
 
 Travel (docs/SIMUL_TABLE_BUILD.md, option D): two 92 in (2336.8 mm) tubes lie flush with the 92-1/4 in frame, which is centred on the 96 in (2438.4 mm) top; an end stop (30 mm) sits at each end and
 the truck half-length is 107 mm, so the PLATFORM CENTRE may travel x in [47.7 + 137, 2390.7 - 137] = [184.7, 2253.7] mm in the table frame (a stroke of 2069 mm, the doc's number). The frame's
@@ -41,7 +41,15 @@ class Limits:
 
     @classmethod
     def from_layout(cls, layout=None):
-        """Limits of the PAN AXIS on the 10 ft table, read from layout_10ft_D.json (`travel.pan_axis_x`: tube end + 30 mm stop + truck extent + the pan-axis offset). Nothing is hard-coded here: a new rev of the file moves the limits."""
+        """Limits of the PAN AXIS (not the platform centre) on the 10 ft table, read from layout_10ft_D.json: `travel.commandable_pan_axis_x`, what the carriage DRIVER accepts (home backoff at the near end,
+        soft margin at the far end), so no planned station can raise LimitError. Nothing is hard-coded here: a new rev of the file moves the limits. `hard_from_layout` is the stop-to-stop range."""
+        lay = layout if isinstance(layout, dict) else load_layout(layout)
+        lo, hi = lay["travel"]["commandable_pan_axis_x"]
+        return cls(float(lo), float(hi))
+
+    @classmethod
+    def hard_from_layout(cls, layout=None):
+        """The pan axis between the two END STOPS (`travel.pan_axis_x`), not commandable all the way: see from_layout."""
         lay = layout if isinstance(layout, dict) else load_layout(layout)
         lo, hi = lay["travel"]["pan_axis_x"]
         return cls(float(lo), float(hi))

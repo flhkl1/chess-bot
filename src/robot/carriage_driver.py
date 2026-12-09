@@ -78,8 +78,10 @@ class CarriageConfig:
         from pathlib import Path
         lay = layout if isinstance(layout, dict) else json.loads(Path(layout or Path(__file__).resolve().parents[2] / "hardware" / "simul_rail" / "layout_10ft_D.json").read_text())
         c_lo, c_hi = lay["travel"]["platform_centre_x"]
-        backoff = kw.get("home_backoff_mm", cls.home_backoff_mm)
-        return cls(stroke_mm=float(c_hi - c_lo - backoff), **kw)
+        drv = lay["travel"].get("driver", {})
+        kw.setdefault("home_backoff_mm", float(drv.get("home_backoff_mm", cls.home_backoff_mm)))              # the file is the one source of the backoff and the far soft margin (audit 2 B1)
+        kw.setdefault("soft_margin_mm", float(drv.get("far_soft_margin_mm", cls.soft_margin_mm)))
+        return cls(stroke_mm=float(c_hi - c_lo - kw["home_backoff_mm"]), **kw)
 
     @property
     def counts_per_mm(self):
