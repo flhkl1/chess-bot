@@ -133,3 +133,4 @@ ik_chess/real/tests/test_gripper_offset.py   # 2
 ik_chess/tests/test_lift_floor_spring.py   # 3 (job 10950: 5 tests, 2.7 s, peak RAM 89M)
 ik_chess/real/tests/test_hover_split_598.py   # 4   (fast mover hover/corrected-descent split on #597's clamped-servo harness, #598)
 ik_chess/real/tests/test_hover_split_long_598.py   # 4   (the split on the long rig twin: the corrected grasp follows the look, clearance of the descent; dibs 12416: 24 s, peak 376M)
+ik_chess/real/tests/test_fast_loop_planners_598.py   # 10  (fast jog / hover / leave-home / go-home for the closed loop, long twin + clamped plant, #598; dibs 12473: 9 s)
