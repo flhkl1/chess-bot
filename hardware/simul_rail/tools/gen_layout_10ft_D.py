@@ -266,6 +266,7 @@ def with_camera_numbers(L):
     L["camera_assumption"]["min_hfov_deg_overall"] = None if None in allv else max(allv)
     L["camera_assumption"]["min_hfov_note"] = "smallest horizontal FOV (1920 px wide, cameras where they are, 20 px frame margin) at which BOTH cameras of the row see all 64 squares and all 64 piece tops (king top, set's real king height) from the board's reading station; the camera choice must reach the overall value. The sets are the 10 ft executed boards (rail_bwood.BW_SETS)."
     L["camera_assumption"]["boards_sets"] = {b["id"]: {"piece_set": BOARD_SETS[b["row"]][b["index"]], "king_mm": KING_MM[BOARD_SETS[b["row"]][b["index"]]]} for b in L["boards"]}
+    L["camera_assumption"]["tiles_at_travel_limits"] = {"limit_lo": 2, "limit_hi": 0, "note": "REV 11 TRADE (audit 2 slot capacity): T2a and T2b are loose spares, so at the FAR travel limit (platform x 2750) the camera pairs see NO ChArUco tile (50 of 64 squares and 56 of 64 piece tops of board 3 are in view); at the near limit T1a and T1b give 2 tiles. Mounting the two right-end tiles costs 7 to 8 slots (supply 59 to 60 < 64). The carriage then localizes at the far end on the board squares and its last tile fix. Main decides: keep, or mount the tiles and take options A-D."}
     return L
 
 

@@ -33,7 +33,7 @@ def tile_rect(t):
 
 
 def slot_rect(s):
-    p = L["captured_slots"]["pitch"]
+    p = s["pad_mm"]                                  # the pad (45 mm in rev 11), not the 57 mm pitch cell
     return rect(s["x"], s["y"], p, p)
 
 
@@ -165,7 +165,9 @@ def test_camera_coverage_at_every_station_and_both_travel_limits():
             assert r["squares"][bid] == 64 and r["piece_tops"][bid] == 64, r
             assert r["n_tiles"] >= 2, r
         else:
-            assert r["n_tiles"] >= 2 and r["corners"] >= 8, r
+            want = L["camera_assumption"]["tiles_at_travel_limits"][r["stop"]]        # rev 11 trade, stated in the file: 2 tiles at the near limit, none at the far limit (T2a/T2b are loose)
+            assert r["n_tiles"] == want and (want == 0 or r["corners"] >= 8), r
+            assert want == 2 or r["stop"] == "limit_hi", r
 
 
 def _loader():
@@ -191,7 +193,7 @@ def test_sim_loader_feeds_rail_bwood_build_and_slots_and_boxes():
         assert abs(Lb.arm_raise - 0.062) < 1e-9
         assert Lb.rail_axis[2] < 0 < Lb.rail_axis[3] or Lb.rail_axis[2] < Lb.rail_axis[3]
     g = m.graveyard_for(J, "R2B0")
-    assert len(g["graveyard_slots"]) == 17 and all(0.1922 <= s[2] <= 2.778 and 0.6096 < s[1] < 1.2192 for s in g["graveyard_slots"])
+    assert len(g["graveyard_slots"]) == 17 and all(0.1922 - 1e-9 <= s[2] <= 2.778 + 1e-9 and 0.6096 < s[1] < 1.2192 for s in g["graveyard_slots"])
     g1 = m.graveyard_for(J, "R1B3")
     assert all(0.0 < s[1] < 0.6096 for s in g1["graveyard_slots"])
     sb = m.static_boxes(J)
@@ -287,7 +289,7 @@ def test_file_boxes_match_the_stl_bounds_of_the_printed_parts():
 
 # ---- one file, no drift: the same pin sits in tests/test_rail_stops.py of the software-constants PR (#596), which carries a COPY of this file until #594 lands ----
 PIN_REV = 11
-PIN_SHA256 = "e55a026680b09e3d1e5b4f4e25f6a2f0362020bb0fd659a4edaddc68f35ff976"
+PIN_SHA256 = "574ce0469def7ae3347c2eaa131017ad109d01aaea0131b4102d2dfbe56d867c"
 PIN_DRIVER_STROKE_MM = 2605.8          # CarriageConfig.for_layout().stroke_mm = travel.stroke_mm - home_backoff_mm (10)
 
 

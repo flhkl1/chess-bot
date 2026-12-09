@@ -2527,6 +2527,11 @@
     "piece_set": "kripner",
     "king_mm": 63.0
    }
+  },
+  "tiles_at_travel_limits": {
+   "limit_lo": 2,
+   "limit_hi": 0,
+   "note": "REV 11 TRADE (audit 2 slot capacity): T2a and T2b are loose spares, so at the FAR travel limit (platform x 2750) the camera pairs see NO ChArUco tile (50 of 64 squares and 56 of 64 piece tops of board 3 are in view); at the near limit T1a and T1b give 2 tiles. Mounting the two right-end tiles costs 7 to 8 slots (supply 59 to 60 < 64). The carriage then localizes at the far end on the board squares and its last tile fix. Main decides: keep, or mount the tiles and take options A-D."
   }
  },
  "cameras": [
