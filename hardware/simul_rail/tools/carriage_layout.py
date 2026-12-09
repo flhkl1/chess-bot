@@ -1,7 +1,7 @@
 """Carriage layout check for the 10 ft simul table (option D, plank layout rev 5: arm faces +x, drive in FRONT of the base). DRAFT, ESTIMATES, nothing built.
 
 Prints every position used on sheets B1, B2, C and D, the travel limits, and the clearance table at BOTH travel limits.
-Platform frame: x along the rail, origin at the plank centre (plank 450 x 150), y across, arm pan axis at x = +48 (a design choice, free in [-32, +49]).
+Platform frame: x along the rail, origin at the plank centre (plank 525 x 150, x -227..298), y across, arm pan axis at x = +48 (a design choice, free in [-32, +49]).
 Orientation (rev 4): the arm points along +x at shoulder_pan = 0 (so101_long.xml: shoulder body x +38.8 mm, flipped 180 deg about y, arm extends toward base +x).
 Table frame: x_table = c + x, c = platform centre.  Pure stdlib.  python3 carriage_layout.py
 
