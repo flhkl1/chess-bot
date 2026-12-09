@@ -51,7 +51,7 @@ def test_10ft_limits_and_driver_stroke_come_from_the_layout_file():
     lay = json.loads(LAYOUT_10FT.read_text())
     lim = Limits.from_layout()
     assert (lim.lo_mm, lim.hi_mm) == tuple(lay["travel"]["pan_axis_x"])
-    assert board_centres_from_layout() == [567.0, 1205.0, 1843.0, 2481.0]
+    assert board_centres_from_layout() == [c + lay["board_shift_x"] for c in lay["board_base_centres_x"]]
     cfg = CarriageConfig.for_layout()
     c_lo, c_hi = lay["travel"]["platform_centre_x"]
     assert cfg.stroke_mm == pytest.approx(lim.hi_mm - lim.lo_mm - cfg.home_backoff_mm)        # x = 0 is home_backoff_mm off the home stop: the far stop is at x = stroke
