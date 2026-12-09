@@ -53,7 +53,11 @@ def test_10ft_limits_and_driver_stroke_come_from_the_layout_file():
     assert (lim.lo_mm, lim.hi_mm) == tuple(lay["travel"]["pan_axis_x"])
     assert board_centres_from_layout() == [567.0, 1205.0, 1843.0, 2481.0]
     cfg = CarriageConfig.for_layout()
-    assert cfg.stroke_mm == lay["travel"]["stroke_mm"] and cfg.stroke_mm == pytest.approx(lim.hi_mm - lim.lo_mm)
+    c_lo, c_hi = lay["travel"]["platform_centre_x"]
+    assert cfg.stroke_mm == pytest.approx(lim.hi_mm - lim.lo_mm - cfg.home_backoff_mm)        # x = 0 is home_backoff_mm off the home stop: the far stop is at x = stroke
+    assert c_lo + cfg.home_backoff_mm + cfg.stroke_mm == pytest.approx(c_hi)                   # driver x -> platform centre x on the table
+    assert cfg.hi_mm < cfg.stroke_mm and cfg.lo_mm > -cfg.home_backoff_mm                      # the soft limits sit inside both stops
+    assert c_lo + cfg.home_backoff_mm + cfg.hi_mm < c_hi - 10.0
     assert CarriageConfig().stroke_mm == 2300.0                          # the default is untouched until the freeze
     stops = [station_for(c, lay["board_station_dx"], lim) for c in board_centres_from_layout()]
     assert not any(s.clamped for s in stops)                              # every station is inside the 10 ft travel (the 8 ft table clamps board 1)

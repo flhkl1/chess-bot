@@ -71,11 +71,15 @@ class CarriageConfig:
 
     @classmethod
     def for_layout(cls, layout=None, **kw):
-        """Config whose stroke is the platform-centre travel of the 10 ft option D table: hardware/simul_rail/layout_10ft_D.json `travel.stroke_mm` (stop + truck extent at both ends). The default stroke_mm (2300) is the old 8 ft number."""
+        """Config for the 10 ft option D table, from hardware/simul_rail/layout_10ft_D.json. The platform centre runs from c_lo to c_hi (stop + truck extent at both ends,
+        `travel.platform_centre_x`); homing stalls at the c_lo stop and defines x = 0 `home_backoff_mm` away from it, so the far stop is at x = (c_hi - c_lo) - home_backoff_mm = stroke_mm
+        and platform_centre_x = c_lo + home_backoff_mm + x. The default stroke_mm (2300) is the old 8 ft number."""
         import json
         from pathlib import Path
         lay = layout if isinstance(layout, dict) else json.loads(Path(layout or Path(__file__).resolve().parents[2] / "hardware" / "simul_rail" / "layout_10ft_D.json").read_text())
-        return cls(stroke_mm=float(lay["travel"]["stroke_mm"]), **kw)
+        c_lo, c_hi = lay["travel"]["platform_centre_x"]
+        backoff = kw.get("home_backoff_mm", cls.home_backoff_mm)
+        return cls(stroke_mm=float(c_hi - c_lo - backoff), **kw)
 
     @property
     def counts_per_mm(self):
