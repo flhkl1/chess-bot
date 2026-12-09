@@ -12,6 +12,8 @@
  "gripper_map": "percent",
  "joint_residual": "calib/joint_residual_long.json",
  "setup": {
+  "tone_correct": false,
+  "_tone_correct": "2026-12-08 (#603): true = per-frame tone correction of the overhead frame from the known-empty squares before PiecePose (ik_chess/real/tone.py); or {\"dark\": level, \"light\": 200}. OFF until it wins on the evening frames (scripts/long_arm/replay_reader_tone.py)",
   "hinge_gap": 0.0,
   "arm_raise": 0.0,
   "piece_profiles": "calib/piece_profiles_long.json",

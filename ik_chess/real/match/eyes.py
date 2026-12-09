@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import time
 
-from ..board_reader import make_reader
+from ..board_reader import expect, make_reader
 from .contracts import Read, Seen
 
 NEAR_SPLIT = 20.0          # Lab L this close to the black / white split: the colour read is unsure
@@ -38,6 +38,7 @@ class CameraEyes:
 
     def learn(self, board, read):
         self.r.calibrate(board, self._raw)
+        expect(self.r, board)               # the next read's tone reference (tone.py): the empty squares of the last known position
 
 
 class TrustingEyes:

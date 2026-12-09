@@ -19,7 +19,7 @@ import chess
 import chess.engine
 import chess.pgn
 
-from .board_reader import BoardReader, make_reader
+from .board_reader import BoardReader, expect, make_reader
 from .safety import SafetyAbort
 from .session import PlanFailed
 
@@ -131,6 +131,7 @@ class Game:
         if self.reader is None:
             return
         while True:
+            expect(self.reader, self.board)
             seen = self.reader.read()
             if real(compare(self.board, seen, self.reader)):
                 seen = self.reader.more(seen)
@@ -160,6 +161,7 @@ class Game:
             if self.reader is None:
                 self.out("  no camera in this mode: type the move")
                 continue
+            expect(self.reader, board)              # the position BEFORE the human's move: a move out of date, the tone fit is robust to it
             seen = self.reader.read()
             ranked = rank_moves(board, seen, self.reader)
             if ranked[0][0] > 0:                    # not a clean fit: look at more frames before judging
@@ -238,6 +240,7 @@ class Game:
         offsets = None
         if by_hand is None and self.reader is not None:
             try:                                 # the start of the robot's own turn: a fresh look at every piece (the opponent's hand and move invalidate any earlier scan)
+                expect(self.reader, self.board)
                 offsets = self.piece_offsets(self.reader.read()) or None
             except Exception as e:               # a perception hiccup must never stop the move: plan from the square centres, say so
                 self.out(f"  (could not measure the pieces' positions: {type(e).__name__}: {e}; planning from the square centres)")

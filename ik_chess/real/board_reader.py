@@ -31,6 +31,7 @@ class BoardReader(Protocol):
     def read(self, img=None, rots=(None,)) -> dict: ...               # one read of a fresh frame
     def more(self, seen: dict) -> dict: ...                           # `seen` plus a read of another fresh frame, harder
     def calibrate(self, board: chess.Board, seen: dict) -> None: ...  # re-fit `thr` on a read of a KNOWN position
+    # optional: expect(board), the position the game believes is there, before a read (board_reader.expect(); the tone correction's reference)
     def white(self, s: dict) -> bool: ...                             # is this read piece white?
 
 
@@ -41,6 +42,13 @@ def make_reader(cfg, cam, save_dir=None) -> BoardReader:
         from .piecepose import PiecePoseReader
         return PiecePoseReader(cfg, lambda: rig_grab(cam), save_dir, burst=lambda n: rig_burst(cam, n))
     return YoloColourReader(cfg, lambda: rig_grab(cam), save_dir)
+
+
+def expect(reader, board):
+    """Tell a reader the position the game believes is on the board (readers with a tone correction use its empty squares, tone.py)."""
+    f = getattr(reader, "expect", None)
+    if f is not None:
+        f(board)
 
 
 def rig_burst(cam, n):
@@ -72,6 +80,10 @@ class YoloColourReader:
         self.grab = grab
         self.thr = 160.0                    # Lab L between the black and the white pieces (see calibrate)
         self.save_dir, self.n = (Path(save_dir) if save_dir else None), 0
+        from .tone import ToneCorrector, settings as tone_settings
+        st = tone_settings((getattr(cfg, "setup", None) or {}).get("tone_correct"))
+        self.tone = ToneCorrector.from_config(cfg, st) if st else None      # per-frame tone correction before the colour test (tone.py, #603); off by default
+        self.empty = None
         paw = self.pf.prof["pawn"]          # colour samples: inside the smallest piece, whatever the fitted type
         self._samples = []
         for f in (0.3, 0.45, 0.6, 0.75):
@@ -86,8 +98,15 @@ class YoloColourReader:
         if self.save_dir is not None and img is None:       # every frame the game judged the board on
             self.save_dir.mkdir(parents=True, exist_ok=True)
             self.n += 1
-            cv2.imwrite(str(self.save_dir / f"read_{self.n:03d}.jpg"), im)
+            cv2.imwrite(str(self.save_dir / f"read_{self.n:03d}.jpg"), im)      # the frame as the camera gave it
+        if self.tone is not None:
+            im = self.tone(im, self.empty)
         return self.read1(im, rots)
+
+    def expect(self, board):
+        """The position the game believes is on the board: its empty squares are the tone correction's reference."""
+        import chess
+        self.empty = {chess.square_name(q) for q in chess.SQUARES if board.piece_at(q) is None}
 
     def more(self, seen):
         """`seen` plus a fresh frame read with YOLO in all four crop rotations (best box per square)."""
