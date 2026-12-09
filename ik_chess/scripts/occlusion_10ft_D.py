@@ -39,10 +39,13 @@ def solve_pose(kin, L, xy, z):
     return None
 
 
-def blocked(model, data, cam, target, arm_bodies):
+def blocked(model, data, cam, target, arm_bodies, head_geom=-2):
     v = np.asarray(target, float) - cam
     dist = float(np.linalg.norm(v))
     v /= dist
+    t0 = (cam[2] - 0.6965) / -v[2] if v[2] < 0 and cam[2] > 0.6965 else 0.0       # the cameras sit inside the camera head box (z 697..703): start just below it, then dist counts from there
+    cam = cam + v * t0
+    dist -= t0
     gid = np.zeros(1, dtype=np.int32)
     d = mujoco.mj_ray(model, data, cam, v, None, 1, -1, gid)
     if d < 0 or d > dist - 0.002:
@@ -63,6 +66,7 @@ def run_board(J, bi, squares):
     d = kin.d
     mujoco.mj_forward(model, d)
     arm_bodies = {i for i in range(model.nbody) if (model.body(i).name or "").startswith("r0_")}
+    head_geom = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "r0_cb3")      # carriage_boxes order: plank, cradle, mast, head, pi, towers
     off = J["world_y_offset_mm"]
     cams = []
     for c in J["cameras"]:
@@ -95,8 +99,8 @@ def run_board(J, bi, squares):
             c = centres[t]
             sq_pt = np.array([c[0], c[1], top + 0.0005])
             tp_pt = np.array([c[0], c[1], top + PIECE_TOP_MM * 0.001])
-            b_sq = [blocked(model, db, cm, sq_pt, arm_bodies) for cm in cams]
-            b_tp = [blocked(model, db, cm, tp_pt, arm_bodies) for cm in cams]
+            b_sq = [blocked(model, db, cm, sq_pt, arm_bodies, head_geom) for cm in cams]
+            b_tp = [blocked(model, db, cm, tp_pt, arm_bodies, head_geom) for cm in cams]
             nb += (not any(b_sq)); na += (not all(b_sq)); pb += (not any(b_tp)); pa += (not all(b_tp))
             if not any(b_sq):
                 seen_both[t] += 1
