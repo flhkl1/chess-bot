@@ -1,0 +1,24 @@
+{
+ "fen0": "rnbqkb1r/ppp1pppp/8/8/2pPP1n1/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1",
+ "fen": "rnbqkb1r/ppp1pppp/8/8/2pPP1n1/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1",
+ "rows": [
+  {
+   "move": "g4f6",
+   "piece": "n",
+   "try_": 1,
+   "capture": false,
+   "seconds": 67.6,
+   "why": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+   "parked": true,
+   "read_before": [
+    "f4: a black piece seen (expected empty)",
+    "g4: no piece seen (expected black)"
+   ],
+   "read_after": [
+    "f4: a black piece seen (expected empty)",
+    "f6: no piece seen (expected black)"
+   ],
+   "result": "aborted, board reads neither before nor after"
+  }
+ ]
+}

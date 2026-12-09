@@ -1,0 +1,44 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 7.458293567533077,
+                   'safe goal_pos': 6.954328561690525}}
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/pnp_wrist_182726/rec/20261207_182729
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+robot move Nf6 (g4f6) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover g4: OK; 62 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.42
+  wrist refine g4: offset 10.2 mm
+  the arm is 175 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 89 ticks = 1.8 s planned, 0 grasp checkpoint(s), planned in 2.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move g4f6: OK; 376 ticks = 7.5 s planned, 1 grasp checkpoint(s), planned in 11.3 s
+  clearance: closest approach to a neighbour 34.57 mm in the retreat (per kind: approach 49.6, carry 35.8, retreat 34.6; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.27
+  grasp: jaw -2.2 deg, planned squeeze -1.8 deg -> CLOSED ON NOTHING
+MOVE g4f6 (n): FAILED try 1: SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.
+  the arm is 162 deg from its rest (an earlier run stopped there): going home first
+  no direct path home from here: lifting 50 mm straight up first
+  jog: OK; 77 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 1.1 s
+  clearance: closest approach to a neighbour 34.57 mm in the retreat (per kind: approach 49.6, carry 35.8, retreat 34.6, move 48.4; target 5 mm)
+  the arm is 167 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 108 ticks = 2.2 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 34.57 mm in the retreat (per kind: approach 49.6, carry 35.8, retreat 34.6, move 48.4; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+STOP: after the abort on g4f6 the board reads neither before nor after: before ['f4: a black piece seen (expected empty)', 'g4: no piece seen (expected black)'] / after ['f4: a black piece seen (expected empty)', 'f6: no piece seen (expected black)']
+PNP: 0 moves done of 1 tried; 0 retries; final rnbqkb1r/ppp1pppp/8/8/2pPP1n1/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1

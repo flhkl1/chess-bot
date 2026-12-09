@@ -1,0 +1,34 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/game_kk2000_7_watch_164920/rec/20261208_164923
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+game WorldChamp2000#7 Kasparov,G - Kramnik,V, 21 plies; from ply 18: r1b1kb1r/1pq2ppp/p1p2n2/4p3/2P5/2NQ2P1/PP2PPBP/R1B1K2R w KQkq - 0 10
+YOUR MOVE (White): O-O (e1g1); watching the board
+  waiting 2 s: h1: a white piece seen (expected empty)
+PLY 18 O-O: confirmed by the person after 3 s
+robot move Be6 (c8e6) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move c8e6: OK; 549 ticks = 11.0 s planned, 1 grasp checkpoint(s), planned in 26.2 s
+  clearance: closest approach to a neighbour 39.80 mm in the retreat (per kind: approach 40.4, carry 42.1, retreat 39.8; target 5 mm)
+  clearance search place b_B_1: default 3.82 mm -> 5.83 mm with 'every approach tilt' (tried: every approach tilt 5.83)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 5.5 mm, plain 3.51 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  jaw stalled on the piece at -0.1 deg: holding it at -2.1 deg (plan: -2.1 and closing; twin hold -6.0)
+  grasp: jaw -0.3 deg, planned squeeze -6.0 deg -> holding a piece
+  cameras (overhead): board matches
+PLY 19 Be6: DONE in 120.2 s (try 1); verified True cameras (overhead): board matches
+YOUR MOVE (White): Na4 (c3a4); watching the board
+  waiting 1 s: a4: no piece seen (expected white); c3: a white piece seen (expected empty)
+  waiting 31 s: a4: no piece seen (expected white); c3: a white piece seen (expected empty)
+PLY 20 Na4: confirmed by the person after 45 s
+GAME: 1 of 1 arm moves done, 2 by hand; final r3kb1r/1pq2ppp/p1p1bn2/4p3/N1P5/3Q2P1/PP2PPBP/R1B2RK1 b kq - 3 11
+EXIT 0

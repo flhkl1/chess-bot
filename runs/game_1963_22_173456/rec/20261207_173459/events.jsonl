@@ -1,0 +1,22 @@
+{"t": 9.164, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 22.5}
+{"t": 9.523, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 15.591, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 15.591, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 23.301, "event": "eyes_read", "harder": false, "pieces": 32, "seconds": 0.385, "thr": 127.5}
+{"t": 23.616, "event": "fast_plan", "uci": "d2d4", "ok": true, "plan_s": 0.314, "planned_motion_s": 6.14, "offsets": 26}
+{"t": 23.616, "event": "plan", "name": "fast d2d4", "ok": true, "ticks": 307, "why": ""}
+{"t": 27.401, "event": "grip_close", "verdict": "false_contact", "stall": 0.1683, "cmd": 0.1268, "lead": 0.0415, "t_close": 0.39}
+{"t": 34.058, "event": "eyes_read", "harder": false, "pieces": 32, "seconds": 0.377, "thr": 127.5}
+{"t": 34.058, "event": "selfplay_ply", "ply": 0, "san": "d4", "uci": "d2d4", "done": true, "tries": 1, "move_s": 10.38, "plan_s": 0.31, "motion_s": 10.07, "why": "", "read_s": 0.38, "board_ok": true}
+{"t": 34.307, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 35.118, "event": "fast_plan", "uci": "d7d5", "ok": true, "plan_s": 1.06, "planned_motion_s": 7.1, "offsets": 27}
+{"t": 35.118, "event": "plan", "name": "fast d7d5", "ok": true, "ticks": 355, "why": ""}
+{"t": 38.933, "event": "grip_close", "verdict": "false_contact", "stall": 0.1945, "cmd": 0.1487, "lead": 0.0459, "t_close": 3.76}
+{"t": 44.837, "event": "eyes_read", "harder": false, "pieces": 32, "seconds": 0.362, "thr": 127.5}
+{"t": 44.837, "event": "selfplay_ply", "ply": 1, "san": "d5", "uci": "d7d5", "done": true, "tries": 1, "move_s": 10.42, "plan_s": 1.06, "motion_s": 9.36, "why": "", "read_s": 0.36, "board_ok": true}
+{"t": 45.087, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 45.908, "event": "fast_plan", "uci": "c2c4", "ok": true, "plan_s": 1.07, "planned_motion_s": 6.04, "offsets": 27}
+{"t": 45.908, "event": "plan", "name": "fast c2c4", "ok": true, "ticks": 302, "why": ""}
+{"t": 49.44, "event": "grip_close", "verdict": "false_contact", "stall": 0.1958, "cmd": 0.1596, "lead": 0.0363, "t_close": 3.5}
+{"t": 54.79, "event": "abort", "why": "stall: the arm is 41 mm off its expected pose beyond the slow droop (limit 40 mm): a joint is not following (blocked, protection, overload)"}
+{"t": 54.79, "event": "selfplay_ply", "ply": 2, "san": "c4", "uci": "c2c4", "done": false, "tries": 1, "move_s": 9.95, "plan_s": 1.07, "motion_s": 8.88, "why": "stall: the arm is 41 mm off its expected pose beyond the slow droop (limit 40 mm): a joint is not following (blocked, protection, overload)"}

@@ -1,0 +1,28 @@
+{"t": 9.181, "event": "grasp_heights", "king": 55.0, "queen": 52.5, "rook": 21.0, "bishop": 22.5, "knight": 17.5, "pawn": 22.5}
+{"t": 9.817, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 13.166, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 13.167, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 200.745, "event": "plan", "name": "move b8c6", "ok": true, "ticks": 475, "why": ""}
+{"t": 200.746, "event": "clearance", "move": "move b8c6", "min_mm": 8.45, "worst_path": "retreat", "by_path": {"approach": 39.49, "carry": 36.74, "retreat": 8.45}, "target_mm": 5.0, "searched": [{"kind": "place", "piece": "b_N_1", "chosen": "every approach tilt", "nb_mm": 6.2, "evals": 32655, "search_s": 3.4, "tried": [{"name": "default", "nb_mm": 1.82}, {"name": "every approach tilt", "evals": 32655, "nb_mm": 6.2, "tilt": -8, "yaw": 240}]}]}
+{"t": 256.108, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 256.108, "event": "clearance", "move": "leave home", "min_mm": 31.32, "worst_path": "retreat", "by_path": {"approach": 39.49, "carry": 34.41, "retreat": 31.32, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 270.918, "event": "plan", "name": "hover a8", "ok": true, "ticks": 84, "why": ""}
+{"t": 270.918, "event": "clearance", "move": "hover a8", "min_mm": 31.32, "worst_path": "retreat", "by_path": {"approach": 39.49, "carry": 34.41, "retreat": 31.32, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 274.258, "event": "wrist_look", "square": "a8", "occupied": true}
+{"t": 278.422, "event": "plan", "name": "go home", "ok": true, "ticks": 160, "why": ""}
+{"t": 278.422, "event": "clearance", "move": "go home", "min_mm": 31.32, "worst_path": "retreat", "by_path": {"approach": 39.49, "carry": 34.41, "retreat": 31.32, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 290.97, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 290.97, "event": "clearance", "move": "leave home", "min_mm": 31.32, "worst_path": "retreat", "by_path": {"approach": 39.49, "carry": 34.41, "retreat": 31.32, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 301.594, "event": "plan", "name": "hover b5", "ok": true, "ticks": 61, "why": ""}
+{"t": 301.594, "event": "clearance", "move": "hover b5", "min_mm": 31.32, "worst_path": "retreat", "by_path": {"approach": 39.49, "carry": 34.41, "retreat": 31.32, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 304.363, "event": "wrist_look", "square": "b5", "occupied": true}
+{"t": 307.623, "event": "plan", "name": "go home", "ok": true, "ticks": 111, "why": ""}
+{"t": 307.623, "event": "clearance", "move": "go home", "min_mm": 31.32, "worst_path": "retreat", "by_path": {"approach": 39.49, "carry": 34.41, "retreat": 31.32, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 320.37, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 320.37, "event": "clearance", "move": "leave home", "min_mm": 31.32, "worst_path": "retreat", "by_path": {"approach": 39.49, "carry": 34.41, "retreat": 31.32, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 330.959, "event": "plan", "name": "hover c7", "ok": true, "ticks": 64, "why": ""}
+{"t": 330.959, "event": "clearance", "move": "hover c7", "min_mm": 31.32, "worst_path": "retreat", "by_path": {"approach": 39.49, "carry": 34.41, "retreat": 31.32, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 333.941, "event": "wrist_look", "square": "c7", "occupied": true}
+{"t": 337.984, "event": "plan", "name": "go home", "ok": true, "ticks": 146, "why": ""}
+{"t": 337.984, "event": "clearance", "move": "go home", "min_mm": 31.32, "worst_path": "retreat", "by_path": {"approach": 39.49, "carry": 34.41, "retreat": 31.32, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 348.36, "event": "verify", "ok": false, "unexpected": ["b5", "c7", "a8"], "missing": [], "unseen": [], "scores": {"overhead": {"c6": 24.4, "b8": 8.8}, "diagonal": {"c6": 74.2, "b8": 139.6}}, "top": {"overhead": [[24.4, "c6"], [12.3, "b5"], [11.9, "c7"], [10.1, "a8"], [9.4, "h1"], [9.4, "e1"]], "diagonal": [[139.6, "b8"], [138.2, "c8"], [118.6, "b7"], [98.1, "b6"], [74.2, "c6"], [72.9, "c7"]]}}
