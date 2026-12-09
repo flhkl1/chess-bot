@@ -1,11 +1,11 @@
 """Printed parts that carriage rev 3/4/5 of the 10 ft simul table adds or changes (guide sections 5 and 6, PR #591). DRAFT, ESTIMATES, nothing printed or fitted.
 Same libraries and style as option_d_parts.py (trimesh + shapely + manifold3d).  python3 rev3_parts.py <outdir>  -> STLs + parts_check_rev3.json
 Parts (LOCAL frame, install placement and print orientation in each docstring and in PLACE):
-  belt_anchor_bar.stl (x2)  base screwed to the END JOIST, fixed half of a two-piece GT2 6 mm belt clamp at y = 0     belt_anchor_cap.stl (x2)  the other half (2 x M3)
+  belt_anchor_bar.stl (x2)  base screwed to the END JOIST, fixed half of a two-piece GT2 6 mm belt clamp at y = 0     belt_anchor_cap.stl (x2)  the other half (3 x M3 x 10)
   mast_foot.stl   T foot of the camera mast on the plank (4 x M5 x 16 into owned M5x10 inserts), epoxy socket for the 1 in square post
   mast_head.stl   camera head at the post top: cross arm + two camera bars (y = +-75), epoxy collar
   pi_box.stl, pi_box_lid.stl   vented electronics box strapped to the post's rear face
-  idler_spacer.stl (x4)   spacer sleeves that hang a 20T GT2 smooth idler from ONE M5 bolt into a plank-underside insert (rev 5: a fork does not fit, see the docstring)
+  idler_spacer.stl (x2)   ONE 14.2 mm sleeve per idler (rev 5g) that locates a 20T GT2 smooth idler on ONE M5 x 25 bolt into a plank-underside insert (rev 5: a fork does not fit, see the docstring)
   servo_cradle.stl   STS3215 cradle on top of the plank, 3 x M4 into owned M4x10 inserts (PLACEHOLDER pocket, #400)
 All dimensions mm.  Platform frame: x along the rail, origin = pan axis - 48, z = 0 at the plank top (62 above the table), arm faces +x, pan axis x = +48, plank x -227..298 (525 x 152.4), rear truck centre -72.2, front truck 236.0.
 Checks: each part against the beds (X1C 256 x 256, MK3S+ 250 x 210) in its print orientation, watertight, edge distance of every plank insert to the plank edges and tower slots (rule 16 mm)."""
@@ -129,7 +129,7 @@ def pi_box_lid():
 DC_W, DC_H, DC_T = 92.0, 60.0, 7.0         # plate across (platform y +-46), height (z), thickness
 DC_RAIL_L = 60.0
 def dc_plate():
-    """Mean Well DDR-60G-5 (52.5 x 90 x 54.5, DIN clip, 216 g) mount.  LOCAL frame as pi_box: X = across (platform y), Y = height (platform z up), Z = rearward from the plate's front face (0, on the post's rear face x = -202.7) to 7.
+    """Mean Well DDR-60G-5 (52.5 x 90 x 58.4 with its clip, DIN clip, 216 g) mount.  LOCAL frame as pi_box: X = across (platform y), Y = height (platform z up), Z = rearward from the plate's front face (0, on the post's rear face x = -202.7) to 7.
     Plate 92 x 60 x 7.  4 tie slots 3.4 x 12 at X = +-38, Y = 12 and 48 (zip ties round the 25.4 post, outside the rail's footprint; the head and tail lie on the rear face beyond the rail ends at X +-30).
     2 pilots 2.6 x 6 deep at X = +-22, Y = 30 for the rail's M3 x 8 screws (the owned M3 x 8 pack: crown 1.5 + 6.5 into the plate, the last 0.5 mm taps past the pilot, 0.5 mm skin kept on the front face; the head sits on the crown inside the hat; self-tapping into PLA).  The rail's centre line is Y = 30: with the plate bottom at z 210 the rail is at z 240 and the unit (90 tall) spans about z 195 to 285, 14 mm above the box top (z 181).
     Print: front face DOWN (Z up), no supports."""
@@ -167,22 +167,25 @@ def dc_rail():
     return cut(m, *cs)
 
 # ------------------------------------------------------------------ 5. idler spacers, local z 0 = plank underside, down = -z
+SLEEVE_L = 14.2                                                      # rev 5g: 11 mm idler bore + 3.2 mm gap to the plank underside
 def idler_spacer():
-    """One idler hangs from ONE M5 x 30 bolt screwed UP into an M5 flanged insert in the plank underside at the idler axis (rev 5: A (126, 8), B (190, 8)); the bolt passes washer, idler (20T GT2 smooth, OD 16, flange 18, 11 high),
-    this sleeve.  Rev 3/4 had a fork with 2 inserts per idler; in rev 5 it cannot work: the top plate would sit on the pulley flange (r 21 at (158, -5.1), 2.1 mm from the wall), and at idler B the second insert would be < 16 mm from the front slot edge (x 203).
-    Sleeve OD 7.6 (inside the idler's inner race), ID 5.4, 3.2 long (rev 5f: was 3.7; idler top at z -3.2: idler z -14.2..-3.2, its middle -8.7 = belt z 35.0 at 18.3 mm ply), with a 1.0 thick flange OD 12 that bears on the plank.  Print 4 (2 per idler): one is the top sleeve; trim the other to 1.2 mm for the bottom spacer.
+    """ONE sleeve per idler (rev 5g, audit 3 S3).  The idler (20T GT2 smooth, OD 16, flange 18, 11 high, 8 mm bore) hangs from ONE M5 x 25 bolt screwed UP into a flanged M5 insert in the plank underside at the idler axis (A (126, 8), B (190, 8)).
+    The sleeve runs the idler's full 11 mm bore AND the 3.2 mm gap above it: OD 7.6 (0.2 mm radial play in the 8 mm bore: the radial location the old 3.2 mm spacer did not give), ID 5.4, 14.2 long, 1.0 thick flange OD 12 at the plank end that bears on the underside.
+    Local z 0 = plank underside, down = -z: sleeve z -14.2..0, idler z -14.2..-3.2 (belt z 35.0 = idler middle -8.7), washer 1.0 under the sleeve end (z -15.2..-14.2), bolt head below it.  Bolt stack under the head 1.0 + 14.2 = 15.2, so M5 x 25 puts 9.8 mm of thread in the 10 mm insert (12 mm pilot): never bottoms out.
+    If the owned idlers have a 5 mm bore: bolt direct, no sleeve (CHECK the bundle).  Rev 3/4 had a fork with 2 inserts per idler; in rev 5 it cannot work (the top plate would sit on the pulley flange, and at idler B the second insert would be < 16 mm from the front slot edge).
     Print: flange down (the STL is exported FLIPPED, flange at the bed), no supports.  Load: belt side force about 100 to 150 N at 8.7 mm below the plank gives about 250 N on the insert end (tilt), under the 600 N pull test; if it loosens, add a stadium plate and a second insert on the +y side."""
-    m = uni(cyl(3.8, -3.2, 0, 0, 0, 32), cyl(6.0, -1.0, 0, 0, 0, 32))
-    return cut(m, cyl(2.7, -5, 1, 0, 0, 24))
+    m = uni(cyl(3.8, -SLEEVE_L, 0, 0, 0, 32), cyl(6.0, -1.0, 0, 0, 0, 32))
+    return cut(m, cyl(2.7, -SLEEVE_L-1, 1, 0, 0, 24))
 
 # ------------------------------------------------------------------ 6. servo cradle, local frame: servo output axis at the origin, z 0 = plank top
 def servo_cradle():
-    """Local frame: servo output axis at the origin = platform (158, -5.1) in rev 5 (shift by it); z 0 = plank top.  Base 60 x 48 x 4 (x +-30, y -24..24), wall block 51 x 30.2 x 16 high (x +-25.5, y +-15.1) with a 46.2 x 25.6 pocket (STS3215 body 45.4 x 24.8 + 0.4 clearance) open to the top, 11 deep;
-    12 mm shaft hole at the origin (PLACEHOLDER: the real output boss is off centre, measure the servo, #400); 4 zip-tie slots 3.2 x 5 at (+-12, +-17); 3 x M4 clearance 4.5 with an 8.5 x 3 counterbore at (-24, -19.5), (24, -19.5), (0, 19.5) = platform (134, -24.6), (182, -24.6), (158, 14.4) into M4x10 inserts
-    (the earlier guide said 4: the flange beside the pocket is too narrow for a head on the +-x sides).  Height target: servo body about 35 (unmeasured) on a 4 mm floor = about 39 mm above the plank (<= 40 asked).  Print: pocket up, no supports."""
+    """Local frame: servo output axis at the origin = platform (158, -5.1) (shift by it); z 0 = plank top.  Rev 5g (audit 3 S4): the pocket has NO FLOOR, the servo stands on the bare plank (its output boss goes into the 16 mm plank bore), so the servo top is 39.6 above the plank (the repo STL height; the file's 40 mm cap holds, 0.4 mm margin, unmeasured #400).
+    Base 60 x 48 x 4 (x +-30, y -24..24) round the pocket, wall block 51 x 30.2 x 16 high (x +-25.5, y +-15.1) with a 46.2 x 25.6 pocket (STS3215 body 45.4 x 24.8 + 0.4 clearance) through the whole part;
+    4 zip-tie slots 3.2 x 5 at (+-12, +-17); 3 x M4 clearance 4.5 with an 8.5 x 3 counterbore at (-24, -19.5), (24, -19.5), (0, 19.5) = platform (134, -24.6), (182, -24.6), (158, 14.4) into M4x10 inserts
+    (the flange beside the pocket is too narrow for a head on the +-x sides).  Print: pocket up, no supports."""
     SB = (45.4, 24.8)
     m = uni(bx(-30, 30, -24, 24, 0, 4), bx(-25.5, 25.5, -15.1, 15.1, 4, 16))
-    cs = [bx(-(SB[0]+0.8)/2, (SB[0]+0.8)/2, -(SB[1]+0.8)/2, (SB[1]+0.8)/2, 5, 17), cyl(6.0, -1, 6)]
+    cs = [bx(-(SB[0]+0.8)/2, (SB[0]+0.8)/2, -(SB[1]+0.8)/2, (SB[1]+0.8)/2, -1, 17)]
     for x, y in ((-24, -19.5), (24, -19.5), (0, 19.5)): cs += [cyl(2.25, -1, 5, x, y), cyl(4.25, 1.0, 5, x, y)]
     cs += [bx(x-1.6, x+1.6, y-2.5, y+2.5, -1, 5) for x in (-12, 12) for y in (-17, 17)]
     return cut(m, *cs)
@@ -199,7 +202,7 @@ PLACE = {
  "mast_head": dict(qty=1, install="platform x, y; z 0 = 697 above the table; PRINT FLIPPED", print_axes=(0, 1, 2)),
  "pi_box": dict(qty=1, install="front face on the post rear face (x = -202.7), bottom at z 75; local X = y, Y = z up, Z = rearward", print_axes=(0, 1, 2)),
  "pi_box_lid": dict(qty=1, install="rear opening", print_axes=(0, 1, 2)),
- "idler_spacer": dict(qty=4, install="STL is in PRINT orientation (flange down); install flange UP against the plank: idler axes at platform (126, 8) and (190, 8); local z 0 = plank underside (43.7 above the table), sleeve 3.2 down", print_axes=(0, 1, 2)),
+ "idler_spacer": dict(qty=2, install="STL is in PRINT orientation (flange down); install flange UP against the plank: idler axes at platform (126, 8) and (190, 8); local z 0 = plank underside (43.7 above the table), sleeve 14.2 down", print_axes=(0, 1, 2)),
  "dc_plate": dict(qty=1, install="front face on the post rear face (x = -202.7), plate bottom at z 210; local X = y, Y = z up, Z = rearward; 4 zip ties round the post", print_axes=(0, 1, 2)),
  "dc_plate_rsd": dict(qty=1, install="Pi 5 alternative (RSD-60G-5): front face on the post rear face (x = -202.7), plate bottom at z 195; unit on the rear face at Y 25..85; instead of dc_plate + dc_rail", print_axes=(0, 1, 2)),
  "dc_rail": dict(qty=1, install="crown on the plate rear face (Z 7), centred X 0, Y 30; 2 x M3 x 8 at X +-22", print_axes=(1, 2, 0)),
@@ -232,6 +235,11 @@ def through_hole_checks():
         out[name] = round(min(_edge_gap(x, y, ty) for x in TRUCK_XS for y in ys)-2.9, 2)
     out["servo_bore_16mm_to_plank_edge_and_slots"] = round(_edge_gap(SERVO_BORE[0], SERVO_BORE[1], bore=False)-SERVO_BORE[2], 1)
     return out
+def insert_counts():
+    """Heat-set insert counts from the parts lists (audit 3 S9): M5 = 2 per truck bolt row x trucks + base lugs + mast foot + idlers; M4 = cradle."""
+    m5 = len(TRUCK_XS)*len(TRUCK_BOLT_Y)//2*1 if False else len(TRUCK_XS)*len(TRUCK_BOLT_Y)
+    base = 4; foot = len(FOOT_HOLES); idl = 2; cradle = 3
+    return {"M5": m5 + base + foot + idl, "M4": cradle, "M5_breakdown": {"truck_flanges": m5, "base_lugs": base, "mast_foot": foot, "idlers": idl}}
 def check(name, m):
     ax = PLACE[name]["print_axes"]; e = m.bounds[1]-m.bounds[0]; ep = [float(e[i]) for i in ax]
     return dict(extent_mm=[round(float(v), 1) for v in e], extent_print_mm=[round(v, 1) for v in ep], watertight=bool(m.is_watertight), volume_cm3=round(float(m.volume)/1000, 2), qty=PLACE[name]["qty"],
@@ -243,6 +251,6 @@ if __name__ == "__main__":
         if name in PRINT_FLIP: m.apply_transform(RT(math.pi, [1, 0, 0])); m.apply_translation([0, 0, -m.bounds[0][2]])      # exported in PRINT orientation
         m.export(out/f"{name}.stl")
     rec["option_d_parts_regenerated_2026-12-08"] = "rev 5f (audit 2): truck (insert holes 7.0 x 12, 2 mm outer rim notch above z 22 over the table) and pulley60_hub (hub disc 5.2) are CHANGED, tube_saddle regenerates bit-identical. end_stop is CHANGED in rev 5 (carriage, 12-08): through holes r 2.4 at (0, +-19) with 9.4 counterbores from the top (floor z 14); it is open-topped (bore r 11.9 breaks through its 32 mm top)."
-    rec["insert_edge_distance_mm_min"] = insert_checks(); rec["rule_mm"] = EDGE_MIN; rec["rule_mm_servo_cradle_M4"] = EDGE_MIN_M4
+    rec["insert_counts"] = insert_counts(); rec["insert_edge_distance_mm_min"] = insert_checks(); rec["rule_mm"] = EDGE_MIN; rec["rule_mm_servo_cradle_M4"] = EDGE_MIN_M4
     rec["through_hole_ligament_mm_min"] = through_hole_checks(); rec["through_rule_mm"] = LIG_MIN
     json.dump(rec, open(out/"parts_check_rev3.json", "w"), indent=1); print(json.dumps(rec, indent=1))

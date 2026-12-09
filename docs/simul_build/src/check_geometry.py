@@ -1,18 +1,19 @@
 """Check the constants the carriage sheets (B1, B2, C, D) draw against the canonical geometry file (layout_10ft_D.json).
 Run: python3 check_geometry.py [path/to/layout_10ft_D.json]   (default: hardware/simul_rail/layout_10ft_D.json in the repo, else $LAYOUT).
-Exits 1 and prints every mismatch.  The sheets' labels name the file's rev (LABEL_REV below): bump both together."""
+Exits 1 and prints every mismatch.  The sheets' labels are generated from the file's rev (common.GEOM_REV); the guide's markers are checked by stamp_rev.py --check."""
 import json, os, sys
 from common import *
 HERE = os.path.dirname(os.path.abspath(__file__))
 cands = [sys.argv[1] if len(sys.argv) > 1 else "", os.environ.get("LAYOUT", ""), os.path.join(HERE, "..", "..", "..", "hardware", "simul_rail", "layout_10ft_D.json")]
 path = next(p for p in cands if p and os.path.exists(p))
 L = json.load(open(path)); P = L["platform"]; T = L["travel"]
-LABEL_REV = 11
 bad = []
 def eq(name, a, b, tol=1e-6):
     ok = all(abs(x - y) <= tol for x, y in zip(a, b)) if isinstance(a, (tuple, list)) else abs(a - b) <= tol
     if not ok: bad.append("%s: sheets %s, file %s" % (name, a, b))
-if L["rev"] != LABEL_REV: bad.append("file rev %s, sheet labels say %s" % (L["rev"], LABEL_REV))
+if L["rev"] != GEOM_REV: bad.append("file rev %s, sheet labels say %s (set LAYOUT to the same file)" % (L["rev"], GEOM_REV))
+import stamp_rev
+bad += stamp_rev.problems()
 eq("truck_x", TRUCK_XS, tuple(P["truck_x"]))
 eq("plank x", (-227.0, -227.0 + PLANK_L), (P["plank"]["x0"], P["plank"]["x1"]))
 eq("plank width", PLANK_W, P["plank"]["y1"] - P["plank"]["y0"])

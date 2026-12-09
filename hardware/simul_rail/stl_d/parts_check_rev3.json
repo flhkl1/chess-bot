@@ -143,21 +143,21 @@
   "extent_mm": [
    12.0,
    12.0,
-   3.2
+   14.2
   ],
   "extent_print_mm": [
    12.0,
    12.0,
-   3.2
+   14.2
   ],
   "watertight": true,
-  "volume_cm3": 0.14,
-  "qty": 4,
+  "volume_cm3": 0.39,
+  "qty": 2,
   "fits": {
    "X1C": true,
    "MK3S+": true
   },
-  "install": "STL is in PRINT orientation (flange down); install flange UP against the plank: idler axes at platform (126, 8) and (190, 8); local z 0 = plank underside (43.7 above the table), sleeve 3.2 down"
+  "install": "STL is in PRINT orientation (flange down); install flange UP against the plank: idler axes at platform (126, 8) and (190, 8); local z 0 = plank underside (43.7 above the table), sleeve 14.2 down"
  },
  "servo_cradle": {
   "extent_mm": [
@@ -171,7 +171,7 @@
    16.0
   ],
   "watertight": true,
-  "volume_cm3": 15.61,
+  "volume_cm3": 10.26,
   "qty": 1,
   "fits": {
    "X1C": true,
@@ -240,6 +240,16 @@
   "install": "Pi 5 alternative (RSD-60G-5): front face on the post rear face (x = -202.7), plate bottom at z 195; unit on the rear face at Y 25..85; instead of dc_plate + dc_rail"
  },
  "option_d_parts_regenerated_2026-12-08": "rev 5f (audit 2): truck (insert holes 7.0 x 12, 2 mm outer rim notch above z 22 over the table) and pulley60_hub (hub disc 5.2) are CHANGED, tube_saddle regenerates bit-identical. end_stop is CHANGED in rev 5 (carriage, 12-08): through holes r 2.4 at (0, +-19) with 9.4 counterbores from the top (floor z 14); it is open-topped (bore r 11.9 breaks through its 32 mm top).",
+ "insert_counts": {
+  "M5": 18,
+  "M4": 3,
+  "M5_breakdown": {
+   "truck_flanges": 8,
+   "base_lugs": 4,
+   "mast_foot": 4,
+   "idlers": 2
+  }
+ },
  "insert_edge_distance_mm_min": {
   "mast_foot": 20.0,
   "idler_A_B": 19.1,

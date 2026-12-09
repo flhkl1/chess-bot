@@ -21,6 +21,7 @@ TUBE_Y = 41.0
 PLANK_X = (-227.0, 298.0)         # rev 5: 525 x 152.4 plank (6 in rip, geometry rev 8), NOT centred on the frame origin (frame origin = pan axis - 48, the reach scans' carriage reference)
 LUGS = [(PAN + 30.8, 40.0), (PAN + 30.8, -40.0), (PAN - 71.2, 35.0), (PAN - 71.2, -35.0)]   # (78.8, +-40) front pair, (-23.2, +-35) rear pair
 BOSS_R = 9.0
+ANCHOR_X, ANCHOR_L = 15.0, 26.0                          # belt anchor bar: centre table x 15, 26 long (file belt_anchor_posts.x_centres / footprint)
 BASE_X = (PAN - 61.2, PAN + 25.8)                         # stock base -13.2 .. 73.8 (rear 61.2 behind the axis, front 25.8 ahead: base_plate.png / draw_base_plate.py)
 BASE_Y = 55.3
 FRAME_X = (BASE_X[0] - 5.3, BASE_X[1] + 5.3)            # printed capture frame wall 5 + clearance 0.3
@@ -75,7 +76,7 @@ def main():
     rows.append(("cradle near edge to pan axis minus keep-out r 79.6", dist - KEEPOUT_R))
     rows.append(("pulley flange (y %.1f + %.0f) to tube inner edge (29.3)" % (PULLEY_Y, PULLEY_R_FL), (TUBE_Y - 11.7) - (PULLEY_Y + PULLEY_R_FL) if PULLEY_Y > 0 else (TUBE_Y - 11.7) - (-PULLEY_Y + PULLEY_R_FL)))
     rows.append(("pulley flange (y min) to tube inner edge", (TUBE_Y - 11.7) - (abs(PULLEY_Y - PULLEY_R_FL))))
-    rows.append(("rear anchor bar (x 15 +- 10) to nearest truck face (x 30 at the stop)", STOP - (STOP / 2 + 10.0)))
+    rows.append(("rear anchor bar base (x 2..28, file footprint 26) to the nearest truck face (x 30 at the stop; +-1 mm end-stop position)", STOP - (ANCHOR_X + ANCHOR_L / 2)))
     for name, v in rows:
         if v is not None:
             print("  %-64s %7.1f mm %s" % (name, v, "OK" if v >= 0 else "** CONFLICT **"))
@@ -108,10 +109,10 @@ def main():
     kd = GJ / (xd_r / 1000) + GJ / (xd_f / 1000)
     print("   same model for D rev 2 (40 mm sections): trucks %.0f, plank %.0f -> %.0f" % (k_tr, kd, 1 / (1 / k_tr + 1 / kd)))
     # power
-    print("power: typical %.1f A, worst %.1f A at 12 V" % (3.4 + 0.23 + 1.1, 5.5 + 1.7 + 1.1))
+    print("power: typical %.1f A, worst %.1f A at 12 V" % (3.4 + 0.23 + 1.1, 2 * 2.7 + 1.7 + 1.1))
     for awg, mm2 in (("0.5 mm2 (C/D)", 0.5), ("1.5 mm2 (16 AWG)", 1.5), ("2.5 mm2 (14 AWG)", 2.5)):
         r = 2 * 4.0 * 17.2e-3 / mm2
-        print("   %-18s 4 m pair %.3f ohm: drop %.2f V at 8.3 A, %.2f V at 4.7 A" % (awg, r, r * 8.3, r * 4.7))
+        print("   %-18s 4 m pair %.3f ohm: drop %.2f V at 8.2 A, %.2f V at 4.7 A" % (awg, r, r * 8.2, r * 4.7))
     # mast
     E, I_tube = 200e9, (25.4 ** 4 - (25.4 - 2 * 1.214) ** 4) / 12 * 1e-12
     Lm = 0.635

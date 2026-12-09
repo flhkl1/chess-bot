@@ -31,7 +31,15 @@ ANCHOR_TOP = 41.0                                # rev 5f: belt anchor post and 
 PLANK_L, PLANK_W = 525.0, 152.4                 # plank 525 x 152.4 (6 in rip, geometry rev 8), x -227..298
 TRUCK_X = 75.0                                   # D: trucks at x = +-75
 PAN_OFF = 48.0                                   # layout_Bwood_lean.json carriage.pan_axis_in_plate_x / #345: pan axis 48 mm ahead of the platform centre (NOT measured)
-import os
+import os, json
+CARRIAGE_REV = "5g"                              # the one hand-typed carriage rev label (audit 3 S6); the geometry rev is READ from the file
+def layout_path():
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in (os.environ.get("LAYOUT", ""), os.path.join(here, "..", "..", "..", "hardware", "simul_rail", "layout_10ft_D.json")):
+        if p and os.path.exists(p): return p
+    raise SystemExit("layout_10ft_D.json not found: set LAYOUT=/path/to/layout_10ft_D.json (geom10's PR #594 file)")
+GEOM_REV = json.load(open(layout_path()))["rev"]
+REV_LABEL = "geometry rev %s, carriage rev %s" % (GEOM_REV, CARRIAGE_REV)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..") + os.sep
 C_TABLE = (0.93, 0.86, 0.70); C_FR = (0.78, 0.62, 0.40); C_TUBE = (0.45, 0.50, 0.60); C_TRUCK = (0.15, 0.45, 0.85)
 def new(w=20, h=10):
