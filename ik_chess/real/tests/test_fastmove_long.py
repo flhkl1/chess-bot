@@ -144,3 +144,138 @@ def test_moves_on_both_ranks_still_plan_at_the_wooden_set_heights(long_twin, fen
     cfg, tw = long_twin
     p = _plan(cfg, tw, fen, uci)
     assert len(p.kinds) == len(p.traj) and p.checkpoints
+
+
+# ---- #579: every tick of a plan that plans, scanned against the standing pieces --------------------------------------------------------------
+# fastmove._clear checks a few ticks and skips the ones in between by how far the arm can travel in the room the last reading showed. The
+# reading is capped at the floor's 50 mm when no piece is in the arm geoms' 20 mm contact margin, so a skip could run over a piece standing
+# 21-50 mm away. 12-08: d1e2 (the jaw 3.6 mm into the white king over 5 ticks of the carry), found by this scan.
+SCAN_CASES = [
+    (chess.STARTING_FEN, "e2e4"),
+    (chess.STARTING_FEN, "g1f3"),
+    ("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "d7d5"),
+    ("rnbqkbnr/pppppppp/8/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 1", "b8c6"),
+    ("rnbqkbnr/pppppppp/8/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 1", "g8f6"),
+    ("rnbqk2r/pppp1ppp/5n2/2b1p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 3 3", "h8f8"),
+    ("rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3", "d1e2"),
+    ("4k3/8/8/8/3Q4/4q3/8/7K b - - 0 1", "e3d4"),
+]
+
+
+def _moved_bodies(tw, board, mv):
+    """The bodies a plan of `mv` carries (the planner ignores them in its clearance checks): the mover, and the captured piece."""
+    sq2 = tw.player.sq2name
+    names = [sq2[chess.square_name(mv.from_square)]]
+    if board.is_capture(mv):
+        vsq = mv.to_square if not board.is_en_passant(mv) else chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square))
+        names.append(sq2[chess.square_name(vsq)])
+    return tuple(names)
+
+
+def _carried_gap(tw, p, name, ign, seen=False):
+    """The carried piece (in the jaw as the executor holds it: its centre one grip radius from the TCP, against the fixed pad) against the
+    standing ones, tick by tick over the mover's carry ticks (lift, carry, down, release): (smallest gap m, tick, who). A gap below 0 is an overlap (without
+    `seen` the piece geoms carry no contact margin: a near miss reads 1.0)."""
+    import mujoco
+    cl = tw.mo.cl
+    c = p.checkpoints[-1][0]                          # the mover's grasp (a capture takes the victim to the tray first)
+    gb = cl.rb["gbody"]
+    for a, v in zip(cl.rb["qadr"], p.traj[c]):
+        cl.pd.qpos[a] = v
+    mujoco.mj_kinematics(cl.pm, cl.pd)
+    T, Tp = np.eye(4), np.eye(4)
+    T[:3, :3], T[:3, 3] = cl.pd.xmat[gb].reshape(3, 3), cl.pd.xpos[gb]
+    Tp[:3, :3], Tp[:3, 3] = tw.w.mat(name), tw.w.pos(name)
+    tcp = np.asarray(tw.kin.fk(p.traj[c][:5])[0], float)
+    yaw = np.radians(tw.kin.tilt_yaw_deg(p.traj[c][:5])[1])
+    Tp[:2, 3] = tcp[:2] - float(tw.mo.spec(name)[2]) * np.array([np.cos(yaw), np.sin(yaw)])      # pressed against the fixed pad, as the executor believes it holds the piece (motion.py)
+    rel = np.linalg.inv(T) @ Tp
+    worst = (1.0, None, None)
+    for k in (k for k in range(c, len(p.traj)) if p.kinds[k] == "carry"):       # the ticks the planner checks the piece on
+        _, who = tw.mo.cl.min_dist(p.traj[k], held=name, rel=rel, ignore=(name,) + tuple(ign), statics=False, detail=True, **({"held_seen": True} if seen else {}))
+        if cl.held_best < worst[0]:
+            worst = (cl.held_best, k, who)
+    return worst
+
+
+def test_d1e2_carries_the_queen_the_planners_bound_clear_of_every_standing_piece(long_twin):
+    """With the contact margin on the carried piece (held_seen) a near miss shows as a positive gap: the planner's MIN_CLEAR holds for the piece too."""
+    cfg, tw = long_twin
+    fen, uci = SCAN_CASES[6]
+    board, mv = chess.Board(fen), chess.Move.from_uci(uci)
+    p = _plan(cfg, tw, fen, uci)
+    ign = _moved_bodies(tw, board, mv)
+    margins = tw.mo.cl.pm.geom_margin.copy()
+    hd, hk, hwho = _carried_gap(tw, p, ign[0], ign[1:], seen=True)
+    assert np.array_equal(tw.mo.cl.pm.geom_margin, margins), "the margin on the carried piece must not outlive the reading"
+    assert hd >= FM.MIN_CLEAR, f"{uci}: the carried {ign[0]} is {1000 * hd:.2f} mm from {hwho[2] + ' / ' + hwho[3] if hwho else '?'} at tick {hk}"
+
+
+def test_a_carry_in_which_the_held_piece_overlaps_a_standing_piece_is_not_planned(long_twin, monkeypatch):
+    """#579: the carried piece rides in the jaw and a standing piece beside the path can overlap it. A twin clearance that reports such an overlap
+    whenever it is asked about the held piece must make every carry fail: the planner has to ask (held= / rel=) on the carry ticks, not only
+    about the arm. (e2e4; the clearance of everything else is the real one.)"""
+    cfg, tw = long_twin
+    cl = tw.mo.cl
+    real = cl.min_dist
+
+    def overlap_when_held(q6, held=None, rel=None, **kw):
+        if held is not None:
+            return (-0.005, ("g1", "g2", "w_P_3", "b_P_3")) if kw.get("detail") else -0.005
+        return real(q6, **kw)
+
+    monkeypatch.setattr(cl, "min_dist", overlap_when_held)
+    monkeypatch.setattr(FM, "PLAN_BUDGET_S", 20.0)
+    with pytest.raises(FM.FastPlanError):
+        FM.plan(tw, chess.Board(), chess.Move.from_uci("e2e4"), _rest(tw), cfg, q_end=_rest(tw), cap_s=None)
+    assert any("-5.0 mm" in w for w in FM.WHY), f"refused for another reason: {FM.WHY[-3:]}"
+
+
+@pytest.mark.parametrize("fen,uci", SCAN_CASES)
+def test_a_plan_that_plans_keeps_the_arm_clear_of_every_standing_piece_at_every_tick(long_twin, fen, uci):
+    cfg, tw = long_twin
+    board, mv = chess.Board(fen), chess.Move.from_uci(uci)
+    p = _plan(cfg, tw, fen, uci)
+    ign = _moved_bodies(tw, board, mv)
+    # the carried piece too (#579): the planner's clearance check has to look at it, not only at the arm
+    hd, hk, hwho = _carried_gap(tw, p, ign[0], ign[1:])
+    assert hd >= 0.0, (f"{uci}: the carried {ign[0]} overlaps {hwho[2] + ' / ' + hwho[3] if hwho else '?'} by {-1000 * hd:.2f} mm at tick {hk} "
+                       f"of {len(p.traj)}")
+    worst = (1e9, None, None)
+    for i, q in enumerate(p.traj):
+        d, who = tw.mo.cl.min_dist(q, ignore=ign, detail=True, floor=False, statics=False)       # the arm and jaw against the pieces only
+        if d < worst[0]:
+            worst = (d, i, who)
+    d, i, who = worst
+    assert d >= FM.MIN_CLEAR, (f"{uci}: tick {i} of {len(p.traj)} ({p.kinds[i]}) is {1000 * d:.2f} mm from "
+                               f"{who[2] + ' / ' + who[3] if who else '?'}; the planner's bound is {1000 * FM.MIN_CLEAR:.1f} mm")
+
+
+def test_the_visible_range_is_the_contact_margin_less_the_perception_inflation(long_twin):
+    """What a path check may trust of a reading (#579): the arm geoms' contact margin, and k x sigma less when pieces are perceived."""
+    cfg, tw = long_twin
+    cl, w = tw.mo.cl, tw.w
+    assert cl.visible_range() == pytest.approx(cl.contact_margin) and cl.contact_margin == pytest.approx(0.02)
+    saved = getattr(w, "perceived", None)
+    try:
+        w.perceived, w.perceived_k = {"b_K_0": (0.0, 0.0, 0.003), "b_Q_0": (0.0, 0.0, 0.001)}, 2.0
+        assert cl.visible_range() == pytest.approx(0.02 - 2.0 * 0.003)
+        assert cl.visible_range(inflate=False) == pytest.approx(0.02)
+        w.perceived = {"b_K_0": (0.0, 0.0, 0.02)}
+        assert cl.visible_range() == 0.0                               # never negative
+    finally:
+        w.perceived = saved
+
+
+@pytest.mark.parametrize("floor_in_model", [True, False], ids=["floor_on", "floor_off"])
+def test_d1e2_keeps_clear_of_the_king_with_the_floor_on_or_off(long_twin, monkeypatch, floor_in_model):
+    """With IK_FLOOR_IN_MODEL=0 a reading far from every piece is 1.0, not the floor's 0.05: the skip must not run to the end of the path."""
+    from ik_chess import motion
+    monkeypatch.setattr(motion, "FLOOR_IN_MODEL", floor_in_model)
+    cfg, tw = long_twin
+    fen, uci = SCAN_CASES[6]
+    board, mv = chess.Board(fen), chess.Move.from_uci(uci)
+    p = _plan(cfg, tw, fen, uci)
+    ign = _moved_bodies(tw, board, mv)
+    d = min(tw.mo.cl.min_dist(q, ignore=ign, floor=False, statics=False) for q in p.traj)
+    assert d >= FM.MIN_CLEAR, f"{uci}: {1000 * d:.2f} mm from a piece"

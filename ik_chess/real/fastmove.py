@@ -402,6 +402,9 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
     if pick is None:
         return None
     rows_a, kinds_a, ck, qa, yaw_p, tp, ap, g_pt, g_open = pick
+    tcp_p = np.asarray(tw.kin.fk(qa[-1][:5])[0], float)           # the piece in the jaw, for the carry's clearance: pressed against the fixed pad, along the jaw
+    yaw_r = np.radians(tw.kin.tilt_yaw_deg(qa[-1][:5])[1])        # heading the grasp pose really has (the IK's yaw error is up to 0.03 rad: 0.5 mm at the pad)
+    rel = tw.mo.cl.grip_rel(qa[-1], name, xy=tcp_p[:2] - rg * np.array([np.cos(yaw_r), np.sin(yaw_r)]))
     for hd in _by_roll(HEADS15, yaw_board, yaw_p, tw.kin.pan_xy, c_src, c_dst):
         yaw = yaw_board + np.radians(hd)
         j = np.array([np.cos(yaw), np.sin(yaw)])
@@ -442,7 +445,7 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
                 WHY.append(f"{tag}: roll outside {band}")
                 continue
             rows_b, kinds_b = _place_rows(qa[-1], qb, qc, g_deep, g_open)
-            worst = _clear(tw, rows_b, kinds_b, ign)
+            worst = _clear(tw, rows_b, kinds_b, ign, held=name, rel=rel)
             if worst is not None:
                 w4 = worst[3] or ("?", "?", "?", "?")
                 WHY.append(f"{tag}: {worst[1] * 1000:.1f} mm ({worst[2]}, {w4[2]} / {w4[3]})")
@@ -592,25 +595,32 @@ def _place_rows(qg, qb, qc, g_deep, g_open):
 REACH = np.array([0.70, 0.70, 0.42, 0.18, 0.10, 0.06])
 
 
-def _clear(tw, rows, kinds, ign):
+def _clear(tw, rows, kinds, ign, held=None, rel=None):
     """The twin's clearance along the ticks, the moved piece(s) ignored (it rides in the jaw, or the open jaw stands around it). Checked
     by conservative advancement: after a check that finds d of room, the ticks the arm reaches before it can have travelled d (the joint
     steps summed, times REACH) need no check of their own; near a piece that is every tick, in the open a check every few cm (#439: a
     fixed every-third-tick check let the jaw move centimetres unchecked at 1.5 rad/s). -> None, or the first (tick, distance m, kind, who)
-    under the bound."""
+    under the bound. held, rel (the piece's pose in the gripper frame): the carried piece rides in the jaw on the "carry" ticks and is
+    checked against the standing pieces there like the arm (#579: the carry height only clears what stands below the path, not what
+    stands beside the place square)."""
     rows = np.asarray(rows, float)
     step = np.r_[0.0, np.cumsum(np.abs(np.diff(rows, axis=0)) @ REACH)]     # bound on any point's path length from tick 0
     i, n = 0, len(rows)
+    cl = tw.mo.cl
+    seen = float(cl.visible_range()) if hasattr(cl, "visible_range") else 0.0      # how far a reading can be trusted (#579); unknown: check every tick
     while True:
-        d, who = tw.mo.cl.min_dist(rows[i], ignore=ign, detail=True)
+        if held is not None and kinds[i] == "carry":
+            d, who = cl.min_dist(rows[i], held=held, rel=rel, ignore=ign, detail=True, held_seen=True)
+        else:
+            d, who = cl.min_dist(rows[i], ignore=ign, detail=True)
         flat = who is not None and any(k in ("board", "floor") for k in (who[2], who[3]))
         if d < (MIN_CLEAR_BOARD if flat else MIN_CLEAR):
             return i, d, kinds[i], who
-        slack = d - MIN_CLEAR_BOARD
+        slack = min(d, seen) - MIN_CLEAR     # #579: a reading is the nearest piece only inside the contact margin; past it, d is 1.0 or the floor's 0.05 cap
         k = int(np.searchsorted(step, step[i] + slack, side="left"))     # the first tick the arm may have travelled `slack` by
-        if k >= n:
-            return None
         i = max(k, i + 1)
+        if i >= n:             # the last tick was checked (a slack <= 0 steps one tick at a time)
+            return None
 
 
 def _to_pose(tw, q_from, q_to, ign=(), ups=(0.0, 0.06, 0.12)):
