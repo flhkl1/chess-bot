@@ -32,7 +32,7 @@ for p in LAY["charuco"]["panels"]:
     ax.add_patch(Rectangle((p["x"] - p["w_x"]/2, p["y"] - p["l_y"]/2), p["w_x"], p["l_y"], fc="white", ec=(0.1, 0.5, 0.2), lw=2, zorder=4))
     ax.text(p["x"], p["y"], p["name"], ha="center", va="center", fontsize=10, color=(0.1, 0.5, 0.2), fontweight="bold", zorder=6)
 for s in LAY["captured_slots"]["slots"]:
-    ax.add_patch(Rectangle((s["x"] - 22, s["y"] - 22), 44, 44, fc=(0.8, 0.85, 0.95), ec=(0.2, 0.3, 0.6), lw=0.5, zorder=4))
+    ax.add_patch(Rectangle((s["x"] - s["pad_mm"]/2, s["y"] - s["pad_mm"]/2), s["pad_mm"], s["pad_mm"], fc=(0.8, 0.85, 0.95), ec=(0.2, 0.3, 0.6), lw=0.5, zorder=4))
 for sgn in (+1, -1):
     y = sgn*TUBE_Y
     ax.add_patch(Rectangle((0, y - 11.7), TOP_L, 23.4, fc=C_TUBE, ec="k", lw=0.8, zorder=7))
@@ -50,7 +50,7 @@ ax.text(1524, 0, "rail line y = 0: two EMT tubes at y = +-41, uncut, flush with 
 def dim(ax, x0, x1, y, txt, dy=14):
     ax.annotate("", xy=(x0, y), xytext=(x1, y), arrowprops=dict(arrowstyle="<->", lw=1)); ax.text((x0+x1)/2, y+dy, txt, ha="center", fontsize=10)
 dim(ax, 0, TOP_L, TOP_W/2 + 60, "3048 (10 ft) top, 1219 (4 ft) wide; seams at x = 305 and 2743", dy=10)
-ax.annotate("", xy=(TOP_L + 40, NEAR), xytext=(TOP_L + 40, 0), arrowprops=dict(arrowstyle="<->", lw=1)); ax.text(TOP_L + 50, 38, "75", fontsize=9, va="center")
+ax.annotate("", xy=(TOP_L + 40, NEAR), xytext=(TOP_L + 40, 0), arrowprops=dict(arrowstyle="<->", lw=1)); ax.text(TOP_L + 50, 38, "78", fontsize=9, va="center")
 # =============================================================== panel B: frame plan
 ax = fig.add_subplot(gs[1]); table_ax(ax, -690, 690)
 ax.add_patch(Rectangle((0, -TOP_W/2), TOP_L, TOP_W, fc="none", ec=(0.5, 0.5, 0.5), lw=1, ls=":"))
@@ -111,8 +111,8 @@ for sx_, jf in ((+1, TL.faces(TL.JC[1])[1] + TL.H), (-1, TL.faces(TL.JC[-2])[0] 
     ax.add_patch(MPoly([(x*IN, z*IN) for x, z in list(rect.exterior.coords)], fc=(0.35, 0.7, 0.35), ec="k", lw=0.8, zorder=6))
 ax.text(1524, -45, "View from OUTSIDE the near rail: legs and braces are on its inner face (seen through); the sister board (pink) is on the outside. Floor to rail top 29-1/2 in, OSB 7/16 in on top, legs 29-1/2 in, joist ends dotted.", ha="center", va="top", fontsize=9)
 # =============================================================== legend
-leg = (f"Geometry file: layout_10ft_D.json rev {REV} (geom10, PR #594, {LAY['status']}). Boards, panels (green), captured slots (blue squares, 42.8 mm pads at 54.8 mm pitch in the end margins (332 mm left, 294 mm right)), platform and travel are read from it; the saddle x list (124 + 400 k, symmetric about 1524) is the table agent's and is now the file's too.\n"
-       "PANEL A: grey tubes at y = +-41 with orange saddles, black end stops (x 0-30 and 3018-3048, each on an end joist). 20 in boards, 57 mm squares, near edge 75 mm from the rail line. Platform shown at both stops (trucks at the file's platform x; + = pan axis, offset 48 mm NOT measured).  PANEL B (frame, top removed, built upside down): the frame is 120 in, FLUSH with the top.  "
+leg = (f"Geometry file: layout_10ft_D.json rev {REV} (geom10, PR #594, {LAY['status']}). Boards, panels (green), captured slots (blue squares, 45 mm pads at 57 mm pitch in the end margins (332 mm left, 294 mm right)), platform and travel are read from it; the saddle x list (124 + 400 k, symmetric about 1524) is the table agent's and is now the file's too.\n"
+       "PANEL A: grey tubes at y = +-41 with orange saddles, black end stops (x 0-30 and 3018-3048, each on an end joist). 20 in boards, 57 mm squares, near edge 78 mm from the rail line. Platform shown at both stops (trucks at the file's platform x; + = pan axis, offset 48 mm NOT measured).  PANEL B (frame, top removed, built upside down): the frame is 120 in, FLUSH with the top.  "
        "1 rail joints, STAGGERED: rail A (-y) 92-1/4 in board + 27-3/4 in piece, joint at 92-1/4; rail B (+y) turned end for end, joint at 27-3/4; each joint butted ON a joist moved 1/4 in to centre on it, with a 21 in sister board on the outside face (pink).  2 joists 44-3/4 in on edge, centres 12, 27-3/4, 44, 60, 76, 92-1/4, 108 in plus an end joist at each end (seams at 12 and 108 in lie on the seam joists).  "
        "3 stringer blocks, 8 per tube line (cut to the joist gaps: 6 interior 14-1/4 to 14-3/4 in + 2 end blocks of 9-3/4 in), one saddle per block, orange dots = the 32 saddle screws.  4 middle legs against the middle joist.  5 corner legs against the seam joists, with one across brace (flat on the joist face) and one along brace (flat on the rail face, 55 degrees, lower end mitred flat on the leg) per corner; the middle legs have an across brace.  6 top seams.  7 end joist under the stop.\n"
        "Sources: S7 7.1 (top, strips; its travel limits and frame length are superseded), table_layout.py (this sheet's frame numbers and the checks), geom10 file (rev above), carriage rev 5 (trucks, via the file), RS board_centres, CH (panels). Nothing here is built or tested.")

@@ -89,6 +89,6 @@ L = ["REV 5 (2026-12-08, agent's call, the user can override). Why the trucks mo
 y = 1.0
 for l in L:
     w = textwrap.fill(l, 212); key.text(0, y, w, fontsize=10.5, va="top"); y -= 0.031*(w.count("\n") + 1) + 0.016
-fig.text(0.02, 0.972, "C geometry rev 10, carriage rev 5f.   Carriage from above: trucks straddle the arm base (facing +x); servo drive in front; mast and Pi in the rear", fontsize=17, fontweight="bold")
+fig.text(0.02, 0.972, "C geometry rev 11, carriage rev 5f.   Carriage from above: trucks straddle the arm base (facing +x); servo drive in front; mast and Pi in the rear", fontsize=17, fontweight="bold")
 fig.text(0.02, 0.006, "Sources: D rev 2 + option_d_parts.py (truck, slots, holes), build_rail_parts.py / base_frame_spec.json (lugs, pan axis), base_plate.png (base 110.6 x 87, keep-out), C (mast, cameras, cradle), carriage_layout.py (all derived numbers). Nothing built.", fontsize=10)
 fig.savefig(OUT + "c_carriage_plan.png", dpi=100)

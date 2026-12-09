@@ -42,7 +42,7 @@ arr((95, 24), (95, 20.2), BLU, "USB", lx=-3.2, fs=10)
 ax.text(87, 46, "", fontsize=1)
 ax.text(75, 5.5, "servo bus (3 wire, data + V+ + GND): arm servos 1 to 6 and servo 7 on one chain; servo 7 ALSO has its own power lead from F3,\nso its 1.7 A peak does not run through the board's jack or the chain's connectors. One supply: no V+ isolation needed.", fontsize=9, ha="center")
 arr((66, 24.5), (23, 12), BLU, "Wi-Fi (radio): stills, commands, YOLO and voice on the laptop (#431)", lx=-5, ly=-4, ls="--", fs=10)
-ax.text(1, 59.5, "D geometry rev 10, carriage rev 5f.  Wiring: ONE 29 A 12 V supply, the Pi on the platform. Red = power, blue = data, dashed = radio. Orange tags = open.", fontsize=14, fontweight="bold", va="bottom")
+ax.text(1, 59.5, "D geometry rev 11, carriage rev 5f.  Wiring: ONE 29 A 12 V supply, the Pi on the platform. Red = power, blue = data, dashed = radio. Orange tags = open.", fontsize=14, fontweight="bold", va="bottom")
 tag(13, 37.4, "stock: CHECK", 12); tag(35, 35.3, "wire: CHECK", 12); tag(54, 38.3, "XT60 x2: CHECK", 12)
 key = fig.add_axes([0.01, 0.005, 0.98, 0.40]); key.axis("off")
 L = ["CURRENT at 12 V (ESTIMATES, none measured): typical 4.7 A. WORST WORKING 8.2 A = 2 arm servos stalled 5.4 (STS3215 stall 2.7 A at 12 V, no-load 0.2 A, Waveshare ST3215 wiki) + servo 7 at its limit 1.7 + 5 V side 1.1. FULL STALL 19.0 A = 6 arm servos 16.2 + servo 7 1.7 + 1.1 (audit M7). LRS-150-12 hiccups at 13.8 to 17.5 A (datasheet: 110 to 140 percent): the rail would collapse and the Pi reset. LRS-350-12 hiccups at 31.9 A: a full stall is 66 percent of its 29 A and the rail holds; the servos' own latch (80 percent torque for 2.0 s, then 20 percent holding) ends the stall in about 2 s.",

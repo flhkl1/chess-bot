@@ -55,6 +55,6 @@ L = ["1, 2  trucks at x = -72.2 and 236.0 (64 long, towers to z 71); the base (3
 y = 1.0
 for l in L:
     w = textwrap.fill(l, 100); key.text(0, y, w, fontsize=10.5, va="top"); y -= 0.0385*(w.count("\n") + 1) + 0.012
-fig.text(0.02, 0.965, "B2 geometry rev 10, carriage rev 5f.   Side view of the platform with mast, cameras, Pi, drive", fontsize=17, fontweight="bold")
+fig.text(0.02, 0.965, "B2 geometry rev 11, carriage rev 5f.   Side view of the platform with mast, cameras, Pi, drive", fontsize=17, fontweight="bold")
 fig.text(0.02, 0.012, "Sources: D rev 2 (heights, trucks, plank), C (mast, cameras), carriage_layout.py (positions), layout_Bwood_lean.json (pan axis 48). Platform frame: origin = pan axis - 48; plank x -227 to 298. Servo and cradle heights are placeholders (#400).", fontsize=10.5)
 fig.savefig(OUT + "b2_side_view.png", dpi=100)

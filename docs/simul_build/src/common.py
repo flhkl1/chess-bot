@@ -20,8 +20,8 @@ TUBE_Y = 41.0                                   # D rev 2: rails at y = +-41
 BOARD, GAP, NB = 508.0, 130.0, 4                # RS board_centres: 4 x 508 + 3 x 130
 ROW = NB * BOARD + (NB - 1) * GAP
 B0 = (TOP_L - ROW) / 2
-BOARD_C = [B0 + BOARD / 2 + i * (BOARD + GAP) for i in range(NB)]   # S7's 567.. are superseded: geometry file rev 10 has 586, 1224, 1862, 2500 (see check_geometry.py)
-NEAR = 75.0                                     # D: boards' near edge 75 mm from the rail line
+BOARD_C = [B0 + BOARD / 2 + i * (BOARD + GAP) for i in range(NB)]   # S7's 567.. are superseded: geometry file rev 11 has 586, 1224, 1862, 2500 (see check_geometry.py)
+NEAR = 78.0                                     # geometry file rev 11: boards' near edge 78 mm from the rail line (was 75; the truck's outer wall is at 75)
 SQ, BORDER = 57.0, (BOARD - 8 * 57.0) / 2       # 20 in board with 57 mm squares: border 26 mm (derived; SIMUL_TABLE_BUILD sec 2: margin +26.6 at the outer edge)
 STOP = 30.0; TRUCK_HALF = 107.0                  # D / S7: stop 30 mm in; truck half length 107
 TRUCK_XS = (-72.2, 236.0)                       # rev 5 (carriage_layout.py): trucks straddle the arm base; towers must not be under it
