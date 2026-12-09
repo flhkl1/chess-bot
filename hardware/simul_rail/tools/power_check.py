@@ -1,4 +1,4 @@
-"""Power sheet arithmetic for the 10 ft simul table (guide section 6.5, carriage rev 5b).  stdlib only: python3 power_check.py
+"""Power sheet arithmetic for the 10 ft simul table (guide section 6.5, carriage rev 5c, geometry rev 7).  stdlib only: python3 power_check.py
 Prints: wire drop per load, the stall case against the supply's overload point, and a per-branch table (conductor, connector, fuse, what the fuse does and does not protect).
 Every input is an estimate unless the comment names a source.  DRAFT."""
 AWG14_MOHM_M = 8.29          # 14 AWG, 2.08 mm2, copper, 20 C (standard wire table; the ProtoSupplies listing gives no area or ampacity)
@@ -27,12 +27,26 @@ for name, rated, lo, hi in (("LRS-150-12", 12.5, 1.10, 1.40), ("LRS-350-12", 29.
 full = cases[3][1]
 print("full stall %.1f A: LRS-150-12 %s; LRS-350-12 %s (%.0f percent of rated)" % (full, "HICCUPS (rail collapses, Pi resets)" if full > 12.5 * 1.10 else "holds", "holds" if full < 29 * 1.10 else "HICCUPS", 100 * full / 29))
 print()
-print("5 V path: Pi worst %.1f W -> %.2f A at 12 V (buck 90 percent); hub + 4 cameras worst %.1f W (%.1f A at 5 V) -> %.2f A at 12 V; total %.2f A" % (PI_W, I_12_PI, HUB_W, HUB_W / 5, I_12_HUB, I_12_PI + I_12_HUB))
-print("  Pi buck (5 A part): 3.0 A = 60 percent; hub buck (5 A part): %.1f A = %.0f percent.  One 5.5 A part for both would be %.1f A = %.0f percent." % (HUB_W / 5, 100 * HUB_W / 5 / 5, 3.0 + HUB_W / 5, 100 * (3.0 + HUB_W / 5) / 5.5))
+# 5 V path, rev 5c: ONE Mean Well SD-50A-5 (5 V 10 A, 70 percent, 7 A in at full load; datasheet SD-50, read 12-08) for the Pi AND the hub
+SD_A, SD_EFF, V_OUT = 10.0, 0.70, 5.2
+PI5_W = 5.0 * 5.1                  # Pi 5 at its 5 A supply rating
+HUB_A = HUB_W / 5.0
+R_PIG = 1.2 * 13.2e-3              # 1.2 m round trip of 16 AWG (13.2 mOhm per m)
+v_box_hot = V_SUPPLY - cases[3][1] * R_LOOP * HOT - CONN_V
+print("5 V path, ONE SD-50A-5 (rating %.0f A, input 9.2 to 18 V, set to %.1f V); box at %.1f V in the hot full stall (min input 9.2 V: margin %.1f V)" % (SD_A, V_OUT, v_box_hot, v_box_hot - 9.2))
+print("%-8s %8s %8s %9s %9s %10s %9s %9s %s" % ("Pi", "load A", "of 10 A", "rating/ld", "12 V in A", "at 10.3 V", "heat W", "Pi sees V", "F4 10 A"))
+for name, pw in (("Pi 4", PI_W), ("Pi 5", PI5_W)):
+    a5 = (pw + HUB_W) / 5.1 if name == "Pi 4" else (pw + HUB_W) / 5.1
+    p_out = pw + HUB_W
+    p_in = p_out / SD_EFF
+    drop = (pw / 5.1) * R_PIG
+    print("%-8s %8.1f %7.0f%% %9.2f %9.1f %10.1f %9.1f %9.2f %.0f%% of F4" % (name, a5, 100 * a5 / SD_A, SD_A / a5, p_in / 12, p_in / 10.3, p_in - p_out, V_OUT - drop, 100 * p_in / 12 / 10))
+print("  (Pi 4 worst: Pi 15.3 W + hub 10.5 W = 5.1 A at 5.1 V; Pi 5 worst: Pi 25.5 W + hub 10.5 W = 7.1 A.  A 30 percent margin = rating >= 1.3 x load = %.1f A.)" % (1.3 * (PI5_W + HUB_W) / 5.1))
+print("  Fallback, two Pololu D24V50F5 (5 A each): Pi 4 case Pi 3.0 A = 60 percent, hub %.1f A = %.0f percent; a Pi 5 alone is 5.0 A = 100 percent of one part (does NOT work)." % (HUB_A, 100 * HUB_A / 5))
 print()
 print("Branch table (rating source in the guide, section 6 item 5):")
 for r in (("trunk", "14 AWG pair 4.57 m + 2 x XT60 (30 A cont.)", "F1 20 A at the supply end", "hard short in the trunk only; it cannot trip on the %.0f A stall" % full),
           ("arm", "16 AWG lead 0.3 m -> bus board SCREW terminal (rating CHECK; the barrel jack is not used)", "F2 7.5 A", "a full stall (16.2 A, 216 percent) opens it in seconds; a 2 to 3 servo stall (5.4 to 8.1 A) does not"),
           ("servo 7", "18 AWG lead -> its own board -> 3-pin cable (contact rating CHECK, about 2 to 3 A)", "F3 5 A", "clears a short; the servo's Torque_Limit 600 and overload latch keep it at 1.7 A"),
-          ("Pi + hub", "18 AWG lead -> 2 bucks; 12 V side worst %.1f A" % (I_12_PI + I_12_HUB), "F4 5 A", "short in the bucks or leads")):
+          ("Pi + hub", "16 AWG lead -> SD-50A-5 (7 A in at full 10 A out)", "F4 10 A", "short in the converter or leads (it cannot trip at the converter's own 105 to 150 percent hiccup)")):
     print("  %-9s %-95s %-26s %s" % r)

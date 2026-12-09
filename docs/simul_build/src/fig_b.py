@@ -72,6 +72,6 @@ import textwrap
 y = 0.99
 for l in lines:
     w = textwrap.fill(l, 62); key.text(0, y, w, fontsize=10.5, va="top", color=("r" if l.startswith("REV 5") else "k")); y -= 0.0165*(w.count("\n") + 1) + 0.012
-fig.text(0.02, 0.972, "B1 rev 5.  Cross-sections: at a truck, and through the arm base lugs", fontsize=17, fontweight="bold")
+fig.text(0.02, 0.972, "B1 geometry rev 7, carriage rev 5c.   Cross-sections: at a truck, and through the arm base lugs", fontsize=17, fontweight="bold")
 fig.text(0.02, 0.012, "Sources: D rev 2 (tube, truck outline, saddle, heights, plank, slots), option_d_figs.py, S7 7.1/7.2, build_rail_parts.py:148 and base_frame_spec.json (lugs), base_plate.png (base 110.6 x 87),\nbuild_base_frame.py (frame wall 5, boss R 9, floor 5), ATHYUTH kit table in SIMUL_RAIL_BUILD.md (insert sizes;\npilot sizes are typical values, not measured).", fontsize=10)
 fig.savefig(OUT + "b1_cross_section.png", dpi=100)
