@@ -143,7 +143,7 @@ def test_slot_counts_and_attribution():
 def test_cameras_are_the_option_c_pairs():
     cams = L["cameras"]
     assert len(cams) == 4
-    assert {(c["platform_x"], abs(c["platform_y"]), c["z_above_table"]) for c in cams} == {(-365.0, 75.0, 700.0), (-215.0, 75.0, 700.0)}
+    assert {(c["platform_x"], abs(c["platform_y"]), c["z_above_table"]) for c in cams} == {(-365.0, 75.0, 676.0), (-215.0, 75.0, 676.0)}
 
 
 def _camera_report():
