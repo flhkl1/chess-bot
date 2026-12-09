@@ -7,6 +7,7 @@ Every failed or unverified move pauses: the person puts it right and answers on 
 """
 import argparse
 import json
+import select
 import sys
 import time
 from pathlib import Path
@@ -24,6 +25,9 @@ ap.add_argument("--game", required=True, help="id in ik_chess/games/world_champi
 ap.add_argument("--from-ply", type=int, default=0)
 ap.add_argument("--max-plies", type=int, default=400)
 ap.add_argument("--human-white", action="store_true", help="the person plays White by hand; the arm plays Black only (12-07, Jack)")
+ap.add_argument("--watch", action="store_true", help="with --human-white: no Enter for White's moves; the overhead camera watches until the board reads the move made (two reads in a row), then the arm replies (12-08, Jack: play normally)")
+ap.add_argument("--ignore", default="", help="squares the read check skips (12-08: the far queenside corner a1-c2, where the overhead reader assigns the small far pieces to the wrong squares)")
+ap.add_argument("--ignore-colour", action="store_true", help="the read check ignores colour-only disagreements (12-08: a white pawn on g3 read black in the afternoon light); occupancy still counts")
 a = ap.parse_args()
 g = next(x for x in map(json.loads, open("ik_chess/games/world_championships.jsonl")) if x["id"] == a.game)
 moves = g.get("moves") or g.get("uci")
@@ -38,6 +42,9 @@ log = s.rec.dir if s.rec else Path("runs") / f"play_game_{time.strftime('%Y%m%d_
 log.mkdir(parents=True, exist_ok=True)
 
 
+READER = []
+
+
 def read_check(expect):
     """The overhead read against the expected position -> list of problems ([] = matches)."""
     from real.board_reader import make_reader
@@ -45,10 +52,17 @@ def read_check(expect):
     cam = s.rig.get("overhead")
     if cam is None:
         return []
-    reader = make_reader(s.cfg, cam, None)
+    if not READER:
+        READER.append(make_reader(s.cfg, cam, None))
+    reader = READER[0]
     seen = reader.more(reader.read())
     reader.calibrate(expect, seen)
     problems, _ = describe_read(expect, seen, reader)
+    if a.ignore_colour:
+        problems = [p for p in problems if "looks" not in p]
+    skip = tuple(f"{q.strip()}:" for q in a.ignore.split(",") if q.strip())
+    if skip:
+        problems = [p for p in problems if not p.startswith(skip)]
     return problems
 
 
@@ -63,6 +77,32 @@ try:
     for ply in range(a.from_ply, min(len(moves), a.from_ply + a.max_plies)):
         mv = chess.Move.from_uci(moves[ply])
         san = board.san(mv)
+        if a.human_white and board.turn == chess.WHITE and a.watch:
+            after = board.copy()
+            after.push(mv)
+            print(f"YOUR MOVE (White): {san} ({mv.uci()}); watching the board", flush=True)
+            seen_ok, t_w, t_said, told = 0, time.monotonic(), 0.0, None
+            moved = {chess.square_name(q) for q in chess.SQUARES if board.piece_at(q) != after.piece_at(q)}     # the squares the move changes (castling: all four)
+            while seen_ok < 2:
+                # 12-08: only the moved squares count. The reader places the tall wooden king/queen (73/81 mm) one rank too far from the
+                # camera (d3 read as d2, e8 as e7), so a whole-board match never came while Jack had castled long since.
+                probs = [p for p in read_check(after) if p.split(":")[0] in moved]
+                seen_ok = seen_ok + 1 if not probs else 0
+                if probs and time.monotonic() - t_said > 30:
+                    t_said = time.monotonic()
+                    print(f"  waiting {round(t_said - t_w)} s: {'; '.join(probs[:3])}", flush=True)
+                # 12-08 16:48: in the evening light the reader missed 9 white pieces and placed others a rank off (25 seen, 15 off), so the
+                # person's word also counts: a line on stdin ('' = made, q = stop) ends the watch
+                if select.select([sys.stdin], [], [], 1.5)[0]:
+                    told = sys.stdin.readline().strip().lower()
+                    break
+            if told == "q":
+                print(f"STOPPED before pushing ply {ply} {san}", flush=True)
+                break
+            print(f"PLY {ply} {san}: {'confirmed by the person' if told is not None else 'seen on the board'} after {round(time.monotonic() - t_w)} s", flush=True)
+            rows.append(dict(ply=ply, san=san, uci=mv.uci(), by="human", seen_s=round(time.monotonic() - t_w, 1), confirmed=told is not None))
+            board.push(mv)
+            continue
         if a.human_white and board.turn == chess.WHITE:
             while True:
                 ans = pause(f"your move (White): make {san} ({mv.uci()}) on the board, hands clear.", "Enter when made, q = stop")
