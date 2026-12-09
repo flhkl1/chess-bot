@@ -13,6 +13,7 @@ peak joint speed stays under the rig's cap, so retime() never stretches the move
 Replayer's stall-mode grasp check, droop trims and place trim read, so the real run keeps every safety layer of the slow path."""
 from __future__ import annotations
 
+import contextlib
 import time
 
 import chess
@@ -23,9 +24,10 @@ from .twin import Plan
 DT = 0.02
 V_PEAK = 1.5             # rad/s peak joint speed (the long config's cap, max_speed_rad_s, is 1.6: retime() never stretches a fast move)
 CAP_S = 10.0             # the hard cap: planning + the planned motion
-HOVER_Z = 0.075          # m over the board top: the empty jaw's tips (~6 mm under the TCP) clear the king (53 mm) by ~15 mm
-TALLEST = 0.055          # m: the tallest piece standing anywhere
-CARRY_CLEAR = 0.012      # m: the carried piece's bottom over TALLEST
+HOVER_Z = 0.075          # m over the board top: the lowest hover (the nov21 plastic set: the empty jaw's tips, ~6 mm under the TCP, ~15 mm over its 53 mm king)
+HOVER_CLEAR = 0.022      # m: the hover's TCP over the tallest piece of the session's set (hover_z)
+TALLEST = 0.055          # m: the lowest "tallest piece" a carry clears (the plastic set's king; tallest_m)
+CARRY_CLEAR = 0.012      # m: the carried piece's bottom over the tallest piece
 COLUMN = 0.03            # m: the last part of a descent (and the first of a lift) is straight along the column
 PUSH_MARGIN = 0.004      # m: the fixed pad's stand-off from the piece before the close
 OPEN_EXTRAS = (0.014, 0.011, 0.008, 0.006, 0.004)   # m: jaw opening beyond the piece, the widest that clears the neighbours (27 mm squares: 14 mm hit
@@ -44,6 +46,19 @@ HEADS_DEG = (45, 135, -45, -135, 0, 90, 180, -90)    # jaw headings relative to 
 
 class FastPlanError(RuntimeError):
     pass
+
+
+def tallest_m(tw):
+    """Height (m) of the tallest piece of the session's set (the twin's layout: the measured profiles, setup.piece_profiles). 12-07, the
+    wooden set: queen 81 mm, king 73; the constants here were the plastic set's (TALLEST 55 mm), and a queen carried d6 -> d8 ran its base
+    at ~67 mm over the board, through the 73 mm king on d7. The set's tallest, not the tallest piece on the board: the wooden bishop,
+    knight and rook (~62 / 50 / 48 mm) still have the plastic profiles (36 / 40 / 33 mm) in the twin, so only the set's tallest bounds them."""
+    return max(TALLEST, float(tw.L.tallest))
+
+
+def hover_z(tw):
+    """The hover (m, the TCP over the board top under it): the empty jaw crosses the board there and the columns start there."""
+    return max(HOVER_Z, tallest_m(tw) + HOVER_CLEAR)
 
 
 def _minjerk(n):
@@ -164,24 +179,28 @@ def plan(tw, board: chess.Board, mv: chess.Move, q0, cfg=None, tray_idx=None, ca
     if q_end is not None:
         band.take([float(np.asarray(q_end, float)[4])])     # the plan ends there: its roll is part of the plan's band
     traj, kinds, ckpts = [np.asarray(q0, float).copy()], ["move"], []
-    moved = []
-    for k, (src, dst, name) in enumerate(jobs):
-        part = _plan_job(tw, L, traj[-1], src, dst, name, band, moved, joint_start=(k == 0 and _far(tw, q0)))
-        if part is None:
-            raise FastPlanError(f"no fast plan for {src} -> {dst if isinstance(dst, str) else 'the tray'}: " + "; ".join(WHY))
-        q_, k_, c_ = part
-        band.take(np.asarray(q_)[:, 4])
-        base = len(traj)
-        traj += list(q_)
-        kinds += k_
-        ckpts += [(base + i, h, lab) for i, h, lab in c_]
-        moved.append(name)
-    if q_end is not None:
-        rows, why = _to_pose(tw, traj[-1], np.asarray(q_end, float), tuple(moved))
-        if rows is None:
-            raise FastPlanError(f"no clear way back to rest after {mv.uci()}: {why}")
-        traj += list(rows)
-        kinds += ["move"] * len(rows)
+    tw._moved = {}                                          # name -> (x, y, z): where the pieces the jobs so far moved stand NOW (#581)
+    try:
+        with _moved_at(tw):
+            for k, (src, dst, name) in enumerate(jobs):
+                part = _plan_job(tw, L, traj[-1], src, dst, name, band, (), joint_start=(k == 0 and _far(tw, q0)))
+                if part is None:
+                    raise FastPlanError(f"no fast plan for {src} -> {dst if isinstance(dst, str) else 'the tray'}: " + "; ".join(WHY))
+                q_, k_, c_ = part
+                band.take(np.asarray(q_)[:, 4])
+                base = len(traj)
+                traj += list(q_)
+                kinds += k_
+                ckpts += [(base + i, h, lab) for i, h, lab in c_]
+                tw._moved[name] = _landing(tw, L, dst)      # the later jobs and the way home check it THERE, not on the square the twin still has it on
+            if q_end is not None:
+                rows, why = _to_pose(tw, traj[-1], np.asarray(q_end, float))
+                if rows is None:
+                    raise FastPlanError(f"no clear way back to rest after {mv.uci()}: {why}")
+                traj += list(rows)
+                kinds += ["move"] * len(rows)
+    finally:
+        tw._moved = {}
     traj = np.array(traj)
     if band.width is not None and np.ptp(traj[:, 4]) > band.width + np.radians(ROLL_SPARE_DEG - 1.0):
         raise FastPlanError(f"the wrist roll travels {np.degrees(np.ptp(traj[:, 4])):.0f} deg between the waypoints (the cable allows {rr:.0f})")
@@ -190,6 +209,39 @@ def plan(tw, board: chess.Board, mv: chess.Move, q0, cfg=None, tray_idx=None, ca
     if cap_s is not None and (p.plan_s if cap_plan_time else 0.0) + p.duration_s > cap_s:     # a plan made before the game: only its motion counts
         raise FastPlanError(f"over the {cap_s:.0f} s cap: planned in {p.plan_s:.1f} s, moves for {p.duration_s:.1f} s")
     return p
+
+
+def _landing(tw, L, dst):
+    """(x, y, z) of the piece's body origin once a job has put it on `dst` (a square name, or ("tray", slot xyz)): the twin's put()."""
+    if isinstance(dst, tuple):
+        xyz = np.asarray(dst[1], float)
+    else:
+        xy = np.asarray((getattr(tw, "_aim", None) or (lambda p: np.asarray(p, float)))(L.square_xy(dst)), float)
+        xyz = np.r_[xy[:2], float(L.top_at(xy))]
+    return (float(xyz[0]), float(xyz[1]), float(xyz[2]) + 0.0005)
+
+
+@contextlib.contextmanager
+def _moved_at(tw):
+    """While the jobs of one plan are planned, the twin's clearance sees the pieces in tw._moved at their NEW poses. The twin's world is not
+    touched: the poses are written into the clearance object's own MuJoCo data, right after its _sync (instance-level, undone on exit). The
+    piece of the job being planned is still passed in `ign` (it rides in the jaw, or the open jaw stands around it); the pieces of the jobs
+    before it are real obstacles now (#581: the rook leg of e1g1 went 11.8 mm into the king on g1)."""
+    cl = tw.mo.cl
+    orig = cl._sync
+
+    def sync(pd):
+        sg = orig(pd)
+        for n, (x, y, z) in tw._moved.items():
+            a = tw.w.qadr[n]
+            pd.qpos[a:a + 3] = (x, y, z)
+        return sg
+
+    cl._sync = sync
+    try:
+        yield
+    finally:
+        del cl._sync
 
 
 ROLL_SPARE_DEG = 10.0    # of the cable's roll range per plan (max_roll_range_deg) kept for the splines' overshoot
@@ -249,7 +301,7 @@ HEADS15 = (45, 135, -135, -45, 30, 60, 120, 150, -150, -120, -60, -30, 15, 75, 1
 def _far(tw, q):
     """The arm stands well above the hover height (the match's rest pose): the first move leaves it by a joint-space section, not a line."""
     p = np.asarray(tw.kin.fk(np.asarray(q, float)[:5])[0], float)
-    return bool(p[2] - tw.L.top_max > HOVER_Z + 0.04)
+    return bool(p[2] - tw.L.top_max > hover_z(tw) + 0.04)
 
 
 def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
@@ -273,7 +325,9 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
     g_pinch = float(tw.mo.g_for_gap(2 * rg))
     g_deep = max(g_pinch - 0.12, -0.17)
     g_hold = g_pinch - SQUEEZE
-    carry_z = max(HOVER_Z, TALLEST + CARRY_CLEAR + gh)
+    hover = hover_z(tw)
+    carry_z = max(hover, tallest_m(tw) + CARRY_CLEAR + gh)   # the held piece hangs gh under the TCP: its base CARRY_CLEAR over the tallest piece
+    top_c = max(float(L.top_max), top_src, top_dst)            # ... standing anywhere on the board (a tray slot is lower: the carry stays level)
     q_s = np.asarray(q_start, float)
     p0 = np.asarray(tw.kin.fk(q_s[:5])[0], float)
     tilt0, yaw0 = tw.kin.tilt_yaw_deg(q_s[:5])
@@ -351,7 +405,7 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
                     return None
                 tag = f"pick {hd}/{oe * 1000:.0f}mm/t{tp:+.0f}"
                 ap = _axis(tw, c_src, tp)
-                h_src = _up(g_pt, ap, HOVER_Z - gh)
+                h_src = _up(g_pt, ap, hover - gh)
                 column = _line(h_src, _up(g_pt, ap, COLUMN), 0.02) + _line(_up(g_pt, ap, COLUMN), g_pt, 0.01)
                 if joint_start:                                     # from the rest pose: joint space to the hover, then down the column
                     sol = _grasp_ik(tw, g_pt, ap, gh, yaw, tp, (ready, q_s))
@@ -386,6 +440,9 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
     if pick is None:
         return None
     rows_a, kinds_a, ck, qa, yaw_p, tp, ap, g_pt, g_open = pick
+    tcp_p = np.asarray(tw.kin.fk(qa[-1][:5])[0], float)           # the piece in the jaw, for the carry's clearance: pressed against the fixed pad, along the jaw
+    yaw_r = np.radians(tw.kin.tilt_yaw_deg(qa[-1][:5])[1])        # heading the grasp pose really has (the IK's yaw error is up to 0.03 rad: 0.5 mm at the pad)
+    rel = tw.mo.cl.grip_rel(qa[-1], name, xy=tcp_p[:2] - rg * np.array([np.cos(yaw_r), np.sin(yaw_r)]))
     for hd in _by_roll(HEADS15, yaw_board, yaw_p, tw.kin.pan_xy, c_src, c_dst):
         yaw = yaw_board + np.radians(hd)
         j = np.array([np.cos(yaw), np.sin(yaw)])
@@ -399,8 +456,8 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
             # the jaw keeps the pick's tilt and heading only along the two columns (COLUMN long); up to the carry height, across and down to the
             # place column it turns and re-tilts gradually (f8: the tilted pick column could not climb to the carry height near the base)
             col_s, col_d = _up(g_pt, ap, COLUMN), _up(p_pt, ad, COLUMN)
-            k_src = np.r_[col_s[:2], top_src + carry_z]
-            h_dst = np.r_[col_d[:2], top_dst + carry_z]
+            k_src = np.r_[col_s[:2], top_c + carry_z]
+            h_dst = np.r_[col_d[:2], top_c + carry_z]
             b_pts = _line(g_pt, col_s, 0.01)
             nb0 = len(b_pts)
             mid = _line(col_s, k_src, 0.02) + _line(k_src, h_dst, 0.04) + _line(h_dst, col_d, 0.02)
@@ -418,7 +475,7 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
             if qb is None:
                 WHY.append(f"{tag}: IK ({IK_FAIL[0]}; lift {nb0}, carry to {nb1})")
                 continue
-            qc = _ik_path(tw, _line(p_pt, _up(p_pt, ad, HOVER_Z - gh), 0.01), yaw, qb[-1], tilt=td)
+            qc = _ik_path(tw, _line(p_pt, _up(p_pt, ad, hover - gh), 0.01), yaw, qb[-1], tilt=td)
             if qc is None:
                 WHY.append(f"{tag}: IK of the retreat")
                 continue
@@ -426,7 +483,7 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
                 WHY.append(f"{tag}: roll outside {band}")
                 continue
             rows_b, kinds_b = _place_rows(qa[-1], qb, qc, g_deep, g_open)
-            worst = _clear(tw, rows_b, kinds_b, ign)
+            worst = _clear(tw, rows_b, kinds_b, ign, held=name, rel=rel)
             if worst is not None:
                 w4 = worst[3] or ("?", "?", "?", "?")
                 WHY.append(f"{tag}: {worst[1] * 1000:.1f} mm ({worst[2]}, {w4[2]} / {w4[3]})")
@@ -456,12 +513,14 @@ def _aligned(tw, seed, p, yaw):
 def _grasp_ik(tw, g_pt, ap, gh, yaw, tilt, seeds):
     """(hover [q5], column [q5, q5]) of the grasp at g_pt (heading yaw, tilt deg), or None. Tried from the first seed turned toward the
     target (_aligned), then from each seed as it is; the first two (the ready pose's) results are remembered."""
-    key = (tuple(np.round(np.asarray(g_pt, float) / 0.00025).astype(int)), round(float(yaw), 3), round(float(tilt), 2), round(float(gh), 4))
+    hover = hover_z(tw)
+    key = (tuple(np.round(np.asarray(g_pt, float) / 0.00025).astype(int)), round(float(yaw), 3), round(float(tilt), 2), round(float(gh), 4),
+           round(hover, 4))
     if key in _IK_MEMO:
         return _IK_MEMO[key]                                # solved, or known to have no solution from the ready pose's branches
-    seeds = [_aligned(tw, seeds[0], _up(g_pt, ap, HOVER_Z - gh), yaw)] + list(seeds)
+    seeds = [_aligned(tw, seeds[0], _up(g_pt, ap, hover - gh), yaw)] + list(seeds)
     for k, seed in enumerate(seeds):
-        qh = _ik_path(tw, [_up(g_pt, ap, HOVER_Z - gh)], yaw, seed, tilt=tilt, free_first=True)
+        qh = _ik_path(tw, [_up(g_pt, ap, hover - gh)], yaw, seed, tilt=tilt, free_first=True)
         qg = _ik_path(tw, [_up(g_pt, ap, COLUMN), g_pt], yaw, qh[0], tilt=tilt) if qh is not None else None
         sol = None if qg is None else (qh, qg)
         if sol is not None:
@@ -480,7 +539,8 @@ def _by_room(tw, c, name, r_up, yaw_board, heads):
     """`heads` (deg) re-ordered by the room the neighbours leave the two fingers (the fixed one PUSH_MARGIN off the piece, the moving one
     open by the widest OPEN_EXTRAS), the most room first; the order given breaks ties (2 mm bins). A crowded back rank needs the
     diagonals (38.5 mm to a neighbour, 27.25 mm along a file or a rank); trying them first saves the twin's search most of its time."""
-    nb = [np.asarray(tw._offsets.get(sq, tw.L.square_xy(sq)), float) for sq, n in tw.player.sq2name.items() if n != name]
+    moved = getattr(tw, "_moved", {})                                  # the pieces earlier jobs moved stand at their new poses (#581)
+    nb = [np.asarray(moved[n][:2] if n in moved else tw._offsets.get(sq, tw.L.square_xy(sq)), float) for sq, n in tw.player.sq2name.items() if n != name]
     nb = [p for p in nb if np.linalg.norm(p - c) < 0.06]
     if not nb:
         return list(heads)
@@ -574,25 +634,32 @@ def _place_rows(qg, qb, qc, g_deep, g_open):
 REACH = np.array([0.70, 0.70, 0.42, 0.18, 0.10, 0.06])
 
 
-def _clear(tw, rows, kinds, ign):
+def _clear(tw, rows, kinds, ign, held=None, rel=None):
     """The twin's clearance along the ticks, the moved piece(s) ignored (it rides in the jaw, or the open jaw stands around it). Checked
     by conservative advancement: after a check that finds d of room, the ticks the arm reaches before it can have travelled d (the joint
     steps summed, times REACH) need no check of their own; near a piece that is every tick, in the open a check every few cm (#439: a
     fixed every-third-tick check let the jaw move centimetres unchecked at 1.5 rad/s). -> None, or the first (tick, distance m, kind, who)
-    under the bound."""
+    under the bound. held, rel (the piece's pose in the gripper frame): the carried piece rides in the jaw on the "carry" ticks and is
+    checked against the standing pieces there like the arm (#579: the carry height only clears what stands below the path, not what
+    stands beside the place square)."""
     rows = np.asarray(rows, float)
     step = np.r_[0.0, np.cumsum(np.abs(np.diff(rows, axis=0)) @ REACH)]     # bound on any point's path length from tick 0
     i, n = 0, len(rows)
+    cl = tw.mo.cl
+    seen = float(cl.visible_range()) if hasattr(cl, "visible_range") else 0.0      # how far a reading can be trusted (#579); unknown: check every tick
     while True:
-        d, who = tw.mo.cl.min_dist(rows[i], ignore=ign, detail=True)
+        if held is not None and kinds[i] == "carry":
+            d, who = cl.min_dist(rows[i], held=held, rel=rel, ignore=ign, detail=True, held_seen=True)
+        else:
+            d, who = cl.min_dist(rows[i], ignore=ign, detail=True)
         flat = who is not None and any(k in ("board", "floor") for k in (who[2], who[3]))
         if d < (MIN_CLEAR_BOARD if flat else MIN_CLEAR):
             return i, d, kinds[i], who
-        slack = d - MIN_CLEAR_BOARD
+        slack = min(d, seen) - MIN_CLEAR     # #579: a reading is the nearest piece only inside the contact margin; past it, d is 1.0 or the floor's 0.05 cap
         k = int(np.searchsorted(step, step[i] + slack, side="left"))     # the first tick the arm may have travelled `slack` by
-        if k >= n:
-            return None
         i = max(k, i + 1)
+        if i >= n:             # the last tick was checked (a slack <= 0 steps one tick at a time)
+            return None
 
 
 def _to_pose(tw, q_from, q_to, ign=(), ups=(0.0, 0.06, 0.12)):
@@ -637,30 +704,42 @@ def transit(tw, board: chess.Board, q_from, q_to, where=None, ignore=()) -> Plan
     return p
 
 
+def _in_column(tw, q):
+    """The jaw is down among the pieces: its TCP under the hover height over the board's highest point (a grasp, a place, a column)."""
+    p = np.asarray(tw.kin.fk(np.asarray(q, float)[:5])[0], float)
+    return bool(p[2] - tw.L.top_max < hover_z(tw) - 0.005)
+
+
 def escape(tw, board: chess.Board, q_now, q_to, where=None, ignore=(), open_to=None) -> Plan:
-    """Out of a stopped grasp (the jaw closed on nothing, or a stop the human has cleared): open the jaw where the arm stands, rise
-    COLUMN + 3 cm along the approach axis, then a checked joint-space move to q_to (6). The pieces on the squares in `ignore` (the one
-    the jaw was around) are not checked. -> Plan or FastPlanError."""
+    """Back to q_to (6) from a stop. Out of a grasp (the jaw down among the pieces: it closed on nothing, or a stop the human has cleared):
+    open the jaw where the arm stands and rise COLUMN + 3 cm along the approach axis first. Then, and from anywhere above the hover height
+    straight away, a checked joint-space move to q_to (_to_pose: it rises 6 or 12 cm first when the direct one touches something). 12-07,
+    2. c4: a #538 stall in the transit home (the move done, the jaw empty) asked for the rise up there, at the edge of the reach it had no IK,
+    and the game died; a rise without IK now falls back to that checked move too. The pieces on the squares in `ignore` (the one the jaw
+    was around) are not checked. -> Plan or FastPlanError."""
     t0 = time.time()
     q_now = np.asarray(q_now, float)
     tw._offsets = {k: tuple(map(float, v)) for k, v in (where or {}).items()}
     tw._begin(q_now, board)
     ign = tuple(tw.player.sq2name[s] for s in ignore if s in tw.player.sq2name)
-    g_wide = float(open_to) if open_to is not None else max(float(q_now[5]), float(tw.mo.g_for_gap(0.045)))
-    n_open = max(2, int(np.ceil(max(g_wide - q_now[5], 0.05) / OPEN_RATE / DT)))
-    rows = [np.r_[q_now[:5], g] for g in np.linspace(q_now[5], g_wide, n_open)]
-    p = np.asarray(tw.kin.fk(q_now[:5])[0], float)
-    tilt, yaw = tw.kin.tilt_yaw_deg(q_now[:5])
-    a = _axis(tw, p[:2], tilt)
-    qu = _ik_path(tw, _line(p, _up(p, a, COLUMN + 0.03), 0.01), yaw, q_now, tilt=tilt)
-    if qu is None:
-        raise FastPlanError("no straight way up out of the grasp: " + IK_FAIL[0])
-    up = _section([q_now[:5]] + qu)
-    rows += [np.r_[q, g_wide] for q in up[1:]]
+    rows, no_rise = [q_now], ""
+    if _in_column(tw, q_now):
+        g_wide = float(open_to) if open_to is not None else max(float(q_now[5]), float(tw.mo.g_for_gap(0.045)))
+        n_open = max(2, int(np.ceil(max(g_wide - q_now[5], 0.05) / OPEN_RATE / DT)))
+        rows += [np.r_[q_now[:5], g] for g in np.linspace(q_now[5], g_wide, n_open)][1:]
+        p = np.asarray(tw.kin.fk(q_now[:5])[0], float)
+        tilt, yaw = tw.kin.tilt_yaw_deg(q_now[:5])
+        a = _axis(tw, p[:2], tilt)
+        qu = _ik_path(tw, _line(p, _up(p, a, COLUMN + 0.03), 0.01), yaw, q_now, tilt=tilt)
+        if qu is None:
+            no_rise = f"no straight way up out of the grasp ({IK_FAIL[0]}); "
+        else:
+            up = _section([q_now[:5]] + qu)
+            rows += [np.r_[q, g_wide] for q in up[1:]]
     rest, why = _to_pose(tw, rows[-1], q_to, ign)
     if rest is None:
-        raise FastPlanError(f"no clear way back to rest: {why}")
-    traj = np.vstack([q_now[None]] + [np.asarray(rows)] + [rest])
+        raise FastPlanError(f"{no_rise}no clear way back to rest: {why}")
+    traj = np.vstack([np.asarray(rows), rest])
     pl = Plan("fast escape", traj, DT, checkpoints=[], kinds=["move"] * len(traj))
     pl.plan_s = time.time() - t0
     return pl
@@ -681,7 +760,7 @@ def memo_key(cfg) -> str:
     for f in (cfg.board_model, cfg.joint_residual):
         if f and Path(f).exists():
             h.update(Path(f).read_bytes())
-    h.update(json.dumps([HOVER_Z, COLUMN, PUSH_MARGIN, OPEN_EXTRAS, TILTS, HEADS15]).encode())
+    h.update(json.dumps([HOVER_Z, HOVER_CLEAR, COLUMN, PUSH_MARGIN, OPEN_EXTRAS, TILTS, HEADS15]).encode())
     return h.hexdigest()[:16]
 
 

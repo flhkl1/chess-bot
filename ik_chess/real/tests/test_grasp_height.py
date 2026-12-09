@@ -123,3 +123,74 @@ def test_team_preference_feeds_the_chooser_and_an_explicit_fraction_overrides_it
     tw2 = Twin(cfg2, bm)
     assert "team override" in tw2.grasp_report["pawn"]["source"] and abs(tw2.grasp_report["pawn"]["height_m"] - 0.7 * 0.028) < 1e-9
     assert "team override" in tw2.grasp_heights_line and "profile band" in tw2.grasp_heights_line
+
+
+LONG_PROFILES = ROOT / "calib" / "piece_profiles_long.json"
+# the long rig's wooden queen (81 mm, the piece on d1) read at z = 5 k + 2 mm (measure_pieces' own sampling): the 2 mm shift turns the cone under
+# the collar into a 'flat' band at 27.5 mm, 5 mm BELOW the centre of mass, the height that swung in the jaws on 12-07
+QUEEN_5K2 = [11.75, 10.35, 9.45, 8.8, 8.2, 7.35, 6.65, 7.83, 9.33, 8.06, 6.0, 7.75, 9.25, 7.44, 5.35, 3.88]
+
+
+def _long_pref(pset):
+    from ik_chess import motion as mo
+    from ik_chess.geometry import PIECE_SETS
+    kr = PIECE_SETS["kripner"]
+    table = dict(mo.GRASP_H)
+    table.update({t: f * kr[t]["h"] for t, f in {"queen": 0.6, "pawn": 0.7}.items()})          # calib/ik_real_long.json grasp_h_pref
+    return {t: table[t] * PIECE_SETS[pset][t]["h"] / kr[t]["h"] - (0.013 if t == "knight" else 0.0) for t in kr}
+
+
+@pytest.mark.skipif(not LONG_PROFILES.exists(), reason="needs calib/piece_profiles_long.json")
+def test_the_centre_of_mass_rule_lifts_a_grip_that_would_sit_under_the_centre_of_mass():
+    """12-07: the 81 mm wooden queen gripped at 27.5 mm (on its cone, under its centre of mass at ~32 mm) swung about the jaw line and landed 26 mm off
+    along the pads. Without the rule the band chooser takes 27.5 mm on that profile; with min_above_com_mm 5 every non-knight grip is >= 5 mm above the
+    centre of mass, the queen's included."""
+    import json
+
+    from ik_chess.geometry import PIECE_SETS, register_piece_profiles
+    base = register_piece_profiles(str(LONG_PROFILES))
+    name = base + "_q5k2"
+    PIECE_SETS[name] = {t: dict(v) for t, v in PIECE_SETS[base].items()}
+    PIECE_SETS[name]["queen"] = dict(PIECE_SETS[base]["queen"], r=list(QUEEN_5K2))
+    pref = _long_pref(name)
+    off = choose_all(name, pref, 4.0, 8.0, 0.8)
+    assert abs(off["queen"]["height_m"] - 0.0275) < 0.001 and off["queen"]["height_m"] < off["queen"]["com_m"], off["queen"]
+    on = choose_all(name, pref, 4.0, 8.0, 0.8, min_above_com_mm=5.0)
+    for t, r in on.items():
+        if t != "knight":
+            assert r["height_m"] >= r["com_m"] + 0.005 - 1e-6, (t, r)
+    assert on["queen"]["height_m"] > 0.038, on["queen"]
+    assert json.loads(LONG_PROFILES.read_text())["measured"]["queen"]["h"] == pytest.approx(0.081)
+
+
+def test_the_centre_of_mass_rule_leaves_the_nov21_set_where_it_was():
+    """On the team's measured nov21 set every grip but the knight's is already above its centre of mass; at a 5 mm margin only the rook moves, by 1 mm."""
+    from ik_chess.geometry import register_piece_profiles
+    pset = register_piece_profiles(str(PROFILES))
+    a = choose_all(pset, PREF, PAD, 8.0, 0.3)
+    b = choose_all(pset, PREF, PAD, 8.0, 0.3, min_above_com_mm=5.0)
+    for t in a:
+        assert abs(a[t]["height_m"] - b[t]["height_m"]) <= (0.0011 if t == "rook" else 1e-9), (t, a[t]["height_m"], b[t]["height_m"])
+        assert b[t]["ok"], (t, b[t])
+
+
+@pytest.mark.skipif(not LONG_PROFILES.exists(), reason="needs calib/piece_profiles_long.json")
+def test_the_long_rig_config_grips_queen_and_king_above_their_centre_of_mass():
+    """calib/ik_real_long.json: the measured wooden queen / king and the 5 mm rule; the twin's printed choice says so."""
+    import os
+
+    from real.boardlayout import load_model
+    from real.config import Config
+    from real.twin import Twin
+    cwd = os.getcwd()
+    os.chdir(ROOT)                                  # the rig's config names its files relative to the repo root
+    try:
+        cfg = Config.load(str(ROOT / "calib" / "ik_real_long.json"))
+        assert Path(cfg.setup["piece_profiles"]).name == "piece_profiles_long.json" and float(cfg.setup["grasp_min_above_com_mm"]) == 5.0
+        tw = Twin(cfg, load_model(cfg.board_model))
+    finally:
+        os.chdir(cwd)
+    for t in ("queen", "king"):
+        r = tw.grasp_report[t]
+        assert r["height_m"] >= r["com_m"] + 0.005 - 1e-6, (t, r)
+    assert tw.w.L.tallest == pytest.approx(0.081, abs=1e-6)

@@ -413,6 +413,40 @@ def test_blocked_by_the_board_the_trim_does_not_ramp_up_the_push():
     assert push < 0.5, f"the trim pushed {push:.2f} deg into the blocked joint"
 
 
+class StickDriver(DroopDriver):
+    """Settles `droop` short of the command, and stiction stops joint 1 `stuck` short of the held pose however hard the trim pushes
+    (2026-12-07, long arm at b1/f1: the elbow came from 1.66 to 0.36-0.75 deg off and stalled)."""
+
+    def __init__(self, q0, hold, stuck, droop=np.deg2rad(1.66), engage_below=None):
+        super().__init__(q0, droop=droop)
+        self.cap = hold - stuck
+        self.engage_below, self.engaged = engage_below, engage_below is None    # a descent: the stiction applies once the command has come down to the grasp
+
+    def send_q(self, q6):
+        super().send_q(q6)
+        if not self.engaged and q6[1] <= self.engage_below + 1e-9:
+            self.engaged = True
+        if self.engaged:
+            self.q[1] = min(self.q[1], self.cap)
+            self.history[-1] = self.q.copy()
+
+
+@pytest.mark.parametrize("keep", [False, True])
+def test_a_stall_close_to_the_plan_keeps_the_correction_only_with_trim_keep_close(keep):
+    """Without trim_keep_close the stall freezes the trim and bleeds the correction off, so the joint slides back to its full droop (b1: 0.36 -> 1.41 deg).
+    With it, a stall within max(0.5 deg, half the start error) stops the integration but keeps the correction."""
+    plan = hold_plan(n_hold=240)
+    d = StickDriver(plan.traj[0], hold=0.3, stuck=np.deg2rad(0.4))
+    r = trim_replayer(d)
+    r.free_hold_window, r.trim_keep_close = 60, keep
+    r.run(plan)
+    err = np.degrees(0.3 - d.history[-1][1])
+    if keep:
+        assert err < 0.5, f"final error {err:.2f} deg: the correction was not kept"
+    else:
+        assert err > 1.2, f"final error {err:.2f} deg: the default (bleed off after a stall) changed"
+
+
 def test_trim_never_moves_the_tip_down_more_than_the_cap():
     plan = hold_plan()
     d = DroopDriver(plan.traj[0], droop=-np.deg2rad(4.0))                      # the arm sits 4 deg ABOVE the command: the correction would push the tip down
@@ -789,6 +823,26 @@ def test_grasp_trim_brings_the_drooping_arm_onto_the_grasp_and_holds_it_through_
     assert abs(np.degrees(0.1 - np.array(d2.history)[k - 1, 1]) - 1.2) < 0.05, "without grasp_trim the approach must not be trimmed"
 
 
+@pytest.mark.parametrize("settle", [0, 150])
+def test_preclose_settle_waits_for_the_trim_before_the_jaw_closes(settle):
+    """12-07, knight b1c3 at full reach: the plan's own pre-close hold (a few ticks) was too short for the trim, the elbow was still 0.87 deg off when the
+    jaw closed and the grasp went onto the board. With preclose_settle_ticks (no camera look) the schedule waits at the bottom of the descent until
+    the trim has the arm there, or has stopped improving; without it the jaw closes at once."""
+    plan, k = _grasp_hold_plan(n_hold=8)
+    d = StickDriver(plan.traj[0], hold=0.1, stuck=np.deg2rad(0.4), engage_below=0.1)
+    r = trim_replayer(d, grasp_trim=True)
+    r.trim_keep_close, r.preclose_settle_ticks = True, settle
+    r.run(plan)
+    sent, hist = np.array(d.sent), np.array(d.history)
+    first_close = int(np.argmax(sent[:, 5] < 0.3 - 1e-6))                     # the first tick the jaw command narrows
+    err = np.degrees(0.1 - hist[first_close - 1, 1])
+    if settle:
+        assert err < 0.5, f"the jaw closed with the arm {err:.2f} deg short"
+        assert any(e.get("event") == "pre_close" for e in r.trim_log)
+    else:
+        assert err > 1.0, f"without the settle the close should come before the trim gets there ({err:.2f} deg)"
+
+
 def test_grasp_trim_stops_when_the_pad_meets_something():
     """Guards still apply at the grasp: a joint that is blocked (load far above gravity) freezes the trim (no pushing into the piece or the board)."""
     plan, k = _grasp_hold_plan()
@@ -1020,3 +1074,65 @@ def test_ticks_after_a_grasp_check_keep_their_pace():
              clock=lambda: t[0], log=lambda *a: None).run(plan_of(traj, [(39, 0.1, "grasp P")]))
     gaps = np.diff(sent_at[41:])
     assert len(gaps) > 30 and gaps.min() >= 0.9 * DT
+
+
+
+class PanRollStickDriver(DroopDriver):
+    """12-07 queen d1 (long arm, rank 1): the pan stood 1.7 deg short and the wrist roll 3.4 deg off from the hover on, the roll loaded 17 % by its own
+    push. Each sticks until the push (command - position) exceeds its band (pan 2.5, roll 3.6 deg), then moves to within `band_k` of the command; each
+    reports 5 % load per degree of push (no gravity on either). `contact`: joint 1 is blocked 0.5 deg above the grasp (a jaw resting on the piece), 90 % load."""
+
+    def __init__(self, q0, pan_off=-1.7, roll_off=3.4, bands=(2.5, 3.6), band_k=0.25, contact=False, **kw):
+        super().__init__(q0, droop=0.0, floor=(None if not contact else 0.1 + np.deg2rad(0.5)), **kw)
+        self.q[0] += np.deg2rad(pan_off)
+        self.q[4] += np.deg2rad(roll_off)
+        self.bands, self.band_k = np.deg2rad(bands), np.deg2rad(band_k)
+        self.pr = self.q[[0, 4]].copy()
+
+    def send_q(self, q6):
+        q6 = np.asarray(q6, float)
+        super().send_q(q6)
+        for k, j in enumerate((0, 4)):
+            push = q6[j] - self.pr[k]
+            if abs(push) > self.bands[k]:
+                self.pr[k] = q6[j] - np.sign(push) * self.band_k
+        self.q[[0, 4]] = self.pr
+        self.history[-1] = self.q.copy()
+        self.load = self.load.copy()
+        self.load[[0, 4]] = 5.0 * np.degrees(q6[[0, 4]] - self.pr)
+
+
+@pytest.mark.parametrize("trim_pr", [False, True])
+@pytest.mark.parametrize("contact", [False, True])
+def test_trim_pan_roll_brings_a_stuck_pan_and_roll_onto_the_grasp(trim_pr, contact):
+    """d1: the roll's own push (17 % against a 0 % gravity prediction, margin 15) or a jaw resting on the piece (contact) froze the whole grasp trim and
+    the jaw closed with the pan 1.7 deg off (18 mm sideways). With trim_pan_roll the pan and the roll are trimmed through the descent and the pre-close
+    hold while their commands are still, the load guard still holds the vertical joints (no push into the piece), and the jaw closes with both within
+    0.8 deg (the pan's break-away overshoots; the trim stops there instead of hunting back)."""
+    plan, k = _grasp_hold_plan(n_hold=8)
+    d = PanRollStickDriver(plan.traj[0], contact=contact)
+    r = trim_replayer(d, grasp_trim=True, load_of=lambda q5: np.zeros(5))
+    r.trim_keep_close, r.preclose_settle_ticks, r.trim_pan_roll = True, 150, trim_pr
+    r.run(plan)
+    sent, hist = np.array(d.sent), np.array(d.history)
+    first_close = int(np.argmax(sent[:, 5] < 0.3 - 1e-6))
+    pan_err, roll_err = np.degrees(np.abs(plan.traj[0, [0, 4]] - hist[first_close - 1, [0, 4]]))
+    if trim_pr:
+        assert pan_err < 0.8 and roll_err < 0.8, f"the jaw closed with the pan {pan_err:.2f} / roll {roll_err:.2f} deg off"
+    else:
+        assert pan_err > 1.5, f"without trim_pan_roll the pan should still be stuck ({pan_err:.2f} deg)"
+    if contact:
+        push = np.degrees(abs(sent[first_close - 1, 1] - 0.1))                  # the grasp pose (the settle's held ticks have no plan index)
+        assert push < 0.5, f"the trim pushed {push:.2f} deg into the piece"
+    assert np.abs(np.degrees(sent[:, [0, 4]] - plan.traj[0, [0, 4]])).max() <= 4.0 + 1e-6          # the plan's pan / roll are constant; the settle adds held ticks
+
+
+def test_trim_pan_roll_leaves_a_pan_that_is_on_its_plan_alone():
+    """A pan / roll that arrive on the plan (within the dead band) get no correction at all: nothing changes for the grasps that were fine."""
+    plan, k = _grasp_hold_plan(n_hold=8)
+    d = PanRollStickDriver(plan.traj[0], pan_off=0.1, roll_off=-0.1)
+    r = trim_replayer(d, grasp_trim=True, load_of=lambda q5: np.zeros(5))
+    r.trim_keep_close, r.preclose_settle_ticks, r.trim_pan_roll = True, 150, True
+    r.run(plan)
+    sent = np.array(d.sent)
+    assert np.abs(sent[:, [0, 4]] - plan.traj[0, [0, 4]]).max() < 1e-9

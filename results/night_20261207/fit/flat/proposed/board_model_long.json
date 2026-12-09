@@ -1,0 +1,93 @@
+{
+ "version": 1,
+ "frame": "robot_base",
+ "corners_mm": {
+  "a1": [
+   197.74736066534672,
+   621.0826885880324,
+   13.45483027324764
+  ],
+  "h1": [
+   -136.89189007798169,
+   651.2895725728242,
+   13.114210436095766
+  ],
+  "h8": [
+   -167.1001087071737,
+   316.6544906137245,
+   14.795117773689851
+  ],
+  "a8": [
+   167.5391420361547,
+   286.4476066289325,
+   15.135737610841721
+  ]
+ },
+ "corner_sigma_mm": {},
+ "square_mm": 42.0,
+ "square_sigma_mm": 0.0,
+ "playing_area_mm": 336.0,
+ "top_surface_z_mm": 14.124974023468754,
+ "z_sigma_mm": 8.173728353924012,
+ "normal": [
+  -0.0005598814323476693,
+  0.005073581796800303,
+  0.9999869725654094
+ ],
+ "yaw_deg": 174.84206028401303,
+ "yaw_sigma_deg": 0.0,
+ "center_mm": [
+  15.323625979086502,
+  468.8685896008784,
+  14.124974023468754
+ ],
+ "origin_mm": [
+  197.74736066534672,
+  621.0826885880324,
+  13.45483027324764
+ ],
+ "files_dir": [
+  -0.9959501510218096,
+  0.08990144043092839,
+  -0.0010137495153329566
+ ],
+ "ranks_dir": [
+  -0.08990541258688108,
+  -0.9959377439258922,
+  0.0050027004095061925
+ ],
+ "border_mm": null,
+ "thickness_mm": 25.0,
+ "views_used": [],
+ "reproj_rms_px": {},
+ "method": "fixed_jaw_touches_main42 (80 points, xy rms 8.7 mm); shifted (-5.0, +0.0) mm (Andrew, by eye); then corrected by Jack's agent 2026-12-07 02:0x from ruler readings under power (closed jaw held over e5, b7, g7, e4): shift (+0.1, -16.6) mm board frame, yaw +0.55 deg, top +23.8 mm",
+ "notes": {
+  "source": "Andrew hand-guided the closed jaw tip to the centres of a1,h1,h8,a8 (run.py fk, 2026-12-05); Kabsch fit, residual max 8.2 mm",
+  "ruler_correction_20261207": {
+   "why": "powered holds: the jaw landed ~16.6 mm toward rank 8 of each square centre and met the board with FK's TCP 30.1+-2.9 mm over the model top (6 readings; probe 26.0)",
+   "fit": {
+    "dx_mm": 0.1,
+    "dy_mm": 16.6,
+    "rot_deg": -0.55,
+    "residual_rms_mm": 4.6,
+    "per_square_mm": {
+     "e5": 3.3,
+     "b7": 4.6,
+     "g7": 7.1,
+     "e4": 1.9
+    }
+   },
+   "tip_below_tcp_mm_assumed": 6.3,
+   "backup": "calib/board_model_long.json.pre_ruler_20261207",
+   "runs": "runs/20261207_0145*"
+  },
+  "fit_overnight_20261207": {
+   "b_dx": 3.56,
+   "b_dy": -20.99,
+   "b_dz": -43.39,
+   "b_yaw": -1.03,
+   "b_tx": 0.0,
+   "b_ty": 0.0
+  }
+ }
+}

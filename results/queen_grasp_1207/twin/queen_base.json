@@ -1,0 +1,283 @@
+{
+ "label": "base",
+ "profiles": "/home/jack/Desktop/chess/chess-bot-queen-grasp/results/queen_grasp_1207/twin/piece_profiles_rig_live.json",
+ "min_above_com_mm": null,
+ "grasp": {
+  "king": {
+   "height_mm": 37.5,
+   "com_mm": 21.1,
+   "ok": true
+  },
+  "queen": {
+   "height_mm": 27.5,
+   "com_mm": 20.6,
+   "ok": true
+  },
+  "rook": {
+   "height_mm": 20.0,
+   "com_mm": 14.0,
+   "ok": true
+  },
+  "bishop": {
+   "height_mm": 22.5,
+   "com_mm": 13.0,
+   "ok": true
+  },
+  "knight": {
+   "height_mm": 17.5,
+   "com_mm": 13.1,
+   "ok": true
+  },
+  "pawn": {
+   "height_mm": 22.5,
+   "com_mm": 11.7,
+   "ok": true
+  }
+ },
+ "line": "grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)",
+ "tallest_mm": 53.0,
+ "moves": {
+  "d1d3": {
+   "ok": true,
+   "why": "",
+   "plan_s": 40.0,
+   "tilt_grasp_deg": 8.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 29.0,
+   "T_arm_s": 29.3,
+   "place_err_mm": 4.7
+  },
+  "d1a4": {
+   "ok": true,
+   "why": "",
+   "plan_s": 40.8,
+   "tilt_grasp_deg": 8.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 29.0,
+   "T_arm_s": 28.5,
+   "place_err_mm": 4.8
+  },
+  "d1h5": {
+   "ok": true,
+   "why": "",
+   "plan_s": 36.1,
+   "tilt_grasp_deg": 8.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 29.0,
+   "T_arm_s": 28.3,
+   "place_err_mm": 4.7
+  },
+  "e5g7": {
+   "ok": true,
+   "why": "",
+   "plan_s": 7.5,
+   "tilt_grasp_deg": 0.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.7,
+   "T_arm_s": 26.7,
+   "place_err_mm": 1.5
+  },
+  "e5e4": {
+   "ok": true,
+   "why": "",
+   "plan_s": 7.2,
+   "tilt_grasp_deg": 0.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.7,
+   "T_arm_s": 24.8,
+   "place_err_mm": 1.1
+  },
+  "d8d5": {
+   "ok": true,
+   "why": "",
+   "plan_s": 34.5,
+   "tilt_grasp_deg": 3.1,
+   "tcp_grasp_mm": 23.6,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.9,
+   "T_arm_s": 24.8,
+   "place_err_mm": 1.1
+  },
+  "d8a5": {
+   "ok": true,
+   "why": "",
+   "plan_s": 12.4,
+   "tilt_grasp_deg": 2.9,
+   "tcp_grasp_mm": 23.6,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 28.0,
+   "T_arm_s": 26.6,
+   "place_err_mm": 0.8
+  },
+  "a1a3": {
+   "ok": true,
+   "why": "",
+   "plan_s": 68.2,
+   "tilt_grasp_deg": 15.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.6,
+   "T_arm_s": 30.9,
+   "place_err_mm": 3.8
+  },
+  "h1h3": {
+   "ok": true,
+   "why": "",
+   "plan_s": 69.9,
+   "tilt_grasp_deg": 15.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.8,
+   "T_arm_s": 33.5,
+   "place_err_mm": 3.1
+  },
+  "a8a6": {
+   "ok": true,
+   "why": "",
+   "plan_s": 8.6,
+   "tilt_grasp_deg": 0.0,
+   "tcp_grasp_mm": 27.6,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.8,
+   "T_arm_s": 34.4,
+   "place_err_mm": 1.9
+  },
+  "h8h6": {
+   "ok": true,
+   "why": "",
+   "plan_s": 4.6,
+   "tilt_grasp_deg": 0.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.8,
+   "T_arm_s": 30.0,
+   "place_err_mm": 2.2
+  },
+  "b2b4": {
+   "ok": true,
+   "why": "",
+   "plan_s": 8.5,
+   "tilt_grasp_deg": 0.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.4,
+   "T_arm_s": 26.5,
+   "place_err_mm": 2.1
+  },
+  "g2g4": {
+   "ok": true,
+   "why": "",
+   "plan_s": 5.9,
+   "tilt_grasp_deg": 0.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.3,
+   "T_arm_s": 30.4,
+   "place_err_mm": 1.9
+  },
+  "c7c5": {
+   "ok": true,
+   "why": "",
+   "plan_s": 6.4,
+   "tilt_grasp_deg": 0.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.7,
+   "T_arm_s": 24.4,
+   "place_err_mm": 1.5
+  },
+  "f7f5": {
+   "ok": true,
+   "why": "",
+   "plan_s": 11.0,
+   "tilt_grasp_deg": 0.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.7,
+   "T_arm_s": 24.1,
+   "place_err_mm": 0.7
+  },
+  "d4d6": {
+   "ok": true,
+   "why": "",
+   "plan_s": 7.4,
+   "tilt_grasp_deg": 0.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.6,
+   "T_arm_s": 29.2,
+   "place_err_mm": 1.0
+  },
+  "e4b7": {
+   "ok": true,
+   "why": "",
+   "plan_s": 7.9,
+   "tilt_grasp_deg": 0.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.6,
+   "T_arm_s": 30.2,
+   "place_err_mm": 2.1
+  },
+  "a5h5": {
+   "ok": true,
+   "why": "",
+   "plan_s": 7.6,
+   "tilt_grasp_deg": 0.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.6,
+   "T_arm_s": 28.9,
+   "place_err_mm": 2.6
+  },
+  "game d1a4": {
+   "ok": true,
+   "why": "",
+   "plan_s": 31.5,
+   "tilt_grasp_deg": 8.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 28.2,
+   "T_arm_s": 30.4,
+   "place_err_mm": 2.8
+  },
+  "game d1h5": {
+   "ok": true,
+   "why": "",
+   "plan_s": 34.2,
+   "tilt_grasp_deg": 8.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.3,
+   "T_arm_s": 30.5,
+   "place_err_mm": 1.3
+  },
+  "game d8h4": {
+   "ok": true,
+   "why": "",
+   "plan_s": 38.1,
+   "tilt_grasp_deg": 0.5,
+   "tcp_grasp_mm": 27.7,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 27.9,
+   "T_arm_s": 28.5,
+   "place_err_mm": 1.3
+  },
+  "game d1e2": {
+   "ok": true,
+   "why": "",
+   "plan_s": 37.2,
+   "tilt_grasp_deg": 8.0,
+   "tcp_grasp_mm": 27.5,
+   "tilt_release_deg": 0.0,
+   "tcp_release_mm": 28.2,
+   "T_arm_s": 26.8,
+   "place_err_mm": 2.9
+  }
+ }
+}
