@@ -486,7 +486,8 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
             if not band.fits(*[q[4] for q in qa + qb + qc]):
                 WHY.append(f"{tag}: roll outside {band}")
                 continue
-            rows_b, kinds_b = _place_rows(qa[-1], qb, qc, g_deep, g_open, n_col=nb1)
+            n_lift = 1 + max(k for k, p_ in enumerate(b_pts) if np.abs(np.asarray(p_)[:2] - col_s[:2]).max() < 1e-6)
+            rows_b, kinds_b = _place_rows(qa[-1], qb, qc, g_deep, g_open, n_col=nb1, n_lift=n_lift)
             worst = _clear(tw, rows_b, kinds_b, ign, held=name, rel=rel)
             if worst is not None:
                 w4 = worst[3] or ("?", "?", "?", "?")
@@ -619,13 +620,20 @@ def _pick_rows(q_s, qa, n_hover, n_a, g_open, g_deep, g_hold, name, g_pre=None):
     return np.array(rows), kinds, ck
 
 
-def _place_rows(qg, qb, qc, g_deep, g_open, n_col=None):
+def _place_rows(qg, qb, qc, g_deep, g_open, n_col=None, n_lift=None):
     """Sections B (lift, carry, down) and C (retreat) timed, with the settle and the release between: (ticks (n, 6), kinds)."""
-    if COLUMN_DPS > 0 and n_col and 0 < n_col < len(qb):         # #597: the same slow column onto the place (n_col: the waypoint over the target)
-        wps = [qg] + list(qb)
-        B1 = _section(wps[:n_col + 1])
-        B2 = _section(wps[n_col:], vmax=np.minimum(VMAX, np.radians(COLUMN_DPS) * 0.97))
-        B = np.r_[B1, np.repeat(B1[-1:], max(1, int(HOVER_HOLD_S / DT)), axis=0), B2[1:]]
+    slow = np.minimum(VMAX, np.radians(COLUMN_DPS) * 0.97) if COLUMN_DPS > 0 else None
+    cuts = sorted({c for c in (n_lift, n_col) if slow is not None and c and 0 < c < len(qb)})
+    if cuts:                       # #597: the lift-off straight up the pick column (n_lift: until the carried piece is above the tallest piece) and the descent
+        wps = [qg] + list(qb)      # onto the place (n_col) run at a joint speed the servos track under LeRobot's goal clamp; the carry between is full speed
+        bounds = [0] + cuts + [len(wps) - 1]
+        parts = []
+        for lo, hi in zip(bounds[:-1], bounds[1:]):
+            seg = _section(wps[lo:hi + 1], vmax=slow if (lo == 0 and n_lift in cuts) or (lo == n_col and n_col in cuts) else None)
+            if parts and lo == n_col:                         # stopped over the target before the column
+                parts.append(np.repeat(parts[-1][-1:], max(1, int(HOVER_HOLD_S / DT)), axis=0))
+            parts.append(seg[1:] if parts else seg)
+        B = np.concatenate(parts, axis=0)
     else:
         B = _section([qg] + qb)
     C = _section([qb[-1]] + qc, t_min=0.3)

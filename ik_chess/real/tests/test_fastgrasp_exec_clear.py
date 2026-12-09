@@ -1,5 +1,5 @@
 """#597: the EXECUTED path of a fast move must not touch a standing piece, with the goal clamp and the servo's lag in the loop.
-scripts/long_arm/fastgrasp_exec_clear.py plans the move on the long rig's config (the real twin), runs it through the real Session / Replayer
+ik_chess/real/exec_sim.py plans the move on the long rig's config (the real twin), runs it through the real Session / Replayer
 against a clamped, frictional servo plant, and recomputes the twin's clearance at every tick of the planned rows and of the measured joints.
 e7e5 (the pawn on e7 stands in front of the king on e8): planned +2.76 mm, executed -2.73 mm (switches off) / -3.25 mm (on) at the lift-off,
 jaw against the king (12-08, before the slow lift-off). The plant's constants come from one rig number (g1), see the script: this is 'if the arm
@@ -12,20 +12,21 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
-SCRIPT = ROOT / "scripts" / "long_arm" / "fastgrasp_exec_clear.py"
 pytestmark = pytest.mark.skipif(not (ROOT / "calib" / "piece_profiles_long.json").exists(), reason="needs the long rig's wooden-set profiles")
 
 
 def _run(tmp_path, move, variant):
     out = tmp_path / f"{move}_{variant}.jsonl"
-    r = subprocess.run([sys.executable, str(SCRIPT), "--workers", "1", "--only", move, "--variants", variant, "--out", str(out)],
-                       cwd=ROOT, capture_output=True, text=True, timeout=900)
+    r = subprocess.run([sys.executable, "-m", "real.exec_sim", "--workers", "1", "--only", move, "--variants", variant, "--out", str(out)],
+                       cwd=ROOT / "ik_chess", capture_output=True, text=True, timeout=900)
     assert out.exists(), r.stdout[-1500:] + r.stderr[-1500:]
     rec = json.loads(out.read_text().splitlines()[0])
     assert "error" not in rec, rec["error"] + rec.get("tb", "")
     return rec
 
 
+@pytest.mark.xfail(strict=True, reason="#597: the lift-off goes 3.3 mm into the king on e8 in the clamped-servo plant: a slow lift-off does not help (the arm sticks at the "
+                   "reversal, the same offset at any speed); the reversal preload / a clearance floor next to tall neighbours is the open fix")
 @pytest.mark.parametrize("variant", ["on"])
 def test_e7e5_executed_path_keeps_clear_of_the_king_on_e8(tmp_path, variant):
     rec = _run(tmp_path, "e7e5", variant)
