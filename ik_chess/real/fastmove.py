@@ -41,6 +41,8 @@ HOLD_S = 0.25            # the closed jaw held before the lift (the stall-mode c
 SQUEEZE = 0.035          # rad: the planned hold, below the twin's pinch
 MIN_CLEAR = 0.001        # m: twin clearance to every piece but the one moved (the slow planner ran at 1 mm)
 MIN_CLEAR_BOARD = 0.0002 # m: to the board surface or the floor: no contact
+COLUMN_DPS = 0.0         # deg/s: > 0 = stop at the hover and go down the grasp column at this joint speed (#597; setup.fast_column_dps, 0 = off)
+HOVER_HOLD_S = 0.1       # s: the planned hold at the hover before the column (the replayer's hover gate waits there for the measured arm)
 HEADS_DEG = (45, 135, -45, -135, 0, 90, 180, -90)    # jaw headings relative to the board's file axis: diagonals first
 
 
@@ -89,13 +91,15 @@ def set_speeds(cfg):
     """Time every section within the rig's per-joint caps (cfg.joint_speed_dps, the speeds the team measured the joints to follow):
     the replayer's retime() otherwise slows a whole plan to the slowest joint's ratio (2026-12-05: the first tour ran at x0.25)."""
     caps = np.radians(np.asarray(getattr(cfg, "joint_speed_dps", ()) or (), float)) if cfg is not None else np.zeros(0)
+    global COLUMN_DPS
+    COLUMN_DPS = float(((getattr(cfg, "setup", None) or {}).get("fast_column_dps", 0.0)) if cfg is not None else 0.0)
     VMAX[:] = V_PEAK
     if len(caps) == 5:
         VMAX[:] = np.where(caps > 0, np.minimum(caps * 0.97, V_PEAK), V_PEAK)
     return VMAX.copy()
 
 
-def _section(qs, t_min=0.35, mark=None):
+def _section(qs, t_min=0.35, mark=None, vmax=None):
     """Joint waypoints (k, 5) -> (ticks, 5): a cubic spline through them over the chord-length parameter, timed min-jerk (rest to rest).
     mark: a waypoint index -> also the tick at which the section passes that waypoint."""
     from scipy.interpolate import CubicSpline
@@ -112,7 +116,7 @@ def _section(qs, t_min=0.35, mark=None):
         dq = np.repeat((qs[1] - qs[0])[None], len(dense), 0)
     else:
         dq = sp(dense, 1)
-    T = max(t_min, PEAK_RATIO * float((np.abs(dq) / VMAX).max()))
+    T = max(t_min, PEAK_RATIO * float((np.abs(dq) / (VMAX if vmax is None else vmax)).max()))
     n = max(2, int(np.ceil(T / DT)) + 1)
     s = _profile(n)
     out = sp(s) if sp is not None else qs[0] + s[:, None] * (qs[1] - qs[0])
@@ -581,7 +585,17 @@ def _close_ramp(g_from, g_pre, g_to):
 
 def _pick_rows(q_s, qa, n_hover, n_a, g_open, g_deep, g_hold, name, g_pre=None):
     """Section A timed, the jaw opening on the way, then settle, close, hold: (ticks (n, 6), kinds, checkpoints)."""
-    A, n_move = _section([q_s[:5]] + qa, mark=n_hover)                # the "move" part ends at the hover over the piece
+    if COLUMN_DPS > 0 and n_hover >= 1:
+        # #597: stop at the hover (the replayer's hover gate waits for the arm there), then go down the column at a speed the servos track under
+        # LeRobot's goal clamp, so the executed path IS the planned one. The cost: a stop and ~1 s a pick.
+        wps = [q_s[:5]] + list(qa)
+        A1 = _section(wps[:n_hover + 1])
+        A2 = _section(wps[n_hover:], vmax=np.minimum(VMAX, np.radians(COLUMN_DPS) * 0.97))
+        hold = np.repeat(A1[-1:], max(1, int(HOVER_HOLD_S / DT)), axis=0)
+        A = np.r_[A1, hold, A2[1:]]
+        n_move = len(A1) + len(hold) - 1
+    else:
+        A, n_move = _section([q_s[:5]] + qa, mark=n_hover)                # the "move" part ends at the hover over the piece
     n_move = max(1, n_move)
     gA = np.full(len(A), g_open)
     ramp = min(len(A), max(2, int(0.5 / DT)))
