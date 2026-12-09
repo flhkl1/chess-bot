@@ -131,6 +131,10 @@
   "mem": "1.4G",
   "est": "2m"
  },
+ "ik_chess/tests/test_hw_pins.py": {
+  "mem": "300M",
+  "est": "1m"
+ },
  "ik_chess/tests/test_planner_determinism.py": {
   "mem": "3G",
   "est": "15m"

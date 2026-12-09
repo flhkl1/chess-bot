@@ -10,6 +10,7 @@ trimesh
 pillow
 pyyaml
 psutil
+threadpoolctl==3.6.0           # only so the pytest header (conftest.py) can name the BLAS kernel in use (#556)
 imageio
 pyserial
 pytest==9.2.0
