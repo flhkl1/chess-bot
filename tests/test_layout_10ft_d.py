@@ -222,13 +222,13 @@ def test_carriage_boxes_ride_with_the_carriage_in_the_scene():
     J = m.load()
     Lb, _ = rail_bwood.build(m.compat_bwood(J), 1)
     cb = m.carriage_boxes(J)
-    assert len(cb) == 9 and Lb.carriage_boxes == ()
+    assert len(cb) == 11 and Lb.carriage_boxes == ()
     plain = scene.build(Lb, with_pieces=False, arm="ext:140,150")
     withb = scene.build(Lb.with_(carriage_boxes=cb), with_pieces=False, arm="ext:140,150")
     mp, mw = (x[0] if isinstance(x, tuple) else x for x in (plain, withb))
     assert not [g for g in range(mp.ngeom) if (mujoco.mj_id2name(mp, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("r0_cb")]
     ids = [g for g in range(mw.ngeom) if (mujoco.mj_id2name(mw, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("r0_cb")]
-    assert len(ids) == 9
+    assert len(ids) == 11
     d = mujoco.MjData(mw)
     jq = mw.joint("r0_rail").qposadr[0]
     mujoco.mj_forward(mw, d)
@@ -254,8 +254,8 @@ def test_every_slot_is_inside_the_pan_range_from_its_station():
 
 
 # ---- one file, no drift: the same pin sits in tests/test_rail_stops.py of the software-constants PR (#596), which carries a COPY of this file until #594 lands ----
-PIN_REV = 9
-PIN_SHA256 = "767c94812ed7143fe8fbef82410e3f57d3346ef5e737681932cf65c0678be6ba"
+PIN_REV = 10
+PIN_SHA256 = "abed63f5c10ac37093ddb1797b6240dc6ad7f2bc61ff2a0ef571ddb66a5d306d"
 PIN_DRIVER_STROKE_MM = 2605.8          # CarriageConfig.for_layout().stroke_mm = travel.stroke_mm - home_backoff_mm (10)
 
 
@@ -279,3 +279,19 @@ def test_driver_stroke_and_reading_rule_are_written_in_the_file():
     assert L["travel"]["driver_stroke_mm"] == PIN_DRIVER_STROKE_MM == L["travel"]["stroke_mm"] - 10.0
     assert "home backoff" in L["travel"]["driver_stroke_note"] and L["travel"]["platform_centre_x"] == [134.2, 2750.0]
     assert "READ" in L["camera_assumption"]["reading_rule"] and "reaching, not for reading" in L["camera_assumption"]["reading_rule"]
+
+
+def test_pi_box_and_both_dc_converter_envelopes_are_collision_boxes_on_the_carriage():
+    """Carriage rev 5d: the arm's clearance to the Pi box and the 5 V converter (DDR-60G-5 or, with a Pi 5, RSD-60G-5) is checked by every run that uses carriage_boxes."""
+    m = _loader()
+    J = m.load()
+    top = J["platform"]["top_above_table"]
+    dx = m.BASE_TO_PAN_MM - J["platform"]["pan_axis_offset"]
+    got = {tuple(round(v * 1000, 3) for v in b[1:]) for b in m.carriage_boxes(J)}
+    q = J["platform"]["mast"]
+    for r in (q["pi_box"], q["dc_converter"]["ddr_60g_5"], q["dc_converter"]["rsd_60g_5"]):
+        want = (round(((r["x0"] + r["x1"]) / 2 + dx), 3), round((r["y0"] + r["y1"]) / 2, 3), round(r["z0"] - top, 3),
+                round((r["x1"] - r["x0"]) / 2, 3), round((r["y1"] - r["y0"]) / 2, 3), round(r["z1"] - r["z0"], 3))
+        assert want in got, r
+    d = q["dc_converter"]["ddr_60g_5"]
+    assert d["x0"] == -268.1 and (d["z0"], d["z1"]) == (195.0, 285.0)
