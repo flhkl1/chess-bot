@@ -104,7 +104,7 @@ def test_a_queen_carried_over_a_pawn_carries_low_and_clears_it(long_twin):
     base = _held_base(tw, p, queen)
     p_xy = np.asarray(tw.L.square_xy("d3"), float)
     pawn_top = float(tw.L.top_at(p_xy)) + max(float(tw.mo.spec(pawn)[3]), FM.PAWN_H)
-    near = np.linalg.norm(base[:, :2] - p_xy, axis=1) < 0.030
+    near = np.linalg.norm(base[:, :2] - p_xy, axis=1) < 0.020          # the base is the TCP's, a pad's width off the queen's centre: 20 mm is on the carry's plateau, not on the rise at d2
     assert near.any(), "the carry does not pass over d3"
     assert float(base[near, 2].min()) - pawn_top > 0.006, "the queen's base is not over the pawn"
     assert float(base[:, 2].max()) - float(tw.L.top_max) < FM.tallest_m(tw) + FM.CARRY_CLEAR - 0.01, "the carry is as high as over the set's tallest piece"

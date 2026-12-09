@@ -748,9 +748,9 @@ def _clear(tw, rows, kinds, ign, held=None, rel=None):
     seen = float(cl.visible_range()) if hasattr(cl, "visible_range") else 0.0      # how far a reading can be trusted (#579); unknown: check every tick
     while True:
         if held is not None and kinds[i] == "carry":
-            d, who = cl.min_dist(rows[i], held=held, rel=rel, ignore=ign, detail=True, held_seen=True)
+            d, who = cl.min_dist(rows[i], held=held, rel=rel, ignore=ign, detail=True, held_seen=True, exact=True)
         else:
-            d, who = cl.min_dist(rows[i], ignore=ign, detail=True)
+            d, who = cl.min_dist(rows[i], ignore=ign, detail=True, exact=True)
         flat = who is not None and any(k in ("board", "floor") for k in (who[2], who[3]))
         if d < (MIN_CLEAR_BOARD if flat else MIN_CLEAR):
             return i, d, kinds[i], who
