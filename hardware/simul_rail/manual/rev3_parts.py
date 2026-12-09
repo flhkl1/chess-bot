@@ -139,9 +139,11 @@ def servo_cradle():
     cs += [bx(x-1.6, x+1.6, y-2.5, y+2.5, -1, 5) for x in (-12, 12) for y in (-17, 17)]
     return cut(m, *cs)
 
-PARTS = {"belt_anchor_bar": belt_anchor_bar, "belt_anchor_cap": belt_anchor_cap, "mast_foot": mast_foot, "mast_head": mast_head, "pi_box": pi_box, "pi_box_lid": pi_box_lid,
+from option_d_parts import end_stop
+PARTS = {"end_stop": end_stop, "belt_anchor_bar": belt_anchor_bar, "belt_anchor_cap": belt_anchor_cap, "mast_foot": mast_foot, "mast_head": mast_head, "pi_box": pi_box, "pi_box_lid": pi_box_lid,
          "idler_spacer": idler_spacer, "servo_cradle": servo_cradle}
 PLACE = {
+ "end_stop": dict(qty=4, install="one per tube end on the end joist: table x 0..30 (rear) and 3018..3048 (front, same part turned 180 deg about z), tube y = 41 +- 0; z 0 = table top; 2 x #8 x 2-1/2 in through the counterbores at local (0, +-19); print base down, no supports", print_axes=(0, 1, 2)),
  "belt_anchor_bar": dict(qty=2, install="table frame: x from the table end; the front one rotated 180 deg about z (table x 3048 - x); z 0 = table top", print_axes=(0, 1, 2)),
  "belt_anchor_cap": dict(qty=2, install="on the bar: x 5..25, y 0..7, z 28..44", print_axes=(0, 2, 1)),
  "mast_foot": dict(qty=1, install="platform frame, z 0 = plank top, as drawn", print_axes=(0, 1, 2)),
@@ -173,6 +175,6 @@ if __name__ == "__main__":
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True); rec = {}
     for name, fn in PARTS.items():
         m = fn(); m.export(out/f"{name}.stl"); rec[name] = check(name, m)
-    rec["option_d_parts_regenerated_2026-12-08"] = "truck, tube_saddle, end_stop, pulley60_hub regenerate bit-identical (bounds, volume) to the stored stl_d files; no part change needed for rev 3/4/5 (only the slot positions in the plank move). end_stop bore (r 11.9 at z 30) breaks through its 32 mm top: it is OPEN-TOPPED, not a closed bore. pulley60_hub is installed FLIPPED (hub disc up against the plank underside, belt z 35)."
+    rec["option_d_parts_regenerated_2026-12-08"] = "truck, tube_saddle and pulley60_hub regenerate bit-identical to the stored stl_d files. end_stop is CHANGED in rev 5 (carriage, 12-08): through holes r 2.4 at (0, +-19) with 9.4 counterbores from the top (floor z 14); it is open-topped (bore r 11.9 breaks through its 32 mm top)."
     rec["insert_edge_distance_mm_min"] = insert_checks(); rec["rule_mm"] = EDGE_MIN
     json.dump(rec, open(out/"parts_check_rev3.json", "w"), indent=1); print(json.dumps(rec, indent=1))

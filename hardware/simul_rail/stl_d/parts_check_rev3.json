@@ -1,4 +1,24 @@
 {
+ "end_stop": {
+  "extent_mm": [
+   30.0,
+   50.0,
+   32.0
+  ],
+  "extent_print_mm": [
+   30.0,
+   50.0,
+   32.0
+  ],
+  "watertight": true,
+  "volume_cm3": 33.26,
+  "qty": 4,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "one per tube end on the end joist: table x 0..30 (rear) and 3018..3048 (front, same part turned 180 deg about z), tube y = 41 +- 0; z 0 = table top; 2 x #8 x 2-1/2 in through the counterbores at local (0, +-19); print base down, no supports"
+ },
  "belt_anchor_bar": {
   "extent_mm": [
    26.0,
@@ -159,7 +179,7 @@
   },
   "install": "origin at platform (158, -5.1), z 0 = plank top"
  },
- "option_d_parts_regenerated_2026-12-08": "truck, tube_saddle, end_stop, pulley60_hub regenerate bit-identical (bounds, volume) to the stored stl_d files; no part change needed for rev 3/4/5 (only the slot positions in the plank move). end_stop bore (r 11.9 at z 30) breaks through its 32 mm top: it is OPEN-TOPPED, not a closed bore. pulley60_hub is installed FLIPPED (hub disc up against the plank underside, belt z 35).",
+ "option_d_parts_regenerated_2026-12-08": "truck, tube_saddle and pulley60_hub regenerate bit-identical to the stored stl_d files. end_stop is CHANGED in rev 5 (carriage, 12-08): through holes r 2.4 at (0, +-19) with 9.4 counterbores from the top (floor z 14); it is open-topped (bore r 11.9 breaks through its 32 mm top).",
  "insert_edge_distance_mm_min": {
   "mast_foot": 20.0,
   "idler_A_B": 19.1,

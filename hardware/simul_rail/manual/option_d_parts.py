@@ -75,10 +75,13 @@ def pulley60():
         h = trimesh.creation.cylinder(radius=1.6, height=40, sections=16); h.apply_translation([8*math.cos(math.pi/2*a), 8*math.sin(math.pi/2*a), 0]); m = m.difference(h, engine="manifold")
     c = trimesh.creation.cylinder(radius=4.5, height=40, sections=24); m = m.difference(c, engine="manifold")
     return m
+CB_FLOOR = 14.0                                                                            # end stop counterbore floor above the table top (mm)
 def end_stop():
     m = trimesh.creation.box([30, 50, AX+2]); m.apply_translation([0, 0, (AX+2)/2])
-    for s in (-1, 1):
-        h = trimesh.creation.cylinder(radius=2.75, height=60, sections=24); h.apply_translation([0, s*19.0, 0]); m = m.difference(h, engine="manifold")
+    for s in (-1, 1):                                                                          # rev 5 (carriage, 12-08): THROUGH holes for #8 wood screws + counterbore from the top (they were blind 2 mm below the top)
+        h = trimesh.creation.cylinder(radius=2.4, height=60, sections=24); h.apply_translation([0, s*19.0, 0]); m = m.difference(h, engine="manifold")           # 4.8 clearance for the #8 shank (4.2)
+        cb = trimesh.creation.cylinder(radius=4.7, height=(AX+2)-CB_FLOOR+1.0, sections=32); cb.apply_translation([0, s*19.0, CB_FLOOR+((AX+2)-CB_FLOOR+1.0)/2]); m = m.difference(cb, engine="manifold")
+        nt = trimesh.creation.box([9.4, 8.0, (AX+2)-CB_FLOOR+1.0]); nt.apply_translation([0, s*(19.0+4.0), CB_FLOOR+((AX+2)-CB_FLOOR+1.0)/2]); m = m.difference(nt, engine="manifold")   # the pocket is open to the outer side face (a 1.3 mm outer wall would not print); 9.4 head pocket, floor z 14, leaves 14 mm of plastic under the head
     t = trimesh.creation.cylinder(radius=11.9, height=34, sections=48); t.apply_transform(trimesh.transformations.rotation_matrix(math.pi/2, [0, 1, 0])); t.apply_translation([0, 0, AX]); m = m.difference(t, engine="manifold")
     pocket = trimesh.creation.box([8, 40, 14]); pocket.apply_translation([11, 0, AX-8]); m = m.difference(pocket, engine="manifold")                        # 8 mm slot for a rubber bumper
     return m
