@@ -43,20 +43,25 @@ def compat_bwood(J):
             "pan_axis_in_plate_x": J["platform"]["pan_axis_offset"]}, "heights_z": {"table_top": J["table_top_z_world"], "base_height_above_table": J["platform"]["top_above_table"]}}
 
 
-def graveyard_for(J, board_id):
+def graveyard_for(J, board_id, pool=False):
     """Layout.with_ kwargs for one board's captured-piece slots: graveyard_slots ((x, y, carriage_x), ...) and graveyard_pads ((cx, cy, hx, hy), ...), world metres.
-    carriage_x is the PAN AXIS x that serves the slot (station_pan_x). Slot order = the file's `n`."""
+    carriage_x is the PAN AXIS x that serves the slot (station_pan_x). Slot order = the file's `n`.
+    pool=False (default, the classic 17-slot list): the row's shared spare queens n 0, 1 are the sim's slots 0, 1, then the board's captures n 2..16.
+    pool=True (needs Layout.spare_pool / spare_per_colour from #596): all 4 pool slots (n 0, 1 = white queens, n 2, 3 = black queens) then the captures: 19 slots, spare_per_colour 2."""
     off = J["world_y_offset_mm"]
     allS = J["captured_slots"]["slots"]
     caps = sorted((s for s in allS if s["board"] == board_id), key=lambda s: s["n"])
-    pool = sorted((s for s in allS if s["board"] == board_id[:2] + "POOL"), key=lambda s: s["n"])[:2]       # the row's shared spare queens: the sim's slots 0, 1 (Layout.spare_slot) = pool n 0, 1
-    S = pool + caps if caps else []
+    pl = sorted((s for s in allS if s["board"] == board_id[:2] + "POOL"), key=lambda s: s["n"])
+    S = (pl if pool else pl[:2]) + caps if caps else []
     if not S:
         raise KeyError(board_id)
     p = J["captured_slots"]["pitch"]
     slots = tuple((s["x"] * MM, (s["y"] + off) * MM, s["station_pan_x"] * MM) for s in S)
     pads = tuple((s["x"] * MM, (s["y"] + off) * MM, p / 2 * MM, p / 2 * MM) for s in S)
-    return {"graveyard_slots": slots, "graveyard_pads": pads, "human_keeps_captures": True}
+    out = {"graveyard_slots": slots, "graveyard_pads": pads, "human_keeps_captures": True}
+    if pool:
+        out.update(spare_per_colour=2, spare_pool=True)
+    return out
 
 
 def static_boxes(J):

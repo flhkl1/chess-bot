@@ -288,8 +288,8 @@ def test_file_boxes_match_the_stl_bounds_of_the_printed_parts():
 
 
 # ---- one file, no drift: the same pin sits in tests/test_rail_stops.py of the software-constants PR (#596), which carries a COPY of this file until #594 lands ----
-PIN_REV = 11
-PIN_SHA256 = "574ce0469def7ae3347c2eaa131017ad109d01aaea0131b4102d2dfbe56d867c"
+PIN_REV = 12
+PIN_SHA256 = "363db128bdc7a378d367b87c63dc325a32b20282159415e86336fbfee39bedad"
 PIN_DRIVER_STROKE_MM = 2605.8          # CarriageConfig.for_layout().stroke_mm = travel.stroke_mm - home_backoff_mm (10)
 
 
@@ -357,3 +357,25 @@ def test_carry_constants_come_from_the_file():
     CS = L["captured_slots"]
     assert CS["carry_base_above_plank_mm"] == 60.0 >= L["platform"]["servo_cradle"]["height_above_plank_max"] + 20.0
     assert CS["carry_ahead_m"] == [0.20, 0.25, 0.30, 0.35]
+
+
+def test_loader_pool_option_gives_the_four_pool_slots_then_the_captures():
+    m = _loader()
+    J = m.load()
+    g = m.graveyard_for(J, "R2B0", pool=True)
+    assert len(g["graveyard_slots"]) == 4 + 15 and g["spare_per_colour"] == 2 and g["spare_pool"] is True
+    assert len(m.graveyard_for(J, "R2B0")["graveyard_slots"]) == 17 and "spare_pool" not in m.graveyard_for(J, "R2B0")
+    pool = sorted((s for s in J["captured_slots"]["slots"] if s["board"] == "R2POOL"), key=lambda s: s["n"])
+    assert [s["n"] for s in pool] == [0, 1, 2, 3]
+    assert [round(x[0] / 1e-3, 2) for x in g["graveyard_slots"][:4]] == [s["x"] for s in pool]
+
+
+def test_far_limit_localization_is_a_named_physical_test_with_a_sim_result_inside_its_tolerance():
+    t = L["camera_assumption"]["far_limit_localization_test"]
+    assert L["camera_assumption"]["tiles_at_travel_limits"]["limit_hi"] == 0              # T2a/T2b stay loose (main, 2026-12-08)
+    assert {"name", "procedure", "pass", "tolerance_status", "fallback", "sim_check", "sim_result"} <= set(t)
+    assert "3 mm" in t["pass"] and "0.3 deg" in t["pass"] and "mount T2a and T2b" in t["fallback"] and t["tolerance_status"].startswith("PROPOSED")
+    for k, r in t["sim_result"]["rows"].items():
+        assert min(r["corners_in_view_per_camera"]) >= 30, (k, r)                       # the rig matched 42 of 49; 30 is the physical pass floor
+        assert r["platform_x_error_mm_p95"] <= 3.0 and r["platform_y_error_mm_p95"] <= 3.0 and r["rotation_error_deg_p95"] <= 0.3, (k, r)
+    assert t["sim_result"]["platform_x"] == L["travel"]["platform_centre_x"][1]
