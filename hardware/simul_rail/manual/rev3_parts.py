@@ -46,8 +46,8 @@ def belt_anchor_bar():
     cs += [cyl_y(1.25, -6.0, 0.5, x, z, 16) for x in (9, 21) for z in (30.0, 40.0)]
     return cut(m, *cs)
 def belt_anchor_cap():
-    """Local frame as installed on the bar: x 5..25, y 0..7, z 28..44; its y = 0 face clamps the belt.  4 x M3 clearance 3.2 with a 6.2 x 2.5 head recess.  Print: on its y = 0 face, no supports."""
-    m = bx(5, 25, 0, 7, 28, 44)
+    """Local frame as installed on the bar: x 5..25, y 0..7, z 24..44 (rev 5b: was 28..44, which left a 0.4 mm skin under the lower M3 hole and broke the head recess out of the bottom face); its y = 0 face clamps the belt.  4 x M3 clearance 3.2 with a 6.2 x 2.5 head recess.  Print: on its y = 0 face, no supports."""
+    m = bx(5, 25, 0, 7, 24, 44)
     cs = []
     for x in (9, 21):
         for z in (30.0, 40.0): cs += [cyl_y(1.6, -1, 8, x, z, 16), cyl_y(3.1, 4.5, 8, x, z)]
@@ -145,7 +145,7 @@ PARTS = {"end_stop": end_stop, "belt_anchor_bar": belt_anchor_bar, "belt_anchor_
 PLACE = {
  "end_stop": dict(qty=4, install="one per tube end on the end joist: table x 0..30 (rear) and 3018..3048 (front, same part turned 180 deg about z), tube y = 41 +- 0; z 0 = table top; 2 x #8 x 2-1/2 in through the counterbores at local (0, +-19); print base down, no supports", print_axes=(0, 1, 2)),
  "belt_anchor_bar": dict(qty=2, install="table frame: x from the table end; the front one rotated 180 deg about z (table x 3048 - x); z 0 = table top", print_axes=(0, 1, 2)),
- "belt_anchor_cap": dict(qty=2, install="on the bar: x 5..25, y 0..7, z 28..44", print_axes=(0, 2, 1)),
+ "belt_anchor_cap": dict(qty=2, install="on the bar: x 5..25, y 0..7, z 24..44", print_axes=(0, 2, 1)),
  "mast_foot": dict(qty=1, install="platform frame, z 0 = plank top, as drawn", print_axes=(0, 1, 2)),
  "mast_head": dict(qty=1, install="platform x, y; z 0 = 697 above the table; PRINT FLIPPED", print_axes=(0, 1, 2)),
  "pi_box": dict(qty=1, install="front face on the post rear face (x = -202.7), bottom at z 75; local X = y, Y = z up, Z = rearward", print_axes=(0, 1, 2)),

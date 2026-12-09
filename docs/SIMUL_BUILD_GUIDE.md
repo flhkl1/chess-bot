@@ -254,7 +254,7 @@ Positions are table x in mm from the end of the top (the frame is flush, so fram
 
 Checked against rev 5: `truck.stl`, `tube_saddle.stl` and `pulley60_hub.stl` regenerate to the same bounds and volumes as the stored ones, so they do not change; **`end_stop.stl` DOES change in rev 5** (through holes and head pockets, section 4 step 5) (only the plank's slot positions move). The pulley is installed flipped, hub disc against the plank underside, which puts the belt at z about 35. Every plank insert meets the 16 mm rule (mast foot 20.0, idlers 19.1, cradle 21.0, rear base lugs exactly 16.0, front lugs 35.0).
 
-**Open item H (low servo option, not adopted):** the servo cradle stands about 40 mm above the plank in the arm's forward space (the servo is 45.4 x 24.8 x 39.6 mm, from the repo's STL). Option R: hang the servo through a 46 x 25 mm pocket in the plank (x 122.8 to 168.2, y -17.5 to 7.3), horn down, top boss flush, pulley below it, belt at z about 15 instead of 35, no travel cost. Everything else above the plank ahead of the pan axis is then the 9 mm front truck towers. reach10 is comparing it with a raised carry hover.
+**Open item H (low servo option, not adopted):** the servo cradle stands about 40 mm above the plank in the arm's forward space (the servo is 45.4 x 24.8 x 39.6 mm, from the repo's STL). Option R: hang the servo through a 46 x 25 mm pocket in the plank (x 122.8 to 168.2, y -17.5 to 7.3), horn down, top boss flush, pulley below it, belt at z about 15 instead of 35, no travel cost. Everything else above the plank ahead of the pan axis is then the 9 mm front truck towers. reach10 is comparing it with a raised carry hover. **R is NOT free (carriage check 12-08, belt about z 12 to 13.7 for R): it needs a new belt anchor post, idlers moved out of the pocket (idler A insert is 0.7 mm from the pocket) and a two-point idler hanger; see the PR #591 comment of that date. Not adopted.**
 
 ## 6. Arm, mast, cameras, Pi, wiring (rev 5, DRAFT, agent's call; you can override)
 
@@ -357,6 +357,7 @@ Every conflict found between D rev 2, S7 and the other sources, with the resolut
 | 46 | S7 section 6 station numbers | '93 mm short' of the limit (8 ft table, board 1 station 92) | the same paragraph's 10 ft comparison says the 8 ft table is '77 mm SHORT' | superseded by the 10 ft table; the two numbers disagree | S7 section 6 |
 | 47 | Yaml tube length | yaml H04: tubes cut to 92 in at home | yaml H05: cutter to cut the 2 tubes to 96 in each | 8 ft yaml, stale (inconsistency 40) | yaml |
 | 48 | Yaml nail count | yaml H06: 88 nails for the 8 ft table, top 12 | a 6 in edge schedule alone is 48 nails for a 4 x 8 top (56 for the 120 x 48), so 12 is short | 8 ft yaml, stale | yaml |
+| 49 | Belt cap bottom | rev 5 cap z 28..44 with M3 rows at z 30 and 40 | the lower hole had a 0.4 mm skin below it and its 6.2 mm head recess broke out of the bottom face (checked by ray test on the STL, 12-08) | cap is now z 24..44: 4.4 mm below the hole, 2.9 mm below the recess; same bar, same screws; 20 x 7 x 20 mm | `belt_anchor_cap.stl` |
 
 ## Reach and the HOLD on boards (evidence)
 

@@ -43,21 +43,21 @@
   "extent_mm": [
    20.0,
    7.0,
-   16.0
+   20.0
   ],
   "extent_print_mm": [
    20.0,
-   16.0,
+   20.0,
    7.0
   ],
   "watertight": true,
-  "volume_cm3": 1.82,
+  "volume_cm3": 2.36,
   "qty": 2,
   "fits": {
    "X1C": true,
    "MK3S+": true
   },
-  "install": "on the bar: x 5..25, y 0..7, z 28..44"
+  "install": "on the bar: x 5..25, y 0..7, z 24..44"
  },
  "mast_foot": {
   "extent_mm": [
