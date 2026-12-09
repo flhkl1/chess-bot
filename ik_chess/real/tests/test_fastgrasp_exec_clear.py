@@ -47,3 +47,14 @@ def test_e1g1_executed_path_keeps_the_camera_housing_and_the_gripper_clear_of_th
     c = rec["clearance_mm"]
     assert c["housing"]["planned_mm"] > 0.0 and c["nonflat"]["planned_mm"] > 0.0, f"the PLANNED path touches something: {c}"
     assert c["housing"]["executed_mm"] >= 0.0 and c["nonflat"]["executed_mm"] >= 0.0, f"the EXECUTED path: {c}; peak lag {rec['peak_lag_deg']} deg"
+
+
+@pytest.mark.xfail(strict=True, reason="#597: d1e2's PLANNED path holds -1.35 mm to the white king between the planner's skipped clearance checks (every-3rd-tick style advancement)")
+def test_d1e2_planned_path_is_clear_at_every_tick():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        rec = _run(Path(d), "d1e2", "on")
+    if "refused" in rec:
+        pytest.skip(f"refused: {rec['refused'][:200]}")
+    c = rec["clearance_mm"]
+    assert c["nonflat"]["planned_mm"] >= 0.0 and c["housing"]["planned_mm"] >= 0.0, f"the PLANNED path, scanned at every tick: {c}"
