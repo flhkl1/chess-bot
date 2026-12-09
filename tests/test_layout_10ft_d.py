@@ -134,3 +134,58 @@ def test_cameras_are_the_option_c_pairs():
     cams = L["cameras"]
     assert len(cams) == 4
     assert {(c["platform_x"], abs(c["platform_y"]), c["z_above_table"]) for c in cams} == {(-365.0, 75.0, 700.0), (-215.0, 75.0, 700.0)}
+
+
+def _camera_report():
+    spec = importlib.util.spec_from_file_location("camcheck", ROOT / "hardware/simul_rail/tools/check_layout_10ft_D_cameras.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    import contextlib
+    import io
+    with contextlib.redirect_stdout(io.StringIO()):
+        return m.main(LAYOUT)
+
+
+def test_camera_coverage_at_every_station_and_both_travel_limits():
+    """Option C's pairs (81 deg, 1920 px, ASSUMED models) at every board station: all 64 squares of the board in view and at least 2 ChArUco tiles
+    (20 corners, localizer MIN_CORNERS is 8). At the two travel limits (slides): at least 2 tiles, so 8+ corners and a yaw lever."""
+    for r in _camera_report():
+        assert r["rev"] == L["rev"]
+        if r["stop"].startswith("station_"):
+            bid = r["stop"][len("station_"):]
+            assert r["squares"][bid] == 64, r
+            assert r["n_tiles"] >= 2, r
+        else:
+            assert r["n_tiles"] >= 2 and r["corners"] >= 8, r
+
+
+def _loader():
+    import sys
+    sys.path.insert(0, str(ROOT / "ik_chess" / "scripts"))
+    import simul_layout_10ft as m
+    return m
+
+
+def test_sim_loader_feeds_rail_bwood_build_and_slots_and_boxes():
+    """The B-wood scripts' build() takes the compat dict unchanged; slots and boxes come out in world metres with the rail at y = 0.6096."""
+    import sys
+    sys.path.insert(0, str(ROOT / "ik_chess"))
+    sys.path.insert(0, str(ROOT / "ik_chess" / "scripts"))
+    m = _loader()
+    import rail_bwood
+    J = m.load()
+    Jb = m.compat_bwood(J)
+    assert Jb["table"]["y1"] == 1219.2 and Jb["carriage_travel_x"] == [250.0, 2867.8]
+    for bi in (0, 3, 4, 7):
+        Lb, bd = rail_bwood.build(Jb, bi)
+        assert abs(Lb.center[0] - bd["centre_x"] * 0.001) < 1e-9
+        assert abs(Lb.arm_raise - 0.062) < 1e-9
+        assert Lb.rail_axis[2] < 0 < Lb.rail_axis[3] or Lb.rail_axis[2] < Lb.rail_axis[3]
+    g = m.graveyard_for(J, "R2B0")
+    assert len(g["graveyard_slots"]) == 15 and all(0.25 <= s[2] <= 2.8678 and 0.6096 < s[1] < 1.2192 for s in g["graveyard_slots"])
+    g1 = m.graveyard_for(J, "R1B3")
+    assert all(0.0 < s[1] < 0.6096 for s in g1["graveyard_slots"])
+    sb = m.static_boxes(J)
+    assert len(sb) == 2 + 16 + 4 and all(b[0] == "box" for b in sb)
+    pb = m.platform_boxes(J, 1000.0)
+    assert len(pb) == 1 + 4 + 3 and abs(pb[0][1] - 1.0) < 1e-9

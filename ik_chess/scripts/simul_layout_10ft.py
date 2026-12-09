@@ -1,0 +1,96 @@
+"""Loader for hardware/simul_rail/layout_10ft_D.json (the canonical 10 ft option D geometry, #593), for the sim. Pure json + python, no MuJoCo.
+
+Nothing on main changes behaviour unless a script calls this: it adapts the file to the shapes the B-wood scripts already read.
+
+    from simul_layout_10ft import load, compat_bwood, graveyard_for, static_boxes, platform_boxes
+    J = load()                                  # rev is J["rev"]: RECORD IT IN EVERY RESULT
+    Jb = compat_bwood(J)                        # same keys as layout_Bwood_lean.json: rail_bwood.build(Jb, board_index, ...) works unchanged
+    L = L.with_(**graveyard_for(J, "R2B0"))     # sliding-graveyard slots of one board (world metres, carriage x = pan axis)
+    L = L.with_(extra_statics=L.extra_statics + static_boxes(J))      # tubes, saddles, end stops
+    boxes = platform_boxes(J, platform_x)       # plank, trucks, mast post, camera head, Pi box at this platform position (they ride with the carriage)
+
+World frame of the sim: y_world = y + world_y_offset_mm (the rail line is y = 609.6 as in layout_Bwood); all outputs of the functions below are metres
+except compat_bwood (mm, like layout_Bwood). Slot heights: the sim's `graveyard_pads` stand the slots on a pad flush with the BOARD top (20 mm); the real slots are on the
+bare table surface, 20 mm lower: the pads here are returned at the board top as the sim expects, and `slot_surface_below_board_top_mm` says by how much that differs.
+"""
+import json
+from pathlib import Path
+
+MM = 0.001
+DEFAULT = Path(__file__).resolve().parents[2] / "hardware" / "simul_rail" / "layout_10ft_D.json"
+
+
+def load(path=None):
+    return json.loads(Path(path or DEFAULT).read_text())
+
+
+def _board_index(J, bid):
+    bds = sorted(J["boards"], key=lambda b: (b["row"], b["index"]))
+    return [b["id"] for b in bds].index(bid)
+
+
+def compat_bwood(J):
+    """A dict with the keys rail_bwood.build / reach_bwood read from layout_Bwood_lean.json, in the Bwood world frame (mm, rail at y = 609.6)."""
+    off = J["world_y_offset_mm"]
+    boards = []
+    for b in J["boards"]:
+        boards.append({"row": b["row"], "index": b["index"], "centre_x": b["centre_x"], "x_left": b["x_left"], "x_right": b["x_right"],
+                       "y_near": b["y_near"] + off, "y_far": b["y_far"] + off, "square_mm": b["square_mm"], "border_mm": b["border_mm"], "thickness_mm": b["thickness_mm"],
+                       "yaw_deg": b["yaw_deg"], "id": b["id"], "station_pan_x": b["station_pan_x"]})
+    T = J["table"]
+    return {"variant": f"10ft-D rev {J['rev']}", "rev": J["rev"], "table": {"x0": T["x0"], "x1": T["x1"], "y0": 0.0, "y1": T["width"], "top_z": J["table_top_z_world"]},
+            "boards": boards, "carriage_travel_x": list(J["travel"]["pan_axis_x"]), "carriage": {"base_height_above_table_mm": J["platform"]["top_above_table"],
+            "pan_axis_in_plate_x": J["platform"]["pan_axis_offset"]}, "heights_z": {"table_top": J["table_top_z_world"], "base_height_above_table": J["platform"]["top_above_table"]}}
+
+
+def graveyard_for(J, board_id):
+    """Layout.with_ kwargs for one board's captured-piece slots: graveyard_slots ((x, y, carriage_x), ...) and graveyard_pads ((cx, cy, hx, hy), ...), world metres.
+    carriage_x is the PAN AXIS x that serves the slot (station_pan_x). Slot order = the file's `n`."""
+    off = J["world_y_offset_mm"]
+    S = sorted((s for s in J["captured_slots"]["slots"] if s["board"] == board_id), key=lambda s: s["n"])
+    if not S:
+        raise KeyError(board_id)
+    p = J["captured_slots"]["pitch"]
+    slots = tuple((s["x"] * MM, (s["y"] + off) * MM, s["station_pan_x"] * MM) for s in S)
+    pads = tuple((s["x"] * MM, (s["y"] + off) * MM, p / 2 * MM, p / 2 * MM) for s in S)
+    return {"graveyard_slots": slots, "graveyard_pads": pads, "human_keeps_captures": True}
+
+
+def static_boxes(J):
+    """extra_statics tuples ('box', cx, cy, z0, hx, hy, hz) (world metres, z0 above the table top) for what never moves: tubes, saddles, end stops."""
+    off, R = J["world_y_offset_mm"], J["rail"]
+    r = R["tube_od"] / 2
+    zc = R["tube_axis_z_above_table"]
+    out = []
+    for y in R["tubes_y"]:
+        out.append(("box", (R["tube_x0"] + R["tube_x1"]) / 2 * MM, (y + off) * MM, (zc - r) * MM, (R["tube_x1"] - R["tube_x0"]) / 2 * MM, r * MM, 2 * r * MM))
+        for x in R["saddle_x"]:
+            out.append(("box", x * MM, (y + off) * MM, 0.0, R["saddle_len"] / 2 * MM, 6.5 * MM, (zc - r) * MM))
+        for x in R["end_stop_x"]:
+            out.append(("box", (x - R["end_stop_len"] / 2 if x < 1000 else x + R["end_stop_len"] / 2) * MM, (y + off) * MM, 0.0, R["end_stop_len"] / 2 * MM, 25 * MM, 32 * MM))
+    return tuple(out)
+
+
+def platform_boxes(J, platform_x):
+    """Boxes of the carriage body at platform-centre x `platform_x` (mm), world metres: plank, 4 trucks, mast post, camera head, Pi box."""
+    P, off = J["platform"], J["world_y_offset_mm"]
+    pl, top = P["plank"], P["top_above_table"]
+    out = []
+
+    def box(x0, x1, y0, y1, z0, z1):
+        out.append(("box", (platform_x + (x0 + x1) / 2) * MM, ((y0 + y1) / 2 + off) * MM, z0 * MM, (x1 - x0) / 2 * MM, (y1 - y0) / 2 * MM, (z1 - z0) * MM))
+
+    box(pl["x0"], pl["x1"], pl["y0"], pl["y1"], top - pl["thickness"], top)
+    hw = P["truck_half_width_y"]
+    for tx in P["truck_x"]:
+        for sgn in (-1, 1):
+            ty = sgn * J["rail"]["tubes_y"][1]
+            box(tx - P["truck_len"] / 2, tx + P["truck_len"] / 2, ty - hw, ty + hw, J["rail"]["tube_axis_z_above_table"] - 12.0, J["rail"]["tube_axis_z_above_table"] + 12.0)
+    m = P["mast"]
+    s = m["post_size"] / 2
+    box(m["post_x"] - s, m["post_x"] + s, m["post_y"] - s, m["post_y"] + s, m["z0"], m["z1"])
+    h = m["camera_head"]
+    box(h["x0"], h["x1"], h["y0"], h["y1"], h["z0"], h["z1"])
+    q = m["pi_box"]
+    box(q["x0"], q["x1"], q["y0"], q["y1"], q["z0"], q["z1"])
+    return tuple(out)

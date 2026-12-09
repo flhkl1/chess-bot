@@ -1,0 +1,120 @@
+"""Camera and ChArUco coverage on layout_10ft_D.json (pure numpy pinhole, no distortion; the camera MODELS are unknown: option C's
+assumption of 81 deg along the 1920 px axis, 1920 x 1080, is used). Cameras ride on the platform at (platform_x, +-75, z 700) and look at the
+middle of their row's board at the platform's x (CH's default_rig: look_at([dx, r*75, 700], [0, r*329, 0]), level roll).
+
+For every platform position (each board's station, and both travel limits) and each camera:
+  * playing squares of the camera's own row board whose 4 corners (at board top) are inside the frame with a 20 px margin
+  * ChArUco tiles with all 4 corners in frame and at least 3 px per 4 mm marker cell (CH's rule), counted over ALL four cameras
+    (the platform is rigid, both pairs count)
+Prints JSON lines. Usage: python3 check_layout_10ft_D_cameras.py [layout.json]
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+PX_PER_CELL_MIN = 3.0
+CELL_MM = 4.0
+MARGIN_PX = 20
+
+
+def look_at(p, target):
+    f = np.asarray(target, float) - p
+    f /= np.linalg.norm(f)
+    right = np.cross(f, [0, 0, 1.0])
+    right /= np.linalg.norm(right)
+    down = np.cross(f, right)
+    return np.column_stack([right, down, f])
+
+
+def project(R, p, f, w, h, X):
+    d = (np.asarray(X, float) - p) @ R           # camera coordinates (x right, y down, z forward)
+    z = d[:, 2]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        u = f * d[:, 0] / z + w / 2
+        v = f * d[:, 1] / z + h / 2
+    return u, v, z
+
+
+def in_frame(u, v, z, w, h):
+    return (z > 1) & (u > MARGIN_PX) & (u < w - MARGIN_PX) & (v > MARGIN_PX) & (v < h - MARGIN_PX)
+
+
+def cameras_at(L, xp):
+    cams = []
+    for c in L["cameras"]:
+        w, h = c["image_px"]
+        f = (w / 2) / math.tan(math.radians(c["hfov_deg"] / 2))
+        sgn = 1.0 if c["platform_y"] > 0 else -1.0
+        near = 75.0
+        aim = c["aim"] or [0.0, sgn * (near + 254.0), 0.0]
+        p = np.array([xp + c["platform_x"], c["platform_y"], c["z_above_table"]])
+        R = look_at(p, [xp + aim[0], aim[1], aim[2]])
+        cams.append((c, p, R, f, w, h))
+    return cams
+
+
+def squares_seen(L, board, cam):
+    c, p, R, f, w, h = cam
+    s, b = board["square_mm"], board["border_mm"]
+    z = board["top_z_above_table"]
+    sg = 1.0 if board["y_near"] > 0 else -1.0
+    x0 = board["centre_x"] - 4 * s
+    y0 = board["y_near"] + sg * b                      # playing area starts after the border (near edge)
+    pts = np.array([[x0 + i * s, y0 + sg * j * s, z] for j in range(9) for i in range(9)])
+    u, v, zz = project(R, p, f, w, h, pts)
+    ok = in_frame(u, v, zz, w, h).reshape(9, 9)
+    seen = 0
+    for j in range(8):
+        for i in range(8):
+            if ok[j, i] and ok[j, i + 1] and ok[j + 1, i] and ok[j + 1, i + 1]:
+                seen += 1
+    return seen
+
+
+def tiles_seen(L, cams, ztab=0.0):
+    out = {}
+    for t in L["charuco"]["tiles"]:
+        x, y, w_, l_ = t["x"], t["y"], t["w_x"], t["l_y"]
+        corners = np.array([[x - w_ / 2, y - l_ / 2, ztab], [x + w_ / 2, y - l_ / 2, ztab], [x + w_ / 2, y + l_ / 2, ztab], [x - w_ / 2, y + l_ / 2, ztab]])
+        best = None
+        for (c, p, R, f, w, h) in cams:
+            u, v, z = project(R, p, f, w, h, corners)
+            if not in_frame(u, v, z, w, h).all():
+                continue
+            # px per mm along the tile's two axes
+            ex = np.hypot(u[1] - u[0], v[1] - v[0]) / w_
+            ey = np.hypot(u[3] - u[0], v[3] - v[0]) / l_
+            ppc = CELL_MM * min(ex, ey)
+            if ppc >= PX_PER_CELL_MIN and (best is None or ppc > best):
+                best = ppc
+        if best is not None:
+            out[t["name"]] = round(best, 2)
+    return out
+
+
+def main(path):
+    L = json.loads(Path(path).read_text())
+    lo, hi = L["travel"]["platform_centre_x"]
+    off = L["platform"]["pan_axis_offset"]
+    stops = [("limit_lo", lo), ("limit_hi", hi)]
+    for b in L["boards"]:
+        stops.append((f"station_{b['id']}", min(max(b["station_pan_x"] - off, lo), hi)))
+    res = []
+    for name, xp in stops:
+        cams = [c for c in cameras_at(L, xp)]
+        tiles = tiles_seen(L, cams)
+        rec = {"rev": L["rev"], "stop": name, "platform_x": round(xp, 1), "tiles": tiles, "n_tiles": len(tiles), "corners": 10 * len(tiles),
+               "squares": {}}
+        for b in L["boards"]:
+            row_cams = [c for c in cams if c[0]["row"] == b["row"]]
+            rec["squares"][b["id"]] = max(squares_seen(L, b, c) for c in row_cams)
+        res.append(rec)
+        print(json.dumps(rec))
+    return res
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "layout_10ft_D.json")
