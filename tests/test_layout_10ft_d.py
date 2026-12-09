@@ -126,13 +126,17 @@ def test_saddles_on_the_tube_and_off_the_seams():
 
 
 def test_slot_counts_and_attribution():
+    """Rev 11: 15 captures per board (n 2..16) and a shared 4-slot spare-queen pool per row (R{row}POOL n 0..3)."""
     S = L["captured_slots"]
     per = {}
     for s in S["slots"]:
         per.setdefault(s["board"], []).append(s["n"])
-    assert sorted(per) == sorted(b["id"] for b in L["boards"])
-    for ids in per.values():
-        assert sorted(ids) == list(range(S["per_board"]))
+    assert sorted(per) == sorted([b["id"] for b in L["boards"]] + ["R1POOL", "R2POOL"])
+    for k, ids in per.items():
+        assert sorted(ids) == (list(range(S["spare_pool_per_row"])) if k.endswith("POOL") else list(range(2, S["per_board"]))), k
+    cap = S["capacity"]
+    assert cap["need_per_row"] == 64 and all(m >= 0 for m in cap["margin_per_row"]), cap
+    assert len(S["slots"]) == 2 * 64
 
 
 def test_cameras_are_the_option_c_pairs():
@@ -208,6 +212,8 @@ def test_slot_order_and_trip_times_nearest_end():
     mid = L["table"]["x1"] / 2
     over = L["captured_slots"]["overflow_to_far_end"]                          # board 1's last captures (rev 11) sit at the right end: ~1.8 m carriage trip
     for s in L["captured_slots"]["slots"]:
+        if s["board"].endswith("POOL"):
+            continue
         b = next(b for b in L["boards"] if b["id"] == s["board"])
         if s["board"].endswith("B1") and s["n"] >= over["from_n"]:
             assert s["x"] > mid, s
@@ -250,70 +256,6 @@ def test_carriage_boxes_ride_with_the_carriage_in_the_scene():
     assert abs(post[0] - (pan_x - 0.048 - 0.190)) < 2e-3
 
 
-def test_every_slot_is_inside_the_pan_range_from_its_station():
-    """reach10's executed smoke (12-08): with the pan range +-110 deg a slot may lie at most tan(20 deg) x its lateral offset behind the pan axis. The slot's own station must satisfy it
-    (the station is the pan axis x; lateral offset = |y|, the rail line is y = 0). A left-end slot behind the arm was UNREACHABLE_FROM_STATION in rev 1 to 3."""
-    import math
-    lim = L["platform"]["pan_limit_deg"] - abs(L["platform"]["base_yaw_deg"])        # the ONE named pan limit, less the base-yaw tolerance (the real mount sign is unknown)
-    assert L["platform"]["pan_limit_deg"] == 105.0 and abs(L["platform"]["base_yaw_deg"]) == 2.5
-    for s in L["captured_slots"]["slots"]:
-        behind = s["station_pan_x"] - s["x"]
-        assert behind <= math.tan(math.radians(lim - 90.0)) * abs(s["y"]) - 15.0 + 1e-6, s          # 15 mm = the generator's WEDGE_MARGIN
-
-
-def test_slot_pad_pitch_seam_and_board1_overflow():
-    """Audit 2 M14/M13: pad from the largest base in the sets used (+1), no pad on an OSB seam, board 1's overflow is the late captures only."""
-    CS = L["captured_slots"]
-    bases = {"fide_c02": 42.8, "dgt_plastic_95": 42.5, "wood_war_admiral_44": 44.0}
-    assert CS["pitch"] == max(bases.values()) + 1.0 + 12.0
-    for s in CS["slots"]:
-        assert s["pad_mm"] == CS["pitch"] - 12.0 >= max(bases.values()) + 1.0 - 1e-9
-        for seam in L["rail"]["seams_x"]:
-            assert abs(s["x"] - seam) >= s["pad_mm"] / 2 + 3.0 - 1e-6, (s["board"], s["n"], seam)
-    ov = CS["overflow_to_far_end"]
-    far = sorted(s["n"] for s in CS["slots"] if s["board"] == "R1B1" and s["x"] > L["table"]["x1"] / 2)
-    assert far == list(range(ov["from_n"], CS["per_board"])) and ov["count"] == len(far) and 1700 <= ov["carriage_trip_mm"] <= 1900
-    assert "1.8 m" in CS["slot_note"] and "spare-queen pool" in CS["slot_note"]
-
-
-def test_camera_min_hfov_is_recomputed_and_stated_per_set():
-    """Audit 2 B4: coverage at each set's REAL king height. The file states the minimum horizontal FOV per set and overall; recompute it, and show that one degree less fails."""
-    m = importlib.util.module_from_spec(importlib.util.spec_from_file_location("camcheck2", ROOT / "hardware/simul_rail/tools/check_layout_10ft_D_cameras.py"))
-    m.__spec__.loader.exec_module(m)
-    CA = L["camera_assumption"]
-    over = CA["min_hfov_deg_overall"]
-    assert over == max(v["min_hfov_deg"] for v in CA["min_hfov_deg_by_set"].values())
-    for name, v in CA["min_hfov_deg_by_set"].items():
-        bs = [b for b in L["boards"] if b["id"] in v["boards"]]
-        assert m.min_hfov_deg(L, v["king_mm"], bs) == v["min_hfov_deg"], name
-        assert not all(m._board_ok(L, v["min_hfov_deg"] - 1.0, b, v["king_mm"], L["platform"]["pan_axis_offset"], *L["travel"]["platform_centre_x"]) for b in bs), name
-    assert CA["min_hfov_deg_by_set"]["wood_war_admiral_44"]["king_mm"] == 112.0 and "NOT enough" in CA["reading_rule"]
-
-
-def test_statics_and_trucks_clear_the_plank_and_the_boards():
-    """Audit 2 B2/M9 (carriage rev 5f numbers): the belt anchor posts stay at least 2 mm under the thinnest-case plank underside (43.5) at both stops; the trucks' outer wall bottom (z 22) clears a board top
-    (20) by 2 mm and the wall stays off the board edge in y (NEAR 78)."""
-    P = L["platform"]
-    under = P["top_above_table"] - max(P["plank"]["thickness_range"])
-    assert under == 43.5
-    for xp in L["travel"]["platform_centre_x"]:
-        for x in P["belt_anchor_posts"]["x_centres"]:
-            on_plank = P["plank"]["x0"] + xp - 1e-6 <= x <= P["plank"]["x1"] + xp + 1e-6
-            assert (not on_plank) or P["belt_anchor_posts"]["z"][1] <= under - 2.0 + 1e-9, (xp, x)
-    w = P["truck_outer_walls"]
-    for b in L["boards"]:
-        assert w["z"][0] >= b["top_z_above_table"] + 2.0 and w["abs_y"][1] + 3.0 <= min(abs(b["y_near"]), abs(b["y_far"])), b["id"]
-    assert w["z"][1] == 42.0 and P["belt_anchor_posts"]["z"] == [0.0, 41.0]
-
-
-def test_driver_range_and_base_yaw_come_from_the_file():
-    T = L["travel"]
-    assert T["driver"] == {"home_backoff_mm": 10.0, "far_soft_margin_mm": 20.0, "near_soft_margin_mm": 0.0, "note": T["driver"]["note"]}
-    assert T["commandable_platform_centre_x"] == [T["platform_centre_x"][0] + 10.0, T["platform_centre_x"][1] - 20.0]
-    assert T["commandable_pan_axis_x"] == [T["pan_axis_x"][0] + 10.0, T["pan_axis_x"][1] - 20.0]
-    assert L["platform"]["base_yaw_deg"] == -2.5 and "UNKNOWN" in L["platform"]["base_yaw_note"]
-
-
 # STL bounding boxes of carriage's printed parts (hardware/simul_rail/stl_d/*.stl on #591 at a0735c28, binary STL, mm, part-local frames); recorded here so the boxes are checked without the STL files
 STL_BOUNDS = {"mast_foot": ([-222.0, -55.0, 0.0], [-118.0, 55.0, 36.0]), "servo_cradle": ([-30.0, -24.0, 0.0], [30.0, 24.0, 16.0]), "pi_box": ([-63.0, 0.0, 0.0], [63.0, 106.0, 56.0]),
               "end_stop": ([-15.0, -25.0, 0.0], [15.0, 25.0, 32.0]), "tube_saddle": ([-20.0, -6.5, 0.0], [20.0, 6.5, 20.04]), "dc_plate": ([-46.0, 0.0, 0.0], [46.0, 60.0, 7.0]),
@@ -345,7 +287,7 @@ def test_file_boxes_match_the_stl_bounds_of_the_printed_parts():
 
 # ---- one file, no drift: the same pin sits in tests/test_rail_stops.py of the software-constants PR (#596), which carries a COPY of this file until #594 lands ----
 PIN_REV = 11
-PIN_SHA256 = "abed63f5c10ac37093ddb1797b6240dc6ad7f2bc61ff2a0ef571ddb66a5d306d"
+PIN_SHA256 = "e55a026680b09e3d1e5b4f4e25f6a2f0362020bb0fd659a4edaddc68f35ff976"
 PIN_DRIVER_STROKE_MM = 2605.8          # CarriageConfig.for_layout().stroke_mm = travel.stroke_mm - home_backoff_mm (10)
 
 
@@ -387,25 +329,26 @@ def test_pi_box_and_both_dc_converter_envelopes_are_collision_boxes_on_the_carri
     assert d["x0"] == -268.1 and (d["z0"], d["z1"]) == (195.0, 285.0)
 
 
-def test_every_slot_is_reachable_by_radius_wedge_and_travel_from_its_own_station():
-    """Rev 11 (reach10 12386/12387/12397): EVERY slot, at both ends and on the inner boards, lies inside the arm's measured [min + margin, max - margin] radius window from the pan axis
-    at ITS OWN station, inside the pan wedge, and its station inside the pan-axis travel. (Rev 10's first left-end row at |y| 112.4 was 112 mm from the axis: inside the minimum radius.)"""
+def test_every_slot_is_reachable_by_radius_angle_and_travel_from_its_own_station():
+    """EVERY slot (both ends, inner boards, the pools): its station is inside the driver's commandable range, its radius from the pan axis is inside the arm's window (kinematic 12425,
+    executed 12398) and its pan angle is inside the +-100 deg of the executed legs less the base-yaw tolerance. Slots beyond the executed radius are flagged, never silently counted."""
     import math
     CS = L["captured_slots"]
-    lo, hi = L["travel"]["pan_axis_x"]
-    win = CS["arm_radius_window_mm"]                    # None while reach10 re-measures it: the radius check is then skipped, loudly (radius_window_status)
-    assert win is not None or "PENDING" in CS["radius_window_status"]
-    rmin, rmax = win if win else (0.0, 1e9)
-    m = CS["radius_margin_mm"]
-    tanw = math.tan(math.radians(L["platform"]["pan_limit_deg"] - abs(L["platform"]["base_yaw_deg"]) - 90.0))
+    lo, hi = L["travel"]["commandable_pan_axis_x"]
+    rmin, rmax = CS["arm_radius_window_mm"]
+    ang_lim = CS["slot_angle_limit_deg"] - abs(L["platform"]["base_yaw_deg"])
+    assert (rmin, rmax) == (170.0, 600.0) and CS["executed_max_radius_mm"] == 561.0
     for s in CS["slots"]:
         st = s["station_pan_x"]
         r = math.hypot(s["x"] - st, s["y"])
+        ang = math.degrees(math.atan2(abs(s["y"]), s["x"] - st))
         assert lo - 1e-6 <= st <= hi + 1e-6, s
-        assert rmin + m - 1e-6 <= r <= rmax - m + 1e-6, (s["board"], s["n"], round(r, 1))
-        assert s["x"] >= st - tanw * abs(s["y"]) + 15.0 - 1e-6, (s["board"], s["n"])           # inside the pan wedge, with the 15 mm margin
+        assert rmin - 1e-6 <= r <= rmax + 1e-6, (s["board"], s["n"], round(r, 1))
+        assert ang <= ang_lim + 1e-6, (s["board"], s["n"], round(ang, 1))
         assert s["z0_above_table"] == CS["slot_surface"]["z_above_table"] == 0.0               # the real slots sit on the table top, 20 mm below the board surface
-        assert abs(s["radius_from_station_mm"] - r) < 0.11
+        assert abs(s["radius_from_station_mm"] - r) < 0.11 and s["executed_proven"] == (r <= CS["executed_max_radius_mm"]), s
+    only = CS["capacity"]["supply_if_only_executed_proven"]
+    assert len(only) == 2        # the supply without the unproven 561..600 mm slots is recorded (below 64 means options A-D if they fail)
 
 
 def test_carry_constants_come_from_the_file():

@@ -9,8 +9,9 @@ import json
 import math
 from pathlib import Path
 
-REV = 10
+REV = 11
 CHANGELOG = [
+    "rev 11 (2026-12-08, geom10; audit 2 + reach10 + carriage rev 5f; DRAFT, slot field NOT final): driver soft range in the file (travel.driver, commandable_*), stations/slots inside it; platform.base_yaw_deg (-2.5, worst-case sign) read by the sim; NEAR 78 (truck wall bottom z 22 cannot lift; trade in board_near_edge_note); pad 45 / pitch 57, slots clear of the OSB seam, explicit slot z 0, carry constants (60 mm, 0.20..0.35 m); T2a/T2b loose spares; real king heights and min FOV per set (87.8 overall); boxes: cradle 48 wide, mast foot, camera bodies, truck outer walls, belt posts (top 41, static); idler z, tower slots, plank thickness range from carriage rev 5f; radius window PENDING.",
     "rev 10 (2026-12-08, geom10; carriage rev 5d via main): 5 V converter on the post's rear face as COLLISION boxes (mast.dc_converter): DDR-60G-5 envelope (plate + rail + converter, x -268.1..-202.7, y +-46, z 195..285) and the RSD-60G-5 (Pi 5) alternative (x -234.7..-202.7, y +-64, z 210..270); both are in carriage_boxes so reach10's executed runs check the arm's clearance to them; the Pi box was already there. No other change.",
     "rev 9 (2026-12-08, geom10; main): `camera_assumption.reading_rule` written down (the board is READ only at its reading station with the arm at the stock rest; slide stations are for reaching, not reading; cameras unchanged; re-run if the real FOV is narrower than 81 deg) and `travel.driver_stroke_mm` 2605.8 with its reason (travel stroke 2615.8 minus the driver's 10 mm home backoff; the travel itself did NOT change since rev 5). No geometry change.",
     "rev 8 (2026-12-08, geom10): plank width 152.4 (6 in rip, matches the cut list; y +-76.2, was 150; nothing in the platform used the 150, reach numbers unchanged); saddle_note corrected (saddles are 124 + 400k, 160.8 mm from the nearest seam); camera optics named in `camera_assumption` (81 deg horizontal over 1920 px, UNCONFIRMED until the user names the camera models, #400 H); parked-arm occlusion results are in the PR comments (arm at the stock rest). No reach, station or slot number changes.",
@@ -50,12 +51,17 @@ SLOT_X_INNER_L = 279.5               # centre of the left column next to the boa
 BELT_POST_TOP_Z = 41.0                # carriage rev 5f (post and cap top 41): 2.5 mm under the thinnest-case plank underside 43.5
 TRUCK_WALL_Z0 = 22.0                  # carriage rev 5f: truck wall bottom at table y 73..75 is z 22 (cannot be lifted further: nut pocket wall)
 SLOT_COLS, SLOT_ROWS = 5, 7          # per end side: 35 slots; 2 boards x 17 (2 spare queens + 15 captures: the robot takes only the opponent's non-king pieces) = 34, 1 free
-PER_BOARD = 17
+PER_BOARD = 17                       # slot indices per board in the SIM interface: 2 spare queens (from the row pool) + 15 captures
+CAPTURES = 15
+POOL_PER_ROW = 4                     # shared spare queens per row: 2 of each colour (replaces 2 per board)
 PAN_LIMIT_DEG = 105.0               # the ONE named pan limit: +-105 deg = 110 minus a 5 deg margin, as reach10's executed runs use (main 12-08; the real range is unconfirmed, #400 D). The slot wedge and its test read it from the file (platform.pan_limit_deg)
 WEDGE_MARGIN = 15.0
-ARM_MIN_RADIUS_MM = 0.0              # PENDING: reach10's job 12397 said 140..395 mm at slot height, but executed hops reach squares 529 mm out, so the window is being re-measured; 0 / 1e9 = no radius filter yet
-ARM_MAX_RADIUS_MM = 1.0e9
-RADIUS_MARGIN_MM = 10.0              # a slot must lie this far inside [min, max] radius from the pan axis at its own station
+ARM_MIN_RADIUS_MM = 170.0            # reach10: kinematic scan 12425 (rev 10, z 0, floor -7, pan +-105, tilt <= 15): reachable 140 (150 at 45 deg) .. 610 mm from the pan axis; executed legs 12398 pass 159..561 and FAIL at 159 (board 0 n=2, 5.65 mm), so the minimum used is 170
+ARM_MAX_RADIUS_MM = 600.0            # 610 kinematic (the sweep went to 720: a real limit); executed evidence exists only up to 561
+EXECUTED_MAX_RADIUS_MM = 561.0       # the largest radius with an executed pass (12398). Slots between 561 and 600 count ONLY after reach10's rev 11 run of all slots passes them
+SLOT_ANGLE_LIMIT_DEG = 100.0         # executed passes at -102 and +101 deg exist; the planner uses +-100
+CAPACITY_NEED = 64                   # per row: 4 boards x 15 captures + 4 shared spare queens (2 per colour)
+RADIUS_MARGIN_MM = 0.0               # the window values above already carry the margin (170 vs 159 executed, 600 vs 610 kinematic)
 CARRY_BASE_ABOVE_PLANK_MM = 60.0     # reach10 (12-08 19:12): carried piece base above the plank top = servo cradle top (40) + 20 clearance; the sim default 30 is BELOW the cradle top
 CARRY_AHEAD_M = [0.20, 0.25, 0.30, 0.35]   # hover distances ahead of the pan axis: the cradle spans x 158 +- 22.7 ahead of the axis, so the piece must be >= about 200 mm ahead
 SLOT_Z_ABOVE_TABLE = 0.0             # the real slots sit on the table top, 20 mm below the board surface
@@ -105,18 +111,34 @@ def build():
     # RIGHT end (in front of the arm): SLOT_COLS x SLOT_ROWS grid. LEFT end (behind the arm at the low stop): only slots the pan range can serve from the pan minimum:
     # pan range +-110 deg means a slot may lie at most tan(20 deg) x its lateral offset behind the pan axis (reach10's executed smoke, 12-08), so x >= pan_min - 0.364 |y| + WEDGE_MARGIN.
     pan_lo, pan_hi = c_lo + PAN_OFFSET + HOME_BACKOFF_MM, c_hi + PAN_OFFSET - FAR_SOFT_MARGIN_MM       # the driver's COMMANDABLE pan-axis range (carriage_driver soft limits)
-    wedge_deg = PAN_LIMIT_DEG - abs(BASE_YAW_DEG)                  # the base yaw may point either way on the real mount: size the wedge for the worst sign
-    tanw = math.tan(math.radians(wedge_deg - 90.0))
+    ang_lim = SLOT_ANGLE_LIMIT_DEG - abs(BASE_YAW_DEG)             # geometric pan-angle limit: the +-100 deg of the executed legs less the base-yaw tolerance (worst-case sign, 97.5 deg)
     seam_ok = lambda x: all(abs(x - sx) >= PAD_MM / 2 + SEAM_CLEAR_MM for sx in SEAMS_X)
     x_left_edge = BOARD_CX[0] - BOARD_MM / 2
+
+    def best_station(x, y):
+        """The commandable pan-axis position nearest the station rule (x + STATION_DX) from which the slot lies inside the radius window and the pan-angle limit; None if there is none."""
+        best = None
+        for i in range(int(pan_hi - pan_lo) + 1):
+            st = pan_lo + i
+            rad = math.hypot(x - st, y)
+            if not (ARM_MIN_RADIUS_MM + RADIUS_MARGIN_MM <= rad <= ARM_MAX_RADIUS_MM - RADIUS_MARGIN_MM):
+                continue
+            ang = math.degrees(math.atan2(abs(y), x - st))
+            if ang > ang_lim:
+                continue
+            d = abs(st - (x + STATION_DX))
+            if best is None or d < best[0]:
+                best = (d, st, rad, ang)
+        return best
     slots = []
+    supply = {}
     for row, sgn in ((1, -1), (2, 1)):
         pools = {}
         for side in "LR":
             cand = []
             for r in range(9):
                 y = sgn * (RAIL_STRIP + SLOT_PITCH / 2 + r * SLOT_PITCH)
-                if abs(y) + SLOT_PITCH / 2 > TABLE_HALF_Y - END_MARGIN:
+                if abs(y) + PAD_MM / 2 > TABLE_HALF_Y - END_MARGIN:
                     continue
                 rowc = []
                 for c in range(SLOT_COLS + 1):
@@ -127,32 +149,37 @@ def build():
                         continue
                     if not seam_ok(x):
                         continue                     # a pad on the OSB butt joint would tilt the base
-                    st_c = min(max(x + STATION_DX, pan_lo), pan_hi)
-                    if x < st_c - tanw * abs(y) + WEDGE_MARGIN - 1e-6:
-                        continue                     # behind the arm beyond the pan wedge (yaw-corrected) from the station that serves it
                     if any(x - PAD_MM / 2 < t["x"] + t["w_x"] / 2 and t["x"] - t["w_x"] / 2 < x + PAD_MM / 2 and y - PAD_MM / 2 < t["y"] + t["l_y"] / 2 and t["y"] - t["l_y"] / 2 < y + PAD_MM / 2 for t in tiles):
-                        continue                     # a spare ChArUco tile (T1a/T1b/T2a/T2b) sits here
-                    rad = math.hypot(x - st_c, y)
-                    if not (ARM_MIN_RADIUS_MM + RADIUS_MARGIN_MM <= rad <= ARM_MAX_RADIUS_MM - RADIUS_MARGIN_MM):
-                        continue                     # inside the arm's minimum radius (or beyond its reach) from the station that serves it
-                    rowc.append((x, y))
+                        continue                     # a spare ChArUco tile (T1a/T1b) sits here
+                    bs = best_station(x, y)
+                    if bs is None:
+                        continue                     # no commandable station serves it inside the radius window and the pan-angle limit
+                    rowc.append((x, y, bs[1], bs[2], bs[3]))
                 cand += sorted(rowc)
             pools[side] = cand
-        # boards 0, 1 use the left end, boards 3, 2 the right end; whatever board 1 cannot fit on the left (the wedge, minimum radius and seam leave fewer than 2 x 17 there) goes to the right end's spare slots
-        need = 4 * PER_BOARD
-        assert len(pools["L"]) + len(pools["R"]) >= need, (row, len(pools["L"]), len(pools["R"]))
-        assign = [(0, x, y) for (x, y) in pools["L"][:PER_BOARD]] + [(1, x, y) for (x, y) in pools["L"][PER_BOARD:2 * PER_BOARD]]
-        short = 2 * PER_BOARD - len(assign)
-        right = pools["R"]
-        assign += [(3, x, y) for (x, y) in right[:PER_BOARD]] + [(2, x, y) for (x, y) in right[PER_BOARD:2 * PER_BOARD]] + [(1, x, y) for (x, y) in right[2 * PER_BOARD:2 * PER_BOARD + short]]
-        assert len(assign) == need, (row, len(assign))
+        # boards 0, 1 use the left end, boards 3, 2 the right end; board 1's captures that do not fit on the left go to the right end after boards 3 and 2; the row's 4 spare-queen pool slots are the last right-end ones
+        supply[row] = (len(pools["L"]), len(pools["R"]), sum(1 for c in pools["L"] + pools["R"] if c[3] <= EXECUTED_MAX_RADIUS_MM))
+        total = len(pools["L"]) + len(pools["R"])
+        assert total >= CAPACITY_NEED, f"slot capacity row {row}: {total} < {CAPACITY_NEED} (margin {total - CAPACITY_NEED}); left {len(pools['L'])}, right {len(pools['R'])}: bring options A-D to main"
+        left, right = pools["L"], pools["R"]
+        assign = [(0, c) for c in left[:CAPTURES]] + [(1, c) for c in left[CAPTURES:2 * CAPTURES]]
+        short = 2 * CAPTURES - len(assign)
+        assign += [(3, c) for c in right[:CAPTURES]] + [(2, c) for c in right[CAPTURES:2 * CAPTURES]] + [(1, c) for c in right[2 * CAPTURES:2 * CAPTURES + short]]
+        pool_c = right[2 * CAPTURES + short:2 * CAPTURES + short + POOL_PER_ROW]
+        assert len(assign) == 4 * CAPTURES and len(pool_c) == POOL_PER_ROW, (row, len(assign), len(pool_c))
         count = {}
-        for bi, x, y in assign:
-            n = count.get(bi, 0)
+
+        def emit(name, n, cd):
+            x, y, st, rad, ang = cd
+            slots.append({"board": name, "n": n, "x": round(x, 2), "y": round(y, 2), "z0_above_table": SLOT_Z_ABOVE_TABLE, "radius_from_station_mm": round(rad, 1), "angle_deg": round(ang, 1),
+                          "executed_proven": rad <= EXECUTED_MAX_RADIUS_MM, "pad_mm": PAD_MM, "station_pan_x": round(st, 2)})
+        for bi, cd in assign:
+            n = count.get(bi, 2)
             count[bi] = n + 1
-            st = min(max(x + STATION_DX, pan_lo), pan_hi)
-            slots.append({"board": f"R{row}B{bi}", "n": n, "x": round(x, 2), "y": round(y, 2), "z0_above_table": SLOT_Z_ABOVE_TABLE, "radius_from_station_mm": round(math.hypot(x - st, y), 1), "pad_mm": PAD_MM, "station_pan_x": round(st, 2)})
-    left_count = len(pools["L"])
+            emit(f"R{row}B{bi}", n, cd)
+        for k, cd in enumerate(pool_c):
+            emit(f"R{row}POOL", k, cd)
+    left_count = supply[1][0]
     far = sorted(sl["n"] for sl in slots if sl["board"] == "R1B1" and sl["x"] > TABLE_X1 / 2)
     overflow = {"board_index": 1, "from_n": far[0], "count": len(far), "carriage_trip_mm": round(max(sl["x"] for sl in slots if sl["board"] == "R1B1" and sl["x"] > TABLE_X1 / 2) - 170 - (BOARD_CX[1] - 170), -2)} if far else None
     cams = []
@@ -203,9 +230,15 @@ def build():
                    "rule": "platform centre: tube end + 30 mm stop + truck extent (rear truck -104.2, front +268.0); pan axis = platform centre + pan_axis_offset"},
         "boards": boards, "board_near_edge_note": "NEAR 78 (was 75 to rev 10): carriage rev 5f cannot lift the truck wall bottom above z 22 at table y 73..75 (nut pocket wall), so the board edge moves to 78. TRADE: +3 mm in y and +2 mm in z of truck-to-board clearance (board top 20, wall bottom 22) against 3 mm MORE REACH to the far row. Rev 11 executed runs must report far-row error, tilt and lean at 78 next to rev 10's at 75 (board 0 passed all 64 squares at 75; a7->c5 place was 7.0 mm); any square that passed at 75 and fails at 78 goes back to main. Board edge mark at 78, tape at 80.", "board_station_dx": STATION_DX, "board_shift_x": BOARD_SHIFT_X, "board_base_centres_x": [567.0, 1205.0, 1843.0, 2481.0],
         "charuco": {"dictionary": "DICT_4X4_250", "tile_w_x": TILE_W, "tile_l_y": TILE_L, "panels": panels, "loose_spares": loose, "tiles": tiles},
-        "captured_slots": {"pitch": SLOT_PITCH, "per_board": PER_BOARD, "spare_queens": 2, "captures_per_board": PER_BOARD - 2, "order": "n = 0 the robot's own-colour spare queen, n = 1 the other colour's (Layout.spare_slot), n >= 2 captures in order", "overflow_to_far_end": overflow, "slot_note": "CAPACITY (rev 11): with pad 45 / pitch 57, the OSB seam at x 305 kept clear, stations inside the commandable range, the wedge sized for the base-yaw tolerance (the arm's radius window is still PENDING, so it does not yet filter), a left-end field holds only " + str(left_count) + " slots per row, so board 1's last captures (n from overflow_to_far_end.from_n) are laid at the RIGHT end of the table: a carriage trip of about 1.8 m per such capture (about 26 s at 70 mm/s plus acceleration), only on the late captures of board 1. The guide and the planner must say so. If the radius window, once entered, takes more left slots, the next lever (software only) is ONE shared spare-queen pool per row (2 of each colour) instead of 2 per board, which frees 4 slots per row; that needs a Layout.spare_slot change (slots n = 0, 1 would then be shared across the row's boards).", "slot_surface": {"z_above_table": SLOT_Z_ABOVE_TABLE, "board_top_above_table": BOARD_THICK, "note": "the real slots sit on the TABLE TOP, 20 mm below the board surface; the sim must put slot pads at z_above_table, not at board height"},
+        "captured_slots": {"pitch": SLOT_PITCH, "per_board": PER_BOARD, "captures_per_board": CAPTURES, "spare_pool_per_row": POOL_PER_ROW, "pad_mm": PAD_MM,
+                           "order": "SHARED SPARE-QUEEN POOL (rev 11): each board has captures n = 2..16 (15, the robot takes only the opponent's non-king pieces); each ROW has one pool of 4 spare queens, board id R{row}POOL n = 0..3 (2 of each colour: n 0, 1 = one colour, n 2, 3 = the other), shared by the row's 4 boards. SIM INTERFACE: simul_layout_10ft.graveyard_for gives a board its 17-slot list = pool n 0, 1 (the sim's slots 0, 1 = Layout.spare_slot) + its captures n 2..16. SOFTWARE CHANGE NEEDED before the real run: Layout.spare_slot(white) must map to the row's pool (2 of each colour per row, not 2 per board) and a promotion must consume a pool slot; first_free_slot stays 2.",
+                           "capacity": {"need_per_row": CAPACITY_NEED, "supply_per_row": [supply[1][0] + supply[1][1], supply[2][0] + supply[2][1]], "margin_per_row": [supply[1][0] + supply[1][1] - CAPACITY_NEED, supply[2][0] + supply[2][1] - CAPACITY_NEED], "left_right_supply": [list(supply[1][:2]), list(supply[2][:2])],
+                                        "supply_if_only_executed_proven": [supply[1][2], supply[2][2]], "note": "supply = pad positions on the end fields that some commandable station serves inside the radius window and the pan-angle limit (97.5 deg = 100 less the base-yaw tolerance). The margin is the slack over 64. Slots with executed_proven false lie between 561 and 600 mm from their station: they COUNT ONLY after reach10's rev 11 run of all slots passes them; if any fail, re-run the capacity assert without them and, below 64, bring options A-D (gaps between boards, a magazine on the carriage, a chute, smaller pads) to main."},
+                           "arm_radius_window_mm": [ARM_MIN_RADIUS_MM, ARM_MAX_RADIUS_MM], "radius_margin_mm": RADIUS_MARGIN_MM, "executed_max_radius_mm": EXECUTED_MAX_RADIUS_MM, "slot_angle_limit_deg": SLOT_ANGLE_LIMIT_DEG,
+                           "radius_window_sources": "kinematic scan 12425 (rev 10, z 0, floor -7, pan +-105, tilt <= 15): 140 (150 at 45 deg) .. 610 mm at 0, 45, 86, -86, 100 deg, sweep to 720 so 610 is a real limit; executed legs 12398 (rev 10, slot z 0, raised pads removed, spares off the pads, hover 60 mm, IK_SERVO=ff, pan +-105; boards 0, 4, 1, 51 legs, 48 pass): radius 159..561 mm and angles -102..+101 pass; board 0 n=2 at r 159 FAILS (5.65 mm) -> minimum 170; n=0 (112 mm) and n=1 (126 mm) are unreachable from the station. Max 600 is kinematic only above 561.",
+                           "overflow_to_far_end": overflow, "slot_note": "Board 1's captures that do not fit on the left end are laid at the RIGHT end of the table (overflow_to_far_end: from n, count): a carriage trip of about 1.8 m per such capture (about 26 s at 70 mm/s plus acceleration), only on the late captures of board 1. The guide and the planner must say so. Near-base slots under 170 mm (rev 10's n0 to n2) are gone from the field: no commandable station serves them inside the pan-angle limit (a station at least 127 mm away along the rail lies to their right, putting them behind the arm at 138 deg); reach10's shifted-carriage legs may bring some back.",
+                           "slot_surface": {"z_above_table": SLOT_Z_ABOVE_TABLE, "board_top_above_table": BOARD_THICK, "note": "the real slots sit on the TABLE TOP, 20 mm below the board surface; the sim must put slot pads at z_above_table, not at board height"},
                            "carry_base_above_plank_mm": CARRY_BASE_ABOVE_PLANK_MM, "carry_ahead_m": CARRY_AHEAD_M, "carry_note": "software constants (reach10 derivation): a held piece is carried with its base 60 mm above the plank top (servo cradle top 40 + 20) and hovered 0.20..0.35 m ahead of the pan axis, past the cradle front edge",
-                           "arm_radius_window_mm": None, "radius_window_status": "PENDING: reach10 is re-validating the minimum / maximum reachable radius at slot height (job 12397 said 140..395, contradicted by executed hops to 529 mm); until it is entered, no radius filter is applied to the slot field", "radius_margin_mm": RADIUS_MARGIN_MM,
                            "slots": slots,
                            "note": "15 captures + 2 spare queens per board (the robot takes only the opponent's non-king pieces; main 12-08: 15 is right). 30 captures per board do NOT fit: see PR #594. Candidate: reach NOT yet checked (reach10)."},
         "camera_assumption": {"hfov_deg": 81.0, "image_px": [1920, 1080], "reading_rule": "The board is READ (all 64 squares and piece tops) only at its reading station (platform x = station_platform_x) with the arm parked at the stock SO-101 rest; slide stations are for reaching, not for reading. Camera positions stay as listed. WHAT THE CAMERAS MUST BE: at each set's real king height the row's pair sees every square and piece top only if the horizontal FOV is at least min_hfov_deg_overall (88.0 deg at the war admiral's 112 mm king, 86.0 for the 95 mm kings, 82.3 for the 63 mm kings; 81 deg, option C's assumption, is NOT enough for any king above 52 mm). Re-run the coverage and parked-arm checks when the real FOV is known (#400 H)", "status": "UNCONFIRMED: option C's assumption (81 deg horizontal over 1920 px); the user has not named the camera models (#400 H). Every coverage and occlusion number depends on it."},

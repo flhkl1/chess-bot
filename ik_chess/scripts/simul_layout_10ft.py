@@ -47,7 +47,10 @@ def graveyard_for(J, board_id):
     """Layout.with_ kwargs for one board's captured-piece slots: graveyard_slots ((x, y, carriage_x), ...) and graveyard_pads ((cx, cy, hx, hy), ...), world metres.
     carriage_x is the PAN AXIS x that serves the slot (station_pan_x). Slot order = the file's `n`."""
     off = J["world_y_offset_mm"]
-    S = sorted((s for s in J["captured_slots"]["slots"] if s["board"] == board_id), key=lambda s: s["n"])
+    allS = J["captured_slots"]["slots"]
+    caps = sorted((s for s in allS if s["board"] == board_id), key=lambda s: s["n"])
+    pool = sorted((s for s in allS if s["board"] == board_id[:2] + "POOL"), key=lambda s: s["n"])[:2]       # the row's shared spare queens: the sim's slots 0, 1 (Layout.spare_slot) = pool n 0, 1
+    S = pool + caps if caps else []
     if not S:
         raise KeyError(board_id)
     p = J["captured_slots"]["pitch"]

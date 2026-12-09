@@ -20,8 +20,8 @@ def main(path=None, v=70.0, a=400.0, settle=2.0):
     st = {b["id"]: b["station_pan_x"] for b in L["boards"]}
     per = {}
     for s in L["captured_slots"]["slots"]:
-        if s["n"] < 2:
-            continue                                   # n = 0, 1 are spare queens (promotion), not captures
+        if s["board"] not in st:
+            continue                                   # the row's shared spare-queen pool (R{row}POOL): promotions, not captures
         per.setdefault(s["board"], []).append(2 * move_s(s["station_pan_x"] - st[s["board"]], v, a))
     out = {"rev": L["rev"], "v_mm_s": v, "a_mm_s2": a, "boards": {}}
     for b, ts in sorted(per.items()):
