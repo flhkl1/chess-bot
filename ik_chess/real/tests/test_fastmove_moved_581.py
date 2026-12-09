@@ -23,6 +23,7 @@ CFG = ROOT / "calib" / "ik_real_long.json"
 pytestmark = pytest.mark.skipif(not (ROOT / "calib" / "piece_profiles_long.json").exists(), reason="needs the long rig's wooden-set profiles")
 
 OPEN_W = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 0 5"      # white may castle short (f1, g1 empty)
+OPEN_B = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 0 5"       # black may castle short: e8g8 next to the long arm's base (#542)
 
 
 @pytest.fixture(scope="module")
@@ -98,6 +99,40 @@ def true_world_clearance(tw, board, mv, p, jobs):
     return res
 
 
+def true_world_carried(tw, board, mv, p, jobs):
+    """The piece in the jaw (as the executor holds it: its centre one grip radius from the TCP, pressed against the fixed pad) against every piece
+    standing during that job, tick by tick over the job's carry ticks: [(label, smallest gap m, tick, who)] per job. The pieces of the earlier
+    jobs stand at their destinations, as in true_world_clearance; the gap is read with the contact margin on the carried piece (held_seen)."""
+    import mujoco
+    assert len(p.checkpoints) == len(jobs), f"{len(p.checkpoints)} grasps for {len(jobs)} jobs"
+    bounds = [0] + _job_ends(p.kinds) + [len(p.traj)]
+    cl = tw.mo.cl
+    gb = cl.rb["gbody"]
+    tw._begin(np.asarray(p.traj[0], float), board)
+    rows = []
+    for k, (name, _) in enumerate(jobs):
+        for n, dst in jobs[:k]:
+            tw.w.put(n, dst[:2], 0.0, z=float(dst[2]))
+        c = p.checkpoints[k][0]                                                # this job's grasp tick
+        for a, v in zip(cl.rb["qadr"], p.traj[c]):
+            cl.pd.qpos[a] = v
+        mujoco.mj_kinematics(cl.pm, cl.pd)
+        T, Tp = np.eye(4), np.eye(4)
+        T[:3, :3], T[:3, 3] = cl.pd.xmat[gb].reshape(3, 3), cl.pd.xpos[gb]
+        Tp[:3, :3], Tp[:3, 3] = tw.w.mat(name), tw.w.pos(name)
+        tcp = np.asarray(tw.kin.fk(p.traj[c][:5])[0], float)
+        yaw = np.radians(tw.kin.tilt_yaw_deg(p.traj[c][:5])[1])
+        Tp[:2, 3] = tcp[:2] - float(tw.mo.spec(name)[2]) * np.array([np.cos(yaw), np.sin(yaw)])
+        rel = np.linalg.inv(T) @ Tp
+        worst = (1.0, None, None)
+        for i in (i for i in range(c, bounds[k + 1]) if p.kinds[i] == "carry"):
+            _, who = cl.min_dist(np.asarray(p.traj[i], float), held=name, rel=rel, ignore=(name,), statics=False, detail=True, held_seen=True)
+            if cl.held_best < worst[0]:
+                worst = (cl.held_best, i, who[2:] if who else None)
+        rows.append((f"job {k}: {name} in the jaw", float(worst[0]), worst[1], worst[2]))
+    return rows
+
+
 def _check(long_twin, fen, uci, tray_idx=None):
     cfg, tw = long_twin
     board = chess.Board(fen)
@@ -144,3 +179,21 @@ def test_planning_leaves_the_twin_as_it_was(long_twin):
     _check(long_twin, OPEN_W, "e1g1")
     assert getattr(tw, "_moved", {}) == {}
     assert "_sync" not in vars(tw.mo.cl)
+
+
+def test_e8g8_next_to_the_base_keeps_the_arm_and_each_carried_piece_clear_within_15_deg_at_every_tick(long_twin, monkeypatch):
+    """#542 / #578 / #581: black's short castle next to the long arm's base, the riskiest kind (two jobs, the king on g8 beside the rook's f8).
+    Every tick of each job is replayed against the pieces as they stand DURING that job (the earlier job's piece at its destination, the
+    piece of this job in the jaw): the arm, and then the carried king and the carried rook, all >= FM.MIN_CLEAR; and the jaw stays within 15 deg
+    (0.05 deg of IK rounding) on every tick but the transit."""
+    monkeypatch.setattr(FM, "PLAN_BUDGET_S", 400.0)        # the king's lift next to the base searches ~80-110 s on a cold memo; the rig's 2.5 s budget is not tested here
+    cfg, tw = long_twin
+    rows, bad, p = _check(long_twin, OPEN_B, "e8g8")
+    assert [r[0].split(":")[0] for r in rows] == ["job 0", "job 1", "the return to rest"], _report(rows)
+    assert not bad, f"the arm is below {1000 * FM.MIN_CLEAR:.1f} mm: {_report(bad)}"
+    board, mv = chess.Board(OPEN_B), chess.Move.from_uci("e8g8")
+    carried = true_world_carried(tw, board, mv, p, _jobs(tw, board, mv))
+    badc = [r for r in carried if r[1] < FM.MIN_CLEAR]
+    assert not badc, f"a carried piece is below {1000 * FM.MIN_CLEAR:.1f} mm: {_report(badc)}; all: {_report(carried)}"
+    tilt = max(abs(tw.kin.tilt_yaw_deg(q[:5])[0]) for q, k in zip(p.traj, p.kinds) if k != "move")
+    assert tilt <= 15.05, f"e8g8: the jaw tilts {tilt:.2f} deg"

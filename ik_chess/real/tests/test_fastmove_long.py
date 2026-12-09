@@ -128,12 +128,11 @@ def test_a_carry_to_the_tray_stays_level_over_the_board(long_twin):
                                            f"leaves the squares (the tallest piece: {1000 * FM.tallest_m(tw):.0f} mm)")
 
 
-# Next to the long arm's base (rank 8) some moves have no fast plan. CI 47981195996 (hovers 75 / 85 / 95 / 103 mm, tallest 55 / 73 / 81 mm):
-#   the king and the queen on e8 / d8 have none at ANY of those heights: the lift out of the column has no IK even toward the old carry
-#   (tallest 55 mm), with #558's grips 35-53 mm up those pieces (not this change);
+# Next to the long arm's base (rank 8) some moves had no fast plan. CI 47981195996 (hovers 75 / 85 / 95 / 103 mm, tallest 55 / 73 / 81 mm):
+#   the king and the queen on e8 / d8 had none at ANY of those heights: the lift out of the column had no IK even toward the old carry
+#   (tallest 55 mm), with #558's grips 35-53 mm up those pieces. #578's grasp poses (the pick search backtracks over them, lift-first poses
+#   from calib/fastmove_poses_long.json) fix that: d8f6 and e8g8 plan now (every tick is checked in test_fastmove_moved_581.py and below);
 #   f8c5 plans while the carry clears 73 mm (the king) but not 81 mm (the queen, the set's tallest), the bishop's base then ~93 mm up.
-NO_LIFT = pytest.mark.xfail(strict=True, reason="#542: next to the base the wooden king / queen cannot be lifted toward any carry height tried "
-                                                "(tallest 55-81 mm; #558's grips): no fast plan, the move is made by hand")
 NO_CARRY = pytest.mark.xfail(strict=True, reason="#542: next to the base the bishop cannot be carried over the set's tallest piece (the 81 mm "
                                                  "queen; it can over the 73 mm king): refused, made by hand")
 OPEN_W = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"      # Italian: both sides may castle short
@@ -150,12 +149,12 @@ OPEN_B = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 0 5"
     ("rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3", "d1e2"),
     (OPEN_W, "e1g1"),
     ("rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPPQPPP/RNB1KB1R b KQkq - 1 3", "d8f6"),
-    pytest.param(OPEN_B, "e8g8", marks=NO_LIFT),
+    (OPEN_B, "e8g8"),
     ("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2", "f8c5"),
 ])
 def test_moves_on_both_ranks_still_plan_at_the_wooden_set_heights(long_twin, monkeypatch, fen, uci):
     """The raised hover (103 mm) and carries (the held piece's base 93 mm up) must still reach the back ranks: rank 8 next to the base, rank 1 at
-    full reach (castling included). The marked moves next to the base do not (NO_LIFT, NO_CARRY)."""
+    full reach (castling included, e8g8 next to the base too since #578). A move marked NO_CARRY would not plan (none is marked now)."""
     monkeypatch.setattr(FM, "PLAN_BUDGET_S", 400.0)        # d8f6 (#578): ~20 s of search on a cold memo, more on a shared runner
     cfg, tw = long_twin
     p = _plan(cfg, tw, fen, uci)
