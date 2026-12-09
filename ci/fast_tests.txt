@@ -130,3 +130,4 @@ ik_chess/real/tests/test_units_long.py   # 2
 tests/test_read_long.py   # 1
 ik_chess/real/tests/test_gripper_offset.py   # 2
 ik_chess/tests/test_lift_floor_spring.py   # 3 (job 10950: 5 tests, 2.7 s, peak RAM 89M)
+ik_chess/real/tests/test_move_fast_first.py   # 7   (Session.move_fast_first: fast mover first at 2.5 s, slow fallback, #598; job 12411: 4.96 s, peak 89M)

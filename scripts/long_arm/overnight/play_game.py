@@ -1,4 +1,5 @@
-"""Play a recorded game on the real arm, move by move, with Session.robot_move: the twin's Motion planner, the path the 12-07 rank-1
+"""Play a recorded game on the real arm, move by move, with Session.robot_move (the twin's Motion planner; --fast: Session.move_fast_first, #598: the fast mover first at the rig's 2.5 s
+search budget, then robot_move), the path the 12-07 rank-1
 fixes (hold trim keep-close, pre-close settle, setup.surface) were checked on. selfplay.py's fast mover plans without segment kinds, so
 none of those run there (12-07: blind misses at d5 and g1, the elbow 4.1 deg behind at the close).
 Every failed or unverified move pauses: the person puts it right and answers on stdin (a FIFO when run unattended).
@@ -27,6 +28,8 @@ ap.add_argument("--max-plies", type=int, default=400)
 ap.add_argument("--human-white", action="store_true", help="the person plays White by hand; the arm plays Black only (12-07, Jack)")
 ap.add_argument("--watch", action="store_true", help="with --human-white: no Enter for White's moves; the overhead camera watches until the board reads the move made (two reads in a row), then the arm replies (12-08, Jack: play normally)")
 ap.add_argument("--ignore", default="", help="squares the read check skips (12-08: the far queenside corner a1-c2, where the overhead reader assigns the small far pieces to the wrong squares)")
+ap.add_argument("--fast", action="store_true", help="try the fast mover first (Session.move_fast_first, #598) and fall back to the slow physics planner; default OFF until #597 passes on the arm (e7e5 + the 6-pawn tour) and the executed-path clearance check is clear")
+ap.add_argument("--fast-budget", type=float, default=2.5, help="s of grasp search the fast mover gets per pick-and-place before the slow planner takes over")
 ap.add_argument("--ignore-colour", action="store_true", help="the read check ignores colour-only disagreements (12-08: a white pawn on g3 read black in the afternoon light); occupancy still counts")
 a = ap.parse_args()
 g = next(x for x in map(json.loads, open("ik_chess/games/world_championships.jsonl")) if x["id"] == a.game)
@@ -127,7 +130,7 @@ try:
             t0 = time.monotonic()
             row = dict(ply=ply, san=san, uci=mv.uci(), tries=tries)
             try:
-                rep = s.robot_move(board, mv)
+                rep = s.move_fast_first(board, mv, budget_s=a.fast_budget) if a.fast else s.robot_move(board, mv)
                 row.update(done=True, verified=rep.verified, note=rep.note, seconds=round(time.monotonic() - t0, 1))
                 print(f"PLY {ply} {san}: DONE in {row['seconds']} s (try {tries}); verified {rep.verified} {rep.note}", flush=True)
                 ans = ""

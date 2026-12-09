@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/real/tests/test_move_fast_first.py",
+ "mem": "150M",
+ "est": "1m"
+}
