@@ -31,7 +31,7 @@ def cut(m, *cs):
 def uni(*ms): return trimesh.boolean.union(list(ms), engine="manifold")
 
 PAN = 48.0; POST_X = -190.0; POST = 25.4; POST_FIT = 25.8           # post 1 in square steel tube, socket clearance 0.2 per side
-PLANK = (-227.0, 298.0); PLANK_HALF_Y = 75.0
+PLANK = (-227.0, 298.0); PLANK_HALF_Y = 76.2
 SLOTS = [(-105.2, -39.2), (203.0, 269.0)]                           # rev 5 tower slots (x ranges); y bands +y 22..60, -y -63..-19
 SLOT_Y = [(22.0, 60.0), (-63.0, -19.0)]
 EDGE_MIN = 16.0
@@ -111,12 +111,42 @@ def pi_box():
         cs.append(bx(-50, 50, H-4, H+1, z0, z0+2.2)); cs.append(bx(-50, 50, -1, 4, z0, z0+2.2))
     c = trimesh.creation.cylinder(radius=6.0, height=8, sections=32); c.apply_transform(RT(math.pi/2, [1, 0, 0])); c.apply_translation([-40, 2, 28]); cs.append(c)
     cs.append(bx(15, 55, -1, 5, 24, 32))
+    c2 = trimesh.creation.cylinder(radius=6.0, height=8, sections=32); c2.apply_transform(RT(math.pi/2, [1, 0, 0])); c2.apply_translation([40, H-2, 28]); cs.append(c2)   # rev 5d: 12 mm hole in the TOP wall for the leads to the DDR-60G-5 above the box
     return cut(m, *cs)
 def pi_box_lid():
     """Lid 126 x 106 x 3 for the open rear; 4 x M3 clearance at the corner posts, 5 vent slots.  Print flat."""
     W, H = BOX_W, BOX_H
     cs = [cyl(1.6, -1, 4, sx*(W/2-6.5), v, 16) for sx in (-1, 1) for v in (6.5, H-6.5)] + [bx(-45, 45, 20+k*15, 22.2+k*15, -1, 4) for k in range(5)]
     return cut(bx(-W/2, W/2, 0, H, 0, 3), *cs)
+
+# ------------------------------------------------------------------ 4b. DC converter mount (rev 5d): plate on the post's rear face above the Pi box, plus a printed TS35 DIN-rail section
+DC_W, DC_H, DC_T = 92.0, 60.0, 7.0         # plate across (platform y +-46), height (z), thickness
+DC_RAIL_L = 60.0
+def dc_plate():
+    """Mean Well DDR-60G-5 (52.5 x 90 x 54.5, DIN clip, 216 g) mount.  LOCAL frame as pi_box: X = across (platform y), Y = height (platform z up), Z = rearward from the plate's front face (0, on the post's rear face x = -202.7) to 7.
+    Plate 92 x 60 x 7.  4 tie slots 3.4 x 12 at X = +-38, Y = 12 and 48 (zip ties round the 25.4 post, outside the rail's footprint; the head and tail lie on the rear face beyond the rail ends at X +-30).
+    2 pilots 2.6 x 6 deep at X = +-22, Y = 30 for the rail's M3 x 8 screws (the owned M3 x 8 pack: crown 1.5 + 6.5 into the plate, the last 0.5 mm taps past the pilot, 0.5 mm skin kept on the front face; the head sits on the crown inside the hat; self-tapping into PLA).  The rail's centre line is Y = 30: with the plate bottom at z 210 the rail is at z 240 and the unit (90 tall) spans about z 195 to 285, 14 mm above the box top (z 181).
+    Print: front face DOWN (Z up), no supports."""
+    m = bx(-DC_W/2, DC_W/2, 0, DC_H, 0, DC_T)
+    cs = [bx(sx*38.0-1.7, sx*38.0+1.7, v-6, v+6, -1, DC_T+1) for sx in (-1, 1) for v in (12.0, 48.0)]
+    for sx in (-1, 1):
+        c = trimesh.creation.cylinder(radius=1.3, height=7.0, sections=16); c.apply_translation([sx*22.0, 30.0, DC_T-6.0+3.5]); cs.append(c)     # pilot 2.6, 6 deep from the rear face
+    return cut(m, *cs)
+def dc_rail():
+    """Printed TS35 x 7.5 DIN-rail section, 60 long (the unit's clip is about 25 wide: the unit is 52.5 wide and may overhang).  LOCAL frame: X = along the rail, Y = across (35 wide), Z = out of the crown (0 = crown face against the plate, up to 7.5 = the lips).
+    Hat profile: crown 27 wide x 1.5, walls 1.5, lips 4 wide x 1.0 at z 6.5..7.5 (the standard rail is 1.0 mm steel: the DDR's clip gap is made for that, so a print that is thicker than 1.0 at the lips will not snap on: print a 10 mm test length first).
+    2 M3 clearance 3.2 holes through the crown at X = +-22 (the head sits on the crown inside the hat: 7.5 - 1.5 = 6 mm of room).  Print: standing on one END (rail length along Z), no supports, 0.12 to 0.2 layers, 4 perimeters.  If it fails the test: a 60 mm cut of real TS35/7.5 rail (CHECK price) screws on at the same holes."""
+    cw, wt, lt = 27.0, 1.5, 1.0
+    prof = unary_union([sbox(-cw/2, 0, cw/2, 1.5), sbox(-cw/2, 0, -cw/2+wt, 7.5), sbox(cw/2-wt, 0, cw/2, 7.5), sbox(-17.5, 6.5, -cw/2+wt, 7.5), sbox(cw/2-wt, 6.5, 17.5, 7.5)])
+    pts = np.array(prof.exterior.coords)
+    m = trimesh.creation.extrude_polygon(prof, DC_RAIL_L)           # profile in (Y, Z), extruded along local z of the mesh = rail X
+    # extrude gives profile coords (u, v) = (Y, Zrail), depth along +z = rail X: remap to (X, Y, Z)
+    T = np.array([[0, 0, 1, -DC_RAIL_L/2], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1.0]])
+    m.apply_transform(T)
+    cs = []
+    for sx in (-1, 1):
+        c = trimesh.creation.cylinder(radius=1.6, height=4, sections=16); c.apply_translation([sx*22.0, 0, 0.75]); cs.append(c)
+    return cut(m, *cs)
 
 # ------------------------------------------------------------------ 5. idler spacers, local z 0 = plank underside, down = -z
 def idler_spacer():
@@ -141,7 +171,7 @@ def servo_cradle():
 
 from option_d_parts import end_stop
 PARTS = {"end_stop": end_stop, "belt_anchor_bar": belt_anchor_bar, "belt_anchor_cap": belt_anchor_cap, "mast_foot": mast_foot, "mast_head": mast_head, "pi_box": pi_box, "pi_box_lid": pi_box_lid,
-         "idler_spacer": idler_spacer, "servo_cradle": servo_cradle}
+         "idler_spacer": idler_spacer, "servo_cradle": servo_cradle, "dc_plate": dc_plate, "dc_rail": dc_rail}
 PLACE = {
  "end_stop": dict(qty=4, install="one per tube end on the end joist: table x 0..30 (rear) and 3018..3048 (front, same part turned 180 deg about z), tube y = 41 +- 0; z 0 = table top; 2 x #8 x 2-1/2 in through the counterbores at local (0, +-19); print base down, no supports", print_axes=(0, 1, 2)),
  "belt_anchor_bar": dict(qty=2, install="table frame: x from the table end; the front one rotated 180 deg about z (table x 3048 - x); z 0 = table top", print_axes=(0, 1, 2)),
@@ -151,6 +181,8 @@ PLACE = {
  "pi_box": dict(qty=1, install="front face on the post rear face (x = -202.7), bottom at z 75; local X = y, Y = z up, Z = rearward", print_axes=(0, 1, 2)),
  "pi_box_lid": dict(qty=1, install="rear opening", print_axes=(0, 1, 2)),
  "idler_spacer": dict(qty=4, install="idler axes at platform (126, 8) and (190, 8); local z 0 = plank underside (43.7 above the table)", print_axes=(0, 1, 2)),
+ "dc_plate": dict(qty=1, install="front face on the post rear face (x = -202.7), plate bottom at z 210; local X = y, Y = z up, Z = rearward; 4 zip ties round the post", print_axes=(0, 1, 2)),
+ "dc_rail": dict(qty=1, install="crown on the plate rear face (Z 7), centred X 0, Y 30; 2 x M3 x 8 at X +-22", print_axes=(1, 2, 0)),
  "servo_cradle": dict(qty=1, install="origin at platform (158, -5.1), z 0 = plank top", print_axes=(0, 1, 2)),
 }
 def insert_checks():

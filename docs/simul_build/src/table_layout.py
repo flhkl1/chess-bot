@@ -134,7 +134,7 @@ def brace_mitre(side="left", th=55, L=BRACE, margin=0.5, z_top_gap=0.25):
     off = round(H*math.tan(math.radians(th)), 2)
     return None if best is None else dict(cut_offset_in=off, short_edge_in=round(L - off, 2), lowest_z=best[0], far_x=best[1], far_z=best[2], clear_in=best[3], contact_len_in=round(H/math.cos(math.radians(th)), 2))
 # ------------------------------------------------------------------ checks added after audit 1 (the tests that would have caught B1, M1, M2)
-PLANK_MM = (525.0, 150.0)                                           # plank 525 x 150 (layout_10ft_D.json plank x0 -227 .. x1 298; section 5 step 1)
+PLANK_MM = (525.0, 152.4)                                          # plank 525 x 152.4 (geometry rev 8, 6 in rip; layout_10ft_D.json plank x0 -227 .. x1 298; section 5 step 1)
 PANEL_IN = (24.0, 24.0)                                             # the 2 x 2 ft plywood panel as sold (nominal)
 def plank_cut_ok(layout=None):
     """B1: the plank length must equal x1 - x0 from the layout file, and fit the panel with a 1/8 in kerf. Returns (length_mm, fits, rest_in)."""
@@ -177,17 +177,29 @@ HD_LINES = [("epoxy", 1, 5.98), ("spade bit", 1, 7.97), ("M5x40 screw 2pc", 4, 1
 SCREWS_25 = 32 + 8 + 4 + 20
 M3_SHIP = [("M3x8 25pk", 1, 8.30), ("M3x10 20pk", 1, 5.98), ("M3 lock nut 4pc", 1, 1.95)]       # Home Depot ship-to-store (taxed)
 ONLINE = [("bearings 2 x 20", 17.98), ("servo", 22.00), ("belt", 31.99)]                                     # before shipping
-POWER = [("12 V 29 A supply LRS-350-12", 32.00), ("14 AWG wire 15 ft", 15*2.25), ("XT60 x3", 3*2.95), ("2 x buck D24V50F5", 2*32.95)]   # read 12-08, carriage rev 5b (audit M7, M8); re-add here if carriage changes it
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import power_parts as PP                    # ONE source for the power parts (also read by hardware/simul_rail/tools/power_check.py); change prices THERE, nowhere else
+POWER = PP.POWER
 LEVEL = ("Stanley 48 in level (the flatness check, step 6, is REQUIRED: borrow one or buy)", 14.97)
 TRUCK = 19.00
 def whole_build():
     hd, hdtax, hdtot = store(HD_LINES)
     m3, m3tax, m3tot = store(M3_SHIP); lv, lvtax, lvtot = store([(LEVEL[0], 1, LEVEL[1])])
-    online = round(sum(p for _, p in ONLINE), 2); power = round(sum(p for _, p in POWER), 2)
+    online = round(sum(p for _, p in ONLINE), 2); power = PP.total()
     materials = round(hdtot + m3tot + online + power + TRUCK, 2)                       # materials and the truck, no tools
     total = round(materials + lvtot, 2)                                                 # plus the PRICED tool (the level); the other tools have no read price
     return dict(home_depot=(hd, hdtax, hdtot), m3_ship=(m3, m3tax, m3tot), level=(lv, lvtax, lvtot), online=online, power=power, truck=TRUCK, materials=materials, total=total,
                 optional=dict(board15=store([("2x4", 1, 3.65)])[2], tube3=store([("EMT", 1, 14.84)])[2]))
+
+def guide_matches(path="docs/SIMUL_BUILD_GUIDE.md"):
+    """The guide's power and whole-build numbers must equal power_parts / whole_build() (they were typed by hand and drifted twice).  Returns a list of mismatches."""
+    g = open(path).read(); w = whole_build(); bad = []
+    for label, val in (("power total", PP.total()), ("power total, low XT60", PP.total(True)), ("power without fuses", PP.without_fuses()), ("materials only", w["materials"]), ("materials plus tools", w["total"])):
+        if "$%.2f" % val not in g: bad.append("%s $%.2f not in the guide" % (label, val))
+    for stale in ("$140.50", "$510.18", "$493.64", "$139 to $141", "$123.16", "$124.51", "$17.21"):
+        if stale in g: bad.append("stale number %s still in the guide" % stale)
+    return bad
 
 def yaml_matches(path="docs/simul_table_parts.yaml"):
     """The parts yaml must agree with this script (audit 1 minor 9: the yaml went stale twice). Returns a list of mismatches."""
@@ -220,6 +232,8 @@ if __name__ == "__main__":
     for sd in ("left", "right"):
         print(f"mitred along brace, 55 deg, {sd}:", brace_mitre(sd, 55)); print(f"mitred across brace, 45 deg, {sd} (vertical leg face; no joist beside it, so margin ignored):", brace_mitre(sd, 45, margin=-999))
     print("plank cut (mm, fits the 2x2 ft panel, rest in):", plank_cut_ok())
+    try: print("guide mismatches:", guide_matches())
+    except FileNotFoundError: print("guide: run from the repo root")
     try: print("yaml mismatches:", yaml_matches())
     except FileNotFoundError: print("yaml: run from the repo root to check docs/simul_table_parts.yaml")
     print("screw bite (mm, need >= %.0f):" % SCREW_BITE_MIN, BITES)

@@ -1,4 +1,4 @@
-"""Power sheet arithmetic for the 10 ft simul table (guide section 6.5, carriage rev 5c, geometry rev 7).  stdlib only: python3 power_check.py
+"""Power sheet arithmetic for the 10 ft simul table (guide section 6.5, carriage rev 5d, geometry rev 7).  stdlib only: python3 power_check.py
 Prints: wire drop per load, the stall case against the supply's overload point, and a per-branch table (conductor, connector, fuse, what the fuse does and does not protect).
 Every input is an estimate unless the comment names a source.  DRAFT."""
 AWG14_MOHM_M = 8.29          # 14 AWG, 2.08 mm2, copper, 20 C (standard wire table; the ProtoSupplies listing gives no area or ampacity)
@@ -27,26 +27,41 @@ for name, rated, lo, hi in (("LRS-150-12", 12.5, 1.10, 1.40), ("LRS-350-12", 29.
 full = cases[3][1]
 print("full stall %.1f A: LRS-150-12 %s; LRS-350-12 %s (%.0f percent of rated)" % (full, "HICCUPS (rail collapses, Pi resets)" if full > 12.5 * 1.10 else "holds", "holds" if full < 29 * 1.10 else "HICCUPS", 100 * full / 29))
 print()
-# 5 V path, rev 5c: ONE Mean Well SD-50A-5 (5 V 10 A, 70 percent, 7 A in at full load; datasheet SD-50, read 12-08) for the Pi AND the hub
-SD_A, SD_EFF, V_OUT = 10.0, 0.70, 5.2
+# 5 V path, rev 5d: ONE Mean Well DDR-60G-5 (main's decision, 12-08).  Datasheet DDR-60 (read 12-08, page 1 and 3 and the unit's own label "5V 8.1A (9-18Vin), 5V 10.8A (18-36Vin)"):
+# input 9-36 V, output adjustable 4.5-5.5 V, efficiency 87.5 percent typ., 216 g; with an input of 18 V or less the load is derated to 75 percent (8.1 A) up to 50 C ambient (curve read), so at 12 V and 40 C it gives 8.1 A, NOT 10.8 A.
+# Fallback: SD-50A-5 (10 A, 70 percent, 100 percent load up to 40 C, 430 g).  Two Pololu D24V50F5 are the Pi 4 only fallback.
+CONV = {"DDR-60G-5": dict(amps=10.8 * 0.75, eff=0.875, kg=0.216, vmin=9.0), "SD-50A-5": dict(amps=10.0, eff=0.70, kg=0.43, vmin=9.2)}
+V_OUT = 5.2
 PI5_W = 5.0 * 5.1                  # Pi 5 at its 5 A supply rating
 HUB_A = HUB_W / 5.0
 R_PIG = 1.2 * 13.2e-3              # 1.2 m round trip of 16 AWG (13.2 mOhm per m)
 v_box_hot = V_SUPPLY - cases[3][1] * R_LOOP * HOT - CONN_V
-print("5 V path, ONE SD-50A-5 (rating %.0f A, input 9.2 to 18 V, set to %.1f V); box at %.1f V in the hot full stall (min input 9.2 V: margin %.1f V)" % (SD_A, V_OUT, v_box_hot, v_box_hot - 9.2))
-print("%-8s %8s %8s %9s %9s %10s %9s %9s %s" % ("Pi", "load A", "of 10 A", "rating/ld", "12 V in A", "at 10.3 V", "heat W", "Pi sees V", "F4 10 A"))
-for name, pw in (("Pi 4", PI_W), ("Pi 5", PI5_W)):
-    a5 = (pw + HUB_W) / 5.1 if name == "Pi 4" else (pw + HUB_W) / 5.1
-    p_out = pw + HUB_W
-    p_in = p_out / SD_EFF
-    drop = (pw / 5.1) * R_PIG
-    print("%-8s %8.1f %7.0f%% %9.2f %9.1f %10.1f %9.1f %9.2f %.0f%% of F4" % (name, a5, 100 * a5 / SD_A, SD_A / a5, p_in / 12, p_in / 10.3, p_in - p_out, V_OUT - drop, 100 * p_in / 12 / 10))
-print("  (Pi 4 worst: Pi 15.3 W + hub 10.5 W = 5.1 A at 5.1 V; Pi 5 worst: Pi 25.5 W + hub 10.5 W = 7.1 A.  A 30 percent margin = rating >= 1.3 x load = %.1f A.)" % (1.3 * (PI5_W + HUB_W) / 5.1))
+for cname, cv in CONV.items():
+    print("5 V path, ONE %s (usable %.1f A at 12 V in and 40 C, %.1f percent, %.0f g, min input %.1f V), set to %.1f V; box at %.1f V in the hot full stall (margin %.1f V)" % (cname, cv["amps"], 100 * cv["eff"], 1000 * cv["kg"], cv["vmin"], V_OUT, v_box_hot, v_box_hot - cv["vmin"]))
+    print("  %-6s %7s %8s %10s %10s %10s %8s %10s %s" % ("Pi", "load A", "of usable", "rating/ld", "12 V in A", "at 10.3 V", "heat W", "Pi sees V", "margin rule (rating >= 1.3 x load)"))
+    for name, pw in (("Pi 4", PI_W), ("Pi 5", PI5_W)):
+        p_out = pw + HUB_W; a5 = p_out / 5.1; p_in = p_out / cv["eff"]; drop = (pw / 5.1) * R_PIG
+        print("  %-6s %7.1f %7.0f%% %10.2f %10.1f %10.1f %8.1f %10.2f %s" % (name, a5, 100 * a5 / cv["amps"], cv["amps"] / a5, p_in / 12, p_in / 10.3, p_in - p_out, V_OUT - drop, "PASS" if cv["amps"] >= 1.3 * a5 else "FAIL (needs %.1f A)" % (1.3 * a5)))
+print("  (Pi 4 worst: Pi 15.3 W + hub 10.5 W = 5.1 A at 5.1 V; Pi 5 worst: Pi 25.5 W + hub 10.5 W = 7.1 A: both are the supply RATINGS, a real Pi 5 with a hub of 4 cameras is lower.)")
 print("  Fallback, two Pololu D24V50F5 (5 A each): Pi 4 case Pi 3.0 A = 60 percent, hub %.1f A = %.0f percent; a Pi 5 alone is 5.0 A = 100 percent of one part (does NOT work)." % (HUB_A, 100 * HUB_A / 5))
+# mast with the converter assembly (guide section 6 item 4): first mode of a cantilever, a point mass m at height a above the foot counts as m * (1.5 (a/L)^2 - 0.5 (a/L)^3)^2 at the tip
+import math
+L_M, a_conv, m_conv = 0.635, (240 - 62) / 1000.0, 0.216 + 0.045 + 0.025        # unit + printed plate and rail (about 45 g, estimate) + 4 ties and 2 screws and leads (25 g)
+tipfac = (1.5 * (a_conv / L_M) ** 2 - 0.5 * (a_conv / L_M) ** 3) ** 2
+m_eff0 = 0.40 + 0.25 + 0.236 * 0.77
+E_, I_ = 200e9, (25.4 ** 4 - (25.4 - 2 * 1.214) ** 4) / 12 * 1e-12
+c_beam = L_M ** 3 / (3 * E_ * I_); c_foot = L_M ** 2 / min(2 * 0.6e6 * (0.082 / 2) ** 2 * 2, 4 * 0.6e6 * 0.045 ** 2)
+f0 = math.sqrt(1 / ((c_beam + c_foot) * m_eff0)) / (2 * math.pi); f1 = math.sqrt(1 / ((c_beam + c_foot) * (m_eff0 + m_conv * tipfac))) / (2 * math.pi)
+print("mast first mode with the converter assembly (%.0f g at z 240, tip-equivalent %.4f kg): %.2f Hz without, %.2f Hz with (pass 10 Hz; estimate, foot compliance assumed)" % (1000 * m_conv, m_conv * tipfac, f0, f1))
+print("roll: the assembly sits at platform y = 0, so it adds no roll moment about the rail line; it adds %.0f g of dead load on the trucks" % (1000 * m_conv))
+import pathlib, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "docs" / "simul_build" / "src"))
+import power_parts as PP
+print("power parts (ONE source, docs/simul_build/src/power_parts.py): total $%.2f ($%.2f with the cheaper XT60 estimate); without fuses $%.2f" % (PP.total(), PP.total(True), PP.without_fuses()))
 print()
 print("Branch table (rating source in the guide, section 6 item 5):")
 for r in (("trunk", "14 AWG pair 4.57 m + 2 x XT60 (30 A cont.)", "F1 20 A at the supply end", "hard short in the trunk only; it cannot trip on the %.0f A stall" % full),
           ("arm", "16 AWG lead 0.3 m -> bus board SCREW terminal (rating CHECK; the barrel jack is not used)", "F2 7.5 A", "a full stall (16.2 A, 216 percent) opens it in seconds; a 2 to 3 servo stall (5.4 to 8.1 A) does not"),
           ("servo 7", "18 AWG lead -> its own board -> 3-pin cable (contact rating CHECK, about 2 to 3 A)", "F3 5 A", "clears a short; the servo's Torque_Limit 600 and overload latch keep it at 1.7 A"),
-          ("Pi + hub", "16 AWG lead -> SD-50A-5 (7 A in at full 10 A out)", "F4 10 A", "short in the converter or leads (it cannot trip at the converter's own 105 to 150 percent hiccup)")):
+          ("Pi + hub", "16 AWG lead -> DDR-60G-5 (about 4 A in at its 8.1 A usable output and 10.3 V in)", "F4 7.5 A", "short in the converter or leads; 53 percent of F4 at the Pi 5 worst case")):
     print("  %-9s %-95s %-26s %s" % r)

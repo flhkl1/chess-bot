@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 cands = [sys.argv[1] if len(sys.argv) > 1 else "", os.environ.get("LAYOUT", ""), os.path.join(HERE, "..", "..", "..", "hardware", "simul_rail", "layout_10ft_D.json")]
 path = next(p for p in cands if p and os.path.exists(p))
 L = json.load(open(path)); P = L["platform"]; T = L["travel"]
-LABEL_REV = 7
+LABEL_REV = 9
 bad = []
 def eq(name, a, b, tol=1e-6):
     ok = all(abs(x - y) <= tol for x, y in zip(a, b)) if isinstance(a, (tuple, list)) else abs(a - b) <= tol

@@ -111,7 +111,7 @@
    56.0
   ],
   "watertight": true,
-  "volume_cm3": 122.68,
+  "volume_cm3": 122.43,
   "qty": 1,
   "fits": {
    "X1C": true,
@@ -179,13 +179,53 @@
   },
   "install": "origin at platform (158, -5.1), z 0 = plank top"
  },
+ "dc_plate": {
+  "extent_mm": [
+   92.0,
+   60.0,
+   7.0
+  ],
+  "extent_print_mm": [
+   92.0,
+   60.0,
+   7.0
+  ],
+  "watertight": true,
+  "volume_cm3": 37.44,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "front face on the post rear face (x = -202.7), plate bottom at z 210; local X = y, Y = z up, Z = rearward; 4 zip ties round the post"
+ },
+ "dc_rail": {
+  "extent_mm": [
+   60.0,
+   35.0,
+   7.5
+  ],
+  "extent_print_mm": [
+   35.0,
+   7.5,
+   60.0
+  ],
+  "watertight": true,
+  "volume_cm3": 3.97,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "crown on the plate rear face (Z 7), centred X 0, Y 30; 2 x M3 x 8 at X +-22"
+ },
  "option_d_parts_regenerated_2026-12-08": "truck, tube_saddle and pulley60_hub regenerate bit-identical to the stored stl_d files. end_stop is CHANGED in rev 5 (carriage, 12-08): through holes r 2.4 at (0, +-19) with 9.4 counterbores from the top (floor z 14); it is open-topped (bore r 11.9 breaks through its 32 mm top).",
  "insert_edge_distance_mm_min": {
   "mast_foot": 20.0,
   "idler_A_B": 19.1,
   "servo_cradle_M4": 21.0,
   "base_rear": 16.0,
-  "base_front": 35.0
+  "base_front": 36.2
  },
  "rule_mm": 16.0
 }

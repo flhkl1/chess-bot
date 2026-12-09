@@ -1,7 +1,7 @@
 """Carriage layout check for the 10 ft simul table (option D, plank layout rev 5: arm faces +x, drive in FRONT of the base). DRAFT, ESTIMATES, nothing built.
 
 Prints every position used on sheets B1, B2, C and D, the travel limits, and the clearance table at BOTH travel limits.
-Platform frame: x along the rail, origin at the plank centre (plank 525 x 150, x -227..298), y across, arm pan axis at x = +48 (a design choice, free in [-32, +49]).
+Platform frame: x along the rail, origin at the plank centre (plank 525 x 152.4, x -227..298), y across, arm pan axis at x = +48 (a design choice, free in [-32, +49]).
 Orientation (rev 4): the arm points along +x at shoulder_pan = 0 (so101_long.xml: shoulder body x +38.8 mm, flipped 180 deg about y, arm extends toward base +x).
 Table frame: x_table = c + x, c = platform centre.  Pure stdlib.  python3 carriage_layout.py
 
@@ -18,7 +18,7 @@ PAN = 48.0                      # pan axis, platform frame
 TOP_L = 3048.0                  # table top
 STOP = 30.0                     # end stop length on the tube (D, S7 7.1)
 TUBE_Y = 41.0
-PLANK_X = (-227.0, 298.0)         # rev 5: 525 x 150 plank, NOT centred on the frame origin (frame origin = pan axis - 48, the reach scans' carriage reference)
+PLANK_X = (-227.0, 298.0)         # rev 5: 525 x 152.4 plank (6 in rip, geometry rev 8), NOT centred on the frame origin (frame origin = pan axis - 48, the reach scans' carriage reference)
 LUGS = [(PAN + 30.8, 40.0), (PAN + 30.8, -40.0), (PAN - 71.2, 35.0), (PAN - 71.2, -35.0)]   # (78.8, +-40) front pair, (-23.2, +-35) rear pair
 BOSS_R = 9.0
 BASE_X = (PAN - 61.2, PAN + 25.8)                         # stock base -13.2 .. 73.8 (rear 61.2 behind the axis, front 25.8 ahead: base_plate.png / draw_base_plate.py)
@@ -93,7 +93,7 @@ def main():
     print("belt length ~ %.0f mm clamp to clamp + 2 x 100 tail + S-bend extra ~ 80 (5 m belt is enough)" % (a_f - a_r))
     # roll stiffness, D's model: trucks 4 x 0.53 N/um x 0.041^2 in series with the plank torsion of two sections
     k_tr = 4 * 0.53e6 * 0.041 ** 2
-    GJ = 169.0                                           # 0.307 x 150 x 18.3^3 mm4 x G 0.6 GPa (G assumed, as D)
+    GJ = 172.0                                           # 0.307 x 152.4 x 18.3^3 mm4 x G 0.6 GPa (G assumed, as D)
     xs_r = min(l[0] for l in LUGS) - L["rear_c"]
     xs_f = L["front_c"] - max(l[0] for l in LUGS)
     k_pl = GJ / (xs_r / 1000.0) + GJ / (xs_f / 1000.0)
