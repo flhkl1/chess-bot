@@ -914,6 +914,16 @@ def replan_descent(tw, board: chess.Board, mv: chess.Move, q_hover, where, aim=N
 # ---- #598: fast stand-ins for what the closed loop asks the slow planner for (jog, hover over a point, leave / go home) ----------------------
 
 
+def _ends_at(tw, plan):
+    """Leave the twin's servo model at the plan's last pose, as a slow plan does (its simulation ends there): the closed loop's next calls
+    (orient_clear, place_options, the next jog) read the twin's own state. -> plan."""
+    try:
+        tw.srv.set_pose(np.asarray(plan.traj[-1], float))
+    except AttributeError:       # a fake twin without a servo model
+        pass
+    return plan
+
+
 def jog(tw, q_start, target_xyz, tilt=0.0, yaw=None, speed=0.15, board=None, where=None, ignore=()) -> Plan:
     """Twin.plan_tcp_jog without the servo simulation: a straight Cartesian move of the TCP to target_xyz (scene frame, m) at jaw tilt `tilt` (deg)
     and heading `yaw` (default: the one it stands at). The slow jog's own IK points, the joint polyline timed like the servo model's follow() (constant
@@ -956,7 +966,7 @@ def jog(tw, q_start, target_xyz, tilt=0.0, yaw=None, speed=0.15, board=None, whe
             raise FastPlanError(f"jog: {worst[1] * 1000:.1f} mm from something at tick {worst[0]} ({(worst[3] or (0, 0, '?', '?'))[2]} / {(worst[3] or (0, 0, '?', '?'))[3]})")
     p = Plan("fast jog", rows, DT)
     p.plan_s = time.time() - t0
-    return p
+    return _ends_at(tw, p)
 
 
 def hover_at(tw, board: chess.Board, xy, z, q_start, where=None, ignore=(), budget_s=None) -> Plan:
@@ -991,20 +1001,20 @@ def hover_at(tw, board: chess.Board, xy, z, q_start, where=None, ignore=(), budg
                 continue
             pl = Plan("fast hover", np.vstack([q0[None], rows]), DT)
             pl.plan_s = time.time() - t0
-            return pl
+            return _ends_at(tw, pl)
     raise FastPlanError("hover: no heading and tilt reaches it clear: " + "; ".join(why[-3:]))
 
 
 def leave_home(tw, board: chess.Board, q_home, q_ready=None) -> Plan:
     """The parked arm to the ready pose by one checked joint-space move (Twin.plan_leave_home without the simulation). The stock rest pose is kept
     (nothing here changes the pan). -> Plan or FastPlanError."""
-    return transit(tw, board, q_home, tw.ready_q() if q_ready is None else q_ready)
+    return _ends_at(tw, transit(tw, board, q_home, tw.ready_q() if q_ready is None else q_ready))
 
 
 def go_home(tw, board: chess.Board, q_now, q_home) -> Plan:
     """From wherever the arm stands to the parking pose: straight up the column first when the jaw is down among the pieces, then one checked
     joint-space move (escape). -> Plan or FastPlanError."""
-    return escape(tw, board, q_now, q_home)
+    return _ends_at(tw, escape(tw, board, q_now, q_home))
 
 
 def use_fast_planners(tw, budget_s=2.5, stats=None):
