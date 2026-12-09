@@ -13,6 +13,7 @@ peak joint speed stays under the rig's cap, so retime() never stretches the move
 Replayer's stall-mode grasp check, droop trims and place trim read, so the real run keeps every safety layer of the slow path."""
 from __future__ import annotations
 
+import contextlib
 import time
 
 import chess
@@ -178,24 +179,28 @@ def plan(tw, board: chess.Board, mv: chess.Move, q0, cfg=None, tray_idx=None, ca
     if q_end is not None:
         band.take([float(np.asarray(q_end, float)[4])])     # the plan ends there: its roll is part of the plan's band
     traj, kinds, ckpts = [np.asarray(q0, float).copy()], ["move"], []
-    moved = []
-    for k, (src, dst, name) in enumerate(jobs):
-        part = _plan_job(tw, L, traj[-1], src, dst, name, band, moved, joint_start=(k == 0 and _far(tw, q0)))
-        if part is None:
-            raise FastPlanError(f"no fast plan for {src} -> {dst if isinstance(dst, str) else 'the tray'}: " + "; ".join(WHY))
-        q_, k_, c_ = part
-        band.take(np.asarray(q_)[:, 4])
-        base = len(traj)
-        traj += list(q_)
-        kinds += k_
-        ckpts += [(base + i, h, lab) for i, h, lab in c_]
-        moved.append(name)
-    if q_end is not None:
-        rows, why = _to_pose(tw, traj[-1], np.asarray(q_end, float), tuple(moved))
-        if rows is None:
-            raise FastPlanError(f"no clear way back to rest after {mv.uci()}: {why}")
-        traj += list(rows)
-        kinds += ["move"] * len(rows)
+    tw._moved = {}                                          # name -> (x, y, z): where the pieces the jobs so far moved stand NOW (#581)
+    try:
+        with _moved_at(tw):
+            for k, (src, dst, name) in enumerate(jobs):
+                part = _plan_job(tw, L, traj[-1], src, dst, name, band, (), joint_start=(k == 0 and _far(tw, q0)))
+                if part is None:
+                    raise FastPlanError(f"no fast plan for {src} -> {dst if isinstance(dst, str) else 'the tray'}: " + "; ".join(WHY))
+                q_, k_, c_ = part
+                band.take(np.asarray(q_)[:, 4])
+                base = len(traj)
+                traj += list(q_)
+                kinds += k_
+                ckpts += [(base + i, h, lab) for i, h, lab in c_]
+                tw._moved[name] = _landing(tw, L, dst)      # the later jobs and the way home check it THERE, not on the square the twin still has it on
+            if q_end is not None:
+                rows, why = _to_pose(tw, traj[-1], np.asarray(q_end, float))
+                if rows is None:
+                    raise FastPlanError(f"no clear way back to rest after {mv.uci()}: {why}")
+                traj += list(rows)
+                kinds += ["move"] * len(rows)
+    finally:
+        tw._moved = {}
     traj = np.array(traj)
     if band.width is not None and np.ptp(traj[:, 4]) > band.width + np.radians(ROLL_SPARE_DEG - 1.0):
         raise FastPlanError(f"the wrist roll travels {np.degrees(np.ptp(traj[:, 4])):.0f} deg between the waypoints (the cable allows {rr:.0f})")
@@ -204,6 +209,39 @@ def plan(tw, board: chess.Board, mv: chess.Move, q0, cfg=None, tray_idx=None, ca
     if cap_s is not None and (p.plan_s if cap_plan_time else 0.0) + p.duration_s > cap_s:     # a plan made before the game: only its motion counts
         raise FastPlanError(f"over the {cap_s:.0f} s cap: planned in {p.plan_s:.1f} s, moves for {p.duration_s:.1f} s")
     return p
+
+
+def _landing(tw, L, dst):
+    """(x, y, z) of the piece's body origin once a job has put it on `dst` (a square name, or ("tray", slot xyz)): the twin's put()."""
+    if isinstance(dst, tuple):
+        xyz = np.asarray(dst[1], float)
+    else:
+        xy = np.asarray((getattr(tw, "_aim", None) or (lambda p: np.asarray(p, float)))(L.square_xy(dst)), float)
+        xyz = np.r_[xy[:2], float(L.top_at(xy))]
+    return (float(xyz[0]), float(xyz[1]), float(xyz[2]) + 0.0005)
+
+
+@contextlib.contextmanager
+def _moved_at(tw):
+    """While the jobs of one plan are planned, the twin's clearance sees the pieces in tw._moved at their NEW poses. The twin's world is not
+    touched: the poses are written into the clearance object's own MuJoCo data, right after its _sync (instance-level, undone on exit). The
+    piece of the job being planned is still passed in `ign` (it rides in the jaw, or the open jaw stands around it); the pieces of the jobs
+    before it are real obstacles now (#581: the rook leg of e1g1 went 11.8 mm into the king on g1)."""
+    cl = tw.mo.cl
+    orig = cl._sync
+
+    def sync(pd):
+        sg = orig(pd)
+        for n, (x, y, z) in tw._moved.items():
+            a = tw.w.qadr[n]
+            pd.qpos[a:a + 3] = (x, y, z)
+        return sg
+
+    cl._sync = sync
+    try:
+        yield
+    finally:
+        del cl._sync
 
 
 ROLL_SPARE_DEG = 10.0    # of the cable's roll range per plan (max_roll_range_deg) kept for the splines' overshoot
@@ -501,7 +539,8 @@ def _by_room(tw, c, name, r_up, yaw_board, heads):
     """`heads` (deg) re-ordered by the room the neighbours leave the two fingers (the fixed one PUSH_MARGIN off the piece, the moving one
     open by the widest OPEN_EXTRAS), the most room first; the order given breaks ties (2 mm bins). A crowded back rank needs the
     diagonals (38.5 mm to a neighbour, 27.25 mm along a file or a rank); trying them first saves the twin's search most of its time."""
-    nb = [np.asarray(tw._offsets.get(sq, tw.L.square_xy(sq)), float) for sq, n in tw.player.sq2name.items() if n != name]
+    moved = getattr(tw, "_moved", {})                                  # the pieces earlier jobs moved stand at their new poses (#581)
+    nb = [np.asarray(moved[n][:2] if n in moved else tw._offsets.get(sq, tw.L.square_xy(sq)), float) for sq, n in tw.player.sq2name.items() if n != name]
     nb = [p for p in nb if np.linalg.norm(p - c) < 0.06]
     if not nb:
         return list(heads)
