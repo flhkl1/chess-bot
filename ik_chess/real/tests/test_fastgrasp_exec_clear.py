@@ -35,3 +35,15 @@ def test_e7e5_executed_path_keeps_clear_of_the_king_on_e8(tmp_path, variant):
     assert c["planned_mm"] > 0.0, f"the PLANNED path touches something: {c}"
     assert c["executed_mm"] >= 0.0, (f"the EXECUTED path goes {c['executed_mm']} mm (planned {c['planned_mm']}) at the lift-off: "
                                       f"{rec['worst_executed_nonflat']}; peak lag {rec['peak_lag_deg']} deg")
+
+
+@pytest.mark.xfail(strict=True, reason="#597: e1g1's rook leg: the wrist camera housing goes 3.7 mm into the king on g1 and the gripper 3.7 mm (planned +6.3 / +4.3 mm). The planner counts "
+                   "the housing only inside 2 mm (HOUSING_VETO) with no margin; the clamp's lag eats the planned margin")
+def test_e1g1_executed_path_keeps_the_camera_housing_and_the_gripper_clear_of_the_king():
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        rec = _run(Path(d), "e1g1", "on")
+    assert "refused" not in rec, rec.get("refused")
+    c = rec["clearance_mm"]
+    assert c["housing"]["planned_mm"] > 0.0 and c["nonflat"]["planned_mm"] > 0.0, f"the PLANNED path touches something: {c}"
+    assert c["housing"]["executed_mm"] >= 0.0 and c["nonflat"]["executed_mm"] >= 0.0, f"the EXECUTED path: {c}; peak lag {rec['peak_lag_deg']} deg"

@@ -176,10 +176,19 @@ def _run_one(uci, fen, variant):
     exec_s = clock[0] - t_ex
 
     cl = tw.mo.cl
+    last_h = [(1.0, None)]
+    orig_mount = cl._mount_dist
+
+    def rec_mount(pd, B):                       # the planner lets the camera housing veto only inside 2 mm; here its distance is recorded at every tick
+        r = orig_mount(pd, B)
+        last_h[0] = r
+        return r
+
+    cl._mount_dist = rec_mount
 
     def worst(rows_q, ticks, b, label):
         """min clearance over the given joint poses -> dict: non-flat min (m, tick, pair), flat (board / floor) min."""
-        best = dict(nonflat=(9.0, None, None), flat=(9.0, None, None))
+        best = dict(nonflat=(9.0, None, None), flat=(9.0, None, None), housing=(9.0, None, None))
         for q, k in zip(rows_q, ticks):
             kind = b["kinds"][k]
             if b["held"] is not None and kind == "carry":
@@ -187,6 +196,9 @@ def _run_one(uci, fen, variant):
             else:
                 d, who = cl.min_dist(q, ignore=b["ign"], detail=True)
             flat = who is not None and any(x in ("board", "floor") for x in (who[2], who[3]))
+            hd, hw = last_h[0]                                  # the wrist camera housing + bracket, whether or not it is the closest part
+            if hd < best["housing"][0]:
+                best["housing"] = (float(hd), int(k), None if hw is None else [str(x) for x in hw[:2]])
             key = "flat" if flat else "nonflat"
             if d < best[key][0]:
                 best[key] = (float(d), int(k), None if who is None else [str(x) for x in who[2:4]])
@@ -208,7 +220,7 @@ def _run_one(uci, fen, variant):
     for i, qm, q in samples:
         lag = np.maximum(lag, np.abs(qm[:5] - q[:5]))
     mins = {}
-    for key in ("nonflat", "flat"):
+    for key in ("nonflat", "flat", "housing"):
         pv = [blk["planned"][key][0] for blk in out_blocks]
         ev = [blk["executed"][key][0] for blk in out_blocks if blk["executed"]]
         mins[key] = dict(planned_mm=round(1000 * min(pv), 2) if pv else None, executed_mm=round(1000 * min(ev), 2) if ev else None)
