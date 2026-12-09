@@ -24,8 +24,8 @@ BOARD_C = [B0 + BOARD / 2 + i * (BOARD + GAP) for i in range(NB)]   # 567, 1205,
 NEAR = 75.0                                     # D: boards' near edge 75 mm from the rail line
 SQ, BORDER = 57.0, (BOARD - 8 * 57.0) / 2       # 20 in board with 57 mm squares: border 26 mm (derived; SIMUL_TABLE_BUILD sec 2: margin +26.6 at the outer edge)
 STOP = 30.0; TRUCK_HALF = 107.0                  # D / S7: stop 30 mm in; truck half length 107
-TRUCK_XS = (-140.0, 166.2)                       # rev 3 (carriage_layout.py): trucks straddle the arm base; towers must not be under it
-LIM_LO, LIM_HI = 202.0, 2819.8                   # rev 3: platform-centre travel 202 to 2819.8 (S7 / D rev 2 said 137 to 2911 with trucks at +-75)
+TRUCK_XS = (-72.2, 236.0)                       # rev 5 (carriage_layout.py): trucks straddle the arm base; towers must not be under it
+LIM_HI = 2750.0; LIM_LO = 134.2                   # rev 5: platform-centre travel 134.2 to 2750.0 (S7 / D rev 2 said 137 to 2911 with trucks at +-75)
 PLANK_L, PLANK_W = 450.0, 150.0                 # D: plank 450 x 150 (S7 7.2: 17-3/4 x 6 in)
 TRUCK_X = 75.0                                   # D: trucks at x = +-75
 PAN_OFF = 48.0                                   # layout_Bwood_lean.json carriage.pan_axis_in_plate_x / #345: pan axis 48 mm ahead of the platform centre (NOT measured)

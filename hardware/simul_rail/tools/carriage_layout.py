@@ -1,11 +1,13 @@
-"""Carriage layout check for the 10 ft simul table (option D, plank layout rev 3). DRAFT, ESTIMATES, nothing built.
+"""Carriage layout check for the 10 ft simul table (option D, plank layout rev 5: arm faces +x, drive in FRONT of the base). DRAFT, ESTIMATES, nothing built.
 
 Prints every position used on sheets B1, B2, C and D, the travel limits, and the clearance table at BOTH travel limits.
-Platform frame: x along the rail, origin at the plank centre (plank 450 x 150), y across, arm pan axis at x = +48 (NOT measured).
+Platform frame: x along the rail, origin at the plank centre (plank 450 x 150), y across, arm pan axis at x = +48 (a design choice, free in [-32, +49]).
+Orientation (rev 4): the arm points along +x at shoulder_pan = 0 (so101_long.xml: shoulder body x +38.8 mm, flipped 180 deg about y, arm extends toward base +x).
 Table frame: x_table = c + x, c = platform centre.  Pure stdlib.  python3 carriage_layout.py
 
 Sources of the fixed numbers (all read from the repo, none measured):
-  lugs (17.2, +-40) and (119.2, +-35): build_rail_parts.py:148, option_c_plan.py:29, base_frame_spec.json (pan axis x = 48)
+  lugs from base_frame_spec.json (stl x,z): pair z = 76 is 30.8 mm AHEAD of the pan axis (z 45.2), y +-40; pair z = -26 is 71.2 mm BEHIND it, y +-35.
+  (rev 3 had them mirrored: front pair at x = 17.2, i.e. the arm facing -x, toward the mast: corrected in rev 4)
   base 110.6 x 87 mm (base_plate.png), frame wall 5 mm + 0.3 clearance, lug boss R 9 (build_base_frame.py)
   truck 64 long, tower y +-17 about the tube axis (z 12 to 41 above the axis), inner face 7 mm from y = 0 (option_d_parts.py)
   spring-post keep-out r = 79.6 mm round the pan axis (base_plate.png: 'keep it clear')
@@ -16,16 +18,17 @@ PAN = 48.0                      # pan axis, platform frame
 TOP_L = 3048.0                  # table top
 STOP = 30.0                     # end stop length on the tube (D, S7 7.1)
 TUBE_Y = 41.0
-PLANK_X = (-225.0, 225.0)
-LUGS = [(17.2, 40.0), (17.2, -40.0), (119.2, 35.0), (119.2, -35.0)]
+PLANK_X = (-227.0, 298.0)         # rev 5: 525 x 150 plank, NOT centred on the frame origin (frame origin = pan axis - 48, the reach scans' carriage reference)
+LUGS = [(PAN + 30.8, 40.0), (PAN + 30.8, -40.0), (PAN - 71.2, 35.0), (PAN - 71.2, -35.0)]   # (78.8, +-40) front pair, (-23.2, +-35) rear pair
 BOSS_R = 9.0
-BASE_X = (PAN - (71.0 - 45.2), PAN + (45.2 + 16.0))     # stock base 22.2 .. 109.2 (front z 71, rear z -16 of the base STL, pan z 45.2)
+BASE_X = (PAN - 61.2, PAN + 25.8)                         # stock base -13.2 .. 73.8 (rear 61.2 behind the axis, front 25.8 ahead: base_plate.png / draw_base_plate.py)
 BASE_Y = 55.3
 FRAME_X = (BASE_X[0] - 5.3, BASE_X[1] + 5.3)            # printed capture frame wall 5 + clearance 0.3
 BOSS_X = (min(l[0] for l in LUGS) - BOSS_R, max(l[0] for l in LUGS) + BOSS_R)   # 8.2 .. 128.2
 KEEPOUT_R = 79.6
 TRUCK_L = 64.0
 SLOT_L = 66.0
+EDGE_MIN = 16.0                 # insert to slot edge (my rule)
 GAP = 6.0                       # my margin between a tower and a boss, or an idler and a tower face
 CRADLE = (60.0, 38.0)           # servo_cradle.stl x, y (placeholder pattern)
 CRADLE_Y = (-24.0, 14.0)        # C: cradle y range, servo output axis at y = -5
@@ -36,12 +39,12 @@ IDLER_DX, IDLER_DY, IDLER_R = 32.0, 8.0, 8.0            # idlers at (px -+ 32, +
 
 
 def layout():
-    px = PAN - KEEPOUT_R - CRADLE[0] / 2                  # cradle near edge exactly on the keep-out circle (y = 0 point)
-    px = math.floor(px)                                   # -62
+    """Rev 5: drive IN FRONT of the base (arm faces +x). Rear truck right behind the base, front truck beyond the idlers."""
+    px = math.ceil(PAN + KEEPOUT_R + CRADLE[0] / 2)       # cradle near edge just outside the keep-out circle -> 158
     idlerA, idlerB = px - IDLER_DX, px + IDLER_DX
-    rear_face = idlerA - IDLER_R - GAP                    # rear truck front face
+    rear_face = min(BOSS_X[0] - GAP - 2.0, min(l[0] for l in LUGS) - EDGE_MIN - (SLOT_L - TRUCK_L) / 2)   # tower face: 8 mm from the boss and slot edge 16 mm from the rear lug insert
     rear_c = rear_face - TRUCK_L / 2
-    front_face = BOSS_X[1] + GAP
+    front_face = idlerB + IDLER_R + GAP
     front_c = front_face + TRUCK_L / 2
     return dict(px=px, idlerA=idlerA, idlerB=idlerB, rear_c=rear_c, front_c=front_c,
                 ext_back=rear_c - TRUCK_L / 2, ext_front=front_c + TRUCK_L / 2)
@@ -65,9 +68,10 @@ def main():
     print("symmetric half-range about table centre: %.0f (D rev 2: 1339)" % min(mid - (c_min + PAN), c_max + PAN - mid))
     # clearances (all must be >= 0; margin chosen above)
     rows = []
-    rows.append(("rear tower front face to idler A left edge", (L["idlerA"] - IDLER_R) - (L["rear_c"] + TRUCK_L / 2)))
-    rows.append(("front tower rear face to boss edge", (L["front_c"] - TRUCK_L / 2) - BOSS_X[1]))
-    dist = PAN - (L["px"] + CRADLE[0] / 2)
+    rows.append(("rear tower front face to boss edge (8 wanted)", BOSS_X[0] - (L["rear_c"] + TRUCK_L / 2)))
+    rows.append(("idler B right edge to front tower rear face (6 wanted)", (L["front_c"] - TRUCK_L / 2) - (L["idlerB"] + IDLER_R)))
+    rows.append(("rear lug insert to rear slot edge, minus 16 mm rule", (min(x[0] for x in LUGS)) - (L["rear_c"] + SLOT_L / 2) - EDGE_MIN))
+    dist = (L["px"] - CRADLE[0] / 2) - PAN
     rows.append(("cradle near edge to pan axis minus keep-out r 79.6", dist - KEEPOUT_R))
     rows.append(("pulley flange (y %.1f + %.0f) to tube inner edge (29.3)" % (PULLEY_Y, PULLEY_R_FL), (TUBE_Y - 11.7) - (PULLEY_Y + PULLEY_R_FL) if PULLEY_Y > 0 else (TUBE_Y - 11.7) - (-PULLEY_Y + PULLEY_R_FL)))
     rows.append(("pulley flange (y min) to tube inner edge", (TUBE_Y - 11.7) - (abs(PULLEY_Y - PULLEY_R_FL))))
@@ -90,8 +94,8 @@ def main():
     # roll stiffness, D's model: trucks 4 x 0.53 N/um x 0.041^2 in series with the plank torsion of two sections
     k_tr = 4 * 0.53e6 * 0.041 ** 2
     GJ = 169.0                                           # 0.307 x 150 x 18.3^3 mm4 x G 0.6 GPa (G assumed, as D)
-    xs_r = 17.2 - L["rear_c"]
-    xs_f = L["front_c"] - 119.2
+    xs_r = min(l[0] for l in LUGS) - L["rear_c"]
+    xs_f = L["front_c"] - max(l[0] for l in LUGS)
     k_pl = GJ / (xs_r / 1000.0) + GJ / (xs_f / 1000.0)
     k_tot = 1 / (1 / k_tr + 1 / k_pl)
     print("roll: trucks %.0f; plank torsion %.0f (%.0f mm rear + %.0f mm front sections) -> %.0f N.m/rad (D rev 2: 2580; sim clean to 1210)" % (k_tr, k_pl, xs_r, xs_f, k_tot))
