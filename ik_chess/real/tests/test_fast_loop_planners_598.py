@@ -138,3 +138,35 @@ def test_a_fast_jog_runs_on_the_clamped_plant(tw_cfg):
     lead = np.degrees(np.abs(np.array(d.leads)).max())
     print(f"\njog on the clamped plant: end error {np.degrees(np.abs(d.q[:5] - plan.traj[-1][:5]).max()):.2f} deg, largest goal lead {lead:.1f} deg")
     assert lead < 6.0, f"the goal led the arm by {lead:.1f} deg (the clamp)"
+
+
+def _on_the_plant(tw, cfg, plan):
+    """The plan through the real Replayer on #597's fitted plant, retimed as Session.execute does; wide workspace box (the harness's TCP is a toy)."""
+    from real.replay import Replayer
+    from real.safety import EStop, retime
+    from real.tests import test_fastgrasp_597 as G
+    from real.tests.test_safety_replay import lim, tcp_z
+    L = lim(ws_xy=(-2, 2, -2, 2), ws_z=(-1, 2), joint_speed=np.radians(np.asarray(cfg.joint_speed_dps, float)), max_speed=float(cfg.max_speed_rad_s))
+    plan, _ = retime(plan, L, 1.0)
+    d = G.ClampedServo(plan.traj[0])
+    t = [0.0]
+    Replayer(d, L, tcp_z, EStop(use_keyboard=False, use_signal=False), sleep=lambda x: t.__setitem__(0, t[0] + x), clock=lambda: t[0], log=lambda *a: None,
+             hold_correction=np.deg2rad(4.0), grasp_trim=False, hold_down_cap=0.05, load_of=None).run(plan)
+    return np.degrees(np.abs(np.array(d.leads)).max()), np.degrees(np.abs(d.q[:5] - plan.traj[-1][:5]).max())
+
+
+def test_the_home_moves_run_on_the_fitted_plant_without_the_tracking_abort(tw_cfg, monkeypatch):
+    """RED at the rig's per-joint caps (the wrist flex lags by 18.9 deg and the replayer aborts: the lead #454 saw on the rig, 20.3 deg); GREEN
+    with the 40 deg/s peak leave_home / go_home use (lead 3.1 deg)."""
+    from ik_chess.arm import HOME_Q
+    from real.safety import SafetyAbort
+    tw, cfg = tw_cfg
+    ready = np.asarray(tw.ready_q(), float)
+    monkeypatch.setattr(FM, "HOME_DPS", 1e3)                                  # the caps of the rig only
+    with pytest.raises(SafetyAbort, match="tracking error"):
+        _on_the_plant(tw, cfg, FM.leave_home(tw, chess.Board(), HOME_Q))
+    monkeypatch.undo()
+    for plan in (FM.leave_home(tw, chess.Board(), HOME_Q), FM.go_home(tw, chess.Board(), ready, HOME_Q)):
+        lead, end = _on_the_plant(tw, cfg, plan)
+        print(f"\nhome move: planned {plan.duration_s:.1f} s, lead {lead:.1f} deg, ends {end:.2f} deg off")
+        assert lead < 10.0

@@ -1005,16 +1005,33 @@ def hover_at(tw, board: chess.Board, xy, z, q_start, where=None, ignore=(), budg
     raise FastPlanError("hover: no heading and tilt reaches it clear: " + "; ".join(why[-3:]))
 
 
+HOME_DPS = 40.0          # deg/s: the peak joint speed of the two big moves between the parking and the ready pose. At the rig's per-joint caps (up to 60 deg/s) the
+                         # fitted plant's wrist flex lags the plan by 18.9 deg and the replayer aborts (tracking error 18 deg, #454 saw 20.3 deg on the rig);
+                         # at 40 the lead is 3.1 deg, and the move takes about what the slow planner's plan really took after retime() (6.8 s against 6.5 / 8.9 s)
+
+
+@contextlib.contextmanager
+def _capped(dps):
+    old = VMAX.copy()
+    VMAX[:] = np.minimum(VMAX, np.radians(dps) * 0.97)
+    try:
+        yield
+    finally:
+        VMAX[:] = old
+
+
 def leave_home(tw, board: chess.Board, q_home, q_ready=None) -> Plan:
     """The parked arm to the ready pose by one checked joint-space move (Twin.plan_leave_home without the simulation). The stock rest pose is kept
     (nothing here changes the pan). -> Plan or FastPlanError."""
-    return _ends_at(tw, transit(tw, board, q_home, tw.ready_q() if q_ready is None else q_ready))
+    with _capped(HOME_DPS):
+        return _ends_at(tw, transit(tw, board, q_home, tw.ready_q() if q_ready is None else q_ready))
 
 
 def go_home(tw, board: chess.Board, q_now, q_home) -> Plan:
     """From wherever the arm stands to the parking pose: straight up the column first when the jaw is down among the pieces, then one checked
     joint-space move (escape). -> Plan or FastPlanError."""
-    return _ends_at(tw, escape(tw, board, q_now, q_home))
+    with _capped(HOME_DPS):
+        return _ends_at(tw, escape(tw, board, q_now, q_home))
 
 
 def use_fast_planners(tw, budget_s=2.5, stats=None):
