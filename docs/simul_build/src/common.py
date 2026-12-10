@@ -40,6 +40,8 @@ def layout_path():
     raise SystemExit("layout_10ft_D.json not found: set LAYOUT=/path/to/layout_10ft_D.json (geom10's PR #594 file)")
 _L = json.load(open(layout_path())); _P = _L["platform"]; _M = _P["mast"]
 GEOM_REV = _L["rev"]
+import hashlib
+GEOM_SHA = hashlib.sha256(open(layout_path(), "rb").read()).hexdigest()
 # Everything below is READ from the geometry file (audit 3 N7, main 12-09): the sheets draw these, check_geometry.py scans the sheet code for hand-typed copies of them.
 TRUCK_XS = tuple(_P["truck_x"]); PLANK_X0, PLANK_X1 = _P["plank"]["x0"], _P["plank"]["x1"]; PLANK_L = PLANK_X1 - PLANK_X0; PLANK_W = _P["plank"]["y1"] - _P["plank"]["y0"]
 PAN_OFF = _P["pan_axis_offset"]; TUBE_Y = _L["rail"]["tubes_y"][1]; TOP_L = _L["rail"]["tube_x1"]; BELT_Z = _P["belt_z_above_table"]; ANCHOR_TOP = _P["belt_anchor_posts"]["z"][1]
@@ -48,7 +50,7 @@ SERVO_AXIS = tuple(_P["servo_cradle"]["servo_axis"]); CRADLE_X = (_P["servo_crad
 IDLER_X = tuple(i["x"] for i in _P["idlers"]); IDLER_Y = _P["idlers"][0]["y"]; IDLER_R = _P["idlers"][0]["r"]
 LUG_FRONT_X = _P["lugs"]["front"]["x"]
 PI_BOX = _M["pi_box"]; MAST_X = _M["post_x"]; HEAD = _M["camera_head"]; TOP_Z = _P["top_above_table"]; BELT_ANCHOR_X = tuple(_P["belt_anchor_x"]); KEEPOUT_R = _P["keepout_radius_about_pan_axis"]
-REV_LABEL = "geometry rev %s, carriage rev %s" % (GEOM_REV, CARRIAGE_REV)
+REV_LABEL = "geometry rev %s (sha256 %s), carriage rev %s" % (GEOM_REV, GEOM_SHA[:8], CARRIAGE_REV)
 # cable hole and loop (carriage rev 5g, main 12-09; guide section 5 step 6): agent's design values, hand-typed here until geom10's rev 13 holds them
 CABLE_HOLE = (1625.0, 16.0, 22.0)                          # table frame x, y, diameter: OSB hole between the tubes, in the joist bay x 1543 to 1911, clear of the saddles at 1324 and 1724
 LOOP_ENV = (-360.0, -259.0, -100.0, 100.0, 0.0, 200.0)     # platform frame, travels with the platform
