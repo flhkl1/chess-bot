@@ -405,8 +405,9 @@ def test_executed_status_comes_from_a_named_run_in_the_data_file_not_from_a_form
 def test_servo_cradle_is_open_to_the_plank_and_the_carry_base_matches():
     """Audit 3 S4 (carriage option a): no pocket floor, the 39.6 mm servo rests on the plank, so its top is inside the 40 mm box and the 60 mm carry base keeps its 20 mm clearance."""
     cr = L["platform"]["servo_cradle"]
-    assert cr["pocket_floor_mm"] == 0.0 and cr["servo_top_above_plank_mm"] == cr["servo_size"][2] == 39.6
-    assert cr["servo_top_above_plank_mm"] <= cr["height_above_plank_max"] == 40.0
+    h = cr["holes"]                                                      # the pocket facts live in the holes block next to the 'pocket' text
+    assert h["pocket_floor_mm"] == 0.0 and h["servo_top_above_plank_mm"] == cr["servo_size"][2] == 39.6 and h["pocket"].startswith("OPEN TO THE PLANK")
+    assert h["servo_top_above_plank_mm"] <= cr["height_above_plank_max"] == 40.0 and h["box_margin_mm"] == 0.4
     assert L["captured_slots"]["carry_base_above_plank_mm"] - cr["height_above_plank_max"] == 20.0
 
 
