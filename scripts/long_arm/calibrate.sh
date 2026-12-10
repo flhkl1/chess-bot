@@ -4,6 +4,7 @@
 #
 #   scripts/long_arm/calibrate.sh check    --fen FEN   # EVERY session start: nothing is written. If it PASSes, play.
 #   scripts/long_arm/calibrate.sh full     --fen FEN   # after ANY setup change (board / camera / arm moved, check FAILed)
+#   scripts/long_arm/calibrate.sh colour               # the light changed (day / night / lamp): camera colour only, no arm
 #   scripts/long_arm/calibrate.sh register --fen FEN   # optional, before full: the game loop finds the board from wrist looks
 #   scripts/long_arm/calibrate.sh dry      --fen FEN   # the whole flow on the twin (no arm, no cameras): try the prompts
 #
@@ -14,7 +15,7 @@
 # the arm moves, or: touch ~/Desktop/chess/chess-bot-long-arm/ESTOP
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-mode="${1:?usage: $0 check|full|register|dry [--fen FEN] [run.py calibrate args]}"; shift
+mode="${1:?usage: $0 check|full|colour|register|dry [--fen FEN] [run.py calibrate args]}"; shift
 FEN="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 EXTRA=()
 while [ $# -gt 0 ]; do
@@ -30,6 +31,7 @@ IK=scripts/long_arm/ik.sh
 PY="$HOME/Desktop/chess/chess-bot-ik-real/.venv/bin/python"
 REAL=(--execute --slow)
 [ "$mode" = dry ] && REAL=(--no-cameras)
+[ "$mode" = colour ] && REAL=(--cameras-only)
 calib() { "$IK" calibrate --fen "$FEN" --session "$S" "${REAL[@]}" "${EXTRA[@]}" --stages "$1"; }
 countdown() { for i in 8 7 6 5 4 3 2 1; do printf "\r%s in %d s (Ctrl-C = cancel, nothing moves yet) " "$1" "$i"; sleep 1; done; echo; }
 
@@ -50,8 +52,11 @@ case "$mode" in
     calib preflight,cameras,checkup || { echo "CHECK FAILED: see $S/report.md (run: $0 full)"; exit 1; }
     loopcheck "c3,f3,d4,e5,c6,f6" || exit 1
     echo "CHECK PASSED: play. Report: $S/report.md" ;;
+  colour)
+    calib preflight,cameras,colour || { echo "COLOUR NOT TUNED: $S/report.md"; exit 1; }
+    echo "COLOUR DONE: $S/report.md" ;;
   full)
-    calib preflight,cameras,teach,fit || { echo "STOPPED before the board was confirmed: $S/report.md"; exit 1; }
+    calib preflight,cameras,colour,teach,fit || { echo "STOPPED before the board was confirmed: $S/report.md"; exit 1; }
     calib wristchain,checkup || { echo "THE BOARD IS TAUGHT BUT THE WRIST CAMERA CHAIN FAILED: $S/report.md (docs/CALIBRATION.md: wrist chain)"; exit 1; }
     loopcheck "c3,f3,d4,e5,c6,f6" || exit 1
     echo "CALIBRATION PASSED: play. Report: $S/report.md" ;;

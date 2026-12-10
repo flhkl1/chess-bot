@@ -34,6 +34,7 @@ shell), `scripts/long_arm/calib_loopcheck.py` (the last gate).
 |---|---|---|
 | Every session start, before a game | `scripts/long_arm/calibrate.sh check --fen "FEN"` | nothing |
 | The board, the arm or the table moved; `check` FAILed | `scripts/long_arm/calibrate.sh full --fen "FEN"` | `calib/board_model_long.json` (after a yes, with a dated backup) |
+| The light changed (day vs night, a lamp moved), or the cameras stage warns about brightness or colour cast | `scripts/long_arm/calibrate.sh colour` (no arm) | `calib/camera_color.json` (after a `y`, with a dated backup) |
 | Optional, before `full` after a big move: where does the game loop think the board is? | `scripts/long_arm/calibrate.sh register --fen "FEN"` | nothing (prints the board's shift and yaw) |
 | Practise the questions without the arm | `scripts/long_arm/calibrate.sh dry` | nothing |
 
@@ -59,13 +60,15 @@ Every stage prints its checks as `[PASS]`, `[WARN]` or `[FAIL]`, with the value 
 |---|---|---|---|---|
 | 1 | preflight | none | Cameras plugged in; calibration files exist; each servo's status, torque limit, temperature and voltage; USB disconnects in the last 20 min; free disk | No missing file, no servo problem, 2 GB or more of disk. USB drops are a WARN. |
 | 2 | cameras | none | Each camera delivers fresh frames; each fixed camera finds the board lattice (camera-pose-free, like the board-state service); light-square brightness and colour cast; the board-state service is fresh | Overhead: 5 or more frames/s and lattice found. Side camera problems are WARNs. |
+| 2b | colour | none | Per fixed camera: auto exposure and auto white balance off; brightness (overhead: gain, side: exposure) until the light squares' brightest channel is at 200/255; the colour temperature that makes them most neutral; software gains to exact neutral. The light squares come from the lattice (no camera pose needed). | Cast 0.15 or less, brightness 150-235. Written only after a `y`; otherwise the old settings come back. |
 | 3 | teach | **yes**, quarter speed | For each anchor, the commanded TCP with the jaw over the square centre (and the measured-joint TCP). Optional slow touch-down for height. | 3 or more anchors |
 | 4 | fit | none | The board model moved (x, y, yaw) onto the taught centres; residual per anchor; implied square size; height from touch-downs | Worst anchor 3 mm or less; rms 2 mm or less; square size within 1.5 %; anchors span 4 or more files by 3 or more ranks; one anchor 15 mm or more off while the rest fit is named as taught on the wrong square. Written only after a "y". |
 | 5 | wristchain | yes, hover only | The wrist camera over two taught squares at 100 and 150 mm: lattice corners, board offset from the model, square size | 6 or more corners; offset 4 mm or less; size within 2 %; the two heights agree within 3 mm |
 | 6 | checkup | yes, hover only | The wrist camera at 120 mm over b2, g2, d4, e5, b7, g7, a5 and h4 (back ranks included) | Each square 3 mm or less from the model |
 | 7 | loopcheck | yes, hover only | The game loop's own look (`cl.sh check --go-hover`) over c3, f3, d4, e5, c6 and f6 at 120 and 150 mm (the queen is 81 mm tall; the loop refuses hovers lower than the tallest piece + 35 mm), with the game's look options (`--prior-corners 1 --look-frames 3`) | Board pose found at 80 % or more of hovers; vision vs FK at the jaw: median 4 mm or less, worst 8 mm or less |
 
-`check` runs 1, 2, 6 and 7. `full` runs 1-4 in one process, then 5-6 in a second (so it plans with the new model), then 7.
+`check` runs 1, 2, 6 and 7. `full` runs 1-4 (with 2b) in one process, then 5-6 in a second (so it plans with the new model), then 7.
+`colour` runs 1, 2 and 2b with the cameras only (the arm is not connected).
 
 ### Teaching an anchor (stage 3)
 
@@ -117,9 +120,6 @@ park). Every question is a powered hold. No answer for 10 minutes (`--prompt-tim
 
 ## Not done yet (do not assume these are covered)
 
-- **Camera tuning** (exposure, gain, white balance written to `calib/camera_color.json`): stage 2 measures and warns
-  only. The lattice-based tuner prototype is `~/.cache/claude-scratch/main/rig/tune_cam.py`; `white_balance.py` needs
-  a correct overhead extrinsic.
 - **Fixed-camera extrinsics** (`calib/extrinsics_long.json`) after a camera moves: not re-posed. The board-state
   service and the game loop do not need them. The runner's overhead reader and `white_balance.py` do. The plan: PnP
   of the lattice the camera sees against the taught board.

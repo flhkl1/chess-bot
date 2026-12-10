@@ -309,6 +309,53 @@ def stage_preflight(ctx: Ctx) -> list[dict]:
     return g
 
 
+def _lattice():
+    """Yuan's camera-pose-free lattice finder, through the board-state service's code (board_state.grids). None if missing."""
+    try:
+        p = str(Path.home() / "Desktop/chess/run_logs/board_state")
+        if p not in sys.path:
+            sys.path.insert(0, p)
+        import board_state as BS
+        return BS
+    except Exception:                                                # noqa: BLE001
+        return None
+
+
+def light_squares(bgr, BS):
+    """Median BGR of the board's LIGHT squares in a fixed camera's frame, without any camera pose: the lattice gives the 64
+    squares, and the brighter of the two colour classes is the light one (whichever corner the lattice named a1; a 90 degree
+    naming swaps the classes). Squares with a piece on them (pixels spread widely) are left out.
+    -> (bgr array (3,), number of squares used) or (None, why)."""
+    import cv2
+    try:
+        Hs, C = BS.grids(bgr)
+    except Exception as e:                                           # noqa: BLE001  (the lattice finder raises on a blank frame)
+        return None, f"lattice finder failed: {e!r}"[:200]
+    if Hs is None:
+        return None, str(C)
+    cls = {0: [], 1: []}
+    for f in range(8):
+        for r in range(8):
+            q = np.float32([[[f + .3, r + .3], [f + .7, r + .3], [f + .7, r + .7], [f + .3, r + .7]]])
+            pts = cv2.perspectiveTransform(q, Hs[0])[0]
+            m = np.zeros(bgr.shape[:2], np.uint8)
+            cv2.fillConvexPoly(m, np.round(pts).astype(np.int32), 1)
+            px = bgr[m.astype(bool)].astype(float)
+            if len(px) < 20:
+                continue
+            cls[(f + r) % 2].append((np.median(px, 0), float(px.std(0).mean())))
+    best = None
+    for v in cls.values():
+        if len(v) < 4:
+            continue
+        sp = np.array([x for _, x in v])
+        keep = sp <= np.median(sp) * 1.8 + 2
+        col = np.median(np.array([c for c, _ in v])[keep], 0)
+        if best is None or col.mean() > best[0].mean():
+            best = (col, int(keep.sum()))
+    return best if best is not None else (None, "too few squares in view")
+
+
 def stage_cameras(ctx: Ctx) -> list[dict]:
     """No motion. Every camera delivers fresh frames; the fixed cameras find the board lattice (camera-pose-free, like the
     board-state service); light squares are bright enough and not colour-cast."""
@@ -316,12 +363,9 @@ def stage_cameras(ctx: Ctx) -> list[dict]:
     rig = getattr(ctx.sess, "rig", None) or {}
     if not rig:
         return [gate("cameras open", "none", "-", ok=False, unit="", note="run without --no-cameras")]
-    try:
-        sys.path.insert(0, str(Path.home() / "Desktop/chess/run_logs/board_state"))
-        import board_state as BS                                     # Yuan's lattice finder via Jack's board-state service code
-    except Exception as e:                                           # noqa: BLE001
-        BS = None
-        g.append(gate("lattice finder importable", "no", "yes", ok=False, warn=True, unit="", note=str(e)))
+    BS = _lattice()
+    if BS is None:
+        g.append(gate("lattice finder importable", "no", "yes", ok=False, warn=True, unit="", note="~/Desktop/chess/run_logs/board_state"))
     for name, cam in rig.items():
         n, t0, last = 0, time.time(), None
         while time.time() - t0 < 2.0:
@@ -342,35 +386,23 @@ def stage_cameras(ctx: Ctx) -> list[dict]:
             continue
         import cv2
         bgr = cv2.cvtColor(np.asarray(last), cv2.COLOR_RGB2BGR)
-        Hs, C = BS.grids(bgr)
+        try:
+            Hs, C = BS.grids(bgr)
+        except Exception as e:                                       # noqa: BLE001  (raises on a blank / black frame)
+            Hs, C = None, f"lattice finder failed: {e!r}"[:200]
         ok = Hs is not None
         g.append(gate(f"{name}: board lattice found", "yes" if ok else "no", "yes", ok=ok, warn=(name == "diagonal"), unit="",
                       note="" if ok else f"{C}: the board-state service cannot read this camera (aim, light, or focus)"))
         if ok:
-            vals = []
-            for f_ in range(8):
-                for r_ in range(8):
-                    if (f_ + r_) % 2 == 0:
-                        continue                                     # an a1-dark board: (f + r) odd = light; the brighter class is checked below anyway
-                    pts = cv2.perspectiveTransform(np.float32([[[f_ + .3, r_ + .3], [f_ + .7, r_ + .7]]]), Hs[0])[0]
-                    x0, y0 = np.floor(pts.min(0)).astype(int)
-                    x1, y1 = np.ceil(pts.max(0)).astype(int)
-                    if x1 - x0 < 4 or y1 - y0 < 4 or x0 < 0 or y0 < 0 or x1 > bgr.shape[1] or y1 > bgr.shape[0]:
-                        continue
-                    patch = bgr[y0:y1, x0:x1].reshape(-1, 3).astype(float)
-                    if patch.std(0).mean() < 25:                     # skip squares with a piece on them
-                        vals.append(np.median(patch, 0))
-            if len(vals) >= 4:
-                v = np.array(vals)
-                lum = v.mean(1)
-                light = v[lum >= np.median(lum)]                     # whichever class is lighter
-                b, gg, r = light.mean(0)
+            col, n_sq = light_squares(bgr, BS)
+            if col is not None:
+                b, gg, r = col
                 ylum = float(0.114 * b + 0.587 * gg + 0.299 * r)
                 cast = float(abs(b / gg - 1) + abs(r / gg - 1))
                 g.append(gate(f"{name}: light-square brightness", round(ylum), "120-235", ok=120 <= ylum <= 235, warn=True, unit="/255",
-                              note="tune exposure / gain (camera_color.json) if outside"))
+                              note=f"{n_sq} light squares; run the colour stage (calibrate.sh colour) if outside"))
                 g.append(gate(f"{name}: colour cast |B/G-1|+|R/G-1|", round(cast, 3), 0.6, warn=True, unit="",
-                              note="tune the white balance if large (wooden boards are warm: ~0.4 is normal)"))
+                              note="run the colour stage (calibrate.sh colour) if large; the light changes between day and night"))
     st = Path.home() / "Desktop/chess/run_logs/board_state/state.json"
     if st.exists():
         try:
@@ -383,6 +415,155 @@ def stage_cameras(ctx: Ctx) -> list[dict]:
     else:
         g.append(gate("board-state service", "not running", "running", ok=False, warn=True, unit="",
                       note="start it before the game (it needs the cameras' live frames)"))
+    return g
+
+
+def stage_colour(ctx: Ctx) -> list[dict]:
+    """No motion. White balance and brightness of each fixed camera for the light NOW, with the board's light squares as
+    the white reference, found without a camera pose (so a moved camera is fine). As white_balance.py: auto white balance
+    and auto exposure off; brightness (overhead: gain, side: exposure) until the light squares' brightest channel is at
+    TARGET; the colour temperature that makes them most neutral; software gains to exact neutral. The controls are set
+    with v4l2-ctl while the session streams. Writes calib/camera_color.json (dated backup) after a typed y; otherwise
+    the old settings come back."""
+    import cv2
+    import shutil
+    import subprocess
+    from .white_balance import TARGET, TEMPS, settings_path
+    j, cfg = ctx.j, ctx.sess.cfg
+    rig = getattr(ctx.sess, "rig", None) or {}
+    BS = _lattice()
+    if BS is None:
+        return [gate("lattice finder importable", "no", "yes", ok=False, unit="", note="~/Desktop/chess/run_logs/board_state")]
+    if shutil.which("v4l2-ctl") is None:
+        return [gate("v4l2-ctl installed", "no", "yes", ok=False, unit="", note="sudo apt install v4l-utils")]
+    path = settings_path(cfg)
+    old = json.loads(path.read_text()) if path.exists() else {}
+    new = json.loads(json.dumps(old))
+    bright = {"overhead": ("gain", 0, 255), "diagonal": ("exposure_time_absolute", 20, 1000)}
+    g, touched = [], {}
+
+    def ctl(dev, **kw):
+        subprocess.run(["v4l2-ctl", "-d", dev, "-c", ",".join(f"{k}={v}" for k, v in kw.items())],
+                       capture_output=True, text=True, timeout=5)
+
+    def ctl_get(dev):
+        out = subprocess.run(["v4l2-ctl", "-d", dev, "-C", "gain,exposure_time_absolute,white_balance_temperature"],
+                             capture_output=True, text=True, timeout=5).stdout
+        return {k.strip(): int(v) for k, v in (ln.split(":", 1) for ln in out.splitlines() if ":" in ln) if v.strip().lstrip("-").isdigit()}
+
+    def grab(cam):
+        time.sleep(0.8)                                              # frames under the new controls
+        fr = []
+        for _ in range(3):
+            try:
+                fr.append(np.asarray(cam.latest(), np.float32))
+            except Exception:                                        # noqa: BLE001
+                pass
+            time.sleep(0.12)
+        return None if not fr else cv2.cvtColor(np.median(np.array(fr), 0).astype(np.uint8), cv2.COLOR_RGB2BGR)
+
+    def measure(cam):
+        img = grab(cam)
+        return (None, "no frame") if img is None else light_squares(img, BS)
+
+    for view in ("overhead", "diagonal"):
+        cam, dev = rig.get(view), getattr(cfg, f"cam_{view}", None)
+        if cam is None or not dev or not Path(dev).exists():
+            g.append(gate(f"{view}: colour tuned", "no camera", "-", ok=False, warn=True, unit=""))
+            continue
+        before, why = measure(cam)
+        if before is None:
+            g.append(gate(f"{view}: colour tuned", "board not found", "-", ok=False, warn=(view == "diagonal"), unit="", note=str(why)))
+            continue
+        saved_colour, saved_live, saved_ctl = cam.colour, getattr(cam, "_live", None), ctl_get(dev)
+        touched[view] = (cam, dev, saved_colour, saved_ctl)
+        cam.colour = {}                                              # raw frames while tuning
+        if hasattr(cam, "_live"):
+            cam._live = None                                         # the board-state service does not see the sweep
+        try:
+            name, lo, hi = bright[view]
+            ctl(dev, white_balance_automatic=0, auto_exposure=1)
+            if view == "overhead":
+                ctl(dev, exposure_time_absolute=int(old.get(view, {}).get("exposure", 156)))
+
+            def set_brightness():
+                a, b_ = lo, hi
+                for _ in range(8):
+                    mid = int(round((a + b_) / 2))
+                    ctl(dev, **{name: mid})
+                    c, _ = measure(cam)
+                    v = -1 if c is None else float(np.max(c))
+                    j.say(f"  {view} {name} {mid}: light squares {v:.0f}")
+                    a, b_ = (mid, b_) if v < TARGET else (a, mid)
+                    if b_ - a < 2:
+                        break
+                val = int(round((a + b_) / 2))
+                ctl(dev, **{name: val})
+                return val
+            ctl(dev, white_balance_temperature=4300)
+            set_brightness()
+            sweep = []
+            for t in TEMPS:
+                ctl(dev, white_balance_temperature=t)
+                c, _ = measure(cam)
+                if c is None:
+                    continue
+                cs = abs(c[0] / c[1] - 1) + abs(c[2] / c[1] - 1)
+                sweep.append((cs, t, c))
+                j.say(f"  {view} {t} K: light squares BGR {np.round(c).tolist()}, cast {cs:.2f}")
+            if not sweep:
+                raise RuntimeError("the board was not found during the sweep")
+            _, t, c = min(sweep, key=lambda x: x[0])
+            ctl(dev, white_balance_temperature=t)
+            if float(np.max(c)) > 245:
+                set_brightness()
+            c, _ = measure(cam)
+            gains = (c.mean() / c).tolist()
+            cur = ctl_get(dev)
+            new[view] = dict(wb_temperature=int(t), gains_bgr=[round(x, 4) for x in gains],
+                             exposure=int(cur.get("exposure_time_absolute", old.get(view, {}).get("exposure", 156))),
+                             gain=int(cur.get("gain", 0)), light_squares_bgr_raw=[round(float(x), 1) for x in c],
+                             measured=time.strftime("%Y-%m-%d %H:%M"), how="calibrate.py colour (lattice, no camera pose)")
+            cam.colour = {**saved_colour, view: new[view]}
+            after, _ = measure(cam)
+        except Exception as e:                                       # noqa: BLE001
+            j.say(f"  {view}: tuning failed ({e}); the old settings stay", kind="warn")
+            cam.colour = saved_colour
+            ctl(dev, **{k: v for k, v in saved_ctl.items()})
+            touched.pop(view, None)
+            g.append(gate(f"{view}: colour tuned", "failed", "-", ok=False, warn=(view == "diagonal"), unit="", note=str(e)))
+            continue
+        finally:
+            if hasattr(cam, "_live"):
+                cam._live = saved_live
+
+        def stats(col):
+            b, gg, r = col
+            return round(float(0.114 * b + 0.587 * gg + 0.299 * r)), round(float(abs(b / gg - 1) + abs(r / gg - 1)), 3)
+        yb, cb = stats(before)
+        ya, ca = (None, None) if after is None else stats(after)
+        j.say(f"COLOUR {view}: {new[view]['wb_temperature']} K, {name} {new[view]['gain' if name == 'gain' else 'exposure']}, "
+              f"gains BGR {new[view]['gains_bgr']}: light squares brightness {yb} -> {ya}, cast {cb} -> {ca}", kind="measure")
+        g.append(gate(f"{view}: colour cast after tuning", ca, 0.15, ok=ca is not None and ca <= 0.15, warn=(view == "diagonal"), unit="",
+                      note=f"before: {cb}"))
+        g.append(gate(f"{view}: light-square brightness after tuning", ya, "150-235", ok=ya is not None and 150 <= ya <= 235,
+                      warn=True, unit="/255", note=f"before: {yb}"))
+        ctx.j.image(f"colour_{view}_after.jpg", np.asarray(cam.latest()))
+    if touched:
+        a = ctx.ask(f"Write the new camera colour settings ({', '.join(touched)}) to {path.name}? (the old file is kept as a dated "
+                    "backup; the game and the board-state reader use it) y = write | Enter = no, put the old settings back")
+        if a is not None and a.strip().lower() == "y":
+            if path.exists():
+                bak = path.with_name(path.name + time.strftime(".bak-%Y%m%d_%H%M%S"))
+                shutil.copy2(path, bak)
+            path.write_text(json.dumps(new, indent=1) + "\n")
+            j.say(f"  written {path}", kind="measure")
+            g.append(gate("camera colour written", "yes", "-", ok=True, unit=""))
+        else:
+            for view, (cam, dev, saved_colour, saved_ctl) in touched.items():
+                cam.colour = saved_colour
+                ctl(dev, **{k: v for k, v in saved_ctl.items()})
+            g.append(gate("camera colour written", "no", "-", ok=True, warn=True, unit="", note="the old settings are back"))
     return g
 
 
@@ -743,7 +924,8 @@ def stage_checkup(ctx: Ctx) -> list[dict]:
     return g
 
 
-STAGES = {"preflight": (stage_preflight, False), "cameras": (stage_cameras, False), "teach": (stage_teach, True),
+STAGES = {"preflight": (stage_preflight, False), "cameras": (stage_cameras, False), "colour": (stage_colour, False),
+          "teach": (stage_teach, True),
           "fit": (stage_fit, False), "wristchain": (stage_wristchain, True), "checkup": (stage_checkup, True)}
 
 
