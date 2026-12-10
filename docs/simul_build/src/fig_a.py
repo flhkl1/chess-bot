@@ -3,6 +3,7 @@ Boards, panels, slots, platform, travel come from geom10's canonical file (layou
 Run: python3 fig_a.py [path/to/layout_10ft_D.json]   (default: hardware/simul_rail/layout_10ft_D.json in the repo, else $LAYOUT)"""
 import json, os, sys, textwrap
 from common import *
+from matplotlib.patches import Circle
 import table_layout as TL
 from matplotlib.patches import Polygon as MPoly
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -38,6 +39,8 @@ for sgn in (+1, -1):
     ax.add_patch(Rectangle((0, y - 11.7), TOP_L, 23.4, fc=C_TUBE, ec="k", lw=0.8, zorder=7))
     for sx in SADDLES: ax.add_patch(Rectangle((sx - 20, y - 6.5), 40, 13, fc=(0.9, 0.5, 0.1), ec="k", lw=0.5, zorder=8))
     for xs in (0, TOP_L - STOP): ax.add_patch(Rectangle((xs, y - 25), STOP, 50, fc=(0.2, 0.2, 0.25), ec="k", zorder=9))
+ax.add_patch(Circle((CABLE_HOLE[0], CABLE_HOLE[1]), CABLE_HOLE[2], fc="r", ec="k", lw=0.8, zorder=10))
+ax.annotate("cable hole 22 mm (x %.0f, y +%.0f)\nsupply under the table" % (CABLE_HOLE[0], CABLE_HOLE[1]), (CABLE_HOLE[0], CABLE_HOLE[1]), (CABLE_HOLE[0] + 80, 655), fontsize=7, color="r", zorder=12, arrowprops=dict(arrowstyle="-", color="r", lw=0.8))
 P = LAY["platform"]; lo, hi = LAY["travel"]["platform_centre_x"]
 for xc, col in ((lo, (0.1, 0.3, 0.8)), (hi, (0.8, 0.2, 0.1))):
     ax.add_patch(Rectangle((xc + P["plank"]["x0"], P["plank"]["y0"]), P["plank"]["x1"] - P["plank"]["x0"], P["plank"]["y1"] - P["plank"]["y0"], fc=(*col, 0.15), ec=col, lw=2.5, zorder=10))

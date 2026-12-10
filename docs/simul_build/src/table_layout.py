@@ -171,12 +171,16 @@ S7_LINES = [("epoxy", 1, 5.98), ("spade bit", 1, 7.97), ("M5x30 screw 2pc", 4, 1
 def store(lines=S7_LINES):
     sub = round(sum(q*p for _, q, p in lines), 2); tax = round(sub*0.105, 2); return sub, tax, round(sub + tax, 2)
 # ------------------------------------------------------------------ the store list after audit 1 (guide section 1) and the whole-build total (M9)
-HD_LINES = [("epoxy", 1, 5.98), ("spade bit", 1, 7.97), ("M5x30 screw 2pc", 4, 1.95), ("M5 washer 4pc", 2, 2.97), ("10d nails 1 lb", 6, 7.37),
-            ("5/16 nylock 15pk", 2, 4.57), ("5/16x1 hex bolt 50pk", 1, 11.98), ("2x4x92-1/4", 14, 3.65), ("OSB 7/16", 2, 13.63), ("plywood 2x2", 1, 15.98), ("EMT 10ft", 2, 14.84), ("Titebond 5063 8 oz", 1, 3.98)]
+HD_LINES = [("epoxy", 1, 5.98), ("spade bit", 1, 7.97), ("M5x30 screw 2pc", 4, 1.95), ("M5 washer 4pc", 3, 2.97), ("10d nails 1 lb", 6, 7.37),
+            ("5/16 nylock 15pk", 2, 4.57), ("5/16x1 hex bolt 50pk", 1, 11.98), ("2x4x92-1/4", 14, 3.65), ("OSB 7/16", 2, 13.63), ("plywood 2x2", 1, 15.98), ("EMT 10ft", 2, 14.84), ("Titebond 5063 8 oz", 1, 3.98),
+            ("M5x25 screw 2pc (idlers; price assumed = x30)", 1, 1.95), ("M5x16 10pk (snippet price)", 1, 5.99), ("M4x12 pack (ESTIMATE)", 1, 3.00), ("#8x2-1/2 screws 100pk (ESTIMATE)", 1, 9.98),
+            ("mast tube 1 in x 3 ft (snippet price)", 1, 27.27), ("HDX 24 in bungee (read, S7)", 1, 3.28)]
 # the #8 x 1-1/2 50 pk (32 saddle screws) is GONE: every #8 screw is now 2-1/2 in (64: 32 saddles, 8 stops, 4 anchors, 20 brace toe screws): NOT PRICED, so not in HD_LINES
 SCREWS_25 = 32 + 8 + 4 + 20
 M3_SHIP = [("M3x8 25pk", 1, 8.30), ("M3x10 20pk", 1, 5.98), ("M3 lock nut 4pc", 1, 1.95)]       # Home Depot ship-to-store (taxed)
-ONLINE = [("bearings 2 x 20", 17.98), ("servo", 22.00), ("belt", 31.99)]                                     # before shipping
+ONLINE = [("bearings 2 x 20", 17.98), ("servo", 22.00), ("belt", 31.99)]
+ONLINE_EST = [("powered USB hub (ESTIMATE)", 20.00), ("ChArUco print supplies (ESTIMATE)", 15.00)]   # no read price; in the total, flagged
+HANDSAW = ("wood handsaw for the brace mitres (ESTIMATE)", 12.00)                                          # a tool, taxed at the store                                     # before shipping
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 import power_parts as PP                    # ONE source for the power parts (also read by hardware/simul_rail/tools/power_check.py); change prices THERE, nowhere else
@@ -185,8 +189,8 @@ LEVEL = ("Stanley 48 in level (the flatness check, step 6, is REQUIRED: borrow o
 TRUCK = 19.00
 def whole_build():
     hd, hdtax, hdtot = store(HD_LINES)
-    m3, m3tax, m3tot = store(M3_SHIP); lv, lvtax, lvtot = store([(LEVEL[0], 1, LEVEL[1])])
-    online = round(sum(p for _, p in ONLINE), 2); power = PP.total()
+    m3, m3tax, m3tot = store(M3_SHIP); lv, lvtax, lvtot = store([(LEVEL[0], 1, LEVEL[1]), (HANDSAW[0], 1, HANDSAW[1])])
+    online = round(sum(p for _, p in ONLINE) + sum(p for _, p in ONLINE_EST), 2); power = PP.total()
     materials = round(hdtot + m3tot + online + power + TRUCK, 2)                       # materials and the truck, no tools
     total = round(materials + lvtot, 2)                                                 # plus the PRICED tool (the level); the other tools have no read price
     return dict(home_depot=(hd, hdtax, hdtot), m3_ship=(m3, m3tax, m3tot), level=(lv, lvtax, lvtot), online=online, power=power, truck=TRUCK, materials=materials, total=total,
@@ -199,7 +203,7 @@ def guide_matches(path="docs/SIMUL_BUILD_GUIDE.md"):
         if "$%.2f" % val not in g: bad.append("%s $%.2f not in the guide" % (label, val))
     for label, val in (("Pi 5 power total", PP.total_pi5()), ("Pi 5 materials only", w["pi5"]["materials"]), ("Pi 5 materials plus tools", w["pi5"]["total"]), ("Pi 5 delta", PP.PI5_DELTA)):
         if "$%.2f" % val not in g and "+$%.2f" % val not in g: bad.append("%s $%.2f not in the guide" % (label, val))
-    for stale in ("stroke_mm` 2616", "x = 567", "313 mm", "525 x 150 (x", "within 250 mm", "26 x 30 x 44", "231 mm of the camera", "$140.50", "$510.18", "$493.64", "$139 to $141", "$123.16", "$124.51", "$17.21"):
+    for stale in ("$476.50 materials", "$493.04 with", "$486.00", "$502.54", "$244.24", "$221.03", "stroke_mm` 2616", "x = 567", "313 mm", "525 x 150 (x", "within 250 mm", "26 x 30 x 44", "231 mm of the camera", "$140.50", "$510.18", "$493.64", "$139 to $141", "$123.16", "$124.51", "$17.21"):
         if stale in g: bad.append("stale number %s still in the guide" % stale)
     return bad
 
