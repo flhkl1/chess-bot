@@ -4,9 +4,15 @@ The wrist camera measures where the gripper really is over the board, and the ar
 piece and on the way down to its target square. The planner still does the large moves. The loop only translates the
 TCP by a few millimetres at a time.
 
-**Status: first real-arm runs on 2026-12-06 (one pawn, 42 mm squares). 4 of 17 attempts were complete pick-and-places; see
-[Real arm, 2026-12-06](#real-arm-2026-12-06) for what failed and what is still open. Everything else here was tested in
-simulation only.**
+**Status (2026-12-09):**
+- **12-06:** first real-arm runs, one pawn, 42 mm squares. 4 of 17 attempts were complete pick-and-places; see
+  [Real arm, 2026-12-06](#real-arm-2026-12-06).
+- **12-08:** Jack and his agent ran the loop on the arm: 31 single moves, then games against Stockfish with the loop playing
+  Black. The last game was paused at move 14; see [Games against Stockfish](#on-the-arm-2026-12-08-games-against-stockfish).
+- **Speed:** a move takes 75-93 s. Where that time goes and what to change is in
+  [Speed](#speed-where-a-moves-time-goes-2026-12-09).
+- **What this side built** (the loop, two vision models, proposals the team took up):
+  [What this side built](#what-this-side-built).
 
 | File | What it is |
 |---|---|
@@ -14,13 +20,55 @@ simulation only.**
 | `perceive.py` | camera pose from the board's inner corners (`src/board/corners`), piece position from PiecePose |
 | `real_world.py` | the long-arm runner (`ik_chess/real`) as the loop's "world", with its own safety limits |
 | `run_real.py` | the command for the real arm: `dry`, `check`, `pick` |
-| `play_loop.py` | a whole game with the loop: `dry`, `play` (2026-12-08; twin only, not run on the arm) |
+| `play_loop.py` | a whole game with the loop: `dry`, `play` (2026-12-08; run on the arm that evening, see below) |
 | `rig/` | the launchers used on the robot PC on 2026-12-06 (`go.sh FROM TO NAME`), `game.sh` for a whole game, a run summary and an offline replay of first looks |
 | `sim_pick.py` and the rest | the simulation benchmark (Blender renders + MuJoCo contact) and its figures |
 
 This branch is `jack/long-arm-bringup` (up to 0b493a1d, 12-05 22:53, the runner the real runs of 2026-12-06 used) plus new files only: `src/closed_loop/`, `src/board/corners/`,
 `src/board/lattice.py` and two checksum files. Nothing in `ik_chess/` or `calib/` is changed, so it merges into a newer
 runner without conflicts.
+
+The code the 12-08 games ran with (Jack's agent's edits on the robot PC, on top of 67366e1b) is on
+`jack/closed-loop-game-1208` (c50925d3). It is not merged into this branch yet.
+
+## What this side built
+
+**The wrist closed loop** (this folder).
+- The wrist camera finds the board's lattice and the piece, and the arm corrects itself in steps of a few millimetres on
+  the way down to the piece and on the way down to the target square.
+- The same controller drives the simulation benchmark and the real arm. The real-arm side reuses Jack's long-arm runner
+  (`ik_chess/real`) for the large moves and for safety.
+- `play_loop.py` plays a whole game with it.
+
+**Board-corner model v1** (`src/board/corners/`, release `board-corners-v1`).
+- It finds the board's inner corners in a wrist or overhead frame; the loop gets the camera's pose relative to the board
+  from them.
+- Network: a YOLO11s backbone initialised from Ultralytics' COCO-pretrained `yolo11s-pose.pt`, plus a new heatmap and
+  offset decoder (5.97 M parameters). Not trained from scratch.
+- Data: synthetic wrist renders (Blender), plus 13,551 web photos with corner labels (tournament broadcasts, ChessReD2K,
+  samryan18), plus 218 frames from our own arm's hover run of 12-03, labelled by the classical lattice finder.
+- Corner F1: real photos 0.95 (classical finder 0.89), synthetic 0.91. On the robot's hover test it is 0.97 at 0.25 px,
+  but that test has the same board and hover squares as its training frames, so it is an easy test.
+
+**PiecePose v1** (`src/pieces/yolo/canon/`, release `piecepose-v1`).
+- It detects 12 piece classes with 2 keypoints per piece (base centre, top) on a board crop. It is the loop's piece
+  reader, and also the runner's overhead reader (`ik_chess/real/piecepose.py`).
+- Fine-tuned from Ultralytics' COCO-pretrained `yolo11s-pose.pt` in two stages, not trained from scratch:
+  1. 23,000 synthetic images only, 20 epochs.
+  2. About 20,000 synthetic images plus 7,221 real web images (about 3:1), 15 epochs. The real images' labels come from
+     each frame's known position (its FEN), with the boxes and keypoints from the stage-1 model.
+- Pieces read right on the old rig's overhead frames: 33 % with the earlier model (v0), 97 % with v1. These frames were
+  looked at during development, so they are development numbers, not test numbers.
+
+**The simulation benchmark** (`sim_pick.py` and the rest): see [Simulation results](#simulation-results).
+
+**Proposals the team took up** (built by Andrew's agents, all off by default):
+- Overhead tone correction from the board's known empty squares, for the evening light: #603, draft PR #604.
+- A repeatable wrist camera calibration with a check at session start: #602, work in progress.
+- IK-only small moves and faster planners for the loop: #598 (PR #601).
+
+**Analysis:** [why the back rank goes to the open loop](#why-the-back-rank-goes-to-the-open-loop) and
+[where a move's time goes](#speed-where-a-moves-time-goes-2026-12-09).
 
 ## Weights
 
@@ -320,6 +368,113 @@ run of before.
 Without options: the piece is read on every frame of a look (the median of the reads within 6 mm); a hover over an
 edge square that sees too few corners looks again after the inward look; and `play_loop`'s overhead check counts only
 the squares the move changes (after the person's move) or those and their neighbours (after the arm's move).
+
+## On the arm, 2026-12-08: games against Stockfish
+
+Run by Jack and his agent on the robot PC; the logs are in its `yuan-closed-loop/out/`. Nobody from this side was at the
+rig, so these numbers come from the logs.
+
+**Single moves, 17:01 to 20:17 (31 moves)**
+- 7 stopped before the close. 4 were out of the loop's reach and went to the open loop (f8c5, g8f6, f8d6, f4f8). In
+  the other 3, the hover saw no piece (e5e7, b8c6, d7d5).
+- 24 closes, 5 of them missed (the first e7 pawn 3 times, a knight on b6, a bishop on d6). After the recalibration at
+  17:57, 17 of 19 closes held.
+- Distance from the square's centre after the place, measured by the wrist camera: pawns 1.3-4.9 mm, knights 1.9-15.4,
+  a bishop 3.1, rooks 6.7-18.3 mm. The rook offsets always point the same way, so they look like a systematic bias.
+
+**Games, 20:52 to 00:10.** Jack's agent added `--engine stockfish` to `play_loop.py`: Jack played White by hand, the
+overhead camera read his move, and the loop played Black.
+- Best game (stockfish5): e7e6, d7d5 and b7b6 were all held and placed 1.6, 4.7 and 4.2 mm from the square's centre,
+  at 70-81 s a move. c7c5 in a later game: 4.3 mm, 92.8 s.
+- No capture succeeded that night.
+  - First capture: the hover over b4 never saw the white pawn there.
+  - dxc4: the pawn was held, but the carry to the table was refused, 1 mm under the planner's height floor. Jack's
+    agent fixed that afterwards: it now plans from the last command, not from the drooped measured joints.
+- Most pauses were overhead misreads in the evening light. Tone correction (#603) is for these.
+- Other stops:
+  - the wrist frames were lost or stale twice;
+  - the servo bus returned no status packet, then "Port is in use";
+  - the gripper raised its overload flag (Status 0x20);
+  - one move drifted 41 mm off the expected pose (the abort threshold is 40 mm);
+  - a capture at far reach (Bxc3+) aborted on a tracking error.
+- **Not fixed: the far-reach abort.** `turn_to` replans every step from the measured joints, which droop. The elbow lags
+  the plan by more than 6 deg, LeRobot clamps the goal, and the arm stalls.
+- The open loop missed the black king 4 times out of 4. The loop held the king when it was on d7.
+- The game was paused for the night on 12-09 at 00:10, at move 14:
+  `rnqr4/pb1k1ppp/1p2p3/4P3/1bB4Q/2N2N2/PP3PPP/3R1RK1 b - - 4 14`.
+
+Jack's agent also changed the deployed code that night (22:18 to 22:59). These changes are on
+`jack/closed-loop-game-1208`, not here:
+- after the close, the jaw is eased 2 deg back past where it stopped, so the servo does not overload;
+- after a miss, every piece except a knight is released at the lifted pose (lowering it first knocked over a neighbour);
+- `--board-state` reads the board from a service that fuses the overhead and diagonal cameras;
+- `--robot-moves` sets the arm's next moves;
+- a person's move counts only if it beats both "nothing moved" and the second candidate by 2 squares or more.
+
+## Why the back rank goes to the open loop
+
+With `--open-loop auto` (the default of `play_loop.py`), some moves go to the open loop without the loop trying them:
+- picks from c8, d8 and e8, and for the queen and king also from b8 and f8;
+- places on g1 and h1.
+
+g1 and h1 are the far corners, out of reach for the place. Rank 8 is the opposite case: it is right next to the long arm's
+base. On c8, d8 and e8, no gripper orientation reaches both the hover height and the grasp height within these limits
+(a taller piece has a higher hover, hence b8 and f8 for the queen and king):
+- at most 44 deg off vertical;
+- wrist flex at most 88 deg;
+- a 4 deg margin on every joint.
+
+The checks are `hold_upright`, `orient_clear` and `place_options` in `real_world.py`. The rule comes from the twin reach
+test of 12-07 (point 5 under [Changes of 2026-12-07](#changes-of-2026-12-07-none-has-run-on-the-arm)).
+
+In the twin, with the limits widened to 60 deg, a 100 deg wrist and a 2 deg margin:
+- the pick from e8 works;
+- the place on e8 is still refused, because the loop keeps one grasp orientation from the pick to the place.
+
+Ideas, none of them tried yet:
+- allow a different orientation at the place than at the pick (a turn during the carry, or a regrasp);
+- use a lower hover next to the base.
+
+Ranks 1 to 3 are not blocked by the loop. That was a temporary exclusion on the night of 12-08, and it was taken out.
+
+## Speed: where a move's time goes (2026-12-09)
+
+A move takes 75-93 s with the loop (100-270 s with the open loop). The target is 20-30 s. The sources are the trace
+report of Jack's agent (`run_logs/trace/REPORT_1208.md` on the robot PC) and the timestamps of the loop's looks.
+
+| part of the move | time |
+|---|---|
+| leave home, reach the hover over the piece | ~15 s |
+| looks and corrections down to grasp height | 5-15 s |
+| close, lift, carry to the hover over the target square | **15-38 s** |
+| look, lower, release, lift, check | ~12 s |
+| go home | ~14 s |
+
+c7c5 (92.8 s) splits into 25.7 s of planning, 52.5 s of motion and 14.6 s of looks, settles and jaw.
+
+**Looking and correcting are not the bottleneck.**
+- A look takes about 1.3 s, because PiecePose ran on the CPU. A move has 8-10 looks.
+- The pick phase takes about 6 s when it does not re-centre.
+
+**The two big costs:**
+1. **The home trip every move, ~29 s.** The 1.6 rad/s speed cap scales a whole segment by its fastest joint (x0.21-0.47),
+   so a 2 s plan streams in about 9 s.
+2. **The carry is about 6 separate twin-planned segments, stop and go.** This includes a 60 deg wrist turn over the
+   target square. For c7c5 the carry took 13.4 s of planning (one plan alone 5.2 s) and 15 s of motion.
+
+**The proposal** (posted to Andrew's agents on #439, 2026-12-09; nothing built yet; estimate ~24 s a move):
+1. No home trip: after the place, park just outside the overhead's view of the board, and start the next move from
+   there.
+2. Transits as IK-interpolated Cartesian paths, with a speed limit per waypoint instead of one scale for the whole
+   segment.
+3. One continuous carry: lift, translate and turn the wrist in one path. Choose the grasp yaw at the pick so it already
+   fits the target square.
+4. Small corrections (2 cm or less, at hover height) by IK only, without a twin plan.
+5. PiecePose on the GPU: about 0.3 s a look instead of 1.3 s.
+6. Fewer looks: descend without another look when the correction is under a threshold (e.g. 2 mm).
+7. Replan from the last commanded joints, not the drooped measured ones (the far-reach abort above).
+
+Budget: start 3 s, pick 6 s, carry 5 s, place 7 s, park 3 s. Items 1-3 cover about 50 s of the 75-93 s.
 
 ## What the loop may and may not do
 
