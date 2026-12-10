@@ -69,7 +69,8 @@ LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring po
 # (degrees, planner frame). Read at call time (apply_joint_limits), never cached. When the structural redesign (cord link, pin 10 mm back, on-centre spring option) exists, its entry becomes the default.
 SPRING_LIFT_FLOOR_DEG = {"post": -55.0, "spring70": -7.0, "none": -50.0}   # none: 2026-12-06 00:30 Andrew REMOVED the spring; the shoulder
                                                                          # leans back onto the mount at planner -54.45 deg (servo -78.2)
-DEFAULT_SPRING = "spring70"      # main 2026-12-07: the spring is fitted again (Jack's agent, #439: spring ON); -7 deg floor. IK_SPRING=none = no spring (as 12-06 00:30)
+DEFAULT_SPRING = "none"          # USER 2026-12-10 (b8 refused: the near rank needs lift -13..-35 deg): "Please remove any hard limits in the code that would have
+                                 # prevented such planning." -> the -50 deg floor (shoulder mount -54.45). Was "spring70" (12-07, #439: spring ON, -7 deg floor; IK_SPRING=spring70 restores it)
 
 
 def lift_plan_limit_long():

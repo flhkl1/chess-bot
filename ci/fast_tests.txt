@@ -40,6 +40,7 @@ ik_chess/real/tests/test_refine.py              # 13
 ik_chess/real/tests/test_handeye.py             # 9
 ik_chess/real/tests/test_perception.py          # 6
 ik_chess/real/tests/test_piecepose.py           # 3
+ik_chess/real/tests/test_calib_fit.py           # 8   (the standard calibration procedure, #605)
 ik_chess/real/tests/test_boardlayout.py         # 6
 ik_chess/real/tests/test_parking_band.py        # 3
 ik_chess/real/tests/test_teach.py               # 6
