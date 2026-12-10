@@ -1,5 +1,7 @@
 # Chess robot on an SO-101
 
+![15-second timelapse: the Dec 8 arm runs on the home rig, then the Dec 10 rooftop stream](docs/timelapse_20261210.gif)
+
 > Chess clocks removed 2026-12-05 at the user's request: the robot presses no clock and the sim has none. Mentions of clocks below are historical (kept as the record of earlier results) unless a section says otherwise.
 
 An SO-101 arm that moves chess pieces from text commands ("Move the king to b3"), and plays chess against you.
