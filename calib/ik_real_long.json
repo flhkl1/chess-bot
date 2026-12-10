@@ -80,7 +80,7 @@
   "hover_settle_ticks": 150,
   "trim_load_per_deg": 10.5,
   "fast_column_dps": 12.0,
-  "fast_clearance_floor_mm": 0.0,
+  "fast_clearance_floor_mm": 6.0,
   "_fastgrasp_597": "2026-12-08 (#597, CANDIDATE, not run on the arm): hover_settle_ticks = wait at the hover for the measured arm before the column; trim_load_per_deg = Present_Load % per deg of error the trim guard allows (P32: ~10.5, so the servo own P-term is not read as contact, g1 12-07); fast_column_dps = stop at the hover and go down the grasp column at 12 deg/s per joint. Remove the three keys to get the old behaviour.",
   "trim_pan_roll": true,
   "_trim_pan_roll_1207": "2026-12-07 (#542): the queen at d1 closed on nothing: the pan stood 1.7 deg short from the hover on (18 mm along the jaw axis at 570 mm reach) and the load guard (the roll's own 17 % push, then the flex on the piece) froze the whole grasp trim. The pan and the roll now trim through the grasp descent while their commands are still, outside the lift / elbow / flex load guard (replay.Replayer._trim_pan_roll)",
