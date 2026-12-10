@@ -12,6 +12,8 @@ CFG, OUT = "calib/ik_real_long.json", "calib/fast_ik_memo_long.pkl"
 
 
 def work(squares):
+    import os, tempfile
+    d = tempfile.mkdtemp(prefix='fw_'); os.environ['TMPDIR'] = d; tempfile.tempdir = d      # one mesh cache per worker (Jack's branch lacks main's race fix)
     from real.config import Config
     from real.boardlayout import load_model
     from real.twin import Twin

@@ -169,6 +169,7 @@ def plan(tw, board: chess.Board, mv: chess.Move, q0, cfg=None, tray_idx=None, ca
     L = tw.L
     tw._offsets = {k: tuple(map(float, v)) for k, v in (where or {}).items()}
     tw._aim = aim
+    tw._fast_scene = None
     tw._begin(np.asarray(q0, float), board)
     jobs = []                                               # (from (xy, top), to (xy, top), body name)
     if board.is_capture(mv):
@@ -747,6 +748,7 @@ def transit(tw, board: chess.Board, q_from, q_to, where=None, ignore=()) -> Plan
     checked): to and from the match's rest pose. -> Plan or FastPlanError."""
     t0 = time.time()
     tw._offsets = {k: tuple(map(float, v)) for k, v in (where or {}).items()}
+    tw._fast_scene = None
     tw._begin(np.asarray(q_from, float), board)
     ign = tuple(tw.player.sq2name[s] for s in ignore if s in tw.player.sq2name)
     rows, why = _to_pose(tw, q_from, q_to, ign)
@@ -773,6 +775,7 @@ def escape(tw, board: chess.Board, q_now, q_to, where=None, ignore=(), open_to=N
     t0 = time.time()
     q_now = np.asarray(q_now, float)
     tw._offsets = {k: tuple(map(float, v)) for k, v in (where or {}).items()}
+    tw._fast_scene = None
     tw._begin(q_now, board)
     ign = tuple(tw.player.sq2name[s] for s in ignore if s in tw.player.sq2name)
     rows, no_rise = [q_now], ""
@@ -863,3 +866,263 @@ def load_memo(path, key) -> int:
         return 0
     _IK_MEMO.update(d["memo"])
     return len(d["memo"])
+
+
+# ---- #598: the hover / corrected-descent split (both paths: Session.move_fast_first's wrist aim and Yuan's closed loop) -----------------------
+# A pick-and-place is planned as before (plan()); the split only names the boundary #597's hover gate uses (the last "move" tick before the first
+# "approach": the arm stands at the hover over the first piece it picks) and gives the two calls around the wrist look:
+#   sp = plan_to_hover(tw, board, mv, q0, where, aim, q_end)      the plan + its hover tick + the hover section alone
+#   <execute sp.hover (its end is the hover gate's tick: the replayer settles on the plan there), look, measure the piece's xy>
+#   where2 = corrected_where(tw, board, where, sp.sq, xy_seen)    the look's shift applied to every piece (the arm's error is shared)
+#   plan2 = replan_descent(tw, board, mv, q_measured, where2, aim, q_end)   the column, grasp, carry, place and retreat to the corrected target
+# Nothing here duplicates the column or the pick search: replan_descent is plan() from the measured hover pose, so the search (and nearbase's
+# changes to it), the slow column of #597 and the clearance check of every tick apply unchanged. Planning time is that of plan(): bound it
+# with budget_s.
+from dataclasses import dataclass  # noqa: E402
+
+
+@dataclass
+class HoverSplit:
+    mv: chess.Move
+    sq: str                  # the square of the first piece the plan picks (the victim of a capture)
+    plan: Plan               # the whole plan (execute it as is when no look is wanted)
+    i_hover: int             # the last tick of the approach to the hover (kinds[i_hover] == "move", kinds[i_hover + 1] == "approach")
+    hover: Plan              # plan.traj[:i_hover + 1]: the arm from where it stood to the hover over `sq`
+    plan_s: float = 0.0
+
+
+def first_pick_square(board: chess.Board, mv: chess.Move) -> str:
+    """The square the plan's first pick is on: the taken piece's for a capture (en passant: its own square), else the mover's."""
+    if board.is_en_passant(mv):
+        return chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))
+    return chess.square_name(mv.to_square if board.is_capture(mv) else mv.from_square)
+
+
+def hover_tick(plan: Plan) -> int | None:
+    """The last "move" tick before the plan's first "approach" run (None: no kinds, or no approach)."""
+    kinds = plan.kinds or []
+    for k in range(len(kinds) - 1):
+        if kinds[k] == "move" and kinds[k + 1] == "approach":
+            return k
+    return None
+
+
+def plan_to_hover(tw, board: chess.Board, mv: chess.Move, q0, where=None, aim=None, q_end=None, cap_s=None, budget_s=None) -> HoverSplit:
+    """plan() of the move from joints q0, split at the hover over the first piece it picks. -> HoverSplit; FastPlanError as plan() raises it
+    (and when the plan has no hover to stop at)."""
+    global PLAN_BUDGET_S
+    old = PLAN_BUDGET_S
+    PLAN_BUDGET_S = old if budget_s is None else float(budget_s)
+    try:
+        p = plan(tw, board, mv, q0, where=where, aim=aim, q_end=q_end, cap_s=cap_s)
+    finally:
+        PLAN_BUDGET_S = old
+    i = hover_tick(p)
+    if i is None:
+        raise FastPlanError(f"{mv.uci()}: the plan has no hover to stop at")
+    h = Plan(f"{p.name} (to the hover)", p.traj[:i + 1].copy(), p.dt, kinds=list(p.kinds[:i + 1]))
+    h.plan_s = p.plan_s
+    return HoverSplit(mv, first_pick_square(board, mv), p, i, h, p.plan_s)
+
+
+def corrected_where(tw, board: chess.Board, where, sq: str, xy_seen) -> dict:
+    """`where` ({square: (x, y)} in the arm's frame) with every piece shifted by what the look found on `sq`: the look measures the arm's own
+    error at the hover, which its neighbours share (match/hands.py, game 1, d2: the pawn alone moved 11.6 mm put the grasp into the king)."""
+    where = dict(where or {})
+    xy0 = np.asarray(where.get(sq, tw.L.square_xy(sq)), float)
+    d = np.asarray(xy_seen, float)[:2] - xy0
+    return {chess.square_name(t): (float(np.asarray(where.get(chess.square_name(t), tw.L.square_xy(chess.square_name(t))), float)[0] + d[0]),
+                                   float(np.asarray(where.get(chess.square_name(t), tw.L.square_xy(chess.square_name(t))), float)[1] + d[1]))
+            for t in board.piece_map()}
+
+
+def replan_descent(tw, board: chess.Board, mv: chess.Move, q_hover, where, aim=None, q_end=None, cap_s=None, budget_s=2.5) -> Plan:
+    """The move planned again from the MEASURED hover pose q_hover (6) with the pieces where the look put them: first the short settle at the hover
+    (the replayer's gate), then the slow column onto the corrected grasp, the carry, the place and the retreat; every tick is checked against the
+    pieces at `where`. The search starts from the arm's own heading (the least wrist turn first), so a few mm of correction keeps the jaw's
+    heading. -> Plan; FastPlanError when no clear grasp exists at the corrected target (the caller takes the piece out of the loop)."""
+    global PLAN_BUDGET_S
+    old = PLAN_BUDGET_S
+    PLAN_BUDGET_S = old if budget_s is None else float(budget_s)
+    try:
+        return plan(tw, board, mv, q_hover, where=where, aim=aim, q_end=q_end, cap_s=cap_s)
+    finally:
+        PLAN_BUDGET_S = old
+
+
+# ---- #598: fast stand-ins for what the closed loop asks the slow planner for (jog, hover over a point, leave / go home) ----------------------
+
+
+def _ends_at(tw, plan):
+    """Leave the twin's servo model at the plan's last pose, as a slow plan does (its simulation ends there): the closed loop's next calls
+    (orient_clear, place_options, the next jog) read the twin's own state. -> plan."""
+    try:
+        tw.srv.set_pose(np.asarray(plan.traj[-1], float))
+    except AttributeError:       # a fake twin without a servo model
+        pass
+    return plan
+
+
+def jog(tw, q_start, target_xyz, tilt=0.0, yaw=None, speed=0.15, board=None, where=None, ignore=()) -> Plan:
+    """Twin.plan_tcp_jog without the servo simulation: a straight Cartesian move of the TCP to target_xyz (scene frame, m) at jaw tilt `tilt` (deg)
+    and heading `yaw` (default: the one it stands at). The slow jog's own IK points, the joint polyline timed like the servo model's follow() (constant
+    max-joint speed `speed` rad/s, smoothstep ease) so the executed time is what the slow plan had; the jaw is held. With `board` the rows are
+    checked against the pieces (pieces on the squares in `ignore` not; the slow jog had no check at all). -> Plan (ticks of DT, kinds None as the
+    slow jog's) or FastPlanError (no IK, or the jaw would touch something)."""
+    t0 = time.time()
+    q0 = np.asarray(q_start, float)
+    p0, _, j = tw.kin.tilt_yaw(q0[:5])
+    yaw = float(np.arctan2(j[1], j[0])) if yaw is None else float(yaw)
+    pts = tw.mo.line(p0, np.asarray(target_xyz, float))                  # the slow jog's own waypoints and IK (adaptive tilt, 0.6 mm), no servo simulation
+    qs = tw.mo.ik_path(pts, [yaw] * len(pts), [tilt] * len(pts), q0, adapt=True)
+    if qs is None:
+        raise FastPlanError("jog: target not reachable")
+    wp = [q0[:5]] + qs
+    seg = np.array([np.abs(b - a).max() for a, b in zip(wp[:-1], wp[1:])])
+    dur = seg / float(speed)
+    T = max(float(dur.sum()), DT)
+    cum = np.r_[0.0, np.cumsum(dur)]
+    n = max(1, int(np.ceil(T / DT)))
+    rows = [q0.copy()]
+    for k in range(1, n + 1):
+        s = k / n
+        s = s * s * (3 - 2 * s)
+        t = s * T
+        i = min(int(np.searchsorted(cum, t, side="right")) - 1, len(dur) - 1)
+        a = (t - cum[i]) / dur[i] if dur[i] > 0 else 1.0
+        rows.append(np.r_[wp[i] + (wp[i + 1] - wp[i]) * min(a, 1.0), q0[5]])
+    rows += [rows[-1].copy() for _ in range(int(round(0.2 / DT)))]       # the slow jog's srv.wait(0.2): the arm rests there before the next command
+    rows = np.array(rows)
+    if board is not None:
+        key = (board.fen(), tuple(sorted((k, tuple(map(float, v))) for k, v in (where or {}).items())))
+        if getattr(tw, "_fast_scene", None) != key:                  # the twin's world is set up once per position: _begin costs ~0.8 s
+            tw._offsets = {k: tuple(map(float, v)) for k, v in (where or {}).items()}
+            tw._begin(q0, board)
+            tw._fast_scene = key
+        ign = tuple(tw.player.sq2name[s] for s in ignore if s in tw.player.sq2name)
+        worst = _clear(tw, rows[1:], ["move"] * (len(rows) - 1), ign)
+        if worst is not None:
+            raise FastPlanError(f"jog: {worst[1] * 1000:.1f} mm from something at tick {worst[0]} ({(worst[3] or (0, 0, '?', '?'))[2]} / {(worst[3] or (0, 0, '?', '?'))[3]})")
+    p = Plan("fast jog", rows, DT)
+    p.plan_s = time.time() - t0
+    return _ends_at(tw, p)
+
+
+def hover_at(tw, board: chess.Board, xy, z, q_start, where=None, ignore=(), budget_s=None) -> Plan:
+    """Twin.plan_hover for ONE point: the TCP over (x, y) (scene frame) at z m over the board top, the jaw heading and tilt the first
+    (the slow hover's own order) whose IK solves and whose way there clears the pieces (_to_pose: direct,
+    else rising 6 / 12 cm first). The jaw is held. -> Plan or FastPlanError."""
+    t0 = time.time()
+    budget = PLAN_BUDGET_S if budget_s is None else budget_s
+    q0 = np.asarray(q_start, float)
+    tw._offsets = {k: tuple(map(float, v)) for k, v in (where or {}).items()}
+    tw._fast_scene = None
+    tw._begin(q0, board)
+    ign = tuple(tw.player.sq2name[s] for s in ignore if s in tw.player.sq2name)
+    xy = np.asarray(xy, float)[:2]
+    p = np.r_[xy, float(tw.L.board_top) + float(z)]       # z over the board top, as Twin._plan_hover_impl
+    yaw_now = tw.kin.tilt_yaw_deg(q0[:5])[1]
+    # the same order as Twin._plan_hover_impl (the closed loop picks its grasp heading within 90 deg of the one the hover arrives with, and
+    # needs it vertical-ish: tilt 0 first): jaw headings 60 deg apart, the nearest to the present one first, tilts 0, 8, -8, 16, 24
+    from ik_chess.motion import YAWS
+    yaws = sorted(YAWS[::6], key=lambda y: abs((y - yaw_now + np.pi) % (2 * np.pi) - np.pi))
+    why = []
+    for tp in (0.0, 8.0, -8.0, 16.0, 24.0):
+        for yaw in yaws:
+            if time.time() - t0 > budget:
+                raise FastPlanError(f"hover: out of planning time ({budget:.1f} s): " + "; ".join(why[-3:]))
+            qh = tw.mo.ik_path([p], [yaw], [tp], _aligned(tw, q0, p, yaw), adapt=True)      # the slow hover's own IK: the tilt may drift (e2 from the ready pose: 4 deg at the arm's heading)
+            if qh is None:
+                continue
+            rows, w = _to_pose(tw, q0, np.r_[qh[0], q0[5]], ign)
+            if rows is None:
+                why.append(f"{np.degrees(yaw):.0f}/t{tp:+.0f}: {w}")
+                continue
+            pl = Plan("fast hover", np.vstack([q0[None], rows]), DT)
+            pl.plan_s = time.time() - t0
+            return _ends_at(tw, pl)
+    raise FastPlanError("hover: no heading and tilt reaches it clear: " + "; ".join(why[-3:]))
+
+
+HOME_DPS = 40.0          # deg/s: the peak joint speed of the two big moves between the parking and the ready pose. At the rig's per-joint caps (up to 60 deg/s) the
+                         # fitted plant's wrist flex lags the plan by 18.9 deg and the replayer aborts (tracking error 18 deg, #454 saw 20.3 deg on the rig);
+                         # at 40 the lead is 3.1 deg, and the move takes about what the slow planner's plan really took after retime() (6.8 s against 6.5 / 8.9 s)
+
+
+@contextlib.contextmanager
+def _capped(dps):
+    old = VMAX.copy()
+    VMAX[:] = np.minimum(VMAX, np.radians(dps) * 0.97)
+    try:
+        yield
+    finally:
+        VMAX[:] = old
+
+
+def leave_home(tw, board: chess.Board, q_home, q_ready=None) -> Plan:
+    """The parked arm to the ready pose by one checked joint-space move (Twin.plan_leave_home without the simulation). The stock rest pose is kept
+    (nothing here changes the pan). -> Plan or FastPlanError."""
+    with _capped(HOME_DPS):
+        return _ends_at(tw, transit(tw, board, q_home, tw.ready_q() if q_ready is None else q_ready))
+
+
+def go_home(tw, board: chess.Board, q_now, q_home) -> Plan:
+    """From wherever the arm stands to the parking pose: straight up the column first when the jaw is down among the pieces, then one checked
+    joint-space move (escape). -> Plan or FastPlanError."""
+    with _capped(HOME_DPS):
+        return _ends_at(tw, escape(tw, board, q_now, q_home))
+
+
+def use_fast_planners(tw, budget_s=2.5, stats=None):
+    """Make `tw` (a real.twin.Twin) plan the closed loop's four calls the fast way first: plan_tcp_jog, plan_hover (one square or point),
+    plan_leave_home, plan_go_home. A call the fast planner refuses (FastPlanError) is made by the slow one as before. The one line a caller needs:
+    `FM.use_fast_planners(session.twin)`. stats (a list) gets (name, fast?, seconds) per call. -> the list."""
+    import types as _t
+    stats = [] if stats is None else stats
+    slow = {n: getattr(tw, n) for n in ("plan_tcp_jog", "plan_hover", "plan_leave_home", "plan_go_home")}
+
+    ctx = {"board": None, "ign": []}
+
+    def wrap(name, fast, slow_resets=True):
+        def call(*a, **k):
+            t0 = time.time()
+            try:
+                p = fast(*a, **k)
+                stats.append((name, True, round(time.time() - t0, 3)))
+                return p
+            except FastPlanError as e:
+                tw.last_fast_refusal = f"{name}: {e}"
+                tw._fast_scene = None                       # the slow planner leaves its own world in the twin
+                p = slow[name](*a, **k)
+                stats.append((name, False, round(time.time() - t0, 3)))
+                return p
+        setattr(tw, name, call)
+
+    def f_hover(board, squares, q_start, height=None, empty=False, xy=None):
+        if empty or len(squares) != 1:
+            raise FastPlanError("hover: only one point with the pieces on")
+        key = squares[0]
+        c = (xy or {}).get(key)
+        if c is None:
+            c = tw.L.square_xy(key)
+        z = height or getattr(tw.cfg, "hover_height_m", 0.09)
+        if ctx["board"] is None or ctx["board"].fen() != board.fen():
+            ctx["ign"] = []
+        ctx["board"] = board
+        if key in tw.player.sq2name and key not in ctx["ign"]:
+            ctx["ign"].append(key)                         # the hop's pieces (picked, taken) are in the jaw or around it: not obstacles of its jogs
+        return hover_at(tw, board, c, z, q_start, budget_s=budget_s)
+
+    def f_jog(q, xyz, tilt=0.0, yaw=None, speed=0.15):
+        return jog(tw, q, xyz, tilt, yaw, speed, board=ctx["board"], ignore=tuple(ctx["ign"]))
+
+    wrap("plan_tcp_jog", f_jog)
+    wrap("plan_hover", f_hover)
+    wrap("plan_leave_home", lambda q, board=None: leave_home(tw, board or chess.Board(), q))
+    wrap("plan_go_home", lambda q, board=None: go_home(tw, board or chess.Board(), q, slow_home(tw)))
+    return stats
+
+
+def slow_home(tw):
+    from ik_chess.arm import HOME_Q
+    return np.asarray(HOME_Q, float)
