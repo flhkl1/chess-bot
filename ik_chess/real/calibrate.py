@@ -473,7 +473,7 @@ def stage_colour(ctx: Ctx) -> list[dict]:
             continue
         before, why = measure(cam)
         if before is None:
-            g.append(gate(f"{view}: colour tuned", "board not found", "-", ok=False, warn=(view == "diagonal"), unit="", note=str(why)))
+            g.append(gate(f"{view}: colour tuned", "board not found", "-", ok=False, warn=True, unit="", note=str(why)))
             continue
         saved_colour, saved_live, saved_ctl = cam.colour, getattr(cam, "_live", None), ctl_get(dev)
         touched[view] = (cam, dev, saved_colour, saved_ctl)
@@ -531,7 +531,7 @@ def stage_colour(ctx: Ctx) -> list[dict]:
             cam.colour = saved_colour
             ctl(dev, **{k: v for k, v in saved_ctl.items()})
             touched.pop(view, None)
-            g.append(gate(f"{view}: colour tuned", "failed", "-", ok=False, warn=(view == "diagonal"), unit="", note=str(e)))
+            g.append(gate(f"{view}: colour tuned", "failed", "-", ok=False, warn=True, unit="", note=str(e)))
             continue
         finally:
             if hasattr(cam, "_live"):
@@ -544,8 +544,8 @@ def stage_colour(ctx: Ctx) -> list[dict]:
         ya, ca = (None, None) if after is None else stats(after)
         j.say(f"COLOUR {view}: {new[view]['wb_temperature']} K, {name} {new[view]['gain' if name == 'gain' else 'exposure']}, "
               f"gains BGR {new[view]['gains_bgr']}: light squares brightness {yb} -> {ya}, cast {cb} -> {ca}", kind="measure")
-        g.append(gate(f"{view}: colour cast after tuning", ca, 0.15, ok=ca is not None and ca <= 0.15, warn=(view == "diagonal"), unit="",
-                      note=f"before: {cb}"))
+        g.append(gate(f"{view}: colour cast after tuning", ca, 0.15, ok=ca is not None and ca <= 0.15, warn=True, unit="",
+                      note=f"before: {cb} (a WARN: colour never blocks the arm's calibration)"))
         g.append(gate(f"{view}: light-square brightness after tuning", ya, "150-235", ok=ya is not None and 150 <= ya <= 235,
                       warn=True, unit="/255", note=f"before: {yb}"))
         ctx.j.image(f"colour_{view}_after.jpg", np.asarray(cam.latest()))
