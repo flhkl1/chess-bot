@@ -1,52 +1,79 @@
-# Parts spec for the 4 x 8 ft table + option D rail. DRAFT. No prices of mine (user rule); the "listing" fields are the shopper's real Emeryville listings of 12-05 (shopper/shopping_list.md).
-# source: homedepot = Home Depot Emeryville in store; online = not sold at Home Depot; owned = the user has it; print = printed.
-# cut: done on the store saw (plywood rips and crosscuts, 2x4 crosscuts only, tolerance +-1/8 in is fine).
-design: {table: "the user's nailed 4 x 8 plan (92-1/4 x 47-3/4 in 2x4 frame, 7/16 OSB, top 29-15/16 in) merged with the rail: whole sheet (10 ft flatbed), 2 stringer lines, 4 legs, 4 knee braces", rail: "option D (docs/SIMUL_RAIL_OPTION_D.md revision 2): 2 x 3/4 in EMT cut to 92 in, 7 printed saddles per rail at x = 70, 420, 768, 1170, 1575, 1950, 2272 mm from the tube end", drawing: docs/simul_table_merged.png, status: DRAFT}
+# Parts spec for the 10 ft (3048 mm) table + option D rail, geometry rev 5 (PR #594, hardware/simul_rail/layout_10ft_D.json). DRAFT, not built, not bought.
+# Matches docs/SIMUL_BUILD_GUIDE.md (#591, tracked in #593) section 0 (online) and section 1 (Home Depot) and section 5 (printed parts). The guide is the build record; if this file and the guide disagree, the guide wins and this file is stale.
+# No prices here (they live in the guide). status: price_read = the guide has a listing read price; CHECK = no read price (the guide says CHECK / NOT PRICED).
+# source: homedepot = Home Depot Emeryville #627 in store; online = not sold there; owned = the user has it; print = printed; borrowed = Berkeley Tool Lending Library.
+# cut: done on the store saw (straight crosscuts; tolerance +-1/8 in is fine). The 6 in plywood rip and the 12 in OSB strips may need a store ask: guide section 1.
+design: {table: "10 ft nailed 2x4 frame (on edge, 120 in flush with the top; rails 92-1/4 + 27-3/4 in with staggered splices and 21 in sisters), 7/16 OSB top = one 4x8 sheet + two 12 in strips (seams at x 305 and 2743 mm, over joists), 16 stringer blocks, 6 legs, 10 knee braces", rail: "option D: 2 x 3/4 in EMT, 10 ft, uncut (3048 mm), on 8 printed saddles per tube at x = 124 + 400 k mm (k 0..7), 2 trucks on the platform (x -72.2 and 236.0), end stops at both ends of both tubes", geometry: "layout_10ft_D.json rev 5", guide: docs/SIMUL_BUILD_GUIDE.md, status: DRAFT}
 homedepot:
-  - {id: H01, item: "OSB sheet 7/16 in, 4 x 8 ft, flat (cull cart is fine if flat)", qty: 1, cut: none, listing: "#386081", purpose: "table top, one piece"}
-  - {id: H02, item: "2x4 x 92-1/4 in #2 fir (the 8 ft #441317 is the alternative), hand-picked straight", qty: 8, cut: "see cuts_homedepot (18 crosscuts)", listing: "#00418", purpose: "2 rails, 4 joists (2 boards), 6 stringer pieces (2 boards), 4 corner legs + 4 knee braces (2 boards); +1 board (4 more braces) if the racking test fails"}
-  - {id: H03, item: "plywood project panel 23/32 in (3/4 in) sanded, 2 x 2 ft (or 2 x 4 ft)", qty: 1, cut: "1 piece 17-3/4 x 6 in (450 x 150 mm); keep the rest", purpose: "platform plank under the arm"}
-  - {id: H04, item: "EMT conduit 3/4 in x 10 ft, steel, NO couplings", qty: 2, cut: "no store cut: cut to 92 in at home with H05 (ask the electrical desk first)", purpose: "the two rails"}
-  - {id: H05, item: "tubing/conduit cutter for 3/4 in EMT (rolling cutter, 1/8 to 1-1/8 in)", qty: 1, cut: none, purpose: "cut the 2 tubes to 96 in each"}
-  - {id: H06, item: "10d (3 in) vinyl-coated common nails, 1 lb box (about 60 nails)", qty: 2, listing: "#10CTDC1", purpose: "frame and top: 88 nails (8 + 12 joists, 16 legs, 24 stringers, 16 braces, 12 top)"}
-  - {id: H07, item: "wood screw #8 x 1-1/2 in, star drive, flat head, exterior", qty: 32, listing: "#117334 (203 pc box)", purpose: "saddles to the table (14 x 2 = 28) + 4 spare"}
-  - {id: H08, item: "wood glue (PVA), 8 oz", qty: 1, listing: "#5063 Titebond Original", purpose: "OPTIONAL: a bead on frame and stringer joints"}
-  - {id: H09, item: "2-part epoxy, syringe type, 25 mL, 5 to 30 min", qty: 1, purpose: "bond each tube to its 7 saddles"}
-  - {id: H10, item: "spade bit 1-1/2 in (38 mm)", qty: 1, purpose: "drill the 4 tower slots in the plank (3 overlapping holes each)"}
-  - {id: H11, item: "level or aluminium straightedge, at least 4 ft", qty: 1, purpose: "check the two rail strips are flat to 1 mm and the tubes straight"}
-  - {id: H12, item: "hex bolt M8 x 25 mm, zinc, coarse (1.25)", qty: 26, purpose: "bearing axles (24 in the trucks + 2 idlers)"}
-  - {id: H13, item: "nylon-insert lock nut M8 (1.25)", qty: 26, purpose: "bearing axles"}
-  - {id: H14, item: "hex or pan bolt M5 x 40 mm + flat washer M5", qty: 8, purpose: "trucks to the plank (into the owned M5 inserts)"}
-  - {id: H15, item: "grub (set) screw M3 x 8 mm", qty: 16, purpose: "bearing preload in the trucks"}
-  - {id: H16, item: "machine screw M3 x 10 mm + nut", qty: 4, purpose: "pulley to the servo horn (hole pattern is a placeholder, #400)"}
-  - {id: H17, item: "rubber bumper, about 8 mm thick, self-adhesive or screw-on", qty: 2, purpose: "end stops (8 mm slot)"}
-  - {id: H18, item: "bungee cord 24 in", qty: 1, purpose: "cable service loop"}
-  - {id: H19, item: "sandpaper 80 grit sheet", qty: 2, purpose: "flatten the rail strips, ease the plank slots"}
+  - {id: H01, item: "OSB 7/16 in, 4 x 8 ft, flat", qty: 2, cut: "sheet 1 whole; sheet 2: two 12 in x 8 ft strips (ripped, 12 in is the store's usual minimum: ask)", listing: "#386081", purpose: "table top: one 4x8 sheet + two 12 in end strips"}
+  - {id: H02, item: "2x4 x 92-1/4 in #2 premium fir, hand-picked straight", qty: 14, cut: "see cuts_homedepot (45 crosscuts)", listing: "#00418", purpose: "2 rails (92-1/4) + 2 rail extensions (27-3/4) + 2 sisters (21) + 9 joists (2 end + 7 interior) + 16 stringer blocks + 6 legs + 10 braces"}
+  - {id: H02b, item: "2x4 x 92-1/4 in (the 15th board, RECOMMENDED, user buys)", qty: 1, cut: "none", listing: "#00418", purpose: "6 spare brace lengths for the racking-test fallback", optional: true}
+  - {id: H03, item: "plywood panel 23/32 in sanded, 2 x 2 ft", qty: 1, cut: "20-11/16 in off the 24 in side, then a 6 in rip: plank 525 x 152 mm (the file says 150); rip under the store minimum: ask or cut at home; keep the rest", listing: "#300950", purpose: "platform plank under the arm"}
+  - {id: H04, item: "EMT conduit 3/4 in x 10 ft, steel, NO couplings, NOT cut", qty: 2, cut: none, listing: "#203114", purpose: "the two rails (uncut)"}
+  - {id: H04b, item: "EMT conduit 3/4 in x 10 ft (3rd tube for bench test 5, the user's call)", qty: 1, cut: none, listing: "#203114", purpose: "test tube so a kept tube is not grooved", optional: true}
+  - {id: H06, item: "10d vinyl-coated common nails, 1 lb box (CHECK the count on the box)", qty: 6, listing: "#10CTDC1 / 332577", purpose: "328 nails in the frame and top (guide section 2 nail schedule, after audit 1); a 7th box if a box holds under 60"}
+  - {id: H07, item: "#8 x 2-1/2 in (63.5 mm) bugle screws, ONE size, 70 or more (one 100 pk or 2 x 50)", qty: 64, listing: "CHECK IN STORE: SKU and price not read", purpose: "32 saddle screws + 8 end-stop + 4 belt-anchor + 20 brace toe screws (audit 1 M2, M3); the 1-1/2 in 50 pk #802682 is REMOVED"}
+  - {id: H08, item: "Titebond Original wood glue, 8 oz", qty: 1, listing: "#5063", purpose: "brace mitre faces (required since audit 1 M3)"}
+  - {id: H08b, item: "handsaw (borrow from the Berkeley Tool Lending Library or buy)", qty: 1, listing: "CHECK: not priced", purpose: "10 brace mitres at home (the store saw cuts square only)"}
+  - {id: H11, item: "Stanley 48 in level (REQUIRED for the flatness check; borrow one and it drops out)", qty: 1, listing: "$14.97 read 12-05, SKU not noted", purpose: "check the two tube lines are flat to 1 mm"}
+  - {id: H09, item: "Gorilla 0.85 fl oz epoxy, 5 min", qty: 1, listing: "#42001 / 757442", purpose: "bond each tube to its saddles (after the bench test)"}
+  - {id: H10, item: "Diablo 1-1/2 x 6 in spade bit", qty: 1, listing: "#DSP2170 / 1005269769", purpose: "drill the 4 tower slots in the plank (3 overlapping holes each)"}
+  - {id: H12, item: "Everbilt 5/16-18 x 1 in hex bolt, 50 pk", qty: 1, listing: "#800710 / 504645", purpose: "bearing axles (26) in place of M8 x 25; test-fit one in the first printed truck"}
+  - {id: H13, item: "Everbilt 5/16-18 nylon lock nut, 15 pk", qty: 2, listing: "#802622 / 141879", purpose: "bearing axles (26)"}
+  - {id: H14, item: "Everbilt M5-0.8 x 40 mm pan head screw, 2 pc", qty: 4, listing: "#836611 / 1008004698", purpose: "trucks to the plank (into the owned M5 inserts), 8 screws"}
+  - {id: H14b, item: "Everbilt M5 stainless flat washer, 4 pc", qty: 2, listing: "#864408", purpose: "under the M5 screw heads (8)"}
+  - {id: H15, item: "Hillman M3-0.5 x 8 button head 25 pk (#44455), M3 x 10 button head 20 pk (#44456), Everbilt M3 lock nut 4 pc (#837221)", qty: 1, listing: "ordered SHIP TO STORE (guide section 0)", purpose: "bearing preload (16), pulley to horn (4)"}
+  - {id: H20, item: "Everbilt 1 in x 3 ft plain steel square tube (camera mast post)", qty: 1, cut: "635 mm (25 in) at home with the borrowed hacksaw; scrap 279 mm", listing: "#1007 / 332733422; price, gauge, stock CHECK (page 403)", purpose: "camera mast post"}
+  - {id: H21, item: "OPTIONAL (skip if owned): sanding sheets, HDX 24 in bungee", qty: 0, purpose: "flatten, cable loop", optional: true}
+  - {id: H22, item: "luggage scale to 50 kg + 5 one-gallon water jugs + bathroom scale (household) + dial indicator 0.001 in with magnetic base", qty: 1, listing: "CHECK: none read (Harbor Freight blocked; candidates #63521 and #63663 are search snippets only)", purpose: "racking and bench tests (audit 1 M10)"}
 online:
-  - {id: O01, item: "608-2RS bearings, 8 x 22 x 7 mm", qty: 30, purpose: "24 truck bearings + 2 idlers + 4 spare"}
-  - {id: O02, item: "STS3215 servo, 12 V, same listing as the arm's servos", qty: 1, purpose: "belt drive, ID 7 on the arm's bus"}
-  - {id: O03, item: "GT2 timing belt, 6 mm wide, open ended, 3 m", qty: 1, purpose: "drive (clamped at both end stops)"}
-  - {id: O04, item: "3-pin servo cable (the arm's connector), 3 m", qty: 1, purpose: "servo to the bus"}
-  - {id: O05, item: "ALTERNATIVE drive only: 24 V DC worm-gear motor (Uxcell 95 RPM) + driver + 24 V supply", qty: 0, purpose: "self-locking, but needs a driver and its own supply and has no position sensing: not chosen"}
+  - {id: O01, item: "608-2RS bearings, 20 pcs per pack", qty: 2, purpose: "26 needed (24 trucks + 2 idlers); 40 bought"}
+  - {id: O02, item: "STS3215 30 kg serial servo, Seeed", qty: 1, purpose: "belt drive, ID 7 on the arm's bus"}
+  - {id: O03, item: "GT2 belt 6 mm, FULARR 5 m (5 pulleys bundled)", qty: 1, purpose: "drive, clamped at both belt anchors"}
+  - {id: O04, item: "3-pin servo cable, 3 m", qty: 1, listing: "CHECK: none found; use the arm's spare cable", purpose: "servo to the bus"}
+  - {id: O05, item: "12 V supply 12.5 A or more (Mean Well LRS-150-12)", qty: 1, listing: "olympianled.com MAP, stock NOT confirmed", purpose: "one supply for servo, arm and Pi"}
+  - {id: O06, item: "14 AWG 2-conductor silicone wire", qty: "15 ft", purpose: "supply loop and slack"}
+  - {id: O07, item: "XT60 male-female pairs", qty: 3, purpose: "supply end and Pi box (2 needed)"}
+  - {id: O08, item: "12 V to 5 V 5 A buck, Pololu D24V50F5 #2851", qty: 1, listing: "needs a USB-C pigtail: CHECK", purpose: "Pi power"}
+  - {id: O09, item: "inline ATO/ATC fuse holders x 2 + fuses 3, 5, 7.5, 15 A", qty: 1, listing: "CHECK: no read listing", purpose: "wiring protection"}
+  - {id: O10, item: "powered USB 3 hub (4+ ports), SD card, cooler", qty: 1, listing: "CHECK: no read listing", purpose: "Pi box"}
+  - {id: O11, item: "2 more cameras, same models as the overhead and side cameras", qty: 2, listing: "CHECK: model not recorded", purpose: "wrist and mast cameras (guide section 6)"}
+  - {id: O12, item: "M5 x 16 x 8, M5 x 12 x 4, M4 x 12 x 4 screws and M5 washers", qty: 1, listing: "CHECK (Hillman M5 x 16 #44474 snippet only)", purpose: "mast foot, idler brackets, servo cradle; the inserts are the owned ATHYUTH kit"}
+  - {id: O13, item: "inline 12 V DC e-stop rated 10 A or more", qty: 0, listing: "CHECK: Alpinetech candidate not verified", purpose: "OPTIONAL, not in the first build", optional: true}
+  - {id: O14, item: "matte paper, spray adhesive, matte laminate (ChArUco print)", qty: 1, listing: "CHECK", purpose: "board markers"}
 owned:
-  - {item: "3D printer + PLA (about 650 g)", purpose: "4 trucks, 14 saddles, 2 end stops, 1 pulley, 4 shims, servo cradle"}
-  - {item: "drill/driver + bits", purpose: "all assembly"}
-  - {item: "screw-in inserts M4 to M10", purpose: "8 x M5 in the truck flanges (print hole 6.8 mm: check the insert's outer diameter)"}
-print:
-  - {file: "hardware/simul_rail/stl_d/truck.stl", qty: 4}
-  - {file: "hardware/simul_rail/stl_d/tube_saddle.stl", qty: 14}
-  - {file: "hardware/simul_rail/stl_d/end_stop.stl", qty: 2}
+  - {item: "3D printer + PLA", purpose: "all printed parts below"}
+  - {item: "drill/driver, hammer, tape, square, clamps, 48 in straightedge or level", purpose: "assembly (drill/driver from the tool library if not owned)"}
+  - {item: "screw-in inserts M4 to M10 (ATHYUTH kit)", purpose: "12 x M5x10 and 4 x M4x10 used"}
+borrowed:
+  - {item: "hacksaw (Berkeley Tool Lending Library)", purpose: "cut the mast post to 635 mm; not bought"}
+print:                     # qty from guide section 5; generator hardware/simul_rail/manual/rev3_parts.py, STLs in hardware/simul_rail/stl_d/
+  - {file: "hardware/simul_rail/stl_d/truck.stl", qty: 4, note: "print 1 first"}
+  - {file: "hardware/simul_rail/stl_d/tube_saddle.stl", qty: 16}
+  - {file: "hardware/simul_rail/stl_d/end_stop.stl", qty: 4, note: "rev 5: through holes + head pockets"}
   - {file: "hardware/simul_rail/stl_d/pulley60_hub.stl", qty: 1}
+  - {file: "hardware/simul_rail/stl_d/belt_anchor_bar.stl", qty: 2}
+  - {file: "hardware/simul_rail/stl_d/belt_anchor_cap.stl", qty: 2}
+  - {file: "hardware/simul_rail/stl_d/mast_foot.stl", qty: 1}
+  - {file: "hardware/simul_rail/stl_d/mast_head.stl", qty: 1}
+  - {file: "hardware/simul_rail/stl_d/pi_box.stl", qty: 1}
+  - {file: "hardware/simul_rail/stl_d/pi_box_lid.stl", qty: 1}
+  - {file: "hardware/simul_rail/stl_d/idler_spacer.stl", qty: 4}
+  - {file: "hardware/simul_rail/stl_d/servo_cradle.stl", qty: 1}
   - {file: "shim, 1 to 2.5 mm, ring 20 x 5 mm (print to fit)", qty: 8}
-cuts_homedepot:                      # all straight crosscuts; measure from a factory end; kerf 1/8 in allowed for
-  sheet_H01: "none"
-  plywood_H03: "17-3/4 in off the 24 in side, then the 6 in rip (under many stores' 12 in minimum: ask or cut that one at home)"
+cuts_homedepot:            # straight crosscuts from a factory end; kerf 1/8 in allowed for. Source: guide section 1 cut list
+  sheet_H01: "sheet 2: two 12 in x 8 ft rips; sheet 1 whole"
+  plywood_H03: "plank 525 x 150 mm"
   boards_H02:
-    - {boards: "1, 2", cut: "none: rails 92-1/4 in"}
-    - {boards: "3, 4", cut: "44-3/4 in, then 44-3/4 in again (2 cuts each): 4 joists"}
-    - {boards: "5, 6", cut: "28 in, 30-1/4 in, 28 in (3 cuts each): stringer pieces"}
-    - {board: 7, cut: "29-1/2 in x 3 (3 cuts): legs"}
-    - {board: 8, cut: "29-1/2 in x 1 and 15 in x 4 (5 cuts): 1 leg + 4 knee braces"}
-    - {board: "9 (only if the racking test fails)", cut: "15 in x 4 (4 cuts): the along-the-rail braces"}
-  cut_count: {studs: 18, plywood: "1 to 2", osb: 0}
-item_count: {homedepot_lines: 19, online_lines: 4, online_alternative_lines: 1, owned_lines: 3, printed_files: 5, boards: 8, store_cuts: 18}
+    - {boards: "1, 2", cut: "none: rail pieces 92-1/4 in"}
+    - {boards: "3, 4, 5, 6", cut: "44-3/4 in x 2 (1 cut each): 2 joists per board"}
+    - {board: 7, cut: "1 joist 44-3/4 + four 9-3/4 in"}
+    - {boards: "8, 9", cut: "14-1/4, 14-3/4, 14-1/2, 14-1/2, 14-3/4, 14-1/4 in each: stringer blocks"}
+    - {boards: "10, 11", cut: "3 legs each"}
+    - {board: 12, cut: "27-3/4, 27-3/4, 21 in"}
+    - {board: 13, cut: "21 in + four 15 in"}
+    - {board: 14, cut: "six 15 in"}
+    - {at_home: "mitre the lower end of all 10 braces with the handsaw: along braces (4) mark 5 in from the end on one edge (55 degrees), across braces (6) mark 3-1/2 in (45 degrees)"}
+    - {board: "15 (recommended)", cut: "none: spare braces"}
+  cut_count: {studs: 45}
+item_count: {nails_needed: 328, screws_8x2_5: 64, boards: 14, boards_with_recommended: 15, osb_sheets: 2, emt_tubes: 2, emt_tubes_with_optional: 3, printed_files: 13}

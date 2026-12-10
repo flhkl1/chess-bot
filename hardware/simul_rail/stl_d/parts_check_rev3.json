@@ -1,0 +1,268 @@
+{
+ "end_stop": {
+  "extent_mm": [
+   30.0,
+   50.0,
+   32.0
+  ],
+  "extent_print_mm": [
+   30.0,
+   50.0,
+   32.0
+  ],
+  "watertight": true,
+  "volume_cm3": 33.26,
+  "qty": 4,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "one per tube end on the end joist: table x 0..30 (rear) and 3018..3048 (front, same part turned 180 deg about z), tube y = 41 +- 0; z 0 = table top; 2 x #8 x 2-1/2 in through the counterbores at local (0, +-19); print base down, no supports"
+ },
+ "belt_anchor_bar": {
+  "extent_mm": [
+   26.0,
+   30.0,
+   41.0
+  ],
+  "extent_print_mm": [
+   26.0,
+   30.0,
+   41.0
+  ],
+  "watertight": true,
+  "volume_cm3": 10.94,
+  "qty": 2,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "table frame: x from the table end; the front one rotated 180 deg about z (table x 3048 - x); z 0 = table top"
+ },
+ "belt_anchor_cap": {
+  "extent_mm": [
+   22.0,
+   7.0,
+   23.0
+  ],
+  "extent_print_mm": [
+   22.0,
+   23.0,
+   7.0
+  ],
+  "watertight": true,
+  "volume_cm3": 3.21,
+  "qty": 2,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "on the bar: x 4..26, y 0..7, z 18..41"
+ },
+ "mast_foot": {
+  "extent_mm": [
+   104.0,
+   110.0,
+   36.0
+  ],
+  "extent_print_mm": [
+   104.0,
+   110.0,
+   36.0
+  ],
+  "watertight": true,
+  "volume_cm3": 52.52,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "platform frame, z 0 = plank top, as drawn"
+ },
+ "mast_head": {
+  "extent_mm": [
+   210.0,
+   180.0,
+   36.0
+  ],
+  "extent_print_mm": [
+   210.0,
+   180.0,
+   36.0
+  ],
+  "watertight": true,
+  "volume_cm3": 124.57,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "platform x, y; z 0 = 697 above the table; PRINT FLIPPED"
+ },
+ "pi_box": {
+  "extent_mm": [
+   126.0,
+   106.0,
+   56.0
+  ],
+  "extent_print_mm": [
+   126.0,
+   106.0,
+   56.0
+  ],
+  "watertight": true,
+  "volume_cm3": 122.43,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "front face on the post rear face (x = -202.7), bottom at z 75; local X = y, Y = z up, Z = rearward"
+ },
+ "pi_box_lid": {
+  "extent_mm": [
+   126.0,
+   106.0,
+   3.0
+  ],
+  "extent_print_mm": [
+   126.0,
+   106.0,
+   3.0
+  ],
+  "watertight": true,
+  "volume_cm3": 37.0,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "rear opening"
+ },
+ "idler_spacer": {
+  "extent_mm": [
+   12.0,
+   12.0,
+   14.2
+  ],
+  "extent_print_mm": [
+   12.0,
+   12.0,
+   14.2
+  ],
+  "watertight": true,
+  "volume_cm3": 0.39,
+  "qty": 2,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "STL is in PRINT orientation (flange down); install flange UP against the plank: idler axes at platform (126, 8) and (190, 8); local z 0 = plank underside (43.7 above the table), sleeve 14.2 down"
+ },
+ "servo_cradle": {
+  "extent_mm": [
+   60.0,
+   48.0,
+   16.0
+  ],
+  "extent_print_mm": [
+   60.0,
+   48.0,
+   16.0
+  ],
+  "watertight": true,
+  "volume_cm3": 10.26,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "origin at platform (158, -5.1), z 0 = plank top"
+ },
+ "dc_plate": {
+  "extent_mm": [
+   92.0,
+   60.0,
+   7.0
+  ],
+  "extent_print_mm": [
+   92.0,
+   60.0,
+   7.0
+  ],
+  "watertight": true,
+  "volume_cm3": 37.44,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "front face on the post rear face (x = -202.7), plate bottom at z 210; local X = y, Y = z up, Z = rearward; 4 zip ties round the post"
+ },
+ "dc_rail": {
+  "extent_mm": [
+   60.0,
+   35.0,
+   7.5
+  ],
+  "extent_print_mm": [
+   35.0,
+   7.5,
+   60.0
+  ],
+  "watertight": true,
+  "volume_cm3": 3.97,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "crown on the plate rear face (Z 7), centred X 0, Y 30; 2 x M3 x 8 at X +-22"
+ },
+ "dc_plate_rsd": {
+  "extent_mm": [
+   140.0,
+   110.0,
+   7.0
+  ],
+  "extent_print_mm": [
+   140.0,
+   110.0,
+   7.0
+  ],
+  "watertight": true,
+  "volume_cm3": 106.53,
+  "qty": 1,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  },
+  "install": "Pi 5 alternative (RSD-60G-5): front face on the post rear face (x = -202.7), plate bottom at z 195; unit on the rear face at Y 25..85; instead of dc_plate + dc_rail"
+ },
+ "option_d_parts_regenerated_2026-12-08": "rev 5f (audit 2): truck (insert holes 7.0 x 12, 2 mm outer rim notch above z 22 over the table) and pulley60_hub (hub disc 5.2) are CHANGED, tube_saddle regenerates bit-identical. end_stop is CHANGED in rev 5 (carriage, 12-08): through holes r 2.4 at (0, +-19) with 9.4 counterbores from the top (floor z 14); it is open-topped (bore r 11.9 breaks through its 32 mm top).",
+ "insert_counts": {
+  "M5": 18,
+  "M4": 3,
+  "M5_breakdown": {
+   "truck_flanges": 8,
+   "base_lugs": 4,
+   "mast_foot": 4,
+   "idlers": 2
+  }
+ },
+ "insert_edge_distance_mm_min": {
+  "mast_foot": 20.0,
+  "idler_A_B": 19.1,
+  "servo_cradle_M4": 11.5,
+  "base_rear": 16.0,
+  "base_front": 36.2
+ },
+ "rule_mm": 16.0,
+ "rule_mm_servo_cradle_M4": 8.0,
+ "through_hole_ligament_mm_min": {
+  "truck_bolts_guide_rail_round": 5.1,
+  "truck_bolts_support_rail_slotted": 4.1,
+  "servo_bore_16mm_to_plank_edge_and_slots": 40.1
+ },
+ "through_rule_mm": 4.0
+}

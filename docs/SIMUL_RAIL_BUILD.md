@@ -1,3 +1,5 @@
+> **Superseded for the build by docs/SIMUL_BUILD_GUIDE.md (#591, tracked in #593); this doc is history.**
+
 # Simul rail on a 2x4 deck: build manual, option A (V-wheels) (DRAFT)
 
 > **DRAFT, not final, not verified on hardware.** DRAFT: not final, not verified on hardware. Open: wheel bench test (#229), station positions (#345, #315), cable route (mini chain in the gap), arm base hold-down on the carriage (#61), servo mount hole pattern, 12 V supply headroom.

@@ -1,3 +1,5 @@
+> **Superseded for the build by docs/SIMUL_BUILD_GUIDE.md (#591, tracked in #593); this doc is history.**
+
 # The table and the rail (4 x 8 ft). Build plan, DRAFT
 
 DRAFT, not built. Design only: **no prices and no estimates of prices anywhere** (user rule); a separate agent reads the real Home Depot listings. Numbers are estimates from `hardware/simul_rail/manual/table_model.py` unless marked. Parts: `docs/simul_table_parts.yaml` (machine readable). Drawing: `docs/simul_table_merged.png`.
