@@ -1,6 +1,6 @@
 # Chess robot on an SO-101
 
-![Timelapse of Dec 10 on the roof, 06:31 to 09:49 PST (sunrise to mid-morning), from Jack's Twitch broadcasts, with three long-arm moves in detail](docs/timelapse_20261210.gif)
+![Timelapse of Dec 10 on the roof, 06:30 to 09:50 PST, from Jack's Twitch broadcasts: the sunrise, then both games against a person, with every long-arm move and every human move shown in detail and the second half of each game slowed down](docs/timelapse_20261210.gif)
 
 > Chess clocks removed 2026-12-05 at the user's request: the robot presses no clock and the sim has none. Mentions of clocks below are historical (kept as the record of earlier results) unless a section says otherwise.
 
