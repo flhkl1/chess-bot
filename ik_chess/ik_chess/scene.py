@@ -367,6 +367,8 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             spec.add_actuator(name=f"r{k}_rail_act", target=f"r{k}_rail", trntype=mujoco.mjtTrn.mjTRN_JOINT, gaintype=mujoco.mjtGain.mjGAIN_FIXED, gainprm=[kb] + [0.0] * 9,
                               biastype=mujoco.mjtBias.mjBIAS_AFFINE, biasprm=[0.0, -kb, -2.0 * float(np.sqrt(kb * 8.0))] + [0.0] * 7, ctrllimited=0,
                               forcelimited=1, forcerange=[-float(L.rail_force_max), float(L.rail_force_max)])
+            for i, (shape_, cx_, cy_, z0_, hx_, hy_, hz_) in enumerate(L.carriage_boxes):            # bodies of the platform: they move with the carriage (layout_10ft_D)
+                car.add_geom(name=f"r{k}_cb{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx_, hy_, hz_ / 2], pos=[cx_, cy_, z0_ + hz_ / 2], rgba=[0.5, 0.5, 0.55, 1], friction=[0.6, 0.005, 0.0001])
             fr = car.add_frame(pos=[0, 0, 0], quat=q_base)
         else:
             fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
