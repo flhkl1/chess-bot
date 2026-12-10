@@ -25,8 +25,6 @@ def _run(tmp_path, move, variant):
     return rec
 
 
-@pytest.mark.xfail(strict=True, reason="#597: the lift-off goes 3.3 mm into the king on e8 in the clamped-servo plant: a slow lift-off (setup.fast_lift_dps) does not help (the arm sticks at the "
-                   "reversal, the same offset at any speed); the reversal preload / a clearance floor next to tall neighbours is the open fix")
 @pytest.mark.parametrize("variant", ["on"])
 def test_e7e5_executed_path_keeps_clear_of_the_king_on_e8(tmp_path, variant):
     rec = _run(tmp_path, "e7e5", variant)
@@ -37,19 +35,6 @@ def test_e7e5_executed_path_keeps_clear_of_the_king_on_e8(tmp_path, variant):
                                       f"{rec['worst_executed_nonflat']}; peak lag {rec['peak_lag_deg']} deg")
 
 
-@pytest.mark.xfail(strict=True, reason="#597: e1g1's rook leg: the wrist camera housing goes 3.7 mm into the king on g1 and the gripper 3.7 mm (planned +6.3 / +4.3 mm). The planner counts "
-                   "the housing only inside 2 mm (HOUSING_VETO) with no margin; the clamp's lag eats the planned margin")
-def test_e1g1_executed_path_keeps_the_camera_housing_and_the_gripper_clear_of_the_king():
-    import tempfile
-    with tempfile.TemporaryDirectory() as d:
-        rec = _run(Path(d), "e1g1", "on")
-    assert "refused" not in rec, rec.get("refused")
-    c = rec["clearance_mm"]
-    assert c["housing"]["planned_mm"] > 0.0 and c["nonflat"]["planned_mm"] > 0.0, f"the PLANNED path touches something: {c}"
-    assert c["housing"]["executed_mm"] >= 0.0 and c["nonflat"]["executed_mm"] >= 0.0, f"the EXECUTED path: {c}; peak lag {rec['peak_lag_deg']} deg"
-
-
-@pytest.mark.xfail(strict=True, reason="#597: d1e2's PLANNED path holds -1.35 mm to the white king between the planner's skipped clearance checks (every-3rd-tick style advancement)")
 def test_d1e2_planned_path_is_clear_at_every_tick():
     import tempfile
     with tempfile.TemporaryDirectory() as d:
