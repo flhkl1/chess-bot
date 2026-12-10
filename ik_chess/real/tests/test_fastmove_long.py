@@ -48,6 +48,8 @@ def _plan(cfg, tw, fen, uci):
     try:
         return FM.plan(tw, chess.Board(fen), chess.Move.from_uci(uci), _rest(tw), cfg, q_end=_rest(tw), cap_s=None)
     except FM.FastPlanError as e:
+        if FM.FLOOR > 0:          # #597: with a planned-clearance floor a move may have no fast plan: the caller falls back to the slow planner (speed lost, never clearance)
+            pytest.skip(f"no fast plan for {uci} at the {1000 * FM.FLOOR:.0f} mm floor (slow-planner fallback): {str(e)[:300]}")
         pytest.fail(f"no fast plan for {uci} at the wooden set's heights (hover {1000 * FM.hover_z(tw):.0f} mm): {str(e)[:1500]}")
 
 

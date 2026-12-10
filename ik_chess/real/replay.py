@@ -15,6 +15,7 @@ PAN_ROLL = (0, 4)         # shoulder pan, wrist roll: no gravity torque, and a j
 PR_STILL = 2e-4           # rad per tick: a pan / roll command this still is holding (a vertical grasp column keeps both constant; its IK wobbles by < 1e-4)
 PR_DEADBAND = np.deg2rad(0.15)   # the pan / roll trim stops integrating this close to the plan, or once the joint has moved past it, and keeps its correction:
                                  # an integral pushing a joint out of stiction overshoots, and pushing it back would hunt (stuck -> past -> stuck)
+HOVER_SETTLE_DEG = 0.5   # the hover gate (hover_settle_ticks): every joint this close to the plan before the column descent starts
 GRASP_CHECK_S = 0.25      # the jaw's settle before the grasp check reads it (was 0.4 s)
 
 
@@ -136,7 +137,8 @@ class Replayer:
                 else:
                     frozen = True                                      # not converging: something is in the way (or the model is wrong); stop pushing
             if self.load_of is not None and hasattr(self.d, "read_load"):
-                over = np.abs(np.asarray(self.d.read_load(), float)[:5]) - np.abs(self.load_of(q[:5])) > self.hold_load_margin
+                allow = self.hold_load_margin + getattr(self, "trim_load_per_deg", 0.0) * np.degrees(np.abs(q[:5] - qm[:5]))   # #597: the servo's own P-term on the error it is trying to close is not contact
+                over = np.abs(np.asarray(self.d.read_load(), float)[:5]) - np.abs(self.load_of(q[:5])) > allow
                 if pr:
                     over[list(PAN_ROLL)] = False                   # their load is their own push on their own error, not contact
                 if over.any():
@@ -245,6 +247,9 @@ class Replayer:
         rejected = False
         jaw_win, min_close, g_close_from, min_meas = [], None, None, None   # stall mode: last (command, measured); the plan's deepest command; where the close began; the tightest jaw
         vis_dq, vis_state, vis_ticks = np.zeros(5), 0, 0   # pre-close look: 0 idle, 1 settling, 2 settling onto the correction, 3 done (this grasp)
+        hov_ticks = [] if kinds_ is None or len(kinds_) != n or int(getattr(self, "hover_settle_ticks", 0)) <= 0 else \
+            [k for k in range(n - 1) if kinds_[k] == "move" and kinds_[k + 1] == "approach"]   # #597: the last tick before each column descent
+        hv_n, hv_best, hv_best_t = 0, None, 0
         pc_state, pc_ticks, pc_best, pc_best_t = 0, 0, None, 0   # the camera-less pre-close settle (preclose_settle_ticks): 0 idle, 1 settling, 2 done (this grasp)
         kinds = getattr(plan, "kinds", None)
         # 2026-12-03 (long arm, first table pick): the jaw narrowing to the approach opening at the HOVER stalled 2.5 deg short (P 16 + friction) and was
@@ -284,6 +289,24 @@ class Replayer:
             q_send = self._trim(q, q_send, prev_q, qm, corr, kinds, i, err_hist, phases[min(i, len(phases) - 1)], vis_dq, place_mode)
             at_grasp = (not grasp_gate) or phases[min(i, len(phases) - 1)] in ("descent", "close")
             hold_sched = rel_wait
+            if hov_ticks and s == float(hov_ticks[0]) and qm is not None:
+                # #597: the column descent starts only once the arm stands at the hover on the PLAN (12-08 e7e5: the elbow came to the hover
+                # up to 20 deg behind and the descent ran along an arm-lagged path the clearance check never saw). Measured state, not a constant:
+                # until every joint is within HOVER_SETTLE_DEG, or 60 ticks without improvement, or hover_settle_ticks; then it goes on and logs it.
+                hv_n += 1
+                err_ = float(np.abs(q[:5] - qm[:5]).max())
+                if hv_best is None or err_ < hv_best - np.radians(0.02):
+                    hv_best, hv_best_t = err_, hv_n
+                done_ = err_ < np.radians(HOVER_SETTLE_DEG)
+                if done_ or hv_n - hv_best_t > 60 or hv_n > int(self.hover_settle_ticks):
+                    ev_ = {"tick": i, "event": "hover_gate", "hold_ticks": hv_n, "err_deg": round(float(np.degrees(err_)), 2), "settled": bool(done_)}
+                    self.trim_log.append(ev_)
+                    if not done_:
+                        self.log(f"  hover gate: going on with the arm {np.degrees(err_):.2f} deg off the plan after {hv_n} ticks (log only)")
+                    hov_ticks.pop(0)
+                    hv_n, hv_best, hv_best_t = 0, None, 0
+                else:
+                    hold_sched = True
             if self.preclose_hook is not None and grasp_gate and qm is not None and prev_q is not None:
                 if not at_grasp:
                     vis_state, vis_ticks = 0, 0
@@ -537,6 +560,8 @@ class Replayer:
             nxt = s if hold_sched else s + rate * adv
             for c_ in pending[:1]:
                 nxt = min(nxt, float(c_))         # land exactly on a grasp checkpoint
+            if hov_ticks:
+                nxt = min(nxt, float(hov_ticks[0]))      # land exactly on the tick before the column
             if rel_ticks and rel_state == 0:
                 nxt = min(nxt, float(rel_ticks[0]))   # and exactly on the pre-release tick (the jaw must not begin to open in a fractional step)
             s = min(nxt, n - 1.0)
