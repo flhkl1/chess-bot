@@ -512,9 +512,22 @@ def cmd_hover(args):
 
 def cmd_calibrate(args):
     """The standard calibration procedure (ik_chess/real/calibrate.py, docs/CALIBRATION.md)."""
-    from .calibrate import run as calib_run
+    from .calibrate import Journal, run as calib_run
     args.hover = False
-    s = build(args)
+    try:
+        s = build(args)
+    except Exception as e:                       # noqa: BLE001  (say why in the session, where an agent watches)
+        msg = str(e)
+        hint = ""
+        if "Missing motor IDs" in msg:
+            hint = " The arm's servos do not answer: switch on the arm's 12 V power (and check the servo cable at the adapter board)."
+        elif "serial" in msg and ("No such file" in msg or "could not open" in msg.lower()):
+            hint = " The arm's USB adapter is not plugged in."
+        j = Journal(args.session)
+        j.say(f"CANNOT START: {type(e).__name__}: {msg.splitlines()[0][:300] if msg else ''}.{hint}", kind="error")
+        j.set(state="finished", exit_code=1, stage="connect")
+        print(f"\nCANNOT START.{hint}")
+        sys.exit(1)
     try:
         code = calib_run(s, args)
     finally:

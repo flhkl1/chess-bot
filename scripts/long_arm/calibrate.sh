@@ -60,6 +60,8 @@ case "$mode" in
     calib wristchain,checkup || { echo "THE BOARD IS TAUGHT BUT THE WRIST CAMERA CHAIN FAILED: $S/report.md (docs/CALIBRATION.md: wrist chain)"; exit 1; }
     loopcheck "c3,f3,d4,e5,c6,f6" || exit 1
     echo "CALIBRATION PASSED: play. Report: $S/report.md" ;;
+  loop)
+    loopcheck "c3,f3,d4,e5,c6,f6" ;;
   register)
     loopcheck "c3,f3,f6,c6,d4,e5" "--register --a1 dark" ;;
   *) echo "unknown mode $mode"; exit 2 ;;

@@ -321,23 +321,31 @@ def _lattice():
         return None
 
 
-def light_squares(bgr, BS):
-    """Median BGR of the board's LIGHT squares in a fixed camera's frame, without any camera pose: the lattice gives the 64
-    squares, and the brighter of the two colour classes is the light one (whichever corner the lattice named a1; a 90 degree
-    naming swaps the classes). Squares with a piece on them (pixels spread widely) are left out.
-    -> (bgr array (3,), number of squares used) or (None, why)."""
-    import cv2
+def find_board(bgr, BS):
+    """The lattice finder on one frame -> (homography square units -> pixels, None) or (None, why)."""
     try:
         Hs, C = BS.grids(bgr)
     except Exception as e:                                           # noqa: BLE001  (the lattice finder raises on a blank frame)
         return None, f"lattice finder failed: {e!r}"[:200]
-    if Hs is None:
-        return None, str(C)
+    return (None, str(C)) if Hs is None else (Hs[0], None)
+
+
+def light_squares(bgr, BS, H=None):
+    """Median BGR of the board's LIGHT squares in a fixed camera's frame, without any camera pose: the lattice gives the 64
+    squares, and the brighter of the two colour classes is the light one (whichever corner the lattice named a1; a 90 degree
+    naming swaps the classes). Squares with a piece on them (pixels spread widely) are left out. H = a homography found
+    earlier on the same fixed camera (find_board): no finder run, so a dark or odd frame still measures.
+    -> (bgr array (3,), number of squares used) or (None, why)."""
+    import cv2
+    if H is None:
+        H, why = find_board(bgr, BS)
+        if H is None:
+            return None, why
     cls = {0: [], 1: []}
     for f in range(8):
         for r in range(8):
             q = np.float32([[[f + .3, r + .3], [f + .7, r + .3], [f + .7, r + .7], [f + .3, r + .7]]])
-            pts = cv2.perspectiveTransform(q, Hs[0])[0]
+            pts = cv2.perspectiveTransform(q, H)[0]
             m = np.zeros(bgr.shape[:2], np.uint8)
             cv2.fillConvexPoly(m, np.round(pts).astype(np.int32), 1)
             px = bgr[m.astype(bool)].astype(float)
@@ -462,20 +470,49 @@ def stage_colour(ctx: Ctx) -> list[dict]:
             time.sleep(0.12)
         return None if not fr else cv2.cvtColor(np.median(np.array(fr), 0).astype(np.uint8), cv2.COLOR_RGB2BGR)
 
-    def measure(cam):
+    where = {}                                                       # view -> the board's homography (the camera is fixed)
+
+    def measure(cam, view=None):
         img = grab(cam)
-        return (None, "no frame") if img is None else light_squares(img, BS)
+        return (None, "no frame") if img is None else light_squares(img, BS, where.get(view))
+
+    def locate(cam, view, dev, saved_ctl):
+        """The board in this camera: up to 10 frames as the camera is set now, then (a lamp-lit room can be too dark for the
+        finder under the saved exposure) up to 12 frames under auto exposure; the saved controls come back either way."""
+        why = "no frame"
+        for auto in (False, True):
+            if auto:
+                ctl(dev, auto_exposure=3, white_balance_automatic=1)
+                time.sleep(2.5)
+            for _ in range(12 if auto else 10):
+                img = grab(cam)
+                if img is None:
+                    continue
+                H, why = find_board(img, BS)
+                if H is not None:
+                    if auto:
+                        ctl(dev, **{k: v for k, v in saved_ctl.items()})
+                    j.say(f"  {view}: board found{' (under auto exposure)' if auto else ''}")
+                    return H, None
+        ctl(dev, **{k: v for k, v in saved_ctl.items()})
+        return None, why
 
     for view in ("overhead", "diagonal"):
         cam, dev = rig.get(view), getattr(cfg, f"cam_{view}", None)
         if cam is None or not dev or not Path(dev).exists():
             g.append(gate(f"{view}: colour tuned", "no camera", "-", ok=False, warn=True, unit=""))
             continue
-        before, why = measure(cam)
-        if before is None:
+        saved_ctl = ctl_get(dev)
+        H, why = locate(cam, view, dev, saved_ctl)
+        if H is None:
             g.append(gate(f"{view}: colour tuned", "board not found", "-", ok=False, warn=True, unit="", note=str(why)))
             continue
-        saved_colour, saved_live, saved_ctl = cam.colour, getattr(cam, "_live", None), ctl_get(dev)
+        where[view] = H
+        before, why = measure(cam, view)
+        if before is None:
+            g.append(gate(f"{view}: colour tuned", "light squares not measured", "-", ok=False, warn=True, unit="", note=str(why)))
+            continue
+        saved_colour, saved_live = cam.colour, getattr(cam, "_live", None)
         touched[view] = (cam, dev, saved_colour, saved_ctl)
         cam.colour = {}                                              # raw frames while tuning
         if hasattr(cam, "_live"):
@@ -491,7 +528,7 @@ def stage_colour(ctx: Ctx) -> list[dict]:
                 for _ in range(8):
                     mid = int(round((a + b_) / 2))
                     ctl(dev, **{name: mid})
-                    c, _ = measure(cam)
+                    c, _ = measure(cam, view)
                     v = -1 if c is None else float(np.max(c))
                     j.say(f"  {view} {name} {mid}: light squares {v:.0f}")
                     a, b_ = (mid, b_) if v < TARGET else (a, mid)
@@ -505,7 +542,7 @@ def stage_colour(ctx: Ctx) -> list[dict]:
             sweep = []
             for t in TEMPS:
                 ctl(dev, white_balance_temperature=t)
-                c, _ = measure(cam)
+                c, _ = measure(cam, view)
                 if c is None:
                     continue
                 cs = abs(c[0] / c[1] - 1) + abs(c[2] / c[1] - 1)
@@ -517,7 +554,9 @@ def stage_colour(ctx: Ctx) -> list[dict]:
             ctl(dev, white_balance_temperature=t)
             if float(np.max(c)) > 245:
                 set_brightness()
-            c, _ = measure(cam)
+            c, why = measure(cam, view)
+            if c is None:
+                raise RuntimeError(f"light squares not measured after tuning: {why}")
             gains = (c.mean() / c).tolist()
             cur = ctl_get(dev)
             new[view] = dict(wb_temperature=int(t), gains_bgr=[round(x, 4) for x in gains],
@@ -525,7 +564,7 @@ def stage_colour(ctx: Ctx) -> list[dict]:
                              gain=int(cur.get("gain", 0)), light_squares_bgr_raw=[round(float(x), 1) for x in c],
                              measured=time.strftime("%Y-%m-%d %H:%M"), how="calibrate.py colour (lattice, no camera pose)")
             cam.colour = {**saved_colour, view: new[view]}
-            after, _ = measure(cam)
+            after, _ = measure(cam, view)
         except Exception as e:                                       # noqa: BLE001
             j.say(f"  {view}: tuning failed ({e}); the old settings stay", kind="warn")
             cam.colour = saved_colour
