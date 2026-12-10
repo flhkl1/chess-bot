@@ -57,6 +57,8 @@ def common(p):
     p.add_argument("--cameras-only", action="store_true", help="dry run WITH the cameras open (no arm, no serial port): the board is really read")
     p.add_argument("--no-recogniser", action="store_true", help="read the human move by image differencing + keyboard only")
     p.add_argument("--allow-nominal-board", action="store_true", help="dry-run only: use the nominal board")
+    p.add_argument("--wrist-check", choices=["warn", "strict"], default=None,
+                   help="before the first move of a LIVE session: the 5-pose wrist camera calib check (scripts/long_arm/wrist_calib.py, #602); warn = print FAIL and go on")
 
 
 def load(args):
@@ -695,10 +697,21 @@ def cmd_replay(args):
         s.close()
 
 
+def wrist_check_at_start(s, args):
+    """#602: the wrist camera-to-arm check before a live session's first move (only with --wrist-check; warn or strict)."""
+    if getattr(args, "wrist_check", None) is None:
+        return
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts" / "long_arm"))
+    import chess
+    import wrist_calib
+    wrist_calib.session_start_check(s, getattr(args, "fen", None) or chess.STARTING_FEN, args.wrist_check)
+
+
 def cmd_play(args):
     from .play import play
     s = build(args)
     try:
+        wrist_check_at_start(s, args)
         play(s, args)
     finally:
         s.close()
@@ -709,6 +722,7 @@ def cmd_match(args):
     from .match.run import run_match
     s = build(args)
     try:
+        wrist_check_at_start(s, args)
         run_match(s, args)
     finally:
         s.close()
