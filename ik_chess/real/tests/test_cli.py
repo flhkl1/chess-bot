@@ -3,7 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-TEAM_CFG = '{"setup": {"piece_profiles": "piece_profiles.json"}}'     # the measured set: the library default set does not fit the 27.25 mm team board (#146)
+TEAM_CFG = '{"setup": {"piece_profiles": "piece_profiles_team.json"}}'     # the measured set: the library default set does not fit the 27.25 mm team board (#146)
 RUN = Path(__file__).resolve().parents[1] / "run.py"
 
 

@@ -54,9 +54,9 @@ def build(case: Case):
     b = case.board()
     x = case.extra or {}
     pset = case.piece_set
-    if pset == "measured":                       # the team's measured set (calib/piece_profiles.json), registered at its absolute size
+    if pset == "measured":                       # the team's measured set (calib/piece_profiles_team.json; the long rig owns calib/piece_profiles.json, PR #610), registered at its absolute size
         from ik_chess.geometry import register_piece_profiles
-        pset = register_piece_profiles(str(Path(__file__).resolve().parents[2] / "calib" / "piece_profiles.json"))
+        pset = register_piece_profiles(str(Path(__file__).resolve().parents[2] / "calib" / "piece_profiles_team.json"))
     kw = {k: x[k] for k in ("near_gap",) if k in x}
     L = layout_for(case.square, case.arm, two_robots=bool(x.get("two_robots", False)), robot_white=b.turn, border=case.border, piece_set=pset, **kw)
     if x.get("measured_housing"):                # the team's measured wrist camera housing + bracket on the stock arm (real/wrist_housing.py, calib/ik_real.json)
