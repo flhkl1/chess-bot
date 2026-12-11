@@ -99,9 +99,10 @@
   "trim_pan_roll": true,
   "_trim_pan_roll_1207": "2026-12-07 (#542): the queen at d1 closed on nothing: the pan stood 1.7 deg short from the hover on (18 mm along the jaw axis at 570 mm reach) and the load guard (the roll's own 17 % push, then the flex on the piece) froze the whole grasp trim. The pan and the roll now trim through the grasp descent while their commands are still, outside the lift / elbow / flex load guard (replay.Replayer._trim_pan_roll)",
   "grasp_h_frac": {
-   "king": 0.6575
+   "king": 0.6027,
+   "queen": 0.4938
   },
-  "_grasp_lower_1210": "USER 2026-12-10: 'for queen/king moves please grab a little bit lower for additional stability'. Queen 52.5 -> 42.5 mm (grasp_h_pref 0.6 -> 0.52: the profile's lower 5-deg band), king 55 -> 48 mm (grasp_h_frac 0.6575; 6-deg band). Both stay >= 10 mm above the centre of mass (the 12-07 hinge swing came from grips at or under it)."
+  "_grasp_lower_1210": "USER 2026-12-10: 'for queen/king moves please grab a little bit lower for additional stability'. Queen 52.5 -> 42.5 mm (grasp_h_pref 0.6 -> 0.52: the profile's lower 5-deg band), king 55 -> 48 mm (grasp_h_frac 0.6575; 6-deg band). Both stay >= 10 mm above the centre of mass (the 12-07 hinge swing came from grips at or under it).", "_grasp_lower_1210b": "USER 2026-12-10 (while the arm castled in game1210n): 'king and queen grabs should be slightly lower grabs.' King 48.0 -> 44.0 mm (grasp_h_frac 0.6575 -> 0.6027 x 73.0): the pads leave the 6-deg band for the 12-deg flare above the king's widest ring (r 9.3 mm at 40 mm), inside the pads' friction angle (atan 0.3 = 16.7 deg), 13 mm above the centre of mass (30.7). Queen 42.5 -> 40.0 mm (new grasp_h_frac 0.4938 x 81.0): her widest ring (r 9.2 mm); the measured profile has a 28-deg side just under it (33.5-40 mm), steeper than the friction angle, and 8 mm above the centre of mass (32.1). Measured profiles calib/piece_profiles_long.json. Undo: king 0.6575, drop queen from grasp_h_frac."
  },
  "shoulder_lift_min_deg": -49.31,
  "shoulder_lift_max_deg": 75.69,
