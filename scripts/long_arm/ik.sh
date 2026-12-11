@@ -9,6 +9,7 @@
 # (ik_chess/real/paths.py appends it from VLA_CHESS instead).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+. scripts/long_arm/real_arm_defaults.sh     # the real arm's settings (PR #610)
 cmd="${1:?usage: $0 <run.py command> [args]}"; shift
 export HF_LEROBOT_CALIBRATION="$PWD/calib/lerobot" VLA_CHESS="$HOME/Desktop/chess/chess-bot/third_party/vla-chess" PYTHONPATH="" MUJOCO_GL=egl
 # One real-arm run at a time (2026-12-04: a second run opened the servo port while the first was mid-move; both died, "multiple access on port"):

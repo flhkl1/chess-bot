@@ -9,6 +9,7 @@
 # The loop's code is the copy in yuan-closed-loop/src (CL_SRC picks another, e.g. the checkout's own src); the runner, calib and
 # weights are the checkout's (CL_REPO); CL_PY picks another interpreter.
 set -euo pipefail
+. "$(cd "$(dirname "$0")" && pwd)/../../../scripts/long_arm/real_arm_defaults.sh"     # the real arm's settings (PR #610)
 cd "${CL_REPO:-$HOME/Desktop/chess/chess-bot-long-arm}"
 cmd="${1:?usage: $0 dry|check|pick [args]   (CL_MAIN=play_loop.py: dry|play)}"; shift
 export HF_LEROBOT_CALIBRATION="$PWD/calib/lerobot" VLA_CHESS="$HOME/Desktop/chess/chess-bot/third_party/vla-chess" PYTHONPATH="$PWD/.yolo_pkgs" MUJOCO_GL=egl PYTHONUNBUFFERED=1
