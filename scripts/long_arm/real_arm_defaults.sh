@@ -6,3 +6,4 @@ export IK_REAL_SERVO="${IK_REAL_SERVO:-0}"                        # #478: the tw
 export IK_RELEASE_RATE="${IK_RELEASE_RATE:-1.5}"                  # #261/#550: jaw-opening speed at the release, rad/s (main: 0.3)
 export IK_HOLD_GAP_TYPES="${IK_HOLD_GAP_TYPES:-knight}"           # pieces whose hold pose is read from the jaw gap (main: knight,pawn)
 export IK_UNLOAD_BEFORE_RELEASE="${IK_UNLOAD_BEFORE_RELEASE:-0}"  # #261: back the put-down off before the jaw opens (main: on)
+export IK_SPRING="${IK_SPRING:-none}"                            # no spring tendon in the twin, -50 deg floor: what the Dec 10 games planned with (main: the spring70 tendon, same floor)

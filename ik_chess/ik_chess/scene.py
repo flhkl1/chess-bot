@@ -77,16 +77,21 @@ LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring po
 # (degrees, planner frame). Read at call time (apply_joint_limits), never cached. When the structural redesign (cord link, pin 10 mm back, on-centre spring option) exists, its entry becomes the default.
 SPRING_LIFT_FLOOR_DEG = {"post": -55.0, "spring70": -7.0, "none": -50.0}   # none: 2026-12-06 00:30 Andrew REMOVED the spring; the shoulder
                                                                          # leans back onto the mount at planner -54.45 deg (servo -78.2)
-DEFAULT_SPRING = "none"          # USER 2026-12-10 (b8 refused: the near rank needs lift -13..-35 deg): "Please remove any hard limits in the code that would have
-                                 # prevented such planning." -> the -50 deg floor (shoulder mount -54.45). Was "spring70" (12-07, #439: spring ON, -7 deg floor; IK_SPRING=spring70 restores it)
+DEFAULT_SPRING = "spring70"      # the fitted spring (back on since 12-07, #439; USER 2026-12-04 00:17 "make sure the simulator uses our current spring setup"): its tendon is in the model
+DEFAULT_LIFT_FLOOR_DEG = SPRING_LIFT_FLOOR_DEG["none"]   # USER 2026-12-10 (b8 refused: the near rank needs lift -13..-35 deg): "Please remove any hard limits in the code that would have
+                                 # prevented such planning." With IK_SPRING unset the floor is the shoulder mount (-50; mount -54.45), NOT the spring's -7 deg buckling floor; IK_SPRING=spring70
+                                 # applies that floor. IK_SPRING=none also drops the tendon: the twin of the Dec 10 games (the real-arm launchers set it, scripts/long_arm/real_arm_defaults.sh, PR #610)
 
 
 def lift_plan_limit_long():
-    """The long arm's powered shoulder-lift floor (rad, planner frame): IK_LIFT_FLOOR_DEG if set, else the floor of IK_SPRING (default 'spring70', the current hardware: -7 deg; 'post' = LIFT_PLAN_LIMIT_LONG, -55 deg)."""
+    """The long arm's powered shoulder-lift floor (rad, planner frame): IK_LIFT_FLOOR_DEG if set, else the floor of IK_SPRING when it is set ('spring70': -7 deg; 'post' = LIFT_PLAN_LIMIT_LONG, -55 deg;
+    'none': -50 deg), else DEFAULT_LIFT_FLOOR_DEG (no hard floor: the shoulder mount, USER 2026-12-10)."""
     v = os.environ.get("IK_LIFT_FLOOR_DEG")
     if v:
         return float(np.radians(float(v)))
-    name = os.environ.get("IK_SPRING", DEFAULT_SPRING)
+    name = os.environ.get("IK_SPRING")
+    if not name:
+        return float(np.radians(DEFAULT_LIFT_FLOOR_DEG))
     if name not in SPRING_LIFT_FLOOR_DEG:
         raise ValueError(f"IK_SPRING={name!r}: unknown spring, choose one of {sorted(SPRING_LIFT_FLOOR_DEG)} or set IK_LIFT_FLOOR_DEG")
     return LIFT_PLAN_LIMIT_LONG if name == "post" else float(np.radians(SPRING_LIFT_FLOOR_DEG[name]))
