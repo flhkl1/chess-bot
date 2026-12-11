@@ -90,6 +90,10 @@ class Perception:
         self.colour_veto = colour_veto       # first look: refuse a pose whose dark/light squares contradict the image (a whole-square slip)
         self.phase = phase                   # first look: lattice-free labelling (phase_pose) when the lattice cannot be built or is ambiguous
         self.parity = parity                 # first look: drop labellings whose dark/light squares contradict the image
+        # Three limits the real rig needed wider (run_real.perception sets them; the values here are the simulation's, as tested):
+        self.rms_max = None                  # px at half size; None: a labelling is dropped above 2.5 (lattice) and 2.0 (shifts)
+        self.fk_gate = 0.025                 # m: a first look's pose is refused farther than this from the FK prediction
+        self.any_class_sq = 0.35             # squares: a piece of ANOTHER class is taken as the square's piece within this
         self.hinge = float(hinge_m)          # folding board: extra gap between ranks 4 and 5 (the long rig's board: 2.1 mm)
         self.K = np.asarray(K_full, float)
         self.Kh = self.K.copy()
@@ -109,6 +113,8 @@ class Perception:
         self.few = False                     # few_pose when a trusted look pairs too few corners for a pose (set by the caller)
         self.few_min = 3                     # ... from this many corners on
         self.few_fit = False                 # ... with the camera's height fitted too (few_pose)
+        self.prior = 0                       # prior_pose with 3-5 corners: 1 on a trusted look (before few_pose), 2 also on a first look
+                                             # from FK, after everything else failed (for a rig whose FK is within about 10 mm)
 
     def warmup(self, size=(1280, 720), imgsz=1280):
         """One pass of each model on a blank frame (w, h): the first pass of a process costs 0.7 s on a CPU and 1-4 s on the
@@ -277,13 +283,97 @@ class Perception:
                     out.update(T=Tf, rms_px=float(np.sqrt(np.mean(np.sum((rp - ip) ** 2, 1)))), fit_mm=((c - T[:3, 3]) * 1000).round(2).tolist())
         return out
 
-    @staticmethod
-    def sane(T, T_pred, trusted):
+    def prior_pose(self, det, T_B_cam_pred, min_few=3, sig_t=0.005, sig_r_deg=1.5, sig_px=1.0, max_shift=0.015):
+        """Too few corners for a free pose, and the slide of few_pose does not fit them (real arm, 2026-12-06, the place on b7: five
+        corners paired at the board's edge, 'few 1 corners agree', three looks lost and the pawn released blind). The slide keeps the
+        prediction's height and orientation exactly; when those are a little off (the look before it had six corners itself) the
+        corners' offsets differ by more than its 1.5 mm and it gives up. Here all six parameters move, each held to the prediction
+        by how well the prediction is known (sig_t m, sig_r_deg), against the corners' reprojection (sig_px, half-size px): with
+        three corners the pose stays near the prediction where they say nothing, with six it is nearly a free fit.
+        Refused when the camera would move more than max_shift (under half a square: beyond that the nearest lattice point may be the
+        wrong one) or the corners do not fit."""
+        P = self.board_xyz(INNER)
+        T0 = np.array(T_B_cam_pred, float)
+        if not len(det):
+            return {"ok": False, "why": "prior 0 corners"}
+        sr = np.radians(sig_r_deg)
+
+        def pose(x):
+            T = T0.copy()
+            T[:3, :3] = cv2.Rodrigues(np.asarray(x[3:], float).reshape(3, 1))[0] @ T0[:3, :3]
+            T[:3, 3] = T0[:3, 3] + x[:3]
+            return T
+
+        def res(x, obj, ip):
+            uv, _ = project(pose(x), self.Kh, obj)
+            return np.r_[((uv - ip) / sig_px).ravel(), x[:3] / sig_t, x[3:] / sr]
+
+        x, T, ii, jj, keep, side = np.zeros(6), T0, None, None, None, None
+        for rad in (0.3, 0.2):
+            uv, z = project(T, self.Kh, P)
+            uv2, _ = project(T, self.Kh, P + [self.s, 0, 0])
+            side = np.linalg.norm(uv2 - uv, axis=1)
+            vis = (z > 0) & (uv[:, 0] > -10) & (uv[:, 0] < 650) & (uv[:, 1] > -10) & (uv[:, 1] < 370)
+            D = np.linalg.norm(uv[:, None, :] - det[None, :, :2], axis=2)
+            pairs, used = [], set()
+            for i in np.argsort(D.min(1)):
+                j = int(np.argmin(D[i]))
+                if vis[i] and D[i, j] < rad * side[i] and j not in used:
+                    used.add(j)
+                    pairs.append((i, j))
+            if len(pairs) < min_few:
+                return {"ok": False, "why": f"prior {len(pairs)} corners"}
+            ii, jj = np.array(pairs).T
+            keep = np.ones(len(ii), bool)
+            for _ in range(2):                      # fit, drop the corners more than 3 px (or 6% of a square) off, fit again
+                obj, ip = P[ii][keep], det[jj, :2][keep]
+                x = np.zeros(6)
+                lam = 1e-3
+                r = res(x, obj, ip)
+                for _ in range(25):                 # Levenberg-Marquardt, numeric Jacobian (6 unknowns)
+                    J = np.empty((len(r), 6))
+                    for k in range(6):
+                        d = np.zeros(6)
+                        d[k] = 1e-6
+                        J[:, k] = (res(x + d, obj, ip) - r) / 1e-6
+                    A, g = J.T @ J, J.T @ r
+                    step = np.linalg.solve(A + lam * np.diag(np.diag(A)), -g)
+                    r2 = res(x + step, obj, ip)
+                    if r2 @ r2 < r @ r:
+                        x, r, lam = x + step, r2, lam * 0.3
+                        if np.abs(step).max() < 1e-7:
+                            break
+                    else:
+                        lam *= 10.0
+                T = pose(x)
+                rp, _ = project(T, self.Kh, P[ii])
+                e = np.linalg.norm(rp - det[jj, :2], axis=1)
+                k2 = e < np.maximum(3.0, 0.06 * side[ii])
+                if k2.sum() < min_few:
+                    return {"ok": False, "why": f"prior {int(k2.sum())} corners fit"}
+                if (k2 == keep).all():
+                    break
+                keep = k2
+        obj, ip = P[ii][keep], det[jj, :2][keep]
+        rp, _ = project(T, self.Kh, obj)
+        rms = float(np.sqrt(np.mean(np.sum((rp - ip) ** 2, 1))))
+        if rms > max(2.0, 0.03 * float(np.median(side[ii][keep]))):
+            return {"ok": False, "why": f"prior rms {rms:.1f} px, {int(keep.sum())} corners"}
+        shift = float(np.linalg.norm(x[:3]))
+        if shift > max_shift:
+            return {"ok": False, "why": f"prior: {shift * 1000:.1f} mm from the prediction with {int(keep.sum())} corners"}
+        return {"ok": True, "T": T, "n": int(keep.sum()), "rms_px": rms, "shift_err": 0.0, "X": INNER[ii][keep], "pts": ip, "mode": "prior",
+                "prior_shift_mm": round(shift * 1000, 2), "prior_turn_deg": round(float(np.degrees(np.linalg.norm(x[3:]))), 2)}
+
+    def sane(self, T, T_pred, trusted):
         """A pose is kept only if it is finite, the camera is above the board, and it lies near the prediction (8 mm after a measured
         frame, 25 mm from FK): PnP on a degenerate set can return NaN or a mirrored pose."""
         if T is None or not np.isfinite(T).all() or T[2, 3] <= 0.01:
             return False
-        return float(np.linalg.norm(T[:3, 3] - T_pred[:3, 3])) < (0.008 if trusted else 0.025)
+        # from FK: fk_gate (25 mm in simulation; 45 on the rig: 2026-12-06 the team took the shoulder spring off, the arm hovered
+        # 16 mm lower than its joints' model says and the true pose, 26 mm from the prediction, was refused three runs in a row.
+        # A one-square slip (42 mm) is the colour test's to refuse, a diagonal one (59 mm) stays outside 45).
+        return float(np.linalg.norm(T[:3, 3] - T_pred[:3, 3])) < (0.008 if trusted else self.fk_gate)
 
     def board_pose(self, img, T_B_cam_pred, min_pts=6, trusted=False):
         r = self._board_pose(img, T_B_cam_pred, min_pts, trusted)
@@ -376,7 +466,7 @@ class Perception:
                     continue
                 rp, _ = project(T, self.Kh, obj)
                 rms = float(np.sqrt(np.mean(np.sum((rp - uv[k]) ** 2, 1))))
-                if rms > 2.5:
+                if rms > (2.5 if self.rms_max is None else max(2.5, self.rms_max)):
                     continue
                 dp = float(np.linalg.norm(T[:3, 3] - T_B_cam_pred[:3, 3])) * 1000
                 cc = np.clip((np.trace(T[:3, :3].T @ T_B_cam_pred[:3, :3]) - 1) / 2, -1, 1)
@@ -448,6 +538,16 @@ class Perception:
                 r = ph
             else:
                 r["why"] = f"{r['why']}; {ph.get('why', 'phase: implausible pose')}"
+        if not r["ok"] and not trusted and getattr(self, "prior", 0) >= 2 and r.get("det") is not None and len(r["det"]) >= 3:
+            # a first look that pairs too few corners for the lattice (a crowded board): the corners nearest FK's prediction, with FK
+            # held looser than a tracked prediction. A prediction more than about 30 mm off would pair the neighbours one square on
+            # and pass; the colour check below is what catches that (it needs four whole squares in view and a known a1 colour).
+            pr = self.prior_pose(r["det"], T_B_cam_pred, min_few=4, sig_t=0.008, sig_r_deg=2.5, max_shift=0.012)
+            if pr["ok"]:
+                pr["det"] = r["det"]
+                r = pr
+            else:
+                r["why"] = f"{r['why']}; {pr['why']}"
         if r["ok"] and not trusted and self.colour_veto and r.get("mode") != "track":
             sc, n = self.square_colours(img, r["T"])
             r["colours"], r["colour_squares"] = sc, n
@@ -478,6 +578,12 @@ class Perception:
                 tr["det"] = det
                 return tr
             tr_why = f"{tr['why']}; "
+            if getattr(self, "prior", 0) >= 1:
+                pr = self.prior_pose(det, T_B_cam_pred, min_few=max(3, getattr(self, "few_min", 3)))
+                if pr["ok"]:
+                    pr["det"] = det
+                    return pr
+                tr_why = f"{tr_why}{pr['why']}; "
             if getattr(self, "few", False):
                 fw = self.few_pose(det, T_B_cam_pred, min_few=getattr(self, "few_min", 3))
                 if fw["ok"]:
@@ -520,7 +626,10 @@ class Perception:
                         continue
                     rp, _ = project(T, self.Kh, obj)
                     rms = float(np.sqrt(np.mean(np.sum((rp - pts[keep]) ** 2, 1))))
-                    if rms > 2.0:
+                    # a sanity guard, not the selector: the whole-square shifts of one lattice fit equally well (real 42 mm wooden
+                    # board, first real pick: the right labelling had 2.06 px and was dropped at 2.0, a one-square slip with
+                    # fewer corners then won and the colour test refused the look)
+                    if rms > (2.0 if self.rms_max is None else self.rms_max):
                         continue
                     dp = float(np.linalg.norm(T[:3, 3] - T_B_cam_pred[:3, 3])) * 1000
                     c = np.clip((np.trace(T[:3, :3].T @ T_B_cam_pred[:3, :3]) - 1) / 2, -1, 1)
@@ -587,7 +696,9 @@ class Perception:
         d = np.linalg.norm(xy - np.asarray(xy_pred)[None], axis=1) / self.s
         d[lam <= 0] = 9
         same = np.array([names[c] == letter for c in cls])
-        for pool, lim in ((same, 0.5), (np.ones_like(same), 0.35)):
+        # another class: within any_class_sq (0.35 in simulation; 0.5 on the rig: on the real wooden set the classes are unreliable (a
+        # pawn read as k, b, r) and a pawn the user set 17 mm off the centre of its square on purpose was refused, 2026-12-06)
+        for pool, lim in ((same, 0.5), (np.ones_like(same), self.any_class_sq)):
             if (pool & (d < lim)).any():
                 i = int(np.argmin(np.where(pool, d, 9)))
                 return {"ok": True, "xy": xy[i], "cls": names[cls[i]], "conf": float(cf[i]), "base_px": kp[i, 0], "top_px": kp[i, 1],

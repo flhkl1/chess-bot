@@ -4,7 +4,9 @@ The wrist camera measures where the gripper really is over the board, and the ar
 piece and on the way down to its target square. The planner still does the large moves. The loop only translates the
 TCP by a few millimetres at a time.
 
-**Status: tested in simulation only. None of this has run on the real arm.**
+**Status: first real-arm runs on 2026-12-06 (one pawn, 42 mm squares). 4 of 17 attempts were complete pick-and-places; see
+[Real arm, 2026-12-06](#real-arm-2026-12-06) for what failed and what is still open. Everything else here was tested in
+simulation only.**
 
 | File | What it is |
 |---|---|
@@ -12,9 +14,11 @@ TCP by a few millimetres at a time.
 | `perceive.py` | camera pose from the board's inner corners (`src/board/corners`), piece position from PiecePose |
 | `real_world.py` | the long-arm runner (`ik_chess/real`) as the loop's "world", with its own safety limits |
 | `run_real.py` | the command for the real arm: `dry`, `check`, `pick` |
+| `play_loop.py` | a whole game with the loop: `dry`, `play` (2026-12-08; twin only, not run on the arm) |
+| `rig/` | the launchers used on the robot PC on 2026-12-06 (`go.sh FROM TO NAME`), `game.sh` for a whole game, a run summary and an offline replay of first looks |
 | `sim_pick.py` and the rest | the simulation benchmark (Blender renders + MuJoCo contact) and its figures |
 
-This branch is `jack/long-arm-bringup` (merged up to 96ea6f04, 12-05 14:16) plus new files only: `src/closed_loop/`, `src/board/corners/`,
+This branch is `jack/long-arm-bringup` (up to 0b493a1d, 12-05 22:53, the runner the real runs of 2026-12-06 used) plus new files only: `src/closed_loop/`, `src/board/corners/`,
 `src/board/lattice.py` and two checksum files. Nothing in `ik_chess/` or `calib/` is changed, so it merges into a newer
 runner without conflicts.
 
@@ -76,12 +80,236 @@ python src/closed_loop/run_real.py pick --config calib/ik_real_long.json --execu
 `--open-deg` and `--close-deg` are the jaw angles of the push grasp for this piece. `--radius-mm` is the piece's radius
 at the grasp height, measured with calipers. Start with a pawn in the middle of the board with no neighbours.
 
+## Real arm, 2026-12-06
+
+One pawn (42 mm tall, grasped 16 mm up) on the 42 mm board, long arm, wrist camera only. 17 attempts in one night, the
+code changing between them. The frames, the per-look records and the runner's recordings of all 17 are kept outside git.
+
+| attempts | what happened |
+|---|---|
+| 4 | complete pick and place: e5 to e4 twice (once with the pawn set 17 mm off its square's centre on purpose), h2 to b7, b7 to e3 |
+| 1 | the grasp held, the place stopped at a step limit of mine |
+| 4 | the jaw closed on nothing (causes 1, 2, 3 below, and once at b7: see open problems) |
+| 7 | stopped at the hover by a limit or a bug of mine (plausibility gates tuned in simulation, a crash in the frame annotation) |
+| 1 | the shoulder stalled over h2 with the spring off (the runner's safety stopped it) |
+
+From the open jaw to the release, h2 to b7 took 29 s. Where the pawn ended, by the loop's own look after the release:
+6, 9, 2 and 17 mm from the square's centre. Nobody measured it independently.
+
+What the real arm needed that the simulation did not (all behind `--decisive` or flags of their own):
+
+1. **One orientation per pick.** Each jog used to read the tilt back from the measured joints and so adopted the last
+   step's error: the tilt went from 3 to 24 deg in nine steps and one pad touched the board. Now the gripper is held
+   vertical for the whole pick where the arm can (`RealWorld.hold_upright`), else turned once to a tilt with the jaw
+   axis tangential (`reorient`).
+2. **The jaw closes without moving the arm's goals** (`RealWorld.jaw_here`). The runner's `set_jaw_here` re-sends the
+   arm joints as measured, which drops the sag feed-forward: the arm sank 8 to 10 mm toward the base while it closed.
+3. **A constant correction of the grasp point**, `--tcp-bias-mm=0,5,-8` (board frame, mm). Seen at the rig: with vision
+   reading 1 mm of error, the gripper stood 5 mm too near the base and the tips touched the board. The hand-eye
+   transform is the nominal one and was never calibrated on this rig. Every run of the table used this number.
+   The recordings show what it missed. The jaw tips can be located in the final-look frames from their own pixels,
+   and they stand about 6 mm farther along the pads than the corrected grasp point (3.5 to 8.5 mm, depending on how
+   high the tips are). So every pick closed with the pawn near the edge of the pads, and the miss at b7 was the one
+   that slipped out. `--grasp-bias-mm=-3.9,-6.5,-8.5` is the same correction in the gripper frame, where a
+   camera-to-pads error is constant, with that term added. It is `go.sh`'s default now and has NOT been run on the arm.
+4. **Plans start from the last command**, not from the measured joints (`RealWorld.q_plan`). The arm rests 1 to 3 deg
+   short of its goals; a plan from the measured joints resets the goals and the arm relaxes at every step.
+   At a long reach the two differ by more than the runner accepts as a start (3.4 deg at e3, 3.7 at h2: the sag
+   feed-forward alone). The plan then started from the measured joints, and the gripper jumped 4 to 7 mm in 0.1 s:
+   once right after the release at e3 (the 17 mm placement) and once right after the grasp at h2. Now the start is
+   clipped toward the last command instead. Not yet run on the arm.
+5. **Fewer looks** (`--decisive`): corrections ride on the next descent instead of a move of their own, and the
+   tolerance is 3 mm across the jaw, 6 mm along it. A pick is 3 or 4 looks.
+6. **The first look predicts the camera with a droop model** (`--seed-gain`, `controller.droop_prior`). FK from the
+   measured joints puts the camera too high, because gears and printed links bend behind the encoders: 7 mm with the
+   shoulder spring on, 24 to 32 mm with it off, growing with the reach squared. On the 43 first-look frames recorded
+   with the spring off, a pose came from 13 with plain FK and from all 43 with the model (in-sample: the model was
+   fitted on these runs, at e5).
+7. **The hover is commanded higher by the expected sag** (`--sag-mm`, at e5's reach, growing with the reach squared),
+   and so are the lift after the grasp and the carry. With the spring off the hover over e5 stood 38 mm lower than
+   commanded and the open jaw's pads were below the pawn's top.
+
+**The next session:** [`rig/NEXT_RUN.md`](rig/NEXT_RUN.md) has the runs to do, in order, with what to read after each one.
+
+Run it as it ran that night, on the robot PC (the scripts assume my folder `~/Desktop/chess/yuan-closed-loop`, which
+holds a copy of `src/`, and Jack's checkout `~/Desktop/chess/chess-bot-long-arm`; `CL_SRC`, `CL_REPO`, `CL_PY` and
+`CL_CFG` point `cl.sh` elsewhere):
+
+```
+src/closed_loop/rig/go.sh h2 b7 NAME dry          # twin only, 17 s
+src/closed_loop/rig/go.sh h2 b7 NAME              # REAL ARM, someone at the robot
+PIECE=r src/closed_loop/rig/go.sh d6 f5 NAME      # another piece type (p r n b q k; not run on the arm)
+```
+
+`go.sh` puts one piece on FROM in the FEN, takes the arm lock, and writes `out/NAME.log` and `out/NAME/`. It writes
+`CL_CFG` at every run: the runner's `calib/ik_real_long.json` as it is at that moment, without the two cameras the loop
+does not use. `rig/replay_first.py RUN_DIR...` runs the recorded first looks through perception again, with and without
+the droop model, with no arm and no camera.
+
+Open problems, by what they cost:
+
+- **The far corners.** a1 was not reachable at the tilt the place inherited. A piece must be gripped at the tilt its
+  destination needs, with the jaw axis tangential at both ends, or it is set down leaning. Not written.
+- **Placement is 6 to 17 mm off.** With `--close-margin-mm 9` the moving jaw pushes the piece up to 9 mm along the jaw
+  to the fixed pad, and the place does not know where it ended. The 17 mm case also had the jump of 4 above.
+- **The grasp point along the pads.** Twice at b7 the gripper ended to the right and near, seen from the robot's side;
+  once it pushed the pawn aside and closed on nothing. The recordings agree (3 above). The new correction is an
+  estimate from pixels and must be confirmed on the arm. A proper calibration is to rest the tips on the board and
+  read the fixed jaw's tip in the frame: it is rigid with the camera.
+- **Without the shoulder spring the far ranks are out of reach.** e4 (0.50 m from the base) worked, h2 (0.60 m) stalled
+  the shoulder. The numbers in 6 and 7 are for the spring off (`SAG=38 SEED=1`); with the spring on `SAG=12 SEED=0.35`.
+  Both are for the calibration of that week. Since the calibration of 2026-12-07 the default is 0 (see below).
+- Only a pawn was tried. The piece detector's classes are unreliable on the wooden set (a pawn read as k, b or r), so
+  a piece of any class is accepted on its square.
+- The twin's ideal perception returns the prediction itself. A dry run checks reach and plumbing, not the loop.
+
+## Real arm, the night of 2026-12-06 (run from the sheet in `rig/`)
+
+Jack's agent ran sections 1 to 4 of that night's `rig/NEXT_RUN.md` (23:24 to 23:58): one pawn, spring on,
+`SAG=12 SEED=0.35`, the grasp-point correction of item 3 above, PiecePose v2 at input size 800. 16 hops over ranks 4 to 7.
+
+| | |
+|---|---|
+| the jaw closed 14 times | 14 held (the jaw stopped at -2.8 to -4.2 deg, commanded -7) |
+| 13 placements | the loop's own look after the release: 2.6 mm from the square's centre in the mean, 5.0 at most; by eye and ruler within about 2 mm |
+| one hop | 56 to 60 s |
+| 2 hops stopped by the runner | a stall on a fast transit at a long reach (not the loop's part; the runner slows down by reach since #543) |
+| the place on b7 | no board pose in three looks (n4) and in two (n2): five corners at the board's edge. The pawn was released blind |
+| the move home | knocked the placed pawn over once (t09): it started low. The runner's move has a floor since #539 |
+
+Not run: the far ranks, a board with neighbours, any piece but the pawn.
+
+## Changes of 2026-12-07 (none has run on the arm)
+
+The rig's calibration was redone twice that day (the board under power, then a flat board top). What follows is
+checked on recorded looks, in the simulation and on the runner's twin only.
+
+1. **`SAG` and `SEED` default to 0** in `go.sh`, with `--seed-retry`: the first look starts from FK as it is and tries
+   the droop model's gains, nearest first, only when FK finds no pose. On the 135 labelled looks of that day's
+   calibration sweep (empty board, all ranks), FK with the new calibration puts the grasp point 3.2 mm sideways from
+   where the board's corners put it (median; 5.8 at the 90th percentile, 10.0 at most) and 1.7 mm low.
+2. **The look after the release goes low first and ends at the carry height** (`WristServo.post_look`). It used to go up
+   and come back down to 65 mm, and the runner's move home started with parts of the gripper under its floor.
+3. **A pose from 3 to 5 corners** (`Perception.prior_pose`, `--prior-corners`, `PRIOR` in `go.sh`). `--few-corners`
+   slides the predicted pose onto the corners and keeps its height and orientation. At the place on b7 the height was
+   4 to 5 mm off, so the corners disagreed about the slide and all five looks were refused. The new fit moves all six
+   pose parameters and holds each to the prediction by how well the prediction is known (5 mm and 1.5 deg after a
+   measured look, 8 mm and 2.5 deg from FK).
+
+   | recorded looks | the slide | the new fit |
+   |---|---|---|
+   | the 5 looks without a pose at b7 | 0 of 5 | 5 of 5; the height it finds (4.4 to 4.7 mm above the prediction) agrees with the next look's own measurement (4.8 mm) |
+   | 53 looks of that night after a measured look, cut down to 3 corners (424 trials) | a pose in 68 %, grasp point 1.3 mm from the full pose's (median; 8.2 at most) | 100 %, 1.1 mm (4.7 at most) |
+   | the same, 6 corners | 82 %, 1.7 mm (8.8) | 100 %, 1.1 mm (4.2) |
+   | 135 first looks from FK (new calibration), cut down to 4 corners (1620 trials) | not allowed on a first look | 96 %, 1.9 mm (9.5 at most); FK alone 3.2 mm |
+
+   No trial of either method took a wrong lattice point. The limit of the first-look use (`PRIOR=2`): with FK pushed a
+   further 30 mm along the board, 6 to 8 % of the trials took the neighbouring corners; at 25 mm, 0.1 to 0.3 %. Only the
+   square-colour check stands against that, so it is off by default. In the simulation (6 picks, one of each type) the
+   new fit replaced the slide in three looks and the result did not move: 6 of 6 held and placed standing.
+4. **Other piece types** (`PIECE` in `go.sh`). The table of `go.sh` gives each type its height, grasp height, radius and
+   jaw command. Rook, bishop, knight and king take the heights at which the runner's open-loop test of that day held
+   them on the arm and set them down standing. The queen turned in the jaws in that test (held at 27.5 mm); its row
+   (20 mm) is a guess.
+   A grasp simulation on this set's outlines (`src/pieces/yolo/canon/set42`; 2250 trials: every height, three shapes,
+   three aim errors, the 9 mm push and a 1 mm step-in, a swing at 0.3 m/s) holds every type at nearly every height
+   and tilts least at low grasps. It does not reproduce the queen's turn, and the outlines come from a product picture
+   that differs from the rig's pieces by several mm (the bishop's collar sits 10 mm lower on the real one). It was
+   therefore not used to choose the heights.
+   **The runner's own piece table (`calib/piece_profiles.json`) is the earlier, smaller set** (king 53 mm; this set's
+   is 76). The loop does not read it: `go.sh` passes every number.
+5. **Reach on the twin with that day's calibration.** Every square as a pick square, the piece set down two files over
+   on the same rank, 64 hops per piece type. The loop stops by itself, before the grasp or before the place, at:
+
+   | piece | hops that run through | the loop stops at |
+   |---|---|---|
+   | pawn, rook, bishop | 59 of 64 | the picks on c8, d8, e8; the places on g1 and h1 |
+   | knight | 60 | the picks on c8, d8, e8; the place on h1 |
+   | queen | 58 | the picks on b8 to f8; the place on g1 |
+   | king | 59 | the picks on b8 to f8 |
+
+   The squares of rank 8 nearest the base: no gripper tilt within 44 deg of vertical reaches both the hover and the grasp
+   there, and a taller piece has a higher hover. The places on g1 and h1 are the far-corner problem of the list above.
+   A clean exit code is not a run that went through: these stops end with `EXIT 0`. Read the log for `loop stopped`.
+
+## A whole game (2026-12-08; the runner's twin only, nothing has run on the arm)
+
+Until now the loop moved one lone piece per command. The games of 12-07 were all played open loop (`play_game.py`,
+`selfplay.py`), because nothing connected the loop to a game. `play_loop.py` does that. It was written and run on the
+twin against `jack/overnight-1207` (35c2cca1); nothing in `ik_chess/` is changed.
+
+The game around the loop is the runner's, as `scripts/long_arm/overnight/play_game.py` runs it: a recorded game, the
+person plays White by hand (`--human-white`), the overhead camera reads the board after every move, and a pause on
+stdin whenever something is off. What is different is how the arm makes its own move:
+
+1. **Each piece goes with the loop** (`run_real.hop`, the body of `pick` as a function). A capture is two hops: the
+   taken piece to the runner's next free table slot, then the mover. Castling is king, then rook. A promotion is the
+   person's.
+2. **A move the loop stops on before its jaw has closed goes to the runner's open-loop planner**
+   (`Session.robot_move`, the call `play_game.py` makes). Nothing was touched, so the game loses only time. The squares
+   the loop is known not to reach go there at once (`--open-loop auto`: picks on c8, d8, e8, a queen or king also on b8
+   and f8, places on g1 and h1).
+3. **A stop with the piece in the jaw is the person's.** The arm lifts and waits. Take hold of the piece, Enter opens
+   the jaw.
+
+A full board needed four things the lone-pawn runs did not:
+
+- **Neighbours at the pick** (`RealWorld.orient_clear`). On the arm the loop took the jaw heading the runner's hover
+  arrived with and a fixed 18 deg opening, whatever stood around. On the start position that heading puts the open jaw
+  0.3 mm inside the pawn next to e7. Now every reachable orientation (the gripper vertical at 13 headings, else tilted
+  with the jaw axis tangential) is checked down the whole descent against the pieces around, with the runner's own
+  collision model (`Clearance.piece_dist`: jaws, gripper body and camera mount against each piece). The first that
+  keeps 5 mm is taken, with a narrower opening if the full one does not fit, and under 2.5 mm the loop stops before it
+  goes down. A piece with nothing within 2.3 squares takes the old path, unchanged.
+- **The place** (`place_options`, `orient_place`). A piece taken with the gripper tilted (near the base and at the far
+  ranks the arm cannot hold it vertical) was set down in whatever orientation the runner's hover ended in, so it would
+  lean by the tilt of the grasp. Now the gripper turns back to the grasp's tilt over the destination. And the grasp is
+  chosen with the destination in mind: a grasp the destination has no room for is not taken (twin: a knight g8 to f6
+  taken from the wrong side put the camera mount 3.4 mm inside the king on e8).
+- **The carry height.** The planner does not know of the held piece. The carry now takes the piece's base 15 mm over
+  the tallest other piece on the board, and a planned way that dips under that is refused before anything moves.
+- **The short carry's limit.** A knight's move is 94 mm; the grasp bias put the grasp point 101 mm from the
+  destination and the carry stopped with the piece in the jaw. The test now measures from where the grasp point stands.
+
+`pick` and `dry` call the same `hop` without any of this (their logs for a pawn and a queen hop are identical before
+and after the change).
+
+**The piece table** (`PIECES` in `play_loop.py`, the same numbers as `rig/go.sh`): the queen is 81 mm and the king
+73 mm, measured by the runner's overhead camera on 12-07, and both are gripped where its planner held them that night
+(52.5 and 55 mm). The earlier rows (66 and 76 mm, grasps at 20 and 37.5) were wrong for this set.
+
+**On the twin** (every look ideal, so this checks the flow and every plan, not the vision), game `WorldChamp1963#22`,
+20 plies, one capture:
+
+| who plays | arm moves | by the loop | to the planner | by hand | time on the twin |
+|---|---|---|---|---|---|
+| the arm plays Black, as on 12-07 | 10 | 8 | 2 (the knight from b8, the bishop from c8) | 0 | 5.5 min |
+| the arm plays both sides | 20 | 17 | 3 (also the bishop from c1: no jaw heading clears the back rank there) | 0 | 11.2 min |
+
+Castling and en passant on set-up positions: en passant runs through (both hops). White's long castle: the king's hop
+runs through, the rook's on a1 stops before the grasp (no level orientation reaches there), and the planner then
+refuses the rook's move alone, so the person finishes it. Black's castles start on e8 and go to the planner whole.
+A planner move costs 50 to 190 s on the twin, most of it planning.
+
+**What the twin cannot say.** The vision on a full board: the looks pair fewer corners among many pieces (the crowd
+test of 12-07 at b7 stopped before the grasp), and a look without a pose is a stop, so on the arm more moves may go to
+the planner than above. The queen, king, rook, knight and bishop have never been in this loop's jaw on the arm. The
+twin still has the plastic set's heights for rook, knight and bishop (33, 40, 36 mm against about 48, 50, 62), so the
+camera mount's clearance over those is checked against pieces that are too low. A captured piece is set down on the
+table without a look, from about 5 mm up, and may fall over there. Main's simulation (#568, 12-08) also found that the
+runner's move home does not count the pieces standing on the table slots in its height floor and touched a queen there;
+the same move home follows every capture here.
+
+How to run it: [`rig/NEXT_RUN.md`](rig/NEXT_RUN.md), section 7 (`game.sh`).
+
 ## What the loop may and may not do
 
 - Every move is refused if it is more than 8 mm sideways from where the TCP is, more than 15 mm from the planner's
-  hover point, or lower than 4 mm above the board (`--max-step-mm`, `--max-total-mm`).
+  hover point, or lower than 4 mm above the board (`--max-step-mm`, `--max-total-mm`; the real runs used 45 and 60).
 - With no board pose before the plunge or before the release, it stops.
 - After any refusal the arm lifts straight up and the runner parks it. If the jaw holds a piece, support it.
+- After a safety stop of the runner's own (a stall, the e-stop) the arm HOLDS where it is with the torque on. Park it
+  with the runner (`ik.sh probe --spots '' ... --execute --slow --no-cameras`) once someone supports it.
 - The runner's own safety layer and e-stop stay in charge of every move (`session.execute`).
 
 Things to know before the first live run:
