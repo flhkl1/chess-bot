@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Live game on this laptop (2026-12-09): the person plays White, the arm Black (Stockfish 1500), as Jack's stockfish20 run of 12-08.
+# usage: run_game.sh NAME "FEN" [extra play_loop options, e.g. --slow]
+N=${1:?name}; FEN=${2:?fen}; shift 2
+cd ~/Desktop/chess/yuan-closed-loop || exit 1
+export CUDA_VISIBLE_DEVICES="" __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+export CL_CFG=night_1208/run_logs/configs/ik_real_long.game.json CL_MAIN=play_loop.py
+OUT=~/Desktop/chess/yuan-closed-loop/out/$N; mkdir -p ~/Desktop/chess/yuan-closed-loop/out
+[ -e ~/Desktop/chess/run_logs/STOP_GAME ] && rm -f ~/Desktop/chess/run_logs/STOP_GAME
+echo; echo "GAME $N from: $FEN   options: $*"
+echo "The arm plays Black (Stockfish), you play White on the board; the cameras read your moves."
+echo "STOP: Space / Esc / q in this window (the arm HOLDS its pose), or the power switch (support the arm, it falls)."
+for i in $(seq 15 -1 1); do printf "\rstarting in %2d s   (Ctrl-C now = cancel, nothing moves) " "$i"; sleep 1; done; echo
+./cl.sh play --execute --i-am-at-the-robot --engine "$HOME/.local/bin/stockfish" --elo 1500 --think 1.0 --human-white --fen "$FEN" \
+  --board-state ~/Desktop/chess/run_logs/board_state/state.json --jaw-ease-deg 2 --open-loop none --no-fallback --tcp-bias-mm=3.5,2.9,0 \
+  --grasp-bias-mm=0,0,-8.5 --sag-mm 0 --seed-gain 0 --prior-corners 1 \
+  --pose_weights ~/Desktop/chess/chess-bot-long-arm/weights/piecepose-v2-set42/pose_v2_set42.pt --look-frames 3 --grasp-retries 2 \
+  --recenter-mm 4 --nadir-tall QKB --max-temp 70 --cool-to 60 --device cpu --out "$OUT" "$@" 2>&1 \
+  | grep --line-buffered -v -E "amdgpu.ids|ik_chess_meshes" | tee "$OUT.log"
+echo "GAME $N ENDED $(date +%H:%M:%S), exit ${PIPESTATUS[0]}; log $OUT.log"

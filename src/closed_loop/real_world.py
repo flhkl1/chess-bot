@@ -192,7 +192,7 @@ class RealWorld:
             raise LoopAbort(f"jog not reachable at tilt {tilt:.0f} deg: {getattr(plan, 'why', '')}")
         floor_real = (self.T_RB @ np.r_[p_B[:2], self.floor, 1.0])[2]
         try:
-            ses.execute(plan, floor=min(floor_real, p_real[2] - 0.001), lock=q[5])
+            ses.execute(plan, floor=None if os.environ.get("CL_NO_FLOOR") == "1" else min(floor_real, p_real[2] - 0.001), lock=q[5])   # CL_NO_FLOOR=1: no TCP floor (USER 2026-12-10: "Drop safety constraints." after this floor refused Qxh2# three times)
         except Exception as e:
             if self.last_plan_end is None or "rejected, nothing was moved" not in str(e):
                 raise
@@ -354,7 +354,7 @@ class RealWorld:
             plan = tw.plan_tcp_jog(q, p_keep, t0 + (tilt - t0) * k / n, y0 + dy * k / n, self.speed)
             if not getattr(plan, "ok", True):
                 raise LoopAbort(f"the turn to the grasp orientation is not reachable (step {k} of {n})")
-            ses.execute(plan, floor=floor_real, lock=q[5])
+            ses.execute(plan, floor=None if os.environ.get("CL_NO_FLOOR") == "1" else floor_real, lock=q[5])
         self.tilt_yaw = (tilt, yaw)
         self.first_after_offset, self.last_cmd = True, None        # the grasp point swung with the jaw axis (up to two offsets for a
         self.step_extra = 2.0 * self.g_off                         # half turn), on top of the corrections made so far: second real run, 33.7 mm against 31
@@ -644,7 +644,8 @@ class RealWorld:
         if self.anchor is None:
             self.start()
         p = np.r_[np.asarray(xy, float), float(z)]
-        if p[2] < self.floor:
+        if p[2] < self.floor and os.environ.get("CL_NO_FLOOR") != "1":    # CL_NO_FLOOR=1 drops this floor too (USER 2026-12-10: "Drop safety constraints.";
+            # game1210h stopped Qxh2# here at 2.4 mm)
             raise LoopAbort(f"target {p[2] * 1000:.1f} mm above the board is under the {self.floor * 1000:.0f} mm floor")
         dd = min(np.linalg.norm(p[:2] - an[:2]) for an in self.anchor)
         if dd > self.max_total:

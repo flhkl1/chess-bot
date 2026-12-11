@@ -454,6 +454,7 @@ def main():
                                  "Enter = made by hand, r = retry with the arm (pieces put back), q = stop"), None
                 break
             if use_loop and done_hops == len(hops):
+                early_confirm(b, mv)     # 2026-12-10 user: "verify the move immediately upon capture (even while the arm is going back to home)"
                 s.go_home(after)
                 row.update(by="loop+hand" if prog.get("hand") else "loop")
                 return "", victim
@@ -623,6 +624,18 @@ def main():
                     # the arm's own move: known, so only 'it is on the board' is asked (a pale piece must not stall the game)
                     best, sure = want, still - cw >= 1.0 and other - cw >= 0.5
                     best_cost = cw
+                    if not sure:
+                        # 2026-12-10 (game1210e stalled here): the person replied before this check finished (the arm's Nxg5, then
+                        # their Nf3xg5). The arm's move AND one reply explain the board better than any single move from b: confirmed;
+                        # the person's move is then read from the position after `want` as usual.
+                        b_after = b.copy(stack=False)
+                        b_after.push(want)
+                        ranked2 = BS.rank_positions(fused, b_after.fen())
+                        one_ply = min(c for c, m, _ in ranked)
+                        if ranked2 and ranked2[0][1] is not None and one_ply - ranked2[0][0] >= 1.0:
+                            sure, best_cost = True, ranked2[0][0]
+                            if streak == 0:
+                                say(f"  {want.uci()} is on the board and the person already replied ({ranked2[0][1]})")
                 else:
                     moves = [(c, m) for c, m, _ in ranked if m is not None]
                     best_cost, bm = moves[0]
@@ -639,7 +652,7 @@ def main():
                         speak(f"I am still waiting to see {spoken(GOAL.get('san', ''))} on the board.")
                     say(f"  watching (service) {round(time.monotonic() - t0)} s: best {best} {best_cost:.2f}, nothing moved {still:.2f}")
 
-        SVC_MARGIN = 1.5
+        SVC_MARGIN = float(os.environ.get("CL_SVC_MARGIN", "1.5"))      # 2026-12-10: one camera reading (side: no grid) gave d2d4 a 1.44 margin: the game waited forever
 
         def auto_pause(msg, choices="Enter when done"):
             """--engine replaces every keyboard pause: say what is needed, then watch the board until it is done."""
@@ -662,11 +675,45 @@ def main():
             time.sleep(20)
             return ""
 
+        EARLY = {}                               # the confirmation started at the release (early_confirm), read by auto_confirm
+
+        def early_confirm(b, mv):
+            """2026-12-10 (user): confirm the arm's move with the board-state service from the moment the piece is released, WHILE the arm
+            drives home, so a quick reply by the person never finds the game still checking. Runs watch_service(b, want=mv) in a thread;
+            auto_confirm takes its result. Engine games with the service only; any failure falls back to the old confirm after go-home."""
+            EARLY.clear()
+            if a.cmd == "dry" or a.engine is None or not getattr(a, "board_state", None):
+                return
+            try:
+                import threading
+                res = {}
+
+                def run():
+                    try:
+                        res["got"] = watch_service(b.copy(), want=mv)
+                    except Exception as ex:  # noqa: BLE001
+                        res["err"] = ex
+                t = threading.Thread(target=run, name="early-confirm", daemon=True)
+                t.start()
+                EARLY.update(key=(b.fen(), mv.uci()), t=t, res=res, t0=time.monotonic())
+                say(f"  confirming {b.san(mv)} with the board-state service from the release (the arm drives home meanwhile)")
+            except Exception as ex:  # noqa: BLE001
+                EARLY.clear()
+                say(f"  early confirmation not started ({ex}); confirming after go-home")
+
         def auto_confirm(b, mv):
             """The arm's move, confirmed by the board-state service within 30 s; otherwise said out loud and watched until it is."""
             GOAL.update(board=b.copy(), mv=mv, san=b.san(mv))
             if a.cmd == "dry":                   # the twin's move never reaches the real board
                 return ""
+            if EARLY.get("key") == (b.fen(), mv.uci()):
+                t, res, t0 = EARLY["t"], EARLY["res"], EARLY["t0"]
+                EARLY.clear()
+                t.join()
+                if "err" not in res:
+                    say(f"  {GOAL['san']} confirmed {time.monotonic() - t0:.1f} s after the release")
+                    return "q" if res.get("got") is None else ""
+                say(f"  the early confirmation failed ({res['err']}); confirming again")
             say(f"  confirming {GOAL['san']} with the board-state service")
             got = watch_service(b, want=mv)
             return "q" if got is None else ""
