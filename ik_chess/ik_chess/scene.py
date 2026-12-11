@@ -195,7 +195,11 @@ def arm_xml(arm) -> Path:
                 raise FileNotFoundError(f"make_arm.py produced no .xml in {tmp}")
             try:
                 os.rename(tmp, out)
-            except OSError:
+            except OSError:                       # `out` exists: another process published first, or a stale directory holds no base model
+                if not [c for c in out.glob("*.xml") if "_pla" not in c.name and "_slim" not in c.name]:
+                    # stale: e.g. a /tmp cleaner removed the base .xml / .urdf and kept the recently read *_pla.xml (2026-12-11, PR #610: every build failed
+                    # with IndexError until /tmp was cleared). Complete it with this build; _pla_masses rewrites the variant, older than the new base model
+                    shutil.copytree(tmp, out, dirs_exist_ok=True)
                 shutil.rmtree(tmp, ignore_errors=True)
             xml = sorted(c for c in out.glob("*.xml") if "_pla" not in c.name and "_slim" not in c.name)[0]
         if os.environ.get("IK_SLIM_TIPS") == "1":
