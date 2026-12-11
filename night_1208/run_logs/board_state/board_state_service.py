@@ -27,7 +27,7 @@ import board_state as BS  # noqa: E402
 LIVE = Path.home() / "Desktop/chess/run_logs/live"
 OUT = Path.home() / "Desktop/chess/run_logs/board_state/state.json"
 CAMS = {"overhead": "overhead", "side": "diagonal"}      # the board reader's name -> the live file's name
-MARGIN, STREAK, MAX_AGE = 1.5, 3, 8.0
+MARGIN, STREAK, MAX_AGE = float(os.environ.get("BS_MARGIN", "1.5")), 3, 8.0   # 2026-12-10: BS_MARGIN=1.0 while only the overhead reads the board
 
 
 def frames():

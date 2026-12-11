@@ -16,7 +16,7 @@
   "arm_raise": 0.0,
   "piece_profiles": "calib/piece_profiles_long.json",
   "grasp_h_pref": {
-   "queen": 0.6,
+   "queen": 0.52,
    "pawn": 0.7
   },
   "jaw_mu": 0.8,
@@ -97,7 +97,11 @@
   "grasp_min_above_com_mm": 5.0,
   "_grasp_min_above_com_1207": "2026-12-07 (#542): the pads touch a turned piece on rings, so the grip is a hinge about the jaw line; gripped at or under its centre of mass the 81 mm queen swung in the jaws (e5g7: 26 mm off along the pads). Every grip but the knight's is now >= 5 mm (the arm's height error) above the profile's centre of mass (ik_chess.grasp_height)",
   "trim_pan_roll": true,
-  "_trim_pan_roll_1207": "2026-12-07 (#542): the queen at d1 closed on nothing: the pan stood 1.7 deg short from the hover on (18 mm along the jaw axis at 570 mm reach) and the load guard (the roll's own 17 % push, then the flex on the piece) froze the whole grasp trim. The pan and the roll now trim through the grasp descent while their commands are still, outside the lift / elbow / flex load guard (replay.Replayer._trim_pan_roll)"
+  "_trim_pan_roll_1207": "2026-12-07 (#542): the queen at d1 closed on nothing: the pan stood 1.7 deg short from the hover on (18 mm along the jaw axis at 570 mm reach) and the load guard (the roll's own 17 % push, then the flex on the piece) froze the whole grasp trim. The pan and the roll now trim through the grasp descent while their commands are still, outside the lift / elbow / flex load guard (replay.Replayer._trim_pan_roll)",
+  "grasp_h_frac": {
+   "king": 0.6575
+  },
+  "_grasp_lower_1210": "USER 2026-12-10: 'for queen/king moves please grab a little bit lower for additional stability'. Queen 52.5 -> 42.5 mm (grasp_h_pref 0.6 -> 0.52: the profile's lower 5-deg band), king 55 -> 48 mm (grasp_h_frac 0.6575; 6-deg band). Both stay >= 10 mm above the centre of mass (the 12-07 hinge swing came from grips at or under it)."
  },
  "shoulder_lift_min_deg": -49.31,
  "shoulder_lift_max_deg": 75.69,
