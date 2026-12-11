@@ -29,6 +29,8 @@ import sys
 import time
 from pathlib import Path
 
+T_IMPORT = time.time()      # this process's start (the stop file's leftover test, when run_game.sh gave no CL_LAUNCH_T)
+
 import numpy as np
 
 import run_real as RR
@@ -894,7 +896,10 @@ def main():
             if "api" in MIKE:
                 MIKE["api"].publish({"type": "game_start", "player_color": "white" if human == chess.WHITE else "black",
                                      "fen": board.fen()})
-            if os.path.exists(STOP_FILE):
+            # 2026-12-10 (game1210r: the user's "end the game" came while the relaunch started; this line deleted that stop file and
+            # the arm left home for Bxd1): only a stop file older than the launch is a leftover; a newer one ends the game at the first
+            # check below, before the engine's first move (CL_LAUNCH_T: run_game.sh, before its countdown; else this process's start)
+            if os.path.exists(STOP_FILE) and os.path.getmtime(STOP_FILE) < float(os.environ.get("CL_LAUNCH_T") or T_IMPORT):
                 os.remove(STOP_FILE)
             say(f"ENGINE: {desc}, {a.think:g} s a move. The person plays {'White' if human else 'Black'} on the board; the overhead "
                 f"camera reads the moves, nobody types. Stop: touch {STOP_FILE}")

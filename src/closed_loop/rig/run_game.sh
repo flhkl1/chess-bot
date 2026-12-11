@@ -7,6 +7,9 @@ export CUDA_VISIBLE_DEVICES="" __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/e
 export CL_CFG=night_1208/run_logs/configs/ik_real_long.game.json CL_MAIN=play_loop.py
 OUT=~/Desktop/chess/yuan-closed-loop/out/$N; mkdir -p ~/Desktop/chess/yuan-closed-loop/out
 [ -e ~/Desktop/chess/run_logs/STOP_GAME ] && rm -f ~/Desktop/chess/run_logs/STOP_GAME
+# 2026-12-10 (game1210r: "end the game" came during the countdown; the game's own start deleted that stop file and the arm left
+# home): a stop file touched from here on ends the game at its first check, before anything moves (play_loop reads CL_LAUNCH_T)
+export CL_LAUNCH_T=$(date +%s.%N)
 echo; echo "GAME $N from: $FEN   options: $*"
 echo "The arm plays Black (Stockfish), you play White on the board; the cameras read your moves."
 echo "STOP: Space / Esc / q in this window (the arm HOLDS its pose), or the power switch (support the arm, it falls)."
