@@ -83,7 +83,6 @@ def test_impossible_move_plan_fails_before_any_command():
     assert d.sent == []
 
 
-@pytest.mark.xfail(strict=True, raises=SafetyAbort, reason="#442: on the long arm the hover trajectory drives wrist_flex to the 94 deg limit (this test ran on the removed 50/50 arm before)")
 def test_hover_mode_never_changes_gripper_and_stays_high():
     s0 = sess(DRY)
     d = MockDriver(s0.ready, lag=1.0)

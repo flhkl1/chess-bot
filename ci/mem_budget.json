@@ -754,9 +754,33 @@
  "ik_chess/real/tests/test_pawn_pushes_parking.py": {
   "mem": "2G",
   "est": "20m"
-  },
+ },
  "ik_chess/real/tests/test_long_arm_plan_limits.py": {
   "mem": "1150M",
   "est": "5m"
+ },
+ "ik_chess/real/tests/test_calib_fit.py": {
+  "mem": "400M",
+  "est": "2m"
+ },
+ "ik_chess/real/tests/test_clr_measure_fast.py": {
+  "mem": "1500M",
+  "est": "15m"
+ },
+ "ik_chess/real/tests/test_match.py": {
+  "mem": "300M",
+  "est": "1m"
+ },
+ "ik_chess/real/tests/test_table_level.py": {
+  "mem": "700M",
+  "est": "3m"
+ },
+ "ik_chess/tests/test_ik_numba.py": {
+  "mem": "1500M",
+  "est": "10m"
+ },
+ "ik_chess/real/tests/test_real_configs_load.py": {
+  "mem": "300M",
+  "est": "1m"
  }
 }

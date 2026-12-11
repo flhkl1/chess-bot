@@ -8,6 +8,8 @@ from real.grasp_height import choose_all, overlap_slope, profile_samples, segmen
 
 ROOT = Path(__file__).resolve().parents[3]
 PROFILES = ROOT / "calib" / "piece_profiles.json"
+REF_PROFILES = Path(__file__).resolve().parent / "data" / "piece_profiles_1121.json"   # the set these heights were checked on (calib/ as of 2026-11-21, pawn 28 mm); calib/ now holds
+                                                                                  # the long-arm rig's measured set (Jack, 2026-12-09: pawn 34.4 mm), which the resolution tests below still use
 pytestmark = pytest.mark.skipif(not PROFILES.exists(), reason="needs calib/piece_profiles.json")
 PREF = {"king": 0.036, "queen": 0.030, "rook": 0.020, "bishop": 0.022, "knight": 0.017, "pawn": 0.017}      # what the planner / the team's 0.6 h would use
 PAD = 4.0
@@ -16,7 +18,7 @@ PAD = 4.0
 @pytest.fixture(scope="module")
 def chosen():
     from ik_chess.geometry import register_piece_profiles
-    pset = register_piece_profiles(str(PROFILES))
+    pset = register_piece_profiles(str(REF_PROFILES))
     return choose_all(pset, PREF, pad_extent_mm=PAD, max_slope_deg=8.0, mu=0.3), pset
 
 
@@ -113,12 +115,12 @@ def test_team_preference_feeds_the_chooser_and_an_explicit_fraction_overrides_it
     from real.boardlayout import load_model
     from real.twin import Twin
     bm = load_model(str(ROOT / "calib" / "board_model.json"))
-    cfg = _cfg_with_profile_path(str(PROFILES))
+    cfg = _cfg_with_profile_path(str(REF_PROFILES))
     assert not (cfg.setup.get("grasp_h_frac") or {}), "the rig config uses grasp_h_pref"
     rep = Twin(cfg, bm).grasp_report
     assert all(r["source"] == "profile band" for r in rep.values())
     assert 0.0275 - 1e-9 <= rep["queen"]["height_m"] <= 0.0275 + 1e-9        # pref 0.6 h = 30 mm -> the flat band centre 27.5
-    cfg2 = _cfg_with_profile_path(str(PROFILES))
+    cfg2 = _cfg_with_profile_path(str(REF_PROFILES))
     cfg2.setup["grasp_h_frac"] = {"pawn": 0.7}
     tw2 = Twin(cfg2, bm)
     assert "team override" in tw2.grasp_report["pawn"]["source"] and abs(tw2.grasp_report["pawn"]["height_m"] - 0.7 * 0.028) < 1e-9
