@@ -592,7 +592,7 @@ def jaw_holds(a, R, close_deg=None):
     return held, f"the jaw reads {deg:.1f} deg: {'a piece may be in it' if held else 'closed on nothing' if deg <= -6.0 else 'open'}"
 
 def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=False, live=False, log_name="loop_log.json", crowd=False, z_tall=0.0,
-        place_shift=None):
+        place_shift=None, note=None):
     """ONE piece with the wrist loop: from `square` (believed at `prior`, board frame, m; default the square's centre) to the square
     `to`; or, with drop = dict(xy: the planner's scene frame, z: the table there in the board frame), onto the table beside the
     board (a captured piece). The body of `pick` and `dry`, and play_loop.py's unit.
@@ -620,6 +620,15 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
     ctrl = make_ctrl(a, R)
     board2 = board.copy()                   # the board as the planner should see it at the end
     res = {"square": square, "to": to, "ok": False, "stage": "hover", "why": None, "board": board, "post": None, "error": None}
+
+    def tell(ev):
+        """note= (play_loop.py, 2026-12-10: Mike's [robot] notes): 'held' / 'regrasp' / 'missed' at the grasp check, 'released'.
+        Never stops the hop."""
+        if note is not None:
+            try:
+                note(ev)
+            except Exception:  # noqa: BLE001
+                pass
     if not from_here:
         ses.go_ready(board)
     sag = lambda xy: a.sag_mm / 1000 * (float(np.linalg.norm(np.asarray(xy, float)[:2] - w.base_B[:2])) / 0.436) ** 2   # noqa: E731
@@ -733,6 +742,7 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
             last = attempt >= a.grasp_retries
             print(f"grasp check: {'held' if held else 'MISSED'}: {why}"
                   + ("" if held else ("; no retries left" if last else f"; opening and taking it again (retry {attempt + 1} of {a.grasp_retries})")))
+            tell("held" if held else ("missed" if last else "regrasp"))
             if held:
                 break
             if letter == "N":
@@ -772,6 +782,7 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
                 w.jaw_here(P["open_deg"])
                 w.record({"tag": "jaw_release", "t": round(time.time(), 3), "deg_cmd": P["open_deg"], "deg_read": round(float(np.degrees(ses.q_now()[5])), 2)})
             res["stage"] = "released"
+            tell("released")
             w.set_down(z_c)
             print(f"set down on the table at {np.round(np.asarray(drop['xy'], float) * 1000).tolist()} mm (the planner's frame), TCP {z_d * 1000:.0f} mm over the board top")
             res.update(ok=True, stage="done", board=board2)
@@ -812,6 +823,7 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
             w.jaw_here(od)
             w.record({"tag": "jaw_release", "t": round(time.time(), 3), "deg_cmd": od, "deg_read": round(float(np.degrees(ses.q_now()[5])), 2)})
         res["stage"] = "released"
+        tell("released")
         post = ctrl.post_look(dest, pl["z_carry"])
         print("post-release look:", post)
         board2.set_piece_at(chess.parse_square(to), pc)
@@ -828,6 +840,10 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
                   + (" (the jaw may hold the piece: support it)" if ctrl.held or held else ""))
             res["why"] = str(e)
             w.lift_clear(max(0.092, h + 0.035) + sag(prior))
+            if pk is not None and held:
+                # 2026-12-10 (play_loop: "auto retry" every failed move): the piece may be in the jaw; the retry carries it on from
+                # here (the carry and the place again, from a straight lift), as after a safety stop
+                res["resume"] = lambda: guarded(finish)
         except Exception as e:
             # anything else (a bug of the loop's own: the third real pick died in the frame annotation and left the arm in the air
             # over e4 with the torque on): lift and let the runner park the arm. NOT after a safety stop of the runner's: the arm holds.

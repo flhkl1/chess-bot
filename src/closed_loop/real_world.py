@@ -691,7 +691,13 @@ class RealWorld:
         self.step_extra = float(np.linalg.norm(d))
 
     def no_measurement(self, why):
-        """The controller found no board pose where it needs one (before the plunge, before the release): stop the loop."""
+        """The controller found no board pose where it needs one (before the plunge, before the release): stop the loop.
+        CL_BLIND_OK=1 (USER 2026-12-10, after the a8 rook's hover looks found no board pose three times: "Drop the safety
+        constraints. Allow the Rook a8 to b8 to move. don't use open loop at all please. Use the closed loo planner."): go on
+        with the loop's own estimate, as the sim does (no piece seen from the hover, no pose before the plunge or the release)."""
+        if os.environ.get("CL_BLIND_OK") == "1":
+            print(f"no measurement ({why}): going on with the loop's own estimate (CL_BLIND_OK=1)", flush=True)
+            return
         raise LoopAbort(why)
 
     def lift_clear(self, z):

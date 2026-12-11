@@ -11,6 +11,15 @@ echo; echo "GAME $N from: $FEN   options: $*"
 echo "The arm plays Black (Stockfish), you play White on the board; the cameras read your moves."
 echo "STOP: Space / Esc / q in this window (the arm HOLDS its pose), or the power switch (support the arm, it falls)."
 for i in $(seq 15 -1 1); do printf "\rstarting in %2d s   (Ctrl-C now = cancel, nothing moves) " "$i"; sleep 1; done; echo
+# 2026-12-10 sunrise (user: "the white balance might have to be readjusted. the sun's coming up"): the board cameras on auto
+# exposure + auto white balance, set once the game has opened them and kept that way while it runs (something switches them
+# back to manual at open; game1210g read every move on auto). CAM_AUTO=0 keeps whatever the game sets.
+if [ "${CAM_AUTO:-1}" = 1 ]; then
+  ( sleep 25; while pgrep -f "[p]lay_loop.py play" >/dev/null; do
+      for d in /dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_438E8F5F-video-index0 \
+               /dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Apr_10_2024-10:29:26-N60V1-video-index0; do
+        v4l2-ctl -d "$d" -c auto_exposure=3 -c white_balance_automatic=1 >/dev/null 2>&1; done; sleep 15; done ) &
+fi
 ./cl.sh play --execute --i-am-at-the-robot --engine "$HOME/.local/bin/stockfish" --elo 1500 --think 1.0 --human-white --fen "$FEN" \
   --board-state ~/Desktop/chess/run_logs/board_state/state.json --jaw-ease-deg 2 --open-loop none --no-fallback --tcp-bias-mm=3.5,2.9,0 \
   --grasp-bias-mm=0,0,-8.5 --sag-mm 0 --seed-gain 0 --prior-corners 1 \

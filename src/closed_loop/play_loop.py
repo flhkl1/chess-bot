@@ -51,6 +51,13 @@ PIECES = {
 HELD = ("closed", "lifted", "carry", "place")
 
 
+class RetryAbort(Exception):
+    """2026-12-10 (user: "please for any move that fails from now on. just auto retry after going back to home"): a hop that stopped
+    without raising (no piece seen from the hover, the grasp missed, a loop limit with the piece in the jaw) goes up as this, and
+    engine_game goes home and tries the move again (from the hop that stopped; a piece still in the jaw is carried on). Its name
+    holds 'Abort', so it is retried and hard_stop() says no."""
+
+
 def say(*x):
     print(*x, flush=True)
 
@@ -139,6 +146,24 @@ def main():
             taken.append((v.color == chess.WHITE, v.symbol().upper()))
         board.push(mv)
     s = build(a)
+    if os.environ.get("CL_NO_FLOOR") == "1":
+        # 2026-12-10 (game1210q, Bxd1: the hover over d1 from home refused 4 tries in a row, "hover mode: TCP z 119 mm below the floor
+        # 119 mm", a dip of under 1 mm; USER: "Drop the safety constraints."): CL_NO_FLOOR=1 drops the runner's hover floor too
+        # (Session.hover_squares and run_real.hover_checked pass it to Session.execute). The jaw lock, the workspace box, the joint
+        # limits and speeds and the planner's own clearance to the pieces stay. Each plan that would have been refused is logged with
+        # how far under the floor it comes.
+        _ex = s.execute
+
+        def _execute_no_floor(plan, floor=None, lock=None):
+            if floor is not None and getattr(plan, "ok", False) and len(getattr(plan, "traj", ())):
+                try:
+                    m = RR.floor_margin(s, plan, floor)
+                    if m < 0:
+                        say(f"  {getattr(plan, 'name', 'plan')}: comes {-m * 1000:.1f} mm under the runner's hover floor; sent anyway (CL_NO_FLOOR=1)")
+                except Exception as ex_m:          # the log line must never stop a move
+                    say(f"  hover floor margin not computed ({type(ex_m).__name__}: {ex_m})")
+            return _ex(plan, floor=None, lock=lock)
+        s.execute = _execute_no_floor
     rows, t_game = [], time.monotonic()
     try:
         R = RR.rig(a, s)
@@ -327,12 +352,14 @@ def main():
                     continue                     # finished by an earlier try of this move (12-08: a retry started over and took them again)
                 pc = bb.piece_at(chess.parse_square(x))
                 typ = chess.piece_name(pc.piece_type)
+                whose = "my" if pc.color == b.turn else "your"
                 t0 = time.monotonic()
                 held_hop = prog.pop("held", None)
                 try:
                     if held_hop is not None:
                         say(f"  hop {x} -> {y or 'table'} ({pc.symbol()}): the {typ} is still in the jaw (stopped at {held_hop['stage']}): "
                             "carrying it on from where the arm holds it")
+                        mike_status("moving", f"Still holding {whose} {typ}: carrying it on to {y or 'the table'}.", san=san)
                         res = held_hop["resume"]()
                     else:
                         if prog.get("in_jaw") == i:
@@ -344,9 +371,12 @@ def main():
                                 row.update(by="loop+hand" if i else "hand", why=f"the {typ} of {x} was handed over")
                                 return ans_, (victim if i else None)
                             continue
+                        if i > first:            # the try's first hop is in the 'decided' (or 'retry') note already
+                            mike_status("moving", f"Now reaching for {whose} {typ} on {x} to put it on {y or 'the table beside the board'}.", san=san)
                         res = RR.hop(a, R, bb, x, y, P=P[typ], prior=where.get(x), from_here=i > first, live=a.cmd == "play", crowd=True,
                                      drop=None if y is not None else (lambda bb=bb, x=x: table_slot(bb, x)),
-                                     z_tall=tallest(bb, but=(x,)), log_name=f"loop_log_{row['ply']:03d}_{x}{y or 'x'}.json")
+                                     z_tall=tallest(bb, but=(x,)), log_name=f"loop_log_{row['ply']:03d}_{x}{y or 'x'}.json",
+                                     note=lambda ev, typ=typ, whose=whose, x=x, y=y: mike_hop(ev, typ, whose, x, y, san))
                 except Exception as ex:          # a safety stop of the runner's inside the hop (run_real.hop raises those)
                     r_ = getattr(ex, "hop_res", None) or {}
                     st = r_.get("stage")
@@ -445,6 +475,14 @@ def main():
                     continue
                 why = f"{res['stage']}: {res['why']}"
                 if res["stage"] in HELD:
+                    if retry_follows:            # 2026-12-10: retried by the arm (RetryAbort), not handed to the person
+                        held_, jwhy_ = RR.jaw_holds(a, R, res.get("close_deg", P[typ]["close_deg"]))
+                        say(f"  hop {x} -> {y or 'table'} ({pc.symbol()}): stopped at {res['stage']} with the {typ} in the jaw? {jwhy_}")
+                        if held_ is False and res["stage"] == "closed":
+                            raise RetryAbort(f"{why} (the jaw closed on nothing: the {typ} stands on {x})")
+                        if held_ is not False and res.get("resume") is not None:
+                            prog["held"] = dict(i=i, stage=res["stage"], resume=res["resume"], what=f"{typ} of {x}")
+                            raise RetryAbort(f"{why} (the {typ} stays in the jaw: carried on)")
                     row.update(by="hand", why=why)
                     give_up_piece(f"{typ} of {x}")
                     s.go_home(b)
@@ -454,6 +492,7 @@ def main():
                                  "Enter = made by hand, r = retry with the arm (pieces put back), q = stop"), None
                 break
             if use_loop and done_hops == len(hops):
+                mike_status("going_home", f"{san} is on the board; my arm is going back to rest while the board camera checks it.", san=san)
                 early_confirm(b, mv)     # 2026-12-10 user: "verify the move immediately upon capture (even while the arm is going back to home)"
                 s.go_home(after)
                 row.update(by="loop+hand" if prog.get("hand") else "loop")
@@ -461,6 +500,8 @@ def main():
             # the runner's open-loop planner makes the move, or what is left of it (after a taken piece is on the table: the mover's
             # move alone; after the king's hop of a castle: the rook's)
             if a.no_fallback and use_loop:
+                if retry_follows:                # 2026-12-10: engine_game goes home and tries the move again (from this hop)
+                    raise RetryAbort(f"the loop stopped before the grasp ({why})")
                 row.update(by="hand", why=why)
                 s.go_home(b)
                 return pause(f"the loop stopped before the grasp ({why}). Make {san} ({mv.uci()}) by hand; hands clear.",
@@ -522,14 +563,63 @@ def main():
         # ---- --engine: a live game against Stockfish, nobody at a keyboard (2026-12-08, Jack: "I don't want any input to Claude but
         # it should be entirely in the software (e.g. it detects the board state/pieces) and uses stockfish to make its moves") ----
         GOAL = {}                                # the move an autonomous pause waits for, and the overhead reader (kept between reads)
+        MIKE = {}                                # CL_MIKE=1: berkeley-mike's server (mike_api.MikeAPI) and the evals it computed
         STOP_FILE = os.path.expanduser("~/Desktop/chess/run_logs/STOP_GAME")       # touch it to end the game at the next check
+
+        def mike_status(state, text, **kw):
+            """CL_MIKE=1: what the arm does now, for Mike, in the robot's own (first-person) words: a 'robot' event, which Mike gets as
+            a [robot] note to use or not, never read out (user, 2026-12-10: "please give berkeley mike info on what robot is doing (e.g.
+            planning or moving) and what move it's planning on doing (e.g. I'm doing Nc6)"). Never stops the game."""
+            if "api" not in MIKE:
+                return
+            try:
+                MIKE["api"].publish({"type": "robot", "state": state, "text": text, **kw})
+                say(f"  MIKE status ({state}): {text}")
+            except Exception as ex_m:  # noqa: BLE001
+                say(f"  MIKE: status not sent ({type(ex_m).__name__}: {ex_m})")
+
+        def mike_words(b, mv):
+            """The arm's move in the robot's words: 'my knight from c6 to a5, taking your bishop on g2'. Never raises (it is built
+            before mike_status's guard, outside the move's try)."""
+            try:
+                if b.is_castling(mv):
+                    return "castling " + ("short" if b.is_kingside_castling(mv) else "long")
+                w_ = f"my {chess.piece_name(b.piece_at(mv.from_square).piece_type)} from {chess.square_name(mv.from_square)} to {chess.square_name(mv.to_square)}"
+                if b.is_capture(mv):
+                    vsq = mv.to_square if not b.is_en_passant(mv) else chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square))
+                    w_ += f", taking your {chess.piece_name(b.piece_at(vsq).piece_type)} on {chess.square_name(vsq)}"
+                if mv.promotion:
+                    w_ += f", making it a {chess.piece_name(mv.promotion)}"
+                return w_
+            except Exception:  # noqa: BLE001
+                return mv.uci()
+
+        def mike_hop(ev, typ, whose, x, y, san):
+            """run_real.hop's note=: the grasp checked, the piece let go."""
+            to_ = "the table" if y is None else y
+            txt = {"held": f"Got {whose} {typ} in my gripper; carrying it to {to_}.",
+                   "regrasp": f"Missed the grab on {whose} {typ}; trying the grab again.",
+                   "missed": f"Missed {whose} {typ} again: my arm stops this try.",
+                   "released": f"Put {whose} {typ} down on {to_}."}.get(ev)
+            if txt:
+                mike_status("hop_" + ev, txt, san=san)
         MARGIN = 2.0                             # squares by which a read move must beat 'nothing moved' and the runner-up (12-08: 1.5 let
                                                  # 5. c4 pass as b4 while the position changed under a hand)
         NAMES = {"N": "knight", "B": "bishop", "R": "rook", "Q": "queen", "K": "king"}
 
-        def speak(text):
-            """Out loud on the PC's speakers (spd-say) as well as in the log: the person at the board needs no screen."""
+        def speak(text, kind=None):
+            """Out loud on the PC's speakers (spd-say) as well as in the log: the person at the board needs no screen.
+            CL_MIKE=1 (2026-12-10, user: "turn off the current TTS ... If you have any message to announce ..., inform it to the
+            Berkeley Mike"): an 'announce' event to Mike, who says it. Never spd-say with Mike on (user, 2026-12-10: "turn off the
+            "let's play. you're white" TTS. only berkeley mike should talk out loud")."""
             say(f"SAY: {text}")
+            if os.environ.get("CL_MIKE", "0") == "1":
+                api = MIKE.get("api")
+                if api is not None:
+                    api.publish({"type": "announce", "text": text, "kind": kind})
+                if api is None or not api.connected():
+                    say("  (no Mike connected: not said out loud)")
+                return
             try:
                 import subprocess
                 subprocess.Popen(["spd-say", "-r", "-15", text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -603,6 +693,7 @@ def main():
             import board_state as BS
             path = Path(a.board_state)
             last_n, last, streak, t_said, t0 = None, None, 0, time.monotonic(), time.monotonic()
+            t_inc = 0.0                          # when an incomplete read was last reported
             while True:
                 if os.path.exists(STOP_FILE):
                     return None
@@ -616,6 +707,18 @@ def main():
                     continue
                 last_n = st.get("n")
                 fused = {q: (v["letter"], v["score"], v.get("votes")) for q, v in st["fused"].items()}
+                n_exp = len(b.piece_map())
+                if len(fused) < 0.75 * n_exp:
+                    # 2026-12-10 (game1210o, ply 10: the person played Rad1, the game took Nxf6+): both cameras had lost the grid ("no grid:
+                    # no lattice"), so the read held NO pieces; every position then costs one per piece it has, and the only capture on the
+                    # board (one piece fewer) beat 'nothing moved' by exactly 1.0 = CL_SVC_MARGIN and was taken on 3 such reads. A read that
+                    # holds under 3/4 of the pieces on the board (no grid, an arm or a hand over it) says nothing about which move was made:
+                    # it is skipped like a stale one (offline at that position: an empty read gave Nxf6+ 25.00 vs 26.00 for every other)
+                    if time.monotonic() - t_inc > 30:
+                        t_inc = time.monotonic()
+                        say(f"  board read {last_n} skipped: {len(fused)} of {n_exp} pieces read ({st.get('why') or 'no reason given'})")
+                    time.sleep(0.5)
+                    continue
                 ranked = BS.rank_positions(fused, b.fen())
                 still = next(c for c, m, _ in ranked if m is None)
                 if want is not None:
@@ -624,6 +727,20 @@ def main():
                     # the arm's own move: known, so only 'it is on the board' is asked (a pale piece must not stall the game)
                     best, sure = want, still - cw >= 1.0 and other - cw >= 0.5
                     best_cost = cw
+                    dest = chess.square_name(want.to_square)
+                    other_mv = min((c for c, m, _ in ranked if m is not None and m != want.uci()), default=float("inf"))
+                    if not sure and where.get(dest) is not None:
+                        # 2026-12-10 (game1210n, Rb8 confirmed 163 s after the release): the board cameras read no rook on a8 or b8
+                        # (the far corner), so a8b8, a8c8, a8a7 and 'nothing moved' tied (30.00 each) for 160 s, while the wrist
+                        # camera's post-release look had seen the rook on b8 (4 / 6 mm off its centre). A tie the board cameras cannot
+                        # break is broken by the wrist: taken when no other reading (nothing moved, any other move) explains the board
+                        # better (offline at that position: unread corner -> taken; rook read on b8 -> taken either way; rook still
+                        # read on a8 -> NOT taken: the wrist never overrules the board cameras). 3 fresh reads in a row, as always.
+                        if cw <= min(still, other_mv) + 0.01:
+                            sure = True
+                            if streak == 0:
+                                say(f"  {want.uci()}: the board cameras cannot tell it from nothing moved ({cw:.2f} vs {still:.2f}); the wrist "
+                                    f"camera saw the piece on {dest} after the release: taken")
                     if not sure:
                         # 2026-12-10 (game1210e stalled here): the person replied before this check finished (the arm's Nxg5, then
                         # their Nf3xg5). The arm's move AND one reply explain the board better than any single move from b: confirmed;
@@ -637,11 +754,24 @@ def main():
                             if streak == 0:
                                 say(f"  {want.uci()} is on the board and the person already replied ({ranked2[0][1]})")
                 else:
-                    moves = [(c, m) for c, m, _ in ranked if m is not None]
-                    best_cost, bm = moves[0]
-                    best = chess.Move.from_uci(bm)
-                    second = moves[1][0] if len(moves) > 1 else float("inf")
-                    sure = still - best_cost >= SVC_MARGIN and second - best_cost >= SVC_MARGIN
+                    # 2026-12-10: only moves with a piece of the mover's colour READ on their destination are candidates. game1210o took
+                    # Nxf6+ (the person had played Rad1) from reads that held nothing on f6; game1210p held the person's Qc1 for 80+ s
+                    # because Qxa4 came within the margin (0.99 vs 0.14) only by the black bishop on a4 not being read. A move explained
+                    # by what is MISSING from the read neither wins nor blocks (offline on both reads: Rad1 and Qc1 taken, Nxf6+ and
+                    # Qxa4 not candidates, an empty read decides nothing)
+                    mover_up = b.turn == chess.WHITE
+                    moves = [(c, m) for c, m, _ in ranked if m is not None
+                             and ((fused.get(m[2:4]) or (None,))[0] or "").isupper() == mover_up and fused.get(m[2:4]) is not None]
+                    if moves:
+                        best_cost, bm = moves[0]
+                        best = chess.Move.from_uci(bm)
+                        second = moves[1][0] if len(moves) > 1 else float("inf")
+                        sure = still - best_cost >= SVC_MARGIN and second - best_cost >= SVC_MARGIN
+                    else:
+                        best, best_cost, sure = None, float("inf"), False
+                if want is not None:             # 2026-12-10 (Nb7 took 43 s with the wrist's sighting at hand): each fresh read, for the log
+                    say(f"  confirm read {last_n}: {want.uci()} {cw:.2f}, nothing moved {still:.2f}, best other move {other_mv:.2f}"
+                        f"{'; the wrist saw it' if where.get(dest) is not None else ''}{'; sure' if sure else ''}")
                 streak = (streak + 1) if (sure and best == last) else (1 if sure else 0)
                 last = best if sure else None
                 if streak >= 3:
@@ -657,6 +787,7 @@ def main():
         def auto_pause(msg, choices="Enter when done"):
             """--engine replaces every keyboard pause: say what is needed, then watch the board until it is done."""
             say(f"PAUSE (--engine, no keyboard): {msg}")
+            mike_status("help", "I'm stuck: waiting for the player to help at the board.")
             m = msg.lower()
             if "enter opens the jaw" in m:
                 speak("Please hold the piece in my gripper. It opens in ten seconds.")
@@ -723,11 +854,53 @@ def main():
             eng, desc = open_engine(find_engine(None if a.engine == "stockfish" else a.engine), a.elo)
             human = chess.WHITE if a.human_white else chess.BLACK
             globals()["pause"] = auto_pause      # arm_move / give_up_piece ask through pause(): no keyboard in this mode
+            if os.environ.get("CL_MIKE", "0") == "1" and "api" not in MIKE:
+                try:
+                    from mike_api import MikeAPI
+                    port = int(os.environ.get("CL_MIKE_PORT", "8765"))
+                    MIKE["api"] = MikeAPI(engine_path=str(find_engine(None if a.engine == "stockfish" else a.engine)))
+                    MIKE["api"].start(host="127.0.0.1", port=port)
+                    MIKE["ev"] = {}
+                    t_m = time.monotonic()             # Mike retries every few seconds: wait for him, so he says the first line too
+                    while not MIKE["api"].connected() and time.monotonic() - t_m < 20:
+                        time.sleep(0.2)
+                    say(f"MIKE: berkeley-mike events on http://127.0.0.1:{port}/events ({MIKE['api'].connected()} connected after "
+                        f"{time.monotonic() - t_m:.1f} s)")
+                except Exception as ex_m:  # noqa: BLE001  (no Mike server: the game goes on, silent; see the log)
+                    MIKE.pop("api", None)
+                    say(f"MIKE: not started ({type(ex_m).__name__}: {ex_m}); nothing is said out loud (CL_MIKE=1: never spd-say)")
+
+            def mike_eval(b_):
+                ev = MIKE["ev"]
+                if b_.fen() not in ev:
+                    ev[b_.fen()] = MIKE["api"].eval_sync(b_.fen()) or {}
+                return ev[b_.fen()]
+
+            def mike_move(b_, mv_, by, think_s=None):
+                """One 'move' event for Mike (CHESSBOT_INTEGRATION.md 3): White-POV evals before/after, the board after it."""
+                if "api" not in MIKE:
+                    return
+                try:
+                    after_ = b_.copy()
+                    after_.push(mv_)
+                    e0, e1 = mike_eval(b_), mike_eval(after_)
+                    MIKE["api"].publish({"type": "move", "by": by, "san": b_.san(mv_), "fen_after": after_.fen(),
+                                         "eval_cp_before": e0.get("eval_cp"), "eval_cp_after": e1.get("eval_cp"),
+                                         "mate_in_after": e1.get("mate_in"), "best_san_before": e0.get("best_move"),
+                                         "think_s": None if think_s is None else round(think_s, 1)})
+                except Exception as ex_m:  # noqa: BLE001
+                    say(f"  MIKE: move event not sent ({type(ex_m).__name__}: {ex_m})")
+
+            if "api" in MIKE:
+                MIKE["api"].publish({"type": "game_start", "player_color": "white" if human == chess.WHITE else "black",
+                                     "fen": board.fen()})
             if os.path.exists(STOP_FILE):
                 os.remove(STOP_FILE)
             say(f"ENGINE: {desc}, {a.think:g} s a move. The person plays {'White' if human else 'Black'} on the board; the overhead "
                 f"camera reads the moves, nobody types. Stop: touch {STOP_FILE}")
-            speak(f"Let's play. You are {'white' if human else 'black'}. " + ("Your move." if board.turn == human else "I move first."))
+            fresh = board.board_fen() == chess.Board().board_fen()   # a relaunch from a game in progress goes on (2026-12-10: Mike heard "Let's play")
+            speak(("Let's play" if fresh else "Back to the game") + f". You are {'white' if human else 'black'}. "
+                  + ("Your move." if board.turn == human else ("I move first." if fresh else "My move.")))
             ply = len(board.move_stack)
             try:
                 while not board.is_game_over() and ply < a.from_ply + a.max_plies:
@@ -737,13 +910,15 @@ def main():
                     if board.turn == human:
                         t0 = time.monotonic()
                         say(f"YOUR MOVE ({'White' if human else 'Black'}, move {board.fullmove_number}): watching the board")
+                        mike_status("waiting", "The player's turn: I'm watching the board for their move.")
                         mv = watch_move(board)
                         if mv is None:
                             say("STOPPED while waiting for the person's move")
                             break
                         san = board.san(mv)
                         say(f"PLY {ply} {san}: yours, seen on the board after {time.monotonic() - t0:.0f} s")
-                        speak(f"You played {spoken(san)}.")
+                        speak(f"You played {spoken(san)}.", kind="player_move")
+                        mike_move(board, mv, "player", think_s=time.monotonic() - t0)
                         rows.append(dict(ply=ply, san=san, uci=mv.uci(), by="human"))
                         for q in around(board, mv)[0]:
                             where.pop(q, None)
@@ -754,6 +929,7 @@ def main():
                     if not cool():
                         say(f"STOPPED before ply {ply}: the arm is hot")
                         break
+                    mike_status("thinking", "My turn: thinking about my move.")
                     forced = GOAL.setdefault("forced", [m.strip() for m in a.robot_moves.split(",") if m.strip()])
                     mv = chess.Move.from_uci(forced.pop(0)) if forced else None
                     if mv is not None and mv not in board.legal_moves:
@@ -765,7 +941,8 @@ def main():
                     after.push(mv)
                     GOAL.update(board=board.copy(), mv=mv, san=san)
                     say(f"ENGINE plays {san} ({mv.uci()})")
-                    speak(spoken(san))
+                    speak(spoken(san), kind="robot_move")
+                    mike_status("decided", f"I'm playing {san}: {mike_words(board, mv)}. My arm is making the move now.", san=san, uci=mv.uci())
                     t0 = time.monotonic()
                     row = dict(ply=ply, san=san, uci=mv.uci(), tries=1)
                     try:
@@ -776,21 +953,28 @@ def main():
                         # last try it is handed over at home instead (12-08, stockfish13: the retry went home with the c4 pawn in the
                         # jaw and came back to pick it from c4)
                         prog = {}
-                        for k in range(3):
+                        # 2026-12-10 (user: "please for any move that fails from now on. just auto retry after going back to home"):
+                        # CL_MAX_TRIES tries (was 3), and a hop that stopped without raising comes up here too (RetryAbort)
+                        tries = max(1, int(os.environ.get("CL_MAX_TRIES", "10")))
+                        for k in range(tries):
                             try:
-                                ans, took = arm_move(board, mv, san, row, prog, retry_follows=k < 2)
+                                ans, took = arm_move(board, mv, san, row, prog, retry_follows=k < tries - 1)
                                 break
                             except Exception as ex_try:  # noqa: BLE001
                                 why_try = f"{type(ex_try).__name__}: {ex_try}"
-                                if k == 2 or "Abort" not in type(ex_try).__name__ or "E-STOP" in why_try or os.path.exists(STOP_FILE):
+                                if k == tries - 1 or "Abort" not in type(ex_try).__name__ or "E-STOP" in why_try or os.path.exists(STOP_FILE):
                                     raise                # an e-stop (or the stop file) is never retried (12-08: a Ctrl-C was taken as a stall)
                                 held = prog.get("held")
                                 say(f"PLY {ply} {san}: try {k + 1} stopped ({type(ex_try).__name__}: {ex_try}); "
                                     + (f"the {held['what']} stays in the jaw: carried on from where the arm holds it" if held else
                                        "home, then again" + (f" from hop {prog['done'] + 1} (the hops before it are done)" if prog.get("done") else "")))
                                 speak("I stopped. I keep the piece and carry it on." if held else f"I stopped. Trying {spoken(san)} again.")
+                                mike_status("retry", f"My arm stopped partway through {san}; " + ("it still holds the piece and carries on." if held else
+                                            "it goes back and tries again."), san=san)
                                 if not held:
                                     s.go_home(board)
+                                    if not cool():       # motor protection between tries (cool() parks the arm up to 30 min)
+                                        raise
                                 row["tries"] = k + 2
                         row.update(done=True, seconds=round(time.monotonic() - t0, 1))
                         say(f"PLY {ply} {san}: {row.get('by')} in {row['seconds']} s (try {row.get('tries', 1)})" + (f"; {row['why']}" if row.get("why") else ""))
@@ -828,6 +1012,7 @@ def main():
                         row.update(done=False, by="hand", why=f"{type(ex).__name__}: {ex}", seconds=round(time.monotonic() - t0, 1))
                         say(f"PLY {ply} {san}: FAILED: {row['why']}")
                         speak("Something went wrong. If my gripper holds a piece, please take it out.")
+                        mike_status("failed", f"My arm could not finish {san}: the player has to make it by hand.", san=san)
                         time.sleep(10)
                         try:
                             s.go_home(board)
@@ -837,12 +1022,16 @@ def main():
                             break
                     rows.append(row)
                     save()
+                    mike_move(board, mv, "robot")        # once the move is on the board (the arm's or the person's hand)
                     board.push(mv)
                     ply += 1
                 if board.is_game_over():
                     o = board.outcome()
                     res = f"{board.result()} ({o.termination.name.lower().replace('_', ' ')})"
                     say(f"GAME OVER: {res}")
+                    if "api" in MIKE:
+                        MIKE["api"].publish({"type": "game_over", "reason": o.termination.name.lower().replace("_", " "),
+                                             "result": "draw" if o.winner is None else ("player_wins" if o.winner == human else "robot_wins")})
                     speak("Checkmate. Good game." if o.termination == chess.Termination.CHECKMATE else f"Game over. {res}.")
             finally:
                 eng.quit()
