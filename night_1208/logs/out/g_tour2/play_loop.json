@@ -1,0 +1,36 @@
+{
+ "title": "moves b6c4,c4e5,e5g6,g6g8,d7d5,d5d7,e7e6,e6e7",
+ "fen": "rnbqkb1r/pppppppp/1n6/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "Nc4",
+   "uci": "b6c4",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "b6",
+     "to": "c4",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 52.1,
+     "jaw_deg": 0.87,
+     "seen_err_mm": [
+      -2.8,
+      -4.11
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 65.2,
+   "read": [
+    "c3: a black piece seen (expected empty)",
+    "c4: no piece seen (expected black)"
+   ]
+  }
+ ],
+ "taken": []
+}

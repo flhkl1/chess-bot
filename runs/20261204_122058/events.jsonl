@@ -1,0 +1,5 @@
+{"t": 8.489, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.512, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 14.533, "event": "plan", "name": "go home", "ok": false, "ticks": 1, "why": "torque: [move] commanded trajectory leaves the joint range by up to 0.06 rad (joint 3); waypoint 0 of 14 is 0.06 rad outside on joint 3 (value -1.71, range -1.66..1.66): refused"}
+{"t": 14.533, "event": "clearance", "move": "go home", "min_mm": 38.05, "worst_path": "move", "by_path": {"move": 38.05}, "target_mm": 5.0, "searched": []}
+{"t": 14.533, "event": "replay_ply", "game": "PCAChamp1993#1", "ply": 0, "uci": "e2e4", "san": "e4", "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "ok": false, "why": "PlanFailed: torque: [move] commanded trajectory leaves the joint range by up to 0.06 rad (joint 3); waypoint 0 of 14 is 0.06 rad outside on joint 3 (value -1.71, range -1.66..1.66): refused"}

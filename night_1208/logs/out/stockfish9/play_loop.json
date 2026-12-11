@@ -1,0 +1,38 @@
+{
+ "title": "live game against Stockfish (Elo 1500)",
+ "fen": "rn1qk1nr/pbp2ppp/1p2p3/3pP3/1bPP4/2N2N2/PP3PPP/R1BQKB1R b KQkq - 2 6",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "Bb4+",
+   "uci": "f8b4",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "b",
+     "frm": "f8",
+     "to": "b4",
+     "ok": false,
+     "stage": "pick",
+     "why": "RuntimeError: camera frame missing or stale",
+     "seconds": 32.5,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "runner",
+   "why": "pick: RuntimeError: camera frame missing or stale",
+   "verified": null,
+   "note": "",
+   "done": true,
+   "seconds": 195.2
+  },
+  {
+   "ply": 1,
+   "san": "Nc3",
+   "uci": "b1c3",
+   "by": "human"
+  }
+ ],
+ "taken": []
+}

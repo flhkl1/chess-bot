@@ -1,0 +1,52 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261206_000854
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+  wrist aim: on (PiecePose from the hover over every first pick; bias along +6.3, across +12.5 mm)
+  fast mover: joint speeds up to [58, 48, 48, 58, 48] deg/s
+  fast mover: no grasp IK file for this calibration (calib/fast_ik_memo_long.pkl): first visits to a square plan slower (scripts/long_arm/fast_warm.py)
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+pick and place: a black pawn on e4 -> e3
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  fast transit: OK; 35 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  wrist aim on e4: no piece within 12 mm of the plan (1 seen); aiming where it was planned
+  fast e4e3: OK; 289 ticks = 5.8 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  grasp b_P_0: jaw -8.8 deg, planned squeeze -5.8 deg -> CLOSED ON NOTHING
+  fast escape: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  missed: feeling +5, +0 mm
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  fast transit: OK; 35 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  wrist aim on e4: no piece within 12 mm of the plan (1 seen); aiming where it was planned
+  fast e4e3: OK; 288 ticks = 5.8 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  grasp b_P_0: jaw -8.8 deg, planned squeeze -5.8 deg -> CLOSED ON NOTHING
+  fast escape: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  missed: feeling -5, +0 mm
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  fast transit: OK; 35 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  wrist aim on e4: no piece within 12 mm of the plan (0 seen); aiming where it was planned
+  fast e4e3: OK; 288 ticks = 5.8 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  grasp b_P_0: jaw -8.8 deg, planned squeeze -5.8 deg -> CLOSED ON NOTHING
+  fast escape: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  missed: feeling +0, +5 mm
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  fast transit: OK; 35 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  wrist aim on e4: no piece within 12 mm of the plan (1 seen); aiming where it was planned
+  fast e4e3: OK; 289 ticks = 5.8 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  grasp b_P_0: jaw -8.8 deg, planned squeeze -5.8 deg -> CLOSED ON NOTHING
+  fast escape: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  missed: feeling +0, -5 mm
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  fast transit: OK; 34 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  wrist aim on e4: no piece within 12 mm of the plan (0 seen); aiming where it was planned
+  fast e4e3: OK; 287 ticks = 5.7 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  grasp b_P_0: jaw -8.8 deg, planned squeeze -5.8 deg -> CLOSED ON NOTHING
+  fast escape: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+RESULT: FAILED (grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry.)
+EXIT 0

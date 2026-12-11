@@ -1,0 +1,8 @@
+{"t": 7.057, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 22.5}
+{"t": 7.436, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 8.741, "event": "plan", "name": "leave home", "ok": true, "ticks": 102, "why": ""}
+{"t": 8.741, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 36.387, "event": "plan", "name": "move e5e6", "ok": true, "ticks": 367, "why": ""}
+{"t": 36.387, "event": "clearance", "move": "move e5e6", "min_mm": 50.0, "worst_path": "approach", "by_path": {"approach": 50.0, "carry": 50.0, "retreat": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 44.279, "event": "grip_close", "verdict": "holding", "stall": 0.0048, "cmd": -0.0437, "lead": 0.0484, "t_close": 1.32}
+{"t": 50.556, "event": "grip_hold_end", "stall": 0.0048, "drift": 0.0, "stable": true, "lost": false, "hold_s": 6.28, "load_mean": 10.3}

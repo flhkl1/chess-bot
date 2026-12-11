@@ -1,0 +1,33 @@
+{
+ "title": "moves e7e5",
+ "fen": "rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 2",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "e5",
+   "uci": "e7e5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "e7",
+     "to": "e5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 16.0,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 19.3,
+   "read": []
+  }
+ ],
+ "taken": []
+}

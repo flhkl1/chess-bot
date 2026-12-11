@@ -1,0 +1,46 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -57.69888806621844,
+                      'safe goal_pos': -57.69230769230769}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -63.774808171198906,
+                      'safe goal_pos': -63.494505494505496}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -64.50945782940204,
+                      'safe goal_pos': -63.75824175824176}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -65.23714947979266,
+                      'safe goal_pos': -64.63736263736263}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -65.95299268047626,
+                      'safe goal_pos': -65.6923076923077}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -66.64579510967548,
+                      'safe goal_pos': -66.48351648351648}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -69.72732281963641,
+                      'safe goal_pos': -69.47252747252747}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -70.24609113018329,
+                      'safe goal_pos': -70.17582417582418}}
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261207_153656
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.32
+  hover probe: OK; 244 ticks = 4.9 s planned, 0 grasp checkpoint(s), planned in 1.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.74
+jog to TCP 61.2 mm (model board top 26.2 mm + 35): ok=True 
+settle: 3.0 s hold at the target (150 ticks), droop trim on (max 4.0 deg per joint)
+  jog: OK; 311 ticks = 6.2 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+HOLDING over b1: TCP by FK (measured joints) 51.0 mm = 24.9 mm above the model's board top; jaw -5.4 deg; tilt 10.0 deg

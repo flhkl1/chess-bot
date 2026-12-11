@@ -1,0 +1,10 @@
+{"t": 8.445, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 22.5}
+{"t": 8.71, "event": "session", "mode": "hover", "scale": 0.25, "color": "black"}
+{"t": 10.133, "event": "plan", "name": "leave home", "ok": true, "ticks": 102, "why": ""}
+{"t": 10.133, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 19.829, "event": "plan", "name": "hover e4", "ok": true, "ticks": 71, "why": ""}
+{"t": 19.829, "event": "clearance", "move": "hover e4", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 29.121, "event": "plan", "name": "hover a1", "ok": true, "ticks": 395, "why": ""}
+{"t": 29.121, "event": "clearance", "move": "hover a1", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 241.064, "event": "plan", "name": "hover", "ok": false, "ticks": 1, "why": "torque: retiming would need 16.4 s for a 1.0 s move (> 16x): the path is not feasible within the torque/speed limits"}
+{"t": 241.064, "event": "clearance", "move": "hover", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}

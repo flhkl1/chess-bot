@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chessbot Sign-in</title>
+<style>
+  :root { --bg: #f6f5f2; --card: #fff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e3e1dc; --accent: #2f5bd3; --danger: #c8322b; --warn: #fff4d6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151513; --card: #1f1f1c; --ink: #ecebe6; --muted: #a09f99; --line: #34332f; --accent: #7c9cff; --danger: #ef5b53; --warn: #3a3019; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 480px; margin: 10vh auto; padding: 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  h1 { font-size: 19px; margin: 0 0 8px; }
+  p { color: var(--muted); }
+  .warn { background: var(--warn); color: var(--ink); padding: 10px 12px; border-radius: 8px; }
+  button { font: inherit; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 9px 16px; cursor: pointer; }
+  button.plain { background: none; color: var(--ink); border-color: var(--line); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  #msg { margin-top: 14px; color: var(--ink); overflow-wrap: anywhere; }
+  .bad { color: var(--danger) !important; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>Sign in the chessbot command</h1>
+    <p>This gives the <code>chessbot</code> command on another computer your sign-in, so it (and a Claude using it) can run commands on the chess robot PC as you.</p>
+    <p class="warn"><b>Only continue if you ran <code>chessbot login</code> yourself, just now.</b> Whoever made this link gets a shell on the robot PC.</p>
+    <div class="row">
+      <button id="signin" hidden>Sign in with Google</button>
+      <button id="give" hidden>Yes, sign in chessbot as <span id="who"></span></button>
+      <button class="plain" id="other" hidden>Use another account</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+const $ = id => document.getElementById(id);
+const app = initializeApp(await (await fetch("/__/firebase/init.json")).json());
+const auth = getAuth(app), db = getFirestore(app);
+const hash = new URLSearchParams(location.hash.slice(1)), id = hash.get("id"), k = hash.get("k");
+const say = (text, bad = false) => { $("msg").textContent = text; $("msg").className = bad ? "bad" : ""; };
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+let user = null;
+
+if (!id || !k || id.length < 30) {
+  say("This link is incomplete. Run chessbot login again and open the whole link it prints.", true);
+} else {
+  onAuthStateChanged(auth, u => {
+    user = u;
+    $("signin").hidden = !!u;
+    $("give").hidden = $("other").hidden = !u;
+    $("who").textContent = u ? u.email : "";
+  });
+}
+
+$("signin").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => say(e.message, true));
+$("other").onclick = () => signOut(auth).then(() => signInWithPopup(auth, new GoogleAuthProvider())).catch(e => say(e.message, true));
+
+$("give").onclick = async () => {
+  $("give").disabled = true;
+  try {
+    try { await getDoc(doc(db, "status/robot")); }
+    catch (e) { if (e.code === "permission-denied") return say(`${user.email} is not allowed to use the robot PC.`, true); throw e; }
+    const key = await crypto.subtle.importKey("raw", unb64u(k), "AES-GCM", false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const plain = new TextEncoder().encode(JSON.stringify({ refreshToken: user.refreshToken, email: user.email }));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plain);
+    await setDoc(doc(db, "cli_logins", id), { by: user.email, at: serverTimestamp(), iv: b64u(iv), ct: b64u(ct) });
+    history.replaceState(null, "", location.pathname);   // the key leaves the address bar
+    $("give").hidden = $("other").hidden = true;
+    say(`Done: chessbot is signed in as ${user.email}. Go back to your terminal; you can close this tab.`);
+  } catch (e) {
+    say(e.code === "permission-denied" ? "This link was used already. Run chessbot login again." : "Error: " + e.message, true);
+    $("give").disabled = false;
+  }
+};
+</script>
+</body>
+</html>

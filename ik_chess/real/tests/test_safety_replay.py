@@ -587,7 +587,7 @@ def test_every_tick_is_tagged_with_a_phase_and_the_hook_receives_it():
     r = make(d)
     r.hooks.append(lambda kind, x: seen.append(x) if kind == "tick" else None)
     r.run(plan)
-    assert len(seen) == n and all(len(x) == 4 and x[3] in PHASES for x in seen)
+    assert len(seen) == n and all(len(x) >= 4 and x[3] in PHASES for x in seen)          # x[4]: the command sent (2026-12-03)
     assert {x[3] for x in seen} >= {"transit", "approach"}
 
 
@@ -665,3 +665,417 @@ def test_hover_move_still_aborts_on_the_wall_clock(monkeypatch):
     _fake_wall(monkeypatch, 5000.0)
     with pytest.raises(SafetyAbort, match="timeout: move e2e4"):
         _move(_session("hover", move_timeout_s=600.0, plan_s=1.0))
+
+
+def test_trim_never_clips_a_plan_that_starts_outside_the_limits():
+    """2026-12-03, long arm: the plan started with the lift 15 deg below its floor (allowed: it climbs back in), but the droop trim clipped the
+    held start pose to the limit, so the first command was a 15 deg jump and the cross-track check aborted. Such a sample is sent as planned."""
+    import types
+    from real.replay import Replayer
+    from real.safety import Limits
+    lo, hi = np.radians([-110, -6.5, -97, -95, -157]), np.radians([110, 72, 97, 95, 163])
+    r = object.__new__(Replayer)
+    r.lim = Limits(np.r_[lo, -0.17], np.r_[hi, 1.74], np.radians(3), 0.8, (-0.3, 0.3, -0.03, 0.7), (0.002, 0.45))
+    r.hold_correction, r.hold_gain, r.hold_load_margin, r.hold_down_cap, r.load_of = np.radians(4), 0.2, 15.0, 0.003, None
+    r.tcp_of = lambda q5: np.zeros(3)
+    r.d = types.SimpleNamespace()
+    q = np.radians([0, -21.7, 81, -94, 4, -9])                    # the logged start, below the -6.5 floor
+    out = r._trim(q, q.copy(), q.copy(), q.copy(), np.zeros(6), ["move"] * 3, 1, [])
+    assert np.allclose(out, q)
+    q_in = np.radians([0, 10.0, 60, -60, 0, -9])                  # inside the limits the trim still runs (and stays inside)
+    out_in = r._trim(q_in, q_in.copy(), q_in.copy(), q_in.copy(), np.zeros(6), ["move"] * 3, 1, [])
+    assert np.all(out_in[:5] >= lo - 1e-12) and np.all(out_in[:5] <= hi + 1e-12)
+
+
+def test_fixed_control_rate_interpolates_a_slowed_plan():
+    """control_hz: a slowed run used to send one command per plan tick, so at x0.2 the 20 ms ticks became 10 Hz steps (2026-12-03, long arm:
+    'moving way too slow' and stepwise). At 60 Hz the schedule is interpolated between ticks; the path and its end are unchanged."""
+    traj = ramp()
+    per_tick = MockDriver(traj[0])
+    make(per_tick, time_scale=0.2).run(plan_of(traj))
+    fixed = MockDriver(traj[0])
+    make(fixed, time_scale=0.2, control_hz=60.0).run(plan_of(traj))
+    secs = (len(traj) - 1) * DT / 0.2
+    assert len(per_tick.sent) == len(traj)                                     # 10 Hz at x0.2
+    assert abs(len(fixed.sent) - secs * 60.0) <= 3                             # ~60 commands per second
+    assert np.allclose(fixed.sent[-1], traj[-1]) and np.allclose(fixed.sent[0], traj[0])
+    steps = np.abs(np.diff(np.array(fixed.sent)[:, :5], axis=0)).max()
+    assert steps <= np.abs(np.diff(traj[:, :5], axis=0)).max() * (60 ** -1) / (DT / 0.2) + 1e-9   # each command a fraction of a tick
+
+
+class _StickyJaw(MockDriver):
+    """The long arm's gripper on 2026-12-03: narrowing from the open jaw at the hover it stopped 2.5 deg short of the command (P 16 + friction) and
+    stayed there; at the grasp the plan's full close drives it onto the piece."""
+
+    def __init__(self, q0, stick_until, stick_at, piece_jaw):
+        super().__init__(q0, lag=0.5, piece_jaw=piece_jaw)
+        self.stick_until, self.stick_at = stick_until, stick_at
+
+    def send_q(self, q6):
+        super().send_q(q6)
+        if len(self.sent) <= self.stick_until:
+            self.q[5] = max(self.q[5], self.stick_at)
+
+
+def _hover_then_grasp_plan():
+    """Approach at the hover (jaw narrowing 13 -> 5.6 deg), a 60 mm descent, the close to -8.1 deg at the bottom (the planner's pawn grasp)."""
+    n_app, n_desc, n_close = 60, 40, 40
+    n = n_app + n_desc + n_close
+    traj = np.zeros((n, 6))
+    traj[:, 1] = np.r_[np.zeros(n_app), np.linspace(0.0, -0.3, n_desc), np.full(n_close, -0.3)]         # _deep_tcp: 60 mm lower at the grasp
+    traj[:, 5] = np.r_[np.linspace(np.radians(13.0), np.radians(5.6), n_app), np.full(n_desc, np.radians(5.6)),
+                       np.linspace(np.radians(5.6), np.radians(-8.1), n_close)]
+    plan = plan_of(traj, ck=[(n - 1, np.radians(-5.5), "grasp pawn")])
+    plan.kinds = ["approach"] * n
+    return plan, n_app + n_desc
+
+
+def _deep_tcp(q5):
+    return np.array([0.0, 0.2, 0.1 + 0.2 * q5[1]])
+
+
+def _make_deep(driver):
+    t = [0.0]
+    return Replayer(driver, lim(), _deep_tcp, EStop(use_keyboard=False, use_signal=False), sleep=lambda s: t.__setitem__(0, t[0] + s),
+                    clock=lambda: t[0], log=lambda *a: None)
+
+
+def test_a_jaw_stalled_at_the_hover_is_not_contact_and_the_grasp_still_closes():
+    """Run 20261203_211754: the plan narrowed the jaw at the hover (13 -> 5.6 deg), the jaw stuck at 8.1, the contact test held it there for the whole
+    pick and the grasp check called the empty jaw 'holding'. Contact belongs to the grasp: here the jaw sticks during the approach, then the close at the
+    bottom of the descent drives it onto the pawn and the check passes because it really closed from where the grasp began."""
+    plan, k = _hover_then_grasp_plan()
+    d = _StickyJaw(plan.traj[0], stick_until=k, stick_at=np.radians(8.1), piece_jaw=np.radians(-3.0))
+    r = _make_deep(d)
+    r.grip_squeeze = np.radians(1.0)
+    checks = r.run(plan)
+    assert checks[0][1] is True
+    sent = np.degrees(np.array(d.sent)[:, 5])
+    assert sent[k:].min() < -3.0, "the jaw was never driven onto the piece"
+    assert np.degrees(d.q[5]) < -2.5, f"the jaw ended at {np.degrees(d.q[5]):.1f} deg, not on the pawn"
+
+
+def test_a_jaw_stalled_at_the_hover_that_never_closes_is_a_miss():
+    """Same plan, but the jaw stays stuck through the grasp (a jammed gripper): the check must call it a miss, not 'holding' (it did on 2026-12-03)."""
+    plan, k = _hover_then_grasp_plan()
+    d = _StickyJaw(plan.traj[0], stick_until=len(plan.traj) + 10, stick_at=np.radians(8.1), piece_jaw=None)
+    r = _make_deep(d)
+    r.grip_squeeze = np.radians(1.0)
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        r.run(plan)
+
+
+def test_the_release_opens_past_the_real_contact_not_the_planned_hold():
+    """Run 20261203_215327: the plan held the queen at -5.2 deg and released to 5.8; the real jaw met the queen at 6.7 and held it at 6.1, so the
+    release never opened (the queen went home in the jaws). The release must open past the REAL contact by the plan's own margin."""
+    n_desc, n_close, n_carry, n_rel = 40, 40, 60, 40
+    n = n_desc + n_close + n_carry + n_rel
+    traj = np.zeros((n, 6))
+    traj[:, 1] = np.r_[np.linspace(0.0, -0.3, n_desc), np.full(n_close, -0.3), np.linspace(-0.3, -0.1, n_carry // 2),
+                       np.linspace(-0.1, -0.25, n_carry - n_carry // 2), np.full(n_rel, -0.25)]
+    traj[:, 5] = np.r_[np.full(n_desc, np.radians(9.9)), np.linspace(np.radians(9.9), np.radians(-8.4), n_close), np.full(n_carry, np.radians(-5.2)),
+                       np.linspace(np.radians(-5.2), np.radians(5.8), n_rel)]
+    plan = plan_of(traj, ck=[(n_desc + n_close - 1, np.radians(-5.2), "grasp queen")])
+    plan.kinds = ["approach"] * (n_desc + n_close) + ["carry"] * (n_carry + n_rel)
+    d = MockDriver(traj[0], lag=0.5, piece_jaw=np.radians(6.1))
+    r = _make_deep(d)
+    r.grip_squeeze = np.radians(1.0)
+    checks = r.run(plan)
+    assert checks[0][1] is True
+    d.piece_jaw = None                                                      # the piece stays on the square once the jaw lets go
+    sent = np.degrees(np.array(d.sent)[:, 5])
+    assert sent[-1] > 6.1 + 8.0, f"the release only reached {sent[-1]:.1f} deg: the queen (held at 6.1) stays in the jaw"
+    assert sent[:n_desc + n_close + n_carry].max() < 10.0, "the carry must keep holding"
+
+
+class _LaggingJaw(MockDriver):
+    """The long arm's gripper at 60 Hz (run 20261203_220351): it follows the closing command ~0.7 deg behind and its reading repeats for 2 ticks at
+    9.8 deg; the real piece stops it at `piece_jaw`."""
+
+    def __init__(self, q0, piece_jaw, stall_at, stall_ticks=4):
+        super().__init__(q0, lag=0.5, piece_jaw=piece_jaw)
+        self.stall_at, self.stall_ticks, self._held = stall_at, stall_ticks, 0
+
+    def send_q(self, q6):
+        before = self.q[5]
+        super().send_q(q6)
+        if self.q[5] <= self.stall_at < before and self._held < self.stall_ticks:
+            self.q[5] = before                                    # a sticky moment on the way down
+            self._held += 1
+
+
+def test_a_lag_far_wider_than_the_planned_hold_is_not_contact():
+    """With the bound (long config 4 deg): the sticky moment at 9.8 deg is ~15 deg wider than the planned hold (-5.3), so the jaw keeps closing and
+    holds the queen at her real width (-4); without the bound it would be held open at 8.8 deg (what happened)."""
+    plan, k = _hover_then_grasp_plan()
+    traj = plan.traj.copy()
+    traj[k:, 5] = np.linspace(np.radians(14.2), np.radians(-8.4), len(traj) - k)
+    traj[:k, 5] = np.radians(14.2)
+    plan = plan_of(traj, ck=[(len(traj) - 1, np.radians(-5.3), "grasp queen")])
+    plan.kinds = ["approach"] * len(traj)
+    d = _LaggingJaw(traj[0], piece_jaw=np.radians(-4.0), stall_at=np.radians(9.8))
+    r = _make_deep(d)
+    r.grip_squeeze, r.grip_contact_max = np.radians(1.0), np.radians(4.0)
+    checks = r.run(plan)
+    assert checks[0][1] is True
+    assert np.degrees(d.q[5]) < -3.0, f"the jaw stopped at {np.degrees(d.q[5]):.1f} deg, not on the queen (-4)"
+
+
+def _grasp_hold_plan(n_desc=30, n_hold=90, n_close=40):
+    """Descent to the grasp, the pre-close hold, the jaw close (kinds approach): the bottom stretch is the 'descent' phase, the close after it."""
+    n = n_desc + n_hold + n_close
+    t = np.zeros((n, 6))
+    t[:n_desc, 1] = np.linspace(0.4, 0.1, n_desc)                    # tcp_z: z = 0.3 m x joint 1, so this descends 90 mm onto the grasp at 30 mm
+    t[n_desc:, 1] = 0.1
+    t[:, 5] = 0.3
+    t[n_desc + n_hold:, 5] = np.linspace(0.3, 0.0, n_close)
+    p = plan_of(t)
+    p.kinds = ["approach"] * n
+    return p, n_desc + n_hold
+
+
+def test_grasp_trim_brings_the_drooping_arm_onto_the_grasp_and_holds_it_through_the_close():
+    """The long arm stood 1.2 deg short at table grasps; with grasp_trim the pre-close hold trims the droop away and the correction is kept while the
+    jaw closes (bleeding it then put the fixed pad back 7 mm off the piece). Without grasp_trim nothing changes (the approach is never trimmed)."""
+    plan, k = _grasp_hold_plan()
+    d = DroopDriver(plan.traj[0], droop=np.deg2rad(1.2))
+    trim_replayer(d, grasp_trim=True).run(plan)
+    h = np.degrees(0.1 - np.array(d.history)[:, 1])
+    assert abs(h[k - 1]) < 0.3, f"pre-close hold ended {h[k - 1]:.2f} deg short"
+    assert np.abs(h[k:]).max() < 0.4, f"the correction bled off during the close: up to {np.abs(h[k:]).max():.2f} deg short"
+    d2 = DroopDriver(plan.traj[0], droop=np.deg2rad(1.2))
+    trim_replayer(d2).run(plan)
+    assert abs(np.degrees(0.1 - np.array(d2.history)[k - 1, 1]) - 1.2) < 0.05, "without grasp_trim the approach must not be trimmed"
+
+
+def test_grasp_trim_stops_when_the_pad_meets_something():
+    """Guards still apply at the grasp: a joint that is blocked (load far above gravity) freezes the trim (no pushing into the piece or the board)."""
+    plan, k = _grasp_hold_plan()
+    d = DroopDriver(plan.traj[0], droop=np.deg2rad(1.2), floor=0.1 - np.deg2rad(1.0))
+    trim_replayer(d, grasp_trim=True, load_of=lambda q5: np.zeros(5)).run(plan)
+    push = np.degrees(np.array(d.sent)[k - 1][1] - plan.traj[k - 1, 1])
+    assert push < 0.5, f"the trim pushed {push:.2f} deg into the blocked joint"
+
+
+def _place_plan(n_carry=40, n_hold=6, n_rel=12, n_after=20, n_ret=20):
+    """A carry down onto the place pose, a few still ticks, the jaw opening (release), the open jaw still, the retreat: the place stretch of a move."""
+    n = n_carry + n_hold + n_rel + n_after + n_ret
+    t = np.zeros((n, 6))
+    t[:n_carry, 1] = np.linspace(0.4, 0.15, n_carry)                  # tcp_z = 0.3 m x joint 1: down onto the place at 45 mm
+    t[n_carry:n - n_ret, 1] = 0.15
+    t[n - n_ret:, 1] = np.linspace(0.15, 0.4, n_ret)
+    a = n_carry + n_hold
+    t[a:a + n_rel, 5] = np.linspace(0.0, 0.3, n_rel)
+    t[a + n_rel:, 5] = 0.3
+    p = plan_of(t)
+    p.kinds = ["carry"] * (n - n_ret) + ["retreat"] * n_ret
+    return p, a
+
+
+def _first_open(d):
+    return next(k for k, c in enumerate(d.sent) if c[5] > 0.01)
+
+
+def test_place_trim_brings_the_arm_onto_the_place_before_the_jaw_opens():
+    """2026-12-03 (long arm): every place stood 4-6 mm above its plan and the piece dropped that far when the jaw opened. With place_trim the replayer
+    holds the schedule at the last place tick, the trim brings the arm onto the plan (more than the 3 mm a free hold may move down), and the jaw opens
+    only then; the correction stays through the release. Without it the jaw opens with the arm still 1 deg (5 mm) high."""
+    plan, a = _place_plan()
+    d = DroopDriver(plan.traj[0], droop=-np.deg2rad(1.0))               # the arm stands ABOVE its command
+    r = trim_replayer(d, place_trim=True)
+    r.run(plan)
+    k = _first_open(d)
+    off = np.degrees(np.array(d.history)[k - 1, 1] - 0.15)
+    assert abs(off) < 0.3, f"the jaw opened with the arm {off:.2f} deg off the place"
+    assert any(e.get("event") == "pre_release" for e in r.trim_log)
+    rel = [np.degrees(h[1] - 0.15) for h, c in zip(d.history, d.sent) if 0.01 < c[5] < 0.29]
+    assert max(abs(v) for v in rel) < 0.4, "the correction bled off while the jaw opened"
+    d2 = DroopDriver(plan.traj[0], droop=-np.deg2rad(1.0))
+    trim_replayer(d2).run(plan)
+    k2 = _first_open(d2)
+    assert abs(np.degrees(np.array(d2.history)[k2 - 1, 1] - 0.15) - 1.0) < 0.05, "without place_trim the place is not trimmed"
+
+
+def test_place_trim_stops_pushing_when_the_piece_stands_on_the_board():
+    """A piece that meets the board before the planned place height blocks the arm (load far above gravity): the trim freezes, the push stays small,
+    and the jaw still opens (the hold times out)."""
+    plan, a = _place_plan()
+    floor = 0.15 + np.deg2rad(0.4)
+    d = DroopDriver(plan.traj[0], droop=-np.deg2rad(1.0), floor=floor)
+    trim_replayer(d, place_trim=True, load_of=lambda q5: np.zeros(5)).run(plan)
+    k = _first_open(d)
+    push = np.degrees(floor - (min(c[1] for c in d.sent[:k]) + np.deg2rad(1.0)))     # how far below the board the arm was told to be (it stands 1 deg above its command)
+    assert push < 0.5, f"the trim pushed {push:.2f} deg into the board"
+
+
+class _SoftPadJaw(MockDriver):
+    """A real grip with soft pads (run 20261203_221930, the bishop): the jaw meets the piece at `contact`, then the pads give way under the
+    squeeze down to `floor` (2.7 deg past contact there)."""
+
+    def __init__(self, q0, contact, floor):
+        super().__init__(q0, lag=0.5)
+        self.contact, self.floor = contact, floor
+
+    def send_q(self, q6):
+        q6 = np.asarray(q6, float)
+        before = self.q[5]
+        super().send_q(q6)
+        if self.q[5] < self.contact:
+            self.q[5] = max(self.q[5], self.contact - 0.25 * (self.contact - q6[5]), self.floor) if before > self.contact else max(self.q[5], self.floor)
+            self.q[5] = min(before, self.q[5])
+
+
+def test_a_held_piece_at_the_planned_hold_is_holding_with_the_contact_bound():
+    """Contact -1.3 deg (twin's hold -5.1), squeeze 3 deg (cap -4.3), the pads give way to -4.0: the bishop was in the jaws (wrist video) but the
+    2-deg rule called a miss. With the bound, a contact near the planned hold and a jaw stopped at its cap is holding."""
+    plan, k = _hover_then_grasp_plan()
+    traj = plan.traj.copy()
+    traj[k:, 5] = np.linspace(np.radians(12.0), np.radians(-9.3), len(traj) - k)
+    traj[:k, 5] = np.radians(12.0)
+    plan = plan_of(traj, ck=[(len(traj) - 1, np.radians(-5.1), "grasp bishop")])
+    plan.kinds = ["approach"] * len(traj)
+    d = _SoftPadJaw(traj[0], contact=np.radians(-1.3), floor=np.radians(-4.0))
+    r = _make_deep(d)
+    r.grip_squeeze, r.grip_contact_max = np.radians(3.0), np.radians(4.0)
+    checks = r.run(plan)
+    assert checks[0][1] is True
+
+
+def _bishop_close_plan():
+    plan, k = _hover_then_grasp_plan()
+    traj = plan.traj.copy()
+    traj[k:, 5] = np.linspace(np.radians(12.0), np.radians(-9.3), len(traj) - k)
+    traj[:k, 5] = np.radians(12.0)
+    plan = plan_of(traj, ck=[(len(traj) - 1, np.radians(-5.1), "grasp bishop")])
+    plan.kinds = ["approach"] * len(traj)
+    return plan
+
+
+def test_a_false_first_touch_does_not_stop_the_jaw_short_of_the_pinch():
+    """Run 20261203_222217: a reading repeated at -1.3 deg passed for contact, the jaw was capped at -4.3 and stopped beside the bishop (pinched near
+    -4.7, twin -5.1): the lift left it on the table. The cap is now at least 1 deg past the twin's pinch: the jaw closes onto the bishop."""
+    d = _LaggingJaw(_bishop_close_plan().traj[0], piece_jaw=np.radians(-4.7), stall_at=np.radians(-1.3))
+    r = _make_deep(d)
+    r.grip_squeeze, r.grip_contact_max = np.radians(3.0), np.radians(4.0)
+    checks = r.run(_bishop_close_plan())
+    assert checks[0][1] is True
+    assert np.degrees(d.q[5]) < -4.5, f"the jaw stopped at {np.degrees(d.q[5]):.1f} deg, beside the bishop (-4.7)"
+
+
+def test_a_false_first_touch_on_an_empty_jaw_is_a_miss():
+    d = _LaggingJaw(_bishop_close_plan().traj[0], piece_jaw=None, stall_at=np.radians(-1.3))
+    r = _make_deep(d)
+    r.grip_squeeze, r.grip_contact_max = np.radians(3.0), np.radians(4.0)
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        r.run(_bishop_close_plan())
+
+
+
+def _stall_replayer(d):
+    r = _make_deep(d)
+    r.grip_squeeze, r.grip_stall_ticks = np.radians(2.0), 8
+    return r
+
+
+def test_stall_mode_ignores_a_repeated_reading_and_holds_the_piece_where_it_stalls():
+    """A reading repeated for 2 ticks at -1.3 deg (what passed for contact on 2026-12-03) is not a stall; the bishop stops the jaw at -4.0: held
+    2 deg past that, and the check says holding (-4.0 is > 2 deg short of the plan's deepest close, -9.3)."""
+    d = _LaggingJaw(_bishop_close_plan().traj[0], piece_jaw=np.radians(-4.0), stall_at=np.radians(-1.3), stall_ticks=2)
+    r = _stall_replayer(d)
+    checks = r.run(_bishop_close_plan())
+    assert checks[0][1] is True
+    assert abs(np.degrees(d.q[5]) + 4.0) < 0.3, f"the jaw ended at {np.degrees(d.q[5]):.1f}, not on the bishop (-4.0)"
+    assert np.degrees(np.array(d.sent)[-1][5]) > -6.5, "held about 2 deg past the stall, not driven to the plan's -9.3"
+
+
+def test_stall_mode_empty_jaw_is_a_miss():
+    d = _LaggingJaw(_bishop_close_plan().traj[0], piece_jaw=None, stall_at=np.radians(-1.3), stall_ticks=2)
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        _stall_replayer(d).run(_bishop_close_plan())
+
+
+def test_stall_mode_a_wide_piece_is_held_where_it_stalls():
+    """The queen stalls the jaw at -1.4 deg (twin hold -5.3): held there (no twin-based bound or cap), holding."""
+    d = _LaggingJaw(_bishop_close_plan().traj[0], piece_jaw=np.radians(-1.4), stall_at=np.radians(5.0), stall_ticks=2)
+    r = _stall_replayer(d)
+    checks = r.run(_bishop_close_plan())
+    assert checks[0][1] is True
+    assert abs(np.degrees(d.q[5]) + 1.4) < 0.3
+
+
+def test_preclose_hook_waits_and_the_trim_puts_the_arm_on_the_correction_before_the_close():
+    """The pre-close look (2026-12-03): the schedule waits at the bottom of the descent, the hook returns a joint correction, the grasp trim drives
+    the arm onto plan + correction, and only then does the jaw close; the correction is held through the close."""
+    plan, k = _grasp_hold_plan()
+    calls = []
+    dq = np.array([0.0, np.radians(1.0), 0.0, 0.0, 0.0])
+
+    def hook(qm):
+        calls.append(np.array(qm))
+        return dq
+    d = DroopDriver(plan.traj[0], droop=np.deg2rad(0.8))
+    r = trim_replayer(d, grasp_trim=True, preclose_hook=hook)
+    r.run(plan)
+    assert len(calls) == 1, f"the hook ran {len(calls)} times"
+    hist = np.array(d.history)
+    sent = np.array(d.sent)
+    close_start = next(j for j in range(1, len(sent)) if sent[j, 5] < sent[j - 1, 5] - 1e-9)
+    err = np.degrees(plan.traj[-1, 1] + dq[1] - hist[close_start - 1, 1])
+    assert abs(err) < 0.35, f"the jaw began to close {err:.2f} deg off plan + correction"
+    assert len(sent) > len(plan.traj), "the schedule did not wait for the look"
+
+
+def test_a_failing_preclose_hook_never_stops_the_grasp():
+    plan, k = _grasp_hold_plan()
+
+    def hook(qm):
+        raise RuntimeError("no frame")
+    d = DroopDriver(plan.traj[0], droop=np.deg2rad(0.8))
+    trim_replayer(d, grasp_trim=True, preclose_hook=hook).run(plan)
+    assert np.array(d.sent)[-1, 5] < 0.05
+
+
+
+def test_stall_mode_a_piece_that_stops_the_jaw_after_the_plan_relaxes_is_holding():
+    """The rook stopped the jaw at -4.9 deg (twin pinch -4.4) while the plan's command, past -9 deg, was already relaxing back to the hold:
+    no stall window saw it, but the jaw ended far short of the deepest command: holding."""
+    d = _LaggingJaw(_bishop_close_plan().traj[0], piece_jaw=np.radians(-4.9), stall_at=np.radians(30.0), stall_ticks=0)
+    d.lag = 0.15                                        # a slow jaw: it reaches the rook only as the command comes back
+    checks = _stall_replayer(d).run(_bishop_close_plan())
+    assert checks[0][1] is True
+
+
+
+def test_stall_mode_check_survives_the_plans_relax_to_the_hold():
+    """The real plans close past the pinch (-9.4 deg) and relax back to the hold (-4.6) before the checkpoint; that relax must not reset the
+    check's reference: the rook stopped the jaw at -5.0 and was called a miss (2026-12-03, twice)."""
+    plan, k = _hover_then_grasp_plan()
+    traj = plan.traj.copy()
+    m = len(traj) - k
+    traj[:k, 5] = np.radians(12.0)
+    traj[k:, 5] = np.r_[np.linspace(np.radians(12.0), np.radians(-9.4), m - 15), np.linspace(np.radians(-9.4), np.radians(-4.6), 15)]
+    plan = plan_of(traj, ck=[(len(traj) - 1, np.radians(-4.6), "grasp rook")])
+    plan.kinds = ["approach"] * len(traj)
+    d = _LaggingJaw(traj[0], piece_jaw=np.radians(-5.0), stall_at=np.radians(30.0), stall_ticks=0)
+    checks = _stall_replayer(d).run(plan)
+    assert checks[0][1] is True
+    d2 = _LaggingJaw(traj[0], piece_jaw=None, stall_at=np.radians(30.0), stall_ticks=0)
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        _stall_replayer(d2).run(plan)
+
+
+def test_ticks_after_a_grasp_check_keep_their_pace():
+    """2026-12-05 (run 161544): the grasp check sleeps 0.4 s; the stream must not then burst through the lost time (the lift went out
+    at 2-4x the planned speed and stalled the long arm)."""
+    traj = ramp(n=80)
+    traj[:40, 5] = np.linspace(0.8, 0.1, 40)
+    traj[40:, 5] = 0.1
+    t = [0.0]
+    d = MockDriver(traj[0], piece_jaw=0.4)
+    sent_at = []
+    send = d.send_q
+    d.send_q = lambda q: (sent_at.append(t[0]), send(q))[1]
+    Replayer(d, lim(), tcp, EStop(use_keyboard=False, use_signal=False), sleep=lambda s: t.__setitem__(0, t[0] + s),
+             clock=lambda: t[0], log=lambda *a: None).run(plan_of(traj, [(39, 0.1, "grasp P")]))
+    gaps = np.diff(sent_at[41:])
+    assert len(gaps) > 30 and gaps.min() >= 0.9 * DT

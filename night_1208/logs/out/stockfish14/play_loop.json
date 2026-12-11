@@ -1,0 +1,44 @@
+{
+ "title": "live game against Stockfish (Elo 1500)",
+ "fen": "rnq1k2r/pb2Bppp/1p2p3/2p1P3/1bBP4/2N2N2/PP3PPP/R2QK2R b KQkq - 0 10",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "Bxc4",
+   "uci": "d3c4",
+   "by": "human"
+  },
+  {
+   "ply": 1,
+   "san": "Ne7",
+   "uci": "g8e7",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "g8",
+     "to": "e7",
+     "ok": false,
+     "stage": "pick",
+     "why": "the destination leaves no room for a piece held the way it can be taken here (4 orientations: the arm cannot hold their tilt there)",
+     "seconds": 37.7,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "runner",
+   "why": "pick: the destination leaves no room for a piece held the way it can be taken here (4 orientations: the arm cannot hold their tilt there)",
+   "verified": null,
+   "note": "",
+   "done": true,
+   "seconds": 171.3
+  },
+  {
+   "ply": 2,
+   "san": "Bxe7",
+   "uci": "g5e7",
+   "by": "human"
+  }
+ ],
+ "taken": []
+}

@@ -1,0 +1,138 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/game_kk2000_7_220648/rec/20261207_220651
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+game WorldChamp2000#7 Kasparov,G - Kramnik,V, 21 plies; from ply 0: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+PAUSE: your move (White): make c4 (c2c4) on the board, hands clear. Enter when made, q = stop.
+PLY 0 c4: made by hand; the board reads right
+robot move c5 (c7c5) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move c7c5: OK; 510 ticks = 10.2 s planned, 1 grasp checkpoint(s), planned in 13.5 s
+  clearance: closest approach to a neighbour 39.70 mm in the retreat (per kind: approach 39.8, carry 40.9, retreat 39.7; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.21
+  jaw stalled on the piece at -2.0 deg: holding it at -4.0 deg (plan: -3.8 and closing; twin hold -2.9)
+  grasp: jaw -2.1 deg, planned squeeze -2.9 deg -> holding a piece
+  MISMATCH: unexpected changes [], expected-but-unchanged ['c7']
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 39.70 mm in the retreat (per kind: approach 39.8, carry 40.9, retreat 39.7, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover c7: OK; 64 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 1.3 s
+  clearance: closest approach to a neighbour 39.70 mm in the retreat (per kind: approach 39.8, carry 40.9, retreat 39.7, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.49
+  wrist look c7: True
+  go home: OK; 147 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 3.4 s
+  clearance: closest approach to a neighbour 39.70 mm in the retreat (per kind: approach 39.8, carry 40.9, retreat 39.7, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.34
+  {'c7': True} -> does not confirm ['c7'] (expected occupied: {'c7': False})
+PLY 1 c5: DONE in 111.3 s (try 1); verified False MISMATCH: unexpected changes [], expected-but-unchanged ['c7']; wrist camera: {'c7': True} -> does not confirm ['c7'] (expected occupied: {'c7': False})
+PAUSE: after ply 1 c5 the camera check disagrees (MISMATCH: unexpected changes [], expected-but-unchanged ['c7']; wrist camera: {'c7': True} -> does not confirm ['c7'] (expected occupied: {'c7': False})): put the board right. Enter when right, q = stop.
+PAUSE: your move (White): make Nf3 (g1f3) on the board, hands clear. Enter when made, q = stop.
+PLY 2 Nf3: made by hand; the board reads right
+robot move Nf6 (g8f6) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 39.70 mm in the retreat (per kind: approach 39.8, carry 40.9, retreat 39.7, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move g8f6: OK; 482 ticks = 9.6 s planned, 1 grasp checkpoint(s), planned in 15.6 s
+  clearance: closest approach to a neighbour 34.87 mm in the retreat (per kind: approach 42.5, carry 36.3, retreat 34.9; target 5 mm)
+  clearance search verified on the executed stream: kept the plain plan (the search made phase retreat worse); searched 4.09 mm, plain 4.01 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.21
+  jaw stalled on the piece at 1.2 deg: holding it at -0.8 deg (plan: -1.1 and closing; twin hold -2.0)
+  grasp: jaw 1.2 deg, planned squeeze -2.0 deg -> holding a piece
+  cameras (overhead, diagonal): board matches
+PLY 3 Nf6: DONE in 103.4 s (try 1); verified True cameras (overhead, diagonal): board matches
+PAUSE: your move (White): make d4 (d2d4) on the board, hands clear. Enter when made, q = stop.
+PLY 4 d4: made by hand; the board reads right
+robot move cxd4 (c5d4) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 34.87 mm in the retreat (per kind: approach 42.5, carry 36.3, retreat 34.9, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move c5d4: OK; 815 ticks = 16.3 s planned, 2 grasp checkpoint(s), planned in 21.9 s
+  clearance: closest approach to a neighbour 6.83 mm in the retreat (per kind: approach 39.3, carry 10.2, retreat 6.8; target 5 mm)
+  clearance search place w_P_5: default 4.56 mm -> 6.86 mm with 'every approach tilt' (tried: every approach tilt 6.86)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 9.94 mm, plain 9.94 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.22
+  jaw stalled on the piece at -1.9 deg: holding it at -3.9 deg (plan: -3.7 and closing; twin hold -2.7)
+  grasp: jaw -2.1 deg, planned squeeze -2.7 deg -> holding a piece
+  jaw stalled on the piece at -2.1 deg: holding it at -4.1 deg (plan: -3.8 and closing; twin hold -2.9)
+  grasp: jaw -2.2 deg, planned squeeze -2.9 deg -> holding a piece
+  cameras (overhead, diagonal): board matches
+PLY 5 cxd4: DONE in 153.7 s (try 1); verified True cameras (overhead, diagonal): board matches
+PAUSE: your move (White): make Nxd4 (f3d4) on the board, hands clear. Enter when made, q = stop.
+PLY 6 Nxd4: made by hand; the board reads right
+robot move a6 (a7a6) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 5.90 mm in the retreat (per kind: approach 39.3, carry 9.5, retreat 5.9, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move a7a6: OK; 515 ticks = 10.3 s planned, 1 grasp checkpoint(s), planned in 13.8 s
+  clearance: closest approach to a neighbour 39.83 mm in the approach (per kind: approach 39.8, carry 41.1, retreat 39.9; target 5 mm)
+  clearance search verified on the executed stream: kept the plain plan (the search made phase retreat worse); searched 2.77 mm, plain 3.03 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.21
+  jaw stalled on the piece at -2.3 deg: holding it at -4.3 deg (plan: -4.1 and closing; twin hold -2.9)
+  grasp: jaw -2.4 deg, planned squeeze -2.9 deg -> holding a piece
+  cameras (overhead, diagonal): board matches
+PLY 7 a6: DONE in 101.7 s (try 1); verified True cameras (overhead, diagonal): board matches
+PAUSE: your move (White): make Nc3 (b1c3) on the board, hands clear. Enter when made, q = stop.
+PLY 8 Nc3: the board does not read as expected: b1: a white piece seen (expected empty); c3: no piece seen (expected white)
+PAUSE: your move (White): make Nc3 (b1c3) on the board, hands clear. Enter when made, q = stop.
+PLY 8 Nc3: made by hand; the board reads right
+robot move e6 (e7e6) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 39.83 mm in the approach (per kind: approach 39.8, carry 41.1, retreat 39.9, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move e7e6: OK; 476 ticks = 9.5 s planned, 1 grasp checkpoint(s), planned in 9.9 s
+  clearance: closest approach to a neighbour 5.95 mm in the approach (per kind: approach 6.0, carry 40.9, retreat 39.6; target 5 mm)
+  clearance search place b_P_3: default 4.31 mm -> 15.5 mm with 'every approach tilt' (tried: every approach tilt 15.5)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 5.33 mm, plain 4.35 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.24
+  grasp: jaw -3.5 deg, planned squeeze -2.8 deg -> CLOSED ON NOTHING
+PLY 9 e6: FAILED (try 1): SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.
+PAUSE: take any piece out of the gripper, then make e6 (e7e6) by hand; hands clear (the arm then goes home). Enter = made by hand, r = retry with the arm, q = stop.
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 6.0307877035874515,
+                      'safe goal_pos': 6.043956043956044}}
+robot move e6 (e7e6) mode=full speed x1
+  the arm is 149 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 184 ticks = 3.7 s planned, 0 grasp checkpoint(s), planned in 4.8 s
+  clearance: closest approach to a neighbour 1.38 mm in the move (per kind: approach 6.0, carry 40.9, retreat 39.6, move 1.4; target 5 mm)
+  WARNING clearance 1.38 mm < 5 mm in the move: planned anyway (log only); the arm's tracking error is millimetres
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.42
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 1.38 mm in the move (per kind: approach 6.0, carry 40.9, retreat 39.6, move 1.4; target 5 mm)
+  WARNING clearance 1.38 mm < 5 mm in the move: planned anyway (log only); the arm's tracking error is millimetres
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move e7e6: OK; 476 ticks = 9.5 s planned, 1 grasp checkpoint(s), planned in 9.9 s
+  clearance: closest approach to a neighbour 5.95 mm in the approach (per kind: approach 6.0, carry 40.9, retreat 39.6; target 5 mm)
+  clearance search place b_P_3: default 4.31 mm -> 15.5 mm with 'every approach tilt' (tried: every approach tilt 15.5)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 5.33 mm, plain 4.35 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.23
+  jaw stalled on the piece at -2.0 deg: holding it at -4.0 deg (plan: -3.8 and closing; twin hold -2.7)
+  grasp: jaw -2.1 deg, planned squeeze -2.7 deg -> holding a piece
+  cameras (overhead, diagonal): board matches
+PLY 9 e6: DONE in 102.2 s (try 2); verified True cameras (overhead, diagonal): board matches
+PAUSE: your move (White): make g3 (g2g3) on the board, hands clear. Enter when made, q = stop.
+PLY 10 g3: made by hand; the board reads right
+robot move Qc7 (d8c7) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  clearance: closest approach to a neighbour 5.95 mm in the approach (per kind: approach 6.0, carry 40.9, retreat 39.6, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move d8c7: OK; 400 ticks = 8.0 s planned, 1 grasp checkpoint(s), planned in 41.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0; target 5 mm)
+  clearance search grasp b_Q_0: default 4.86 mm -> 23.26 mm with 'every approach tilt' (tried: every approach tilt 23.26)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 10.59 mm, plain 4.82 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.32
+  jaw stalled on the piece at 0.4 deg: holding it at -1.6 deg (plan: -3.2 and closing; twin hold -2.8)
+  grasp: jaw 0.3 deg, planned squeeze -2.8 deg -> holding a piece
+  cameras (overhead, diagonal): board matches
+PLY 11 Qc7: DONE in 134.1 s (try 1); verified True cameras (overhead, diagonal): board matches
+PAUSE: your move (White): make Qd3 (d1d3) on the board, hands clear. Enter when made, q = stop.
+PLY 12 Qd3: the board does not read as expected: e7: a black piece seen (expected empty)
+PAUSE: your move (White): make Qd3 (d1d3) on the board, hands clear. Enter when made, q = stop.

@@ -1,0 +1,106 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/pnp_batch1_180959/rec/20261207_181002
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+robot move e5 (e7e5) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move e7e5: OK; 414 ticks = 8.3 s planned, 1 grasp checkpoint(s), planned in 8.5 s
+  clearance: closest approach to a neighbour 39.55 mm in the retreat (per kind: approach 39.6, carry 40.9, retreat 39.5; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.24
+  jaw stalled on the piece at -2.1 deg: holding it at -4.1 deg (plan: -3.9 and closing; twin hold -2.8)
+  grasp: jaw -2.4 deg, planned squeeze -2.8 deg -> holding a piece
+  MISMATCH: unexpected changes [], expected-but-unchanged ['e7']
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 39.55 mm in the retreat (per kind: approach 39.6, carry 40.9, retreat 39.5, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover e7: OK; 72 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 1.3 s
+  clearance: closest approach to a neighbour 39.55 mm in the retreat (per kind: approach 39.6, carry 40.9, retreat 39.5, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.46
+  wrist look e7: True
+  go home: OK; 131 ticks = 2.6 s planned, 0 grasp checkpoint(s), planned in 3.4 s
+  clearance: closest approach to a neighbour 39.55 mm in the retreat (per kind: approach 39.6, carry 40.9, retreat 39.5, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.35
+  {'e7': True} -> does not confirm ['e7'] (expected occupied: {'e7': False})
+MOVE e7e5 (p): done in 91.1 s, try 1; verified False MISMATCH: unexpected changes [], expected-but-unchanged ['e7']; wrist camera: {'e7': True} -> does not confirm ['e7'] (expected occupied: {'e7': False})
+robot move relocate p (e5e7) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  clearance: closest approach to a neighbour 39.55 mm in the retreat (per kind: approach 39.6, carry 40.9, retreat 39.5, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move e5e7: OK; 496 ticks = 9.9 s planned, 1 grasp checkpoint(s), planned in 13.8 s
+  clearance: closest approach to a neighbour 39.14 mm in the approach (per kind: approach 39.1, carry 40.5, retreat 39.8; target 5 mm)
+  clearance search place b_P_4: default 2.56 mm -> 6.22 mm with 'every approach tilt' (tried: every approach tilt 6.22)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 4.55 mm, plain 2.25 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.22
+  jaw stalled on the piece at -4.6 deg: holding it at -6.6 deg (plan: -8.0 and closing; twin hold -2.7)
+  grasp: jaw -4.8 deg, planned squeeze -2.7 deg -> holding a piece
+  cameras (overhead, diagonal): board matches
+MOVE e5e7 (p): done in 97.6 s, try 1; verified True cameras (overhead, diagonal): board matches
+robot move Ng4 (f6g4) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  clearance: closest approach to a neighbour 39.14 mm in the approach (per kind: approach 39.1, carry 40.5, retreat 39.8, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move f6g4: OK; 387 ticks = 7.7 s planned, 1 grasp checkpoint(s), planned in 9.3 s
+  clearance: closest approach to a neighbour 35.14 mm in the retreat (per kind: approach 48.9, carry 35.7, retreat 35.1; target 5 mm)
+  clearance search place b_N_0: default 4.13 mm -> 10.53 mm with 'every approach tilt' (tried: every approach tilt 10.53)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 5.64 mm, plain 4.19 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.23
+  jaw stalled on the piece at 0.2 deg: holding it at -1.8 deg (plan: -1.7 and closing; twin hold -2.0)
+  grasp: jaw -0.0 deg, planned squeeze -2.0 deg -> holding a piece
+  cameras (overhead, diagonal): board matches
+MOVE f6g4 (n): done in 73.9 s, try 1; verified True cameras (overhead, diagonal): board matches
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 7.4180231470128755,
+                   'safe goal_pos': 7.226993865030675}}
+robot move Nf6 (g4f6) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  clearance: closest approach to a neighbour 35.19 mm in the retreat (per kind: approach 48.9, carry 35.7, retreat 35.2, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move g4f6: OK; 399 ticks = 8.0 s planned, 1 grasp checkpoint(s), planned in 10.5 s
+  clearance: closest approach to a neighbour 34.72 mm in the retreat (per kind: approach 49.4, carry 35.9, retreat 34.7; target 5 mm)
+  clearance search grasp b_N_0: default 4.86 mm -> 27.47 mm with 'every approach tilt' (tried: every approach tilt 27.47)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 11.78 mm, plain 4.88 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.28
+  grasp: jaw -2.3 deg, planned squeeze -1.8 deg -> CLOSED ON NOTHING
+MOVE g4f6 (n): FAILED try 1: SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 7.418099790811537,
+                   'safe goal_pos': 7.0906612133606}}
+  the arm is 161 deg from its rest (an earlier run stopped there): going home first
+  no direct path home from here: lifting 50 mm straight up first
+  jog: OK; 73 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 2.2 s
+  clearance: closest approach to a neighbour 34.71 mm in the retreat (per kind: approach 49.4, carry 36.2, retreat 34.7, move 50.0; target 5 mm)
+  the arm is 166 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 135 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 3.4 s
+  clearance: closest approach to a neighbour 34.71 mm in the retreat (per kind: approach 49.4, carry 36.2, retreat 34.7, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.29
+robot move Nf6 (g4f6) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  clearance: closest approach to a neighbour 34.71 mm in the retreat (per kind: approach 49.4, carry 36.2, retreat 34.7, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move g4f6: OK; 385 ticks = 7.7 s planned, 1 grasp checkpoint(s), planned in 10.2 s
+  clearance: closest approach to a neighbour 34.72 mm in the retreat (per kind: approach 49.4, carry 35.9, retreat 34.7; target 5 mm)
+  clearance search grasp b_N_0: default 4.86 mm -> 27.47 mm with 'every approach tilt' (tried: every approach tilt 27.47)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 11.78 mm, plain 4.88 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.28
+  grasp: jaw -2.3 deg, planned squeeze -1.8 deg -> CLOSED ON NOTHING
+MOVE g4f6 (n): FAILED try 2: SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.
+  the arm is 161 deg from its rest (an earlier run stopped there): going home first
+  no direct path home from here: lifting 50 mm straight up first
+  jog: OK; 72 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 1.9 s
+  clearance: closest approach to a neighbour 34.71 mm in the retreat (per kind: approach 49.4, carry 36.2, retreat 34.7, move 50.0; target 5 mm)
+  the arm is 167 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 115 ticks = 2.3 s planned, 0 grasp checkpoint(s), planned in 3.2 s
+  clearance: closest approach to a neighbour 34.71 mm in the retreat (per kind: approach 49.4, carry 36.2, retreat 34.7, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.30
+STOP: servo temperature [34, 36, 48, 35, 34, 56]
+PNP: 3 moves done of 4 tried; 1 retries; final rnbqkb1r/ppp1pppp/8/8/2pPP1n1/5N2/PP1P1PPP/RN1Q1B1R b - - 1 4
+EXIT 0

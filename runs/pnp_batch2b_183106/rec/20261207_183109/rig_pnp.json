@@ -1,0 +1,19 @@
+{
+ "fen0": "rnbqkb1r/ppp1pppp/8/8/2pPPnq1/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1",
+ "fen": "rnbqkb1r/ppp1pppp/8/8/2pPPnq1/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1",
+ "rows": [
+  {
+   "move": "a7a5",
+   "piece": "p",
+   "try_": 1,
+   "capture": false,
+   "result": "done, board off",
+   "verified": false,
+   "note": "MISMATCH: unexpected changes [], expected-but-unchanged ['a5', 'a7']; wrist camera: {'a5': True, 'a7': True} -> does not confirm ['a7'] (expected occupied: {'a5': True, 'a7': False})",
+   "seconds": 126.8,
+   "read_after": [
+    "g4: no piece seen (expected black)"
+   ]
+  }
+ ]
+}

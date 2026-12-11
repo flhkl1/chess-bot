@@ -1,0 +1,67 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/game_kk2000_7_resume_161426/rec/20261208_161430
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+game WorldChamp2000#7 Kasparov,G - Kramnik,V, 21 plies; from ply 13: rnb1kb1r/1pqp1ppp/p3pn2/8/2PN4/2NQ2P1/PP2PP1P/R1B1KB1R b KQkq - 2 7
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -6.7955744294386715,
+                      'safe goal_pos': -6.7032967032967035}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -7.243500950739941,
+                      'safe goal_pos': -7.230769230769231}}
+robot move Nc6 (b8c6) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move b8c6: OK; 475 ticks = 9.5 s planned, 1 grasp checkpoint(s), planned in 29.1 s
+  clearance: closest approach to a neighbour 8.45 mm in the retreat (per kind: approach 39.5, carry 36.7, retreat 8.4; target 5 mm)
+  clearance search place b_N_1: default 1.82 mm -> 6.2 mm with 'every approach tilt' (tried: every approach tilt 6.2)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.21
+  jaw stalled on the piece at 1.8 deg: holding it at -0.2 deg (plan: 0.0 and closing; twin hold -1.9)
+  grasp: jaw 1.8 deg, planned squeeze -1.9 deg -> holding a piece
+  MISMATCH: unexpected changes ['b5', 'c7', 'a8'], expected-but-unchanged []
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 31.32 mm in the retreat (per kind: approach 39.5, carry 34.4, retreat 31.3, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover a8: OK; 84 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 5.5 s
+  clearance: closest approach to a neighbour 31.32 mm in the retreat (per kind: approach 39.5, carry 34.4, retreat 31.3, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.59
+  wrist look a8: True
+  the arm is 163 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 160 ticks = 3.2 s planned, 0 grasp checkpoint(s), planned in 4.2 s
+  clearance: closest approach to a neighbour 31.32 mm in the retreat (per kind: approach 39.5, carry 34.4, retreat 31.3, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.38
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 31.32 mm in the retreat (per kind: approach 39.5, carry 34.4, retreat 31.3, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover b5: OK; 61 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 31.32 mm in the retreat (per kind: approach 39.5, carry 34.4, retreat 31.3, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.53
+  wrist look b5: True
+  the arm is 169 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 111 ticks = 2.2 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 31.32 mm in the retreat (per kind: approach 39.5, carry 34.4, retreat 31.3, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 31.32 mm in the retreat (per kind: approach 39.5, carry 34.4, retreat 31.3, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover c7: OK; 64 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 1.3 s
+  clearance: closest approach to a neighbour 31.32 mm in the retreat (per kind: approach 39.5, carry 34.4, retreat 31.3, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.49
+  wrist look c7: True
+  go home: OK; 146 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 4.0 s
+  clearance: closest approach to a neighbour 31.32 mm in the retreat (per kind: approach 39.5, carry 34.4, retreat 31.3, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.33
+  {'a8': True, 'b5': True, 'c7': True} -> does not confirm ['b5'] (expected occupied: {'a8': True, 'b5': False, 'c7': True})
+PLY 13 Nc6: DONE in 338.5 s (try 1); verified False MISMATCH: unexpected changes ['b5', 'c7', 'a8'], expected-but-unchanged []; wrist camera: {'a8': True, 'b5': True, 'c7': True} -> does not confirm ['b5'] (expected occupied: {'a8': True, 'b5': False, 'c7': True})
+PAUSE: after ply 13 Nc6 the camera check disagrees (MISMATCH: unexpected changes ['b5', 'c7', 'a8'], expected-but-unchanged []; wrist camera: {'a8': True, 'b5': True, 'c7': True} -> does not confirm ['b5'] (expected occupied: {'a8': True, 'b5': False, 'c7': True})): put the board right. Enter when right, q = stop.
+STOPPED before pushing ply 13 Nc6 (the board is as before it)
+GAME: 1 of 1 arm moves done, 0 by hand; final rnb1kb1r/1pqp1ppp/p3pn2/8/2PN4/2NQ2P1/PP2PP1P/R1B1KB1R b KQkq - 2 7
+EXIT 0

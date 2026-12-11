@@ -1,0 +1,14 @@
+{"t": 8.18, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.199, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 13.437, "event": "plan", "name": "go home", "ok": true, "ticks": 86, "why": ""}
+{"t": 13.437, "event": "clearance", "move": "go home", "min_mm": 49.27, "worst_path": "move", "by_path": {"move": 49.27}, "target_mm": 5.0, "searched": []}
+{"t": 23.101, "event": "plan", "name": "leave home", "ok": true, "ticks": 102, "why": ""}
+{"t": 23.102, "event": "clearance", "move": "leave home", "min_mm": 49.27, "worst_path": "move", "by_path": {"move": 49.27}, "target_mm": 5.0, "searched": []}
+{"t": 159.248, "event": "plan", "name": "move e2e4", "ok": true, "ticks": 407, "why": ""}
+{"t": 159.248, "event": "clearance", "move": "move e2e4", "min_mm": 4.37, "worst_path": "approach", "by_path": {"approach": 4.37, "carry": 9.13, "retreat": 26.41}, "target_mm": 5.0, "searched": [{"kind": "grasp", "piece": "w_P_3", "chosen": "every approach tilt", "nb_mm": 5.55, "evals": 7110, "search_s": 0.4, "tried": [{"name": "default", "nb_mm": 3.85}, {"name": "every approach tilt", "evals": 7110, "nb_mm": 5.55, "tilt": 8, "yaw": 320}]}]}
+{"t": 173.882, "event": "grip_close", "verdict": "holding", "stall": -0.0725, "cmd": -0.1059, "lead": 0.0335, "t_close": 14.49}
+{"t": 181.597, "event": "grip_hold_end", "stall": -0.0725, "drift": 0.0, "stable": true, "lost": false, "hold_s": 7.72, "load_mean": 11.2}
+{"t": 198.417, "event": "hidden_squares", "camera": "overhead", "squares": ["b1", "c1", "d1", "a2", "b2", "c2", "d2", "e2", "a3", "b3", "c3", "d3", "e3", "f3", "a4", "b4", "c4", "d4", "e4", "f4", "a5", "b5", "c5", "d5", "e5", "f5", "g5", "a6", "b6", "c6", "d6", "e6", "f6", "g6", "a7", "b7", "c7", "d7", "e7", "f7", "g7", "a8", "b8", "c8", "d8", "e8", "f8"]}
+{"t": 198.469, "event": "hidden_squares", "camera": "diagonal", "squares": []}
+{"t": 198.471, "event": "verify", "ok": false, "unexpected": ["h7", "g8", "h8"], "missing": ["e2", "e4"], "unseen": [], "scores": {"overhead": {"e2": 26.4, "e4": 26.6}, "diagonal": {"e2": 6.7, "e4": 8.8}}, "top": {"overhead": [[61.8, "b8"], [61.1, "c7"], [58.4, "a6"], [57.4, "c8"], [50.0, "d4"], [47.0, "b6"]], "diagonal": [[66.6, "f7"], [64.8, "g7"], [57.1, "h8"], [49.4, "g6"], [48.7, "f6"], [43.6, "h7"]]}}
+{"t": 198.471, "event": "replay_ply", "game": "PCAChamp1993#1", "ply": 0, "uci": "e2e4", "san": "e4", "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "ok": false, "verified": false, "note": "MISMATCH: unexpected changes ['h7', 'g8', 'h8'], expected-but-unchanged ['e2', 'e4']"}

@@ -1,0 +1,22 @@
+{
+ "diagonal": {
+  "rms_px": 1.106,
+  "colour_score": 36,
+  "camera_mm": [
+   196.2,
+   580.7,
+   223.8
+  ],
+  "corners": 49
+ },
+ "overhead": {
+  "rms_px": 0.877,
+  "colour_score": 30,
+  "camera_mm": [
+   -200.6,
+   66.9,
+   508.9
+  ],
+  "corners": 32
+ }
+}

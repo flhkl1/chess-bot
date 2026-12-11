@@ -706,6 +706,9 @@ import os as _os_ik  # noqa: E402
 if _os_ik.environ.get("IK_SOLVER", "") == "closed":
     from . import ik_closed as _ik_closed  # noqa: E402
     _ik_closed.install(Kin)
+elif _os_ik.environ.get("IK_SOLVER", "") == "numba":       # #367: the same damped-LS solver compiled with numba (ik_numba.py), 10-20x fewer seconds in ik_path; opt-in, import fails loudly without numba
+    from . import ik_numba as _ik_numba  # noqa: E402
+    _ik_numba.install(Kin)
 
 
 if __import__("os").environ.get("IK_SPLINE_STATS"):

@@ -1,0 +1,17 @@
+{"t": 8.067, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.089, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 10.86, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 11.678, "event": "eyes_read", "harder": false, "pieces": 32, "seconds": 0.4, "thr": 127.5}
+{"t": 12.317, "event": "fast_plan", "uci": "d2d4", "ok": true, "plan_s": 0.638, "planned_motion_s": 5.86, "offsets": 32}
+{"t": 12.413, "event": "plan", "name": "fast transit", "ok": true, "ticks": 50, "why": ""}
+{"t": 14.033, "event": "wrist_aim", "uci": "d2d4", "square": "d2", "found": true, "n": 13, "ms": 177.3, "z_mm": 18.6, "reg_matches": 3, "reg_shift_mm": [5.6, -10.0], "matched": "neighbours", "shift_mm": [5.6, -10.0], "letter": null, "conf": 0.0, "crowd": 5}
+{"t": 14.613, "event": "plan", "name": "fast d2d4", "ok": true, "ticks": 241, "why": ""}
+{"t": 15.54, "event": "grip_close", "verdict": "false_contact", "stall": 0.1618, "cmd": 0.1163, "lead": 0.0455, "t_close": 2.96}
+{"t": 16.731, "event": "abort", "why": "grasp w_P_4: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 16.906, "event": "plan", "name": "fast escape", "ok": true, "ticks": 85, "why": ""}
+{"t": 19.183, "event": "eyes_read", "harder": false, "pieces": 31, "seconds": 0.38, "thr": 127.5}
+{"t": 19.267, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 20.232, "event": "fast_plan", "uci": "d2d4", "ok": true, "plan_s": 1.049, "planned_motion_s": 8.52, "offsets": 32}
+{"t": 20.325, "event": "plan", "name": "fast transit", "ok": true, "ticks": 93, "why": ""}
+{"t": 21.703, "event": "abort", "why": "tracking error 25.6 deg for 0.6s (blocked, collision or lost torque?)"}
+{"t": 21.703, "event": "selfplay_ply", "ply": 0, "san": "d4", "uci": "d2d4", "done": false, "tries": 2, "move_s": 10.02, "plan_s": 1.69, "motion_s": 7.96, "why": "on the way to the wrist look: tracking error 25.6 deg for 0.6s (blocked, collision or lost torque?)"}

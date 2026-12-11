@@ -43,6 +43,7 @@ class Limits:
     plane: tuple | None = None        # (slope_x, slope_y, cx, cy): the board plane's height change per metre; the hover floor follows it (a tilted board: ranks 1 and 8 are +-6 mm off the centre height)
     floor_extra: object = None        # callable (x, y) real-frame m -> m: the measured board surface's height above the board plane; the hover floor follows it too (BoardSurface)
     lock_gripper: float | None = None  # hover mode: gripper command must stay within 0.02 rad of this
+    max_roll_range: float | None = None     # rad: the wrist roll may travel at most this far (peak to peak) within one plan (the wrist camera's cable, #407); None = no limit
     joint_speed: np.ndarray | None = None   # per-joint speed caps (rad/s at time_scale 1, 0 = no cap): the speeds the team has MEASURED the real joints to follow (#141)
 
     @staticmethod
@@ -55,8 +56,9 @@ class Limits:
             k = np.asarray(keep_inside, float)[:5]
             lo[:5], hi[:5] = np.minimum(lo[:5], k - 0.004), np.maximum(hi[:5], k + 0.004)
         js = np.deg2rad(np.asarray(cfg.joint_speed_dps, float)) if len(cfg.joint_speed_dps) == 5 else None
+        mr = np.deg2rad(cfg.max_roll_range_deg) if getattr(cfg, "max_roll_range_deg", 0.0) > 0 else None
         return Limits(lo, hi, np.deg2rad(cfg.max_step_deg), cfg.max_speed_rad_s, tuple(cfg.workspace_xy_m),
-                      tuple(cfg.workspace_z_m), joint_speed=js)
+                      tuple(cfg.workspace_z_m), joint_speed=js, max_roll_range=mr)
 
 
 def validate_trajectory(traj, dt: float, lim: Limits, tcp_of, time_scale: float = 1.0, start_q=None, start_tol=0.06):
@@ -87,6 +89,8 @@ def validate_trajectory(traj, dt: float, lim: Limits, tcp_of, time_scale: float 
             k = int(np.flatnonzero(below[:, j] | above[:, j])[0])
             bad.append(f"joint {j} out of limits at tick {k}: {np.degrees(traj[k, j]):.1f} deg "
                        f"(allowed {np.degrees(lim.lo[j]):.1f}..{np.degrees(lim.hi[j]):.1f})")
+    if lim.max_roll_range is not None and np.ptp(traj[:, 4]) > lim.max_roll_range + 1e-9:
+        bad.append(f"wrist roll travels {np.degrees(np.ptp(traj[:, 4])):.0f} deg in one plan (limit {np.degrees(lim.max_roll_range):.0f}): the wrist camera's cable; set wrist_roll_max_deg or re-plan")
     d = np.abs(np.diff(traj[:, :5], axis=0))
     if len(d) and d.max() > lim.max_step + 1e-9:
         bad.append(f"joint step {np.degrees(d.max()):.2f} deg/tick exceeds {np.degrees(lim.max_step):.2f}")

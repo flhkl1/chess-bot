@@ -1,0 +1,111 @@
+{
+ "game": "WorldChamp2000#7",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "c4",
+   "uci": "c2c4",
+   "by": "human"
+  },
+  {
+   "ply": 1,
+   "san": "c5",
+   "uci": "c7c5",
+   "tries": 1,
+   "done": true,
+   "verified": false,
+   "note": "MISMATCH: unexpected changes [], expected-but-unchanged ['c7']; wrist camera: {'c7': True} -> does not confirm ['c7'] (expected occupied: {'c7': False})",
+   "seconds": 111.3
+  },
+  {
+   "ply": 2,
+   "san": "Nf3",
+   "uci": "g1f3",
+   "by": "human"
+  },
+  {
+   "ply": 3,
+   "san": "Nf6",
+   "uci": "g8f6",
+   "tries": 1,
+   "done": true,
+   "verified": true,
+   "note": "cameras (overhead, diagonal): board matches",
+   "seconds": 103.4
+  },
+  {
+   "ply": 4,
+   "san": "d4",
+   "uci": "d2d4",
+   "by": "human"
+  },
+  {
+   "ply": 5,
+   "san": "cxd4",
+   "uci": "c5d4",
+   "tries": 1,
+   "done": true,
+   "verified": true,
+   "note": "cameras (overhead, diagonal): board matches",
+   "seconds": 153.7
+  },
+  {
+   "ply": 6,
+   "san": "Nxd4",
+   "uci": "f3d4",
+   "by": "human"
+  },
+  {
+   "ply": 7,
+   "san": "a6",
+   "uci": "a7a6",
+   "tries": 1,
+   "done": true,
+   "verified": true,
+   "note": "cameras (overhead, diagonal): board matches",
+   "seconds": 101.7
+  },
+  {
+   "ply": 8,
+   "san": "Nc3",
+   "uci": "b1c3",
+   "by": "human"
+  },
+  {
+   "ply": 9,
+   "san": "e6",
+   "uci": "e7e6",
+   "tries": 1,
+   "done": false,
+   "why": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+   "seconds": 58.6
+  },
+  {
+   "ply": 9,
+   "san": "e6",
+   "uci": "e7e6",
+   "tries": 2,
+   "done": true,
+   "verified": true,
+   "note": "cameras (overhead, diagonal): board matches",
+   "seconds": 102.2
+  },
+  {
+   "ply": 10,
+   "san": "g3",
+   "uci": "g2g3",
+   "by": "human"
+  },
+  {
+   "ply": 11,
+   "san": "Qc7",
+   "uci": "d8c7",
+   "tries": 1,
+   "done": true,
+   "verified": true,
+   "note": "cameras (overhead, diagonal): board matches",
+   "seconds": 134.1
+  }
+ ],
+ "fen": "rnbqkb1r/1p1p1ppp/p3pn2/8/2PN4/2N3P1/PP2PP1P/R1BQKB1R b KQkq - 0 6"
+}

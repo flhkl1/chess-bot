@@ -1,0 +1,66 @@
+{
+ "fen0": "r1b2b1r/3kpppp/p1nq4/1pp5/2pPPn2/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1",
+ "fen": "r1b2b1r/3kpppp/p1nq4/1pp5/2pPPn2/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1",
+ "rows": [
+  {
+   "move": "d6d8",
+   "piece": "q",
+   "try_": 1,
+   "done": true,
+   "missed": null,
+   "stuck": false,
+   "why": "",
+   "plan_s": 0.88,
+   "motion_s": 9.5,
+   "seconds": 0.9,
+   "read_before": "",
+   "read_after": "d6 a black piece seen (expected empty); d8 no piece seen (expected black)",
+   "result": "missed, board unchanged: retry"
+  },
+  {
+   "move": "d6d8",
+   "piece": "q",
+   "try_": 2,
+   "done": true,
+   "missed": null,
+   "stuck": false,
+   "why": "",
+   "plan_s": 0.69,
+   "motion_s": 8.2,
+   "seconds": 0.7,
+   "read_before": "",
+   "read_after": "d6 a black piece seen (expected empty); d8 no piece seen (expected black)",
+   "result": "missed, board unchanged: skipped"
+  },
+  {
+   "move": "a6a7",
+   "piece": "p",
+   "try_": 1,
+   "done": true,
+   "missed": null,
+   "stuck": false,
+   "why": "",
+   "plan_s": 0.37,
+   "motion_s": 6.58,
+   "seconds": 0.4,
+   "read_before": "",
+   "read_after": "a6 a black piece seen (expected empty); a7 no piece seen (expected black)",
+   "result": "missed, board unchanged: retry"
+  },
+  {
+   "move": "a6a7",
+   "piece": "p",
+   "try_": 2,
+   "done": true,
+   "missed": null,
+   "stuck": false,
+   "why": "",
+   "plan_s": 0.36,
+   "motion_s": 6.58,
+   "seconds": 0.4,
+   "read_before": "",
+   "read_after": "a6 a black piece seen (expected empty); a7 no piece seen (expected black)",
+   "result": "missed, board unchanged: skipped"
+  }
+ ]
+}

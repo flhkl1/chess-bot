@@ -1,0 +1,26 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: hover   speed x0.25
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+  servo gains shoulder_lift: P 32 D 64 (wanted 32 / 64)
+  servo gains elbow_flex: P 32 D 64 (wanted 32 / 64)
+  servo gains wrist_flex: P 32 D 64 (wanted 32 / 64)
+recording to runs/20261205_223820
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+  joints [3] stand outside the model's range ([-98.1] deg): moving them [4.8] deg inside first
+  onto the parking pose: OK; 48 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  leave home: OK; 103 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 1.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  hover a1 h1 h8 a8: OK; 660 ticks = 13.2 s planned, 0 grasp checkpoint(s), planned in 37.0 s
+  clearance: closest approach to a neighbour 1.05 mm in the move (per kind: move 1.1; target 5 mm)
+  WARNING clearance 1.05 mm < 5 mm in the move: planned anyway (log only); the arm's tracking error is millimetres
+  go home: FAILED (torque: the path starts -6.5 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 1.05 mm in the move (per kind: move 1.1; target 5 mm)
+  WARNING clearance 1.05 mm < 5 mm in the move: planned anyway (log only); the arm's tracking error is millimetres
+could not return to the ready pose (torque: the path starts -6.5 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); torque stays ON
+EXIT 0

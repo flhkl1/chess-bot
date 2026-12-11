@@ -1,0 +1,31 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261204_021931
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+  the arm is 155 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 157 ticks = 3.1 s planned, 0 grasp checkpoint(s), planned in 3.9 s
+  clearance: closest approach to a neighbour 27.10 mm in the move (per kind: move 27.1; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.25
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.5 s
+  clearance: closest approach to a neighbour 27.10 mm in the move (per kind: move 27.1; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  hover f2: OK; 60 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 27.10 mm in the move (per kind: move 27.1; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.23
+  hover f2: OK; 48 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 27.10 mm in the move (per kind: move 27.1; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.88
+  board look f2: the bishop stands 1.5 mm from where it was expected (blob 28978 px, parallax 16.9 px)
+board look: f2 [-0.02183447  0.48649152] {'blobs': 7, 'area_exp_px': 24395, 'parallax_px': 16.9, 'offset_mm': 1.5, 'blob_px': 28978, 'score': -9.1, 'xy_mm': [-21.8, 486.5]}
+  go home: OK; 114 ticks = 2.3 s planned, 0 grasp checkpoint(s), planned in 4.1 s
+  clearance: closest approach to a neighbour 27.10 mm in the move (per kind: move 27.1; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.18
+done; torque stays ON (the arm holds its rest pose)
+exit 0
