@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess import geometry as G  # noqa: E402
 from ik_chess.geometry import PIECE_SETS, PieceSetDoesNotFit, check_piece_fit, layout_for, piece_footprint, set_piece_scale  # noqa: E402
 
-CALIB = Path(__file__).resolve().parents[2] / "calib" / "piece_profiles.json"
+CALIB = Path(__file__).resolve().parents[2] / "calib" / "piece_profiles_team.json"
 SQUARES = (0.032, 0.040, 0.050, 0.057)
 SETS = ("kripner", "slim", "chunky", "tallking", "polyhaven_staunton", "fide_c02", "dgt_plastic_95", "uscf_regulation", "wood_classic_409")
 

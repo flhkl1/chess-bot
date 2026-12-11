@@ -21,7 +21,7 @@ AFTER_E4 = chess.Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0
 
 
 def _e7e5(mu, plain_plan=True):
-    cfg = Config(arm="long", setup={"piece_profiles": "piece_profiles.json", "jaw_mu": mu})
+    cfg = Config(arm="long", setup={"piece_profiles": "piece_profiles_team.json", "jaw_mu": mu})
     s = Session(cfg, BM, DRY, driver=None, out=lambda *a: None, sleep=lambda x: None, estop=EStop(use_keyboard=False, use_signal=False))
     assert s.twin.w.m.opt.noslip_iterations == 5
     if plain_plan:             # the clearance search (#232/#250) may pick another heading, tilt or jaw opening: this test pins the plain plan
