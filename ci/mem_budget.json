@@ -782,5 +782,9 @@
  "ik_chess/real/tests/test_real_configs_load.py": {
   "mem": "300M",
   "est": "1m"
+ },
+ "ik_chess/real/tests/test_real_arm_defaults.py": {
+  "mem": "200M",
+  "est": "1m"
  }
 }

@@ -89,6 +89,7 @@ jobs:
             /tests/
             /calib/
             /night_1208/run_logs/configs/
+            /scripts/long_arm/
             /ci/
             /tools/
             /conftest.py
