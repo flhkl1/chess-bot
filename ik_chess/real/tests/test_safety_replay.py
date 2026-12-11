@@ -628,6 +628,7 @@ def _session(mode, move_timeout_s, plan_s, dt=0.05):
     me = object.__new__(S.Session)
     me.cfg, me.mode, me.scale, me.rig, me.rec, me.view, me.driver = Config(move_timeout_s=move_timeout_s), mode, 1.0, {}, None, None, None
     me.out, me.estop, me._sim_q, me._move_deadline = (lambda s: None), EStop(use_keyboard=False, use_signal=False), np.zeros(6), None
+    me.views, me.cam_models = {}, {}                  # the move check's fixed cameras (Session.__init__): none in a dry run
     seg = lambda: Plan(name="seg", traj=np.zeros((int(round(plan_s / dt)), 6)), dt=dt)
     me.twin = SimpleNamespace(plan_move=lambda board, mv, q0, offsets: seg())
     me.plan_to_rest = lambda board=None: None

@@ -1012,7 +1012,7 @@ def timed_post(r, *args, **kw):
         return {}
 
 
-def attempt_pre(tw, board, mv, q_start, offsets=None, clock=True):
+def attempt_pre(tw, board, mv, q_start, offsets=None):
     a = {"uci": mv.uci()}
     try:
         a["clear_search"] = bool(tw.mo.clear_search)
