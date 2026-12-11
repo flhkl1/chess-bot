@@ -1,0 +1,80 @@
+{
+ "title": "live game against Stockfish (Elo 1500)",
+ "fen": "rnbqkbnr/ppp2ppp/4p3/3pP3/8/3P4/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "e4",
+   "uci": "e2e4",
+   "by": "human"
+  },
+  {
+   "ply": 1,
+   "san": "e6",
+   "uci": "e7e6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "e7",
+     "to": "e6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 59.7,
+     "jaw_deg": -2.95,
+     "seen_err_mm": [
+      -1.63,
+      0.05
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 75.4,
+   "read": []
+  },
+  {
+   "ply": 2,
+   "san": "d3",
+   "uci": "d2d3",
+   "by": "human"
+  },
+  {
+   "ply": 3,
+   "san": "d5",
+   "uci": "d7d5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "d7",
+     "to": "d5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 65.4,
+     "jaw_deg": -2.95,
+     "seen_err_mm": [
+      -4.73,
+      0.38
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 81.3,
+   "read": [
+    "e4: no piece seen (expected white)",
+    "e5: a white piece seen (expected empty)"
+   ]
+  },
+  {
+   "ply": 4,
+   "san": "e5",
+   "uci": "e4e5",
+   "by": "human"
+  }
+ ],
+ "taken": []
+}

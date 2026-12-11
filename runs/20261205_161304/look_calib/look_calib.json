@@ -1,0 +1,278 @@
+{
+ "square": "d4",
+ "date": "2026-12-05 16:15",
+ "held_by_grasp_check": true,
+ "held_mm": [
+  25.82,
+  421.27
+ ],
+ "jaw_dir": [
+  -0.1029,
+  -0.9947
+ ],
+ "looks": [
+  {
+   "tag": "placed",
+   "cam_z_mm": 65.2,
+   "found": true,
+   "info": {
+    "n": 1,
+    "ms": 191.5,
+    "z_mm": 18.6,
+    "dets": [
+     [
+      "k",
+      0.39,
+      20.8
+     ]
+    ],
+    "letter": "k",
+    "conf": 0.39,
+    "shift_mm": [
+     16.9,
+     12.1
+    ],
+    "d_mm": 20.8,
+    "base_px": [
+     781.2,
+     485.4
+    ],
+    "top_px": [
+     826.7,
+     680.5
+    ],
+    "matched": "colour",
+    "stand_miss_mm": 0.0,
+    "stand_h_mm": 25.3
+   },
+   "q": [
+    0.0675,
+    0.3535,
+    0.23,
+    0.9997,
+    0.0093,
+    0.1631
+   ],
+   "bias_mm": [
+    16.87,
+    12.12
+   ],
+   "along_mm": -13.85,
+   "across_mm": 15.48
+  },
+  {
+   "tag": "grasp",
+   "cam_z_mm": 66.3,
+   "found": true,
+   "info": {
+    "n": 1,
+    "ms": 187.3,
+    "z_mm": 18.6,
+    "dets": [
+     [
+      "b",
+      0.76,
+      15.0
+     ]
+    ],
+    "letter": "b",
+    "conf": 0.76,
+    "shift_mm": [
+     11.5,
+     -9.6
+    ],
+    "d_mm": 15.0,
+    "base_px": [
+     683.7,
+     470.3
+    ],
+    "top_px": [
+     688.0,
+     658.7
+    ],
+    "matched": "colour",
+    "stand_miss_mm": 0.1,
+    "stand_h_mm": 25.6
+   },
+   "q": [
+    0.0675,
+    0.3321,
+    0.2561,
+    1.0028,
+    0.0109,
+    0.1487
+   ],
+   "bias_mm": [
+    11.53,
+    -9.59
+   ],
+   "along_mm": 8.32,
+   "across_mm": 12.48
+  },
+  {
+   "tag": "up11",
+   "cam_z_mm": 65.4,
+   "found": true,
+   "info": {
+    "n": 1,
+    "ms": 197.5,
+    "z_mm": 18.6,
+    "dets": [
+     [
+      "b",
+      0.79,
+      14.9
+     ]
+    ],
+    "letter": "b",
+    "conf": 0.79,
+    "shift_mm": [
+     11.1,
+     -10.0
+    ],
+    "d_mm": 14.9,
+    "base_px": [
+     683.2,
+     473.2
+    ],
+    "top_px": [
+     689.5,
+     658.3
+    ],
+    "matched": "colour",
+    "stand_miss_mm": 0.4,
+    "stand_h_mm": 24.8
+   },
+   "q": [
+    0.0675,
+    0.3336,
+    0.2576,
+    1.0012,
+    0.0109,
+    0.1487
+   ],
+   "bias_mm": [
+    11.1,
+    -9.98
+   ],
+   "along_mm": 8.75,
+   "across_mm": 12.09
+  },
+  {
+   "tag": "up22",
+   "cam_z_mm": 66.5,
+   "found": true,
+   "info": {
+    "n": 1,
+    "ms": 194.6,
+    "z_mm": 18.6,
+    "dets": [
+     [
+      "b",
+      0.71,
+      15.1
+     ]
+    ],
+    "letter": "b",
+    "conf": 0.71,
+    "shift_mm": [
+     12.3,
+     -8.7
+    ],
+    "d_mm": 15.1,
+    "base_px": [
+     690.6,
+     472.3
+    ],
+    "top_px": [
+     686.7,
+     664.5
+    ],
+    "matched": "colour",
+    "stand_miss_mm": 1.3,
+    "stand_h_mm": 26.1
+   },
+   "q": [
+    0.0675,
+    0.3305,
+    0.2576,
+    1.0012,
+    0.0109,
+    0.1487
+   ],
+   "bias_mm": [
+    12.34,
+    -8.7
+   ],
+   "along_mm": 7.35,
+   "across_mm": 13.19
+  },
+  {
+   "tag": "hover",
+   "cam_z_mm": 110.5,
+   "found": true,
+   "info": {
+    "n": 4,
+    "ms": 195.1,
+    "z_mm": 18.6,
+    "dets": [
+     [
+      "b",
+      0.68,
+      14.0
+     ],
+     [
+      "p",
+      0.43,
+      131.5
+     ],
+     [
+      "p",
+      0.58,
+      192.9
+     ],
+     [
+      "b",
+      0.75,
+      295.9
+     ]
+    ],
+    "letter": "b",
+    "conf": 0.68,
+    "shift_mm": [
+     11.7,
+     -7.5
+    ],
+    "d_mm": 14.0,
+    "base_px": [
+     702.7,
+     316.0
+    ],
+    "top_px": [
+     697.8,
+     396.5
+    ],
+    "matched": "colour",
+    "stand_miss_mm": 1.8,
+    "stand_h_mm": 27.1
+   },
+   "q": [
+    0.0675,
+    0.2538,
+    0.1886,
+    1.1669,
+    0.0109,
+    0.1487
+   ],
+   "bias_mm": [
+    11.75,
+    -7.54
+   ],
+   "along_mm": 6.26,
+   "across_mm": 12.48
+  }
+ ],
+ "hover_along_mm": 6.26,
+ "hover_across_mm": 12.48,
+ "how": "scripts/long_arm/look_calib.py: pawn set between the open jaws, closed and opened (pressed to the fixed pad), looks on the way up"
+}

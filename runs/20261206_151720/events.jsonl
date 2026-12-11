@@ -1,0 +1,5 @@
+{"t": 8.361, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 22.5}
+{"t": 8.627, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 11.52, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 12.344, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 0.422, "thr": 127.5}
+{"t": 5617.393, "event": "eyes_read", "harder": true, "pieces": 5, "seconds": 0.738, "thr": 127.5}

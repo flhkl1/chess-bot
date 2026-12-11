@@ -1,0 +1,16 @@
+[Unit]
+Description=Chess robot observe publisher (the panel's Observe tab: observe.py, read-only on the robot)
+
+[Service]
+ExecStart=%h/Desktop/chess/remote-panel/.venv/bin/python %h/Desktop/chess/remote-panel/observe.py run
+Environment=GRPC_VERBOSITY=ERROR PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 OPENCV_FOR_THREADS_NUM=1
+# it only watches: low priority, a CPU cap, so a live run's perception (on the CPU) never waits for it
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=20%
+MemoryMax=400M
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -51,9 +51,12 @@ def record_episode(leader, follower, mapper, dataset, make_frame, task, fps, sec
     """One episode. Per frame: observation -> leader action -> mapper (offset + clips) -> follower.send_action -> dataset.add_frame with the SENT command as `action`.
     make_frame(obs, action, task) -> the dataset frame dict. Returns the episode meta; the caller saves the episode."""
     log = log or T.ClipLog(None, echo)
-    events, counts, n, t0 = [], {}, 0, clock()
+    events, counts, n, t0, next_note = [], {}, 0, clock(), 15.0
     while clock() - t0 < seconds:
         t = clock() - t0
+        if t >= next_note:                      # a heartbeat, so a quiet recording does not look stuck
+            echo(f"  recording: {seconds - t:.0f} s left in this episode")
+            next_note += 15.0
         obs = follower.get_observation()
         cmd, ev = mapper.map(leader.get_action(), t)
         if n == 0 and check_start:
@@ -86,7 +89,7 @@ def run_session(leader, follower, mapper, dataset, make_frame, task, num_episode
     """num_episodes episodes of `task`: record, save, write the clip metadata, reset. Ctrl-C discards the episode in progress and stops."""
     saved = []
     for i in range(num_episodes):
-        echo(f"[episode {i + 1}/{num_episodes}] recording: {task}")
+        echo(f"[episode {i + 1}/{num_episodes}] RECORDING NOW for {episode_time_s:g} s: {task}")
         idx = dataset.num_episodes
         try:
             info = record_episode(leader, follower, mapper, dataset, make_frame, task, fps, episode_time_s, log, echo, **kw)
@@ -170,6 +173,8 @@ def main(argv=None):
 
         make_frame = lerobot_make_frame(dataset)
         header = dict(follower_id=a.follower_id, leader_id=a.leader_id, note="action = the corrected command sent to the long follower (teleop_long offset + clips), not the raw leader reading")
+        if a.ramp_start_s > 0:
+            T.ramp_to_leader(leader, follower, mapper, a.ramp_start_s, a.fps)
         run_session(leader, follower, mapper, dataset, make_frame, a.task, a.num_episodes, a.fps, a.episode_time_s, a.reset_time_s, log, root, header)
     finally:
         try:

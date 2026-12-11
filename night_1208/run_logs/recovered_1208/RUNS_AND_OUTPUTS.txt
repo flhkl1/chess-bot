@@ -1,0 +1,80 @@
+$ S=/tmp/claude-1000/-home-jack-Desktop-chess/f7a97b5f-b4d2-4053-91ab-b5528837ff2a/scratchpad && sed -i 's/jog = tw.plan_tcp_jog(q, p, tilt=0.0, yaw=yaw0 + dy)/jog = tw.plan_tcp_jog(q, p, tilt=0.0, yaw=yaw0 + np.radians(dy))   # yaw in RADIANS (tilt_yaw_deg returns the heading in rad)/; s/print(f"{sq}
+50:                jog = tw.plan_tcp_jog(q, p, tilt=0.0, yaw=yaw0 + np.radians(dy))   # yaw in RADIANS (tilt_yaw_deg returns the heading in rad)
+52:                    print(f"{sq}: heading {np.degrees(yaw0) + dy:.0f} not reachable ({getattr(jog, 'why', '')[:80]})"); continue
+55:            rec = {"square": sq, "heading_deg": round(float(np.degrees(tw.kin.tilt_yaw_deg(q[:5])[1])), 1), "dyaw": dy}
+66:            print(f"{sq}: look at heading {rec['heading_deg']:.0f} deg (turn {dy:+.0f})", flush=True)
+d5: look at heading -120 deg (turn +0)
+d5: look at heading -30 deg (turn +90)
+d5: look at heading 150 deg (turn -90)
+e5: look at heading 180 deg (turn +0)
+e5: look at heading -90 deg (turn +90)
+e5: heading 90 not reachable (target not reachable)
+e5: look at heading -0 deg (turn +180)
+d4: look at heading -0 deg (turn +0)
+d4: heading 90 not reachable (target not reachable)
+d4: look at heading -90 deg (turn -90)
+d4: look at heading 180 deg (turn +180)
+e4: look at heading -180 deg (turn +0)
+e4: look at heading -90 deg (turn +90)
+e4: heading -270 not reachable (target not reachable)
+e4: look at heading 0 deg (turn +180)
+c6: look at heading -0 deg (turn +0)
+c6: heading 90 not reachable (target not reachable)
+c6: look at heading -90 deg (turn -90)
+c6: look at heading 180 deg (turn +180)
+f6: look at heading -180 deg (turn +0)
+f6: look at heading -90 deg (turn +90)
+f6: heading -270 not reachable (target not reachable)
+f6: look at heading 0 deg (turn +180)
+18 looks -> /tmp/claude-1000/-home-jack-Desktop-chess/f7a97b5f-b4d2-4053-91ab-b5528837ff2a/scratchpad/mount_dry
+
+$ S=/tmp/claude-1000/-home-jack-Desktop-chess/f7a97b5f-b4d2-4053-91ab-b5528837ff2a/scratchpad && sed -i 's/for dy in (0.0, 90.0, -90.0, 180.0):/for dy in (0.0, 90.0, -90.0):          # no 180: the wrist camera cable/' $S/mount_looks.py && grep -n "for dy in" $S/mount_looks.py
+46:        for dy in (0.0, 90.0, -90.0):          # no 180: the wrist camera cable
+
+$ cd /home/jack/Desktop/chess/chess-bot-long-arm && S=/tmp/claude-1000/-home-jack-Desktop-chess/f7a97b5f-b4d2-4053-91ab-b5528837ff2a/scratchpad && [ ! -e ESTOP ] && (exec 9>"$XDG_RUNTIME_DIR/ik_long_arm.lock"; flock -n 9 || { echo "arm lock held"; exit 3; }; HF_LEROBOT_CALIBRATION=$PWD/calib/lerobot V
+recording to runs/20261207_022429
+d5: look at heading -120 deg (turn +0)
+d5: look at heading -31 deg (turn +90)
+d5: look at heading 151 deg (turn -90)
+e5: look at heading 180 deg (turn +0)
+e5: look at heading -91 deg (turn +90)
+e5: heading 90 not reachable (target not reachable)
+d4: look at heading -120 deg (turn +0)
+d4: look at heading -31 deg (turn +90)
+d4: look at heading 152 deg (turn -90)
+e4: look at heading 180 deg (turn +0)
+e4: look at heading -91 deg (turn +90)
+e4: heading 90 not reachable (target not reachable)
+c6: look at heading -120 deg (turn +0)
+c6: look at heading -31 deg (turn +90)
+c6: look at heading 151 deg (turn -90)
+Traceback (most recent call last):
+    self.abort(f"stall: the arm is {hp_mm:.0f} mm off its expected pose beyond the slow droop (limit {lim_mm:.0f} mm{' near a piece' if near else ''}): a joint is not fol
+    raise SafetyAbort(why)
+real.safety.SafetyAbort: stall: the arm is 41 mm off its expected pose beyond the slow droop (limit 40 mm): a joint is not following (blocked, protection, overload)
+
+$ cd /home/jack/Desktop/chess/chess-bot-long-arm && S=/tmp/claude-1000/-home-jack-Desktop-chess/f7a97b5f-b4d2-4053-91ab-b5528837ff2a/scratchpad && MUJOCO_GL=egl PYTHONPATH=.yolo_pkgs timeout 400 /home/jack/Desktop/chess/chess-bot-ik-real/.venv/bin/python $S/mount_fit.py runs/20261207_022429 2>&1 | gre
+Exit code 2
+d5   +0 (heading -120): pose from ?, rms 1.84 px; camera vision - FK (board frame) [12.8, -11.7, 2.9] mm
+d5  +90 (heading -31): pose from ?, rms 1.54 px; camera vision - FK (board frame) [6.4, -3.4, 6.9] mm
+d5  -90 (heading 151): pose from ?, rms 1.66 px; camera vision - FK (board frame) [4.1, -17.8, 0.9] mm
+e5   +0 (heading 180): pose from ?, rms 0.89 px; camera vision - FK (board frame) [6.5, -18.5, -1.5] mm
+e5  +90 (heading -91): pose from ?, rms 1.52 px; camera vision - FK (board frame) [9.7, -8.2, 5.0] mm
+d4   +0 (heading -120): pose from ?, rms 1.86 px; camera vision - FK (board frame) [13.5, -15.6, 1.0] mm
+d4  +90 (heading -31): pose from ?, rms 1.70 px; camera vision - FK (board frame) [7.6, -6.6, 6.4] mm
+d4  -90 (heading 152): pose from ?, rms 1.64 px; camera vision - FK (board frame) [5.0, -19.8, -1.1] mm
+e4   +0 (heading 180): pose from ?, rms 1.49 px; camera vision - FK (board frame) [9.0, -22.6, -1.7] mm
+e4  +90 (heading -91): pose from track_fallback, rms 1.48 px; camera vision - FK (board frame) [11.4, -12.0, 4.1] mm
+c6   +0 (heading -120): pose from ?, rms 1.36 px; camera vision - FK (board frame) [11.6, -10.1, 4.0] mm
+c6  +90 (heading -31): pose from ?, rms 1.14 px; camera vision - FK (board frame) [6.8, -2.0, 7.2] mm
+c6  -90 (heading 151): pose from ?, rms 1.57 px; camera vision - FK (board frame) [4.7, -16.0, 2.5] mm
+
+mount change: translation [1.1, 11.9, 3.0] mm (gripper frame), rotation 3.64 deg, from 13 looks
+per-look spread of the mount estimate: position [6.1, 13.9, 12.7, 10.4, 8.1, 10.1, 17.0, 14.7, 14.9, 11.4, 4.2, 12.7, 12.1] mm (rms 11.9), rotation [2.21, 4.42, 4.87, 3.84, 3.03, 2.43, 4.55, 4.96, 3.69, 2.87, 2.33, 4.8, 4.56] deg
+
+$ S=/tmp/claude-1000/-home-jack-Desktop-chess/f7a97b5f-b4d2-4053-91ab-b5528837ff2a/scratchpad; ls -la $S/board_fit.py $S/mount_fit.py $S/sag_refit.py 2>&1 | awk '{print $5, $6, $7, $8, $9}'; head -15 $S/mount_fit.py 2>/dev/null; head -12 $S/board_fit.py 2>/dev/null
+Exit code 1
+No such file or directory
+No such file or directory
+No such file or directory
+

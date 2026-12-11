@@ -1,0 +1,49 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261204_142127
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+replay PCAChamp1993#1: Kasparov, Gary - Short, Nigel D 1-0 (78 plies), from ply 3
+=== ply 3 (2... Nc6) b8c6
+  OVER THE CAP: no fast plan (no fast plan for b8 -> c6: pick -105/t+0: IK at the grasp; pick -105/t+8: IK at the grasp; pick -105/t-8/14mm: -8.9 mm at the grasp (r0_gripper / b_P_4); pick -105/t-8/11mm: -8.9 mm at the grasp (r0_g): the slow planner moves it
+robot move Nc6 (b8c6) mode=full speed x1
+  the arm is 181 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 159 ticks = 3.2 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 18.44 mm in the move (per kind: move 18.4; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.22
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.6 s
+  clearance: closest approach to a neighbour 18.44 mm in the move (per kind: move 18.4; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.21
+Corrupt JPEG data: premature end of data segment
+  move b8c6: OK; 445 ticks = 8.9 s planned, 1 grasp checkpoint(s), planned in 29.1 s
+  clearance: closest approach to a neighbour 5.24 mm in the carry (per kind: approach 6.5, carry 5.2, retreat 26.4; target 5 mm)
+  clearance search grasp b_N_1: default 1.86 mm -> 4.74 mm with 'headings on a 5 deg offset grid' (tried: every approach tilt 1.96; headings on a 5 deg offset grid 4.74; jaws 6 mm wider than the piece 1.98; jaws 4 mm wider than the piece -9999.99; jaws 4 mm + 5 deg grid -9999.42; headings on a 2.5 deg offset grid 2.94)
+  clearance search place b_N_1: default 3.22 mm -> 10.35 mm with 'every approach tilt' (tried: every approach tilt 10.35)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 3.51 mm, plain 1.18 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.22
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 7.346850536439728,
+                   'safe goal_pos': 7.158827539195637}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 7.346850536439728,
+                   'safe goal_pos': 7.158827539195637}}
+  grasp: jaw -2.6 deg, planned squeeze -1.9 deg -> CLOSED ON NOTHING
+  missed the piece on b8: opening, lifting, feeling at (5, 0) mm next
+  opening the jaw in place (-2.6 -> 12 deg) before moving on
+  the arm is 141 deg from its rest (an earlier run stopped there): going home first
+  no direct path home from here: lifting 50 mm straight up first
+  jog: OK; 133 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 0.87 mm in the move (per kind: approach 2.2, carry 3.3, retreat 1.2, move 0.9; target 5 mm)
+  WARNING clearance 0.87 mm < 5 mm in the move: planned anyway (log only); the arm's tracking error is millimetres
+  the arm is 159 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 171 ticks = 3.4 s planned, 0 grasp checkpoint(s), planned in 4.7 s
+  clearance: closest approach to a neighbour 0.87 mm in the move (per kind: approach 2.2, carry 3.3, retreat 1.2, move 0.9; target 5 mm)
+  WARNING clearance 0.87 mm < 5 mm in the move: planned anyway (log only); the arm's tracking error is millimetres
+ABORTED: E-STOP  (the arm was told to hold its present pose; torque is still ON)
+exit 1

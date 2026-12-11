@@ -1,0 +1,8 @@
+  grasp heights (mm; source): king 45.3 (team override grasp_h_frac 0.62 x h, steep contact!, profile band says 55.0), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), 
+d7: centre [26.8, 362.0] mm -> grasp target [30.8, 361.6] mm
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  move d7e8: OK; 472 ticks = 9.4 s planned, 1 grasp checkpoint(s), planned in 10.5 s
+  grasp: jaw -4.9 deg, planned squeeze -4.4 deg -> CLOSED ON NOTHING
+    self.abort(f"{label}: the jaw closed on nothing (miss). Re-seat the piece and retry.")
+    raise SafetyAbort(why)
+real.safety.SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.

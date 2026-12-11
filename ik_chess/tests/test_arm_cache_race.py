@@ -31,3 +31,19 @@ def test_the_generated_model_is_built_once_and_reused(tmp_path):
     second = subprocess.run([sys.executable, "-c", code], env=_env(tmp_path), capture_output=True, text=True, timeout=300)
     assert first.returncode == 0 and second.returncode == 0, (first.stderr + second.stderr)[-1500:]
     assert first.stdout.splitlines()[-1] == second.stdout.splitlines()[-1], "the second call rewrote the generated model files"
+
+
+def test_a_stale_cache_directory_without_the_base_model_is_completed(tmp_path):
+    """PR #610 (2026-12-11): a /tmp cleaner had removed the base .xml / .urdf of a cached model and kept its recently read *_pla.xml. arm_xml() regenerated, the
+    publishing rename failed (the directory was not empty), the fresh build was discarded, and every later build failed with IndexError until /tmp was cleared."""
+    first = subprocess.run([sys.executable, "-c", CODE], env=_env(tmp_path), capture_output=True, text=True, timeout=300)
+    assert first.returncode == 0, first.stderr[-1500:]
+    (d,) = [d for d in (tmp_path / "ik_chess_meshes").iterdir() if d.name.startswith("arm_ext_")]
+    for f in d.iterdir():
+        if "_pla" not in f.name:
+            f.unlink() if f.is_file() else None
+    assert [f.name for f in d.glob("*.xml")] and all("_pla" in f.name for f in d.glob("*.xml"))
+    again = subprocess.run([sys.executable, "-c", CODE], env=_env(tmp_path), capture_output=True, text=True, timeout=300)
+    assert again.returncode == 0 and again.stdout.strip().splitlines()[-1].startswith("OK"), again.stderr[-1500:]
+    assert [f for f in d.glob("*.xml") if "_pla" not in f.name], "the base model was not restored"
+

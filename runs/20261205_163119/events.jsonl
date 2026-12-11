@@ -1,0 +1,43 @@
+{"t": 8.251, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.271, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 11.076, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 11.879, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 0.389, "thr": 127.5}
+{"t": 11.94, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 12.442, "event": "fast_plan", "uci": "c5b5", "ok": true, "plan_s": 0.562, "planned_motion_s": 5.3, "offsets": 1}
+{"t": 12.504, "event": "plan", "name": "fast transit", "ok": true, "ticks": 34, "why": ""}
+{"t": 13.77, "event": "wrist_aim", "uci": "c5b5", "square": "c5", "found": false, "n": 5, "ms": 170.5, "z_mm": 18.6, "dets": [["q", 0.43, 7.4], ["k", 0.33, 7.5], ["p", 0.74, 112.4], ["p", 0.75, 169.6], ["b", 0.57, 260.9]], "letter": "q", "conf": 0.43, "shift_mm": [1.6, 7.3], "d_mm": 7.4, "base_px": [711.8, 298.0], "top_px": [713.6, 363.4], "matched": "colour", "stand_miss_mm": 1.7, "stand_h_mm": 26.7, "why": "read q 0.43 where a p should stand: not trusted"}
+{"t": 13.863, "event": "plan", "name": "fast c5b5", "ok": true, "ticks": 233, "why": ""}
+{"t": 14.785, "event": "grip_close", "verdict": "false_contact", "stall": 0.1605, "cmd": 0.1163, "lead": 0.0442, "t_close": 2.23}
+{"t": 20.764, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 0.407, "thr": 127.5}
+{"t": 20.764, "event": "tour_place", "square": "b5", "landed_on": "b5", "err_mm": [1.28, -11.04], "plan_s": 0.56, "motion_s": 7.91}
+{"t": 20.833, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 21.322, "event": "fast_plan", "uci": "b5a5", "ok": true, "plan_s": 0.558, "planned_motion_s": 5.3, "offsets": 0}
+{"t": 21.322, "event": "plan", "name": "fast b5a5", "ok": true, "ticks": 265, "why": ""}
+{"t": 23.057, "event": "grip_close", "verdict": "false_contact", "stall": 0.1631, "cmd": 0.1308, "lead": 0.0323, "t_close": 1.89}
+{"t": 30.158, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 0.481, "thr": 127.5}
+{"t": 30.158, "event": "tour_place", "square": "a5", "landed_on": "a5", "err_mm": [-1.43, -10.64], "plan_s": 0.56, "motion_s": 8.36}
+{"t": 30.24, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 30.722, "event": "fast_plan", "uci": "a5a4", "ok": true, "plan_s": 0.564, "planned_motion_s": 5.7, "offsets": 0}
+{"t": 30.722, "event": "plan", "name": "fast a5a4", "ok": true, "ticks": 285, "why": ""}
+{"t": 32.443, "event": "grip_close", "verdict": "false_contact", "stall": 0.1644, "cmd": 0.1272, "lead": 0.0372, "t_close": 1.86}
+{"t": 40.089, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 0.436, "thr": 127.5}
+{"t": 40.09, "event": "tour_place", "square": "a4", "landed_on": "a4", "err_mm": [-0.15, -8.93], "plan_s": 0.56, "motion_s": 8.93}
+{"t": 40.148, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 40.646, "event": "fast_plan", "uci": "a4b4", "ok": true, "plan_s": 0.557, "planned_motion_s": 5.52, "offsets": 0}
+{"t": 40.646, "event": "plan", "name": "fast a4b4", "ok": true, "ticks": 276, "why": ""}
+{"t": 42.475, "event": "grip_close", "verdict": "false_contact", "stall": 0.1644, "cmd": 0.1236, "lead": 0.0409, "t_close": 1.98}
+{"t": 48.533, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 0.408, "thr": 127.5}
+{"t": 48.533, "event": "tour_place", "square": "b4", "landed_on": "b4", "err_mm": [0.65, -9.94], "plan_s": 0.56, "motion_s": 7.48}
+{"t": 48.596, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 49.09, "event": "fast_plan", "uci": "b4c4", "ok": true, "plan_s": 0.557, "planned_motion_s": 4.98, "offsets": 0}
+{"t": 49.091, "event": "plan", "name": "fast b4c4", "ok": true, "ticks": 249, "why": ""}
+{"t": 50.644, "event": "grip_close", "verdict": "false_contact", "stall": 0.1618, "cmd": 0.1163, "lead": 0.0455, "t_close": 1.68}
+{"t": 52.226, "event": "abort", "why": "grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 52.359, "event": "plan", "name": "fast escape", "ok": true, "ticks": 66, "why": ""}
+{"t": 54.319, "event": "eyes_read", "harder": false, "pieces": 0, "seconds": 0.394, "thr": 127.5}
+{"t": 54.379, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 54.86, "event": "fast_plan", "uci": "b4c4", "ok": true, "plan_s": 0.541, "planned_motion_s": 4.98, "offsets": 0}
+{"t": 54.86, "event": "plan", "name": "fast b4c4", "ok": true, "ticks": 249, "why": ""}
+{"t": 56.416, "event": "grip_close", "verdict": "false_contact", "stall": 0.1618, "cmd": 0.1163, "lead": 0.0455, "t_close": 3.12}
+{"t": 58.008, "event": "abort", "why": "grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 58.251, "event": "plan", "name": "fast escape", "ok": true, "ticks": 66, "why": ""}

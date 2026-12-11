@@ -1,0 +1,70 @@
+{
+ "fen0": "rnbqkb1r/ppp1pppp/5n2/8/2pPP3/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1",
+ "fen": "rnbqkb1r/ppp1pppp/8/8/2pPP1n1/5N2/PP1P1PPP/RN1Q1B1R b - - 1 4",
+ "rows": [
+  {
+   "move": "e7e5",
+   "piece": "p",
+   "try_": 1,
+   "capture": false,
+   "result": "done",
+   "verified": false,
+   "note": "MISMATCH: unexpected changes [], expected-but-unchanged ['e7']; wrist camera: {'e7': True} -> does not confirm ['e7'] (expected occupied: {'e7': False})",
+   "seconds": 91.1,
+   "read_after": []
+  },
+  {
+   "move": "e5e7",
+   "piece": "p",
+   "try_": 1,
+   "capture": false,
+   "result": "done",
+   "verified": true,
+   "note": "cameras (overhead, diagonal): board matches",
+   "seconds": 97.6
+  },
+  {
+   "move": "f6g4",
+   "piece": "n",
+   "try_": 1,
+   "capture": false,
+   "result": "done",
+   "verified": true,
+   "note": "cameras (overhead, diagonal): board matches",
+   "seconds": 73.9
+  },
+  {
+   "move": "g4f6",
+   "piece": "n",
+   "try_": 1,
+   "capture": false,
+   "seconds": 50.7,
+   "why": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+   "parked": true,
+   "read_before": [],
+   "read_after": [
+    "f6: no piece seen (expected black)",
+    "g4: a black piece seen (expected empty)"
+   ],
+   "result": "missed, board unchanged: retry"
+  },
+  {
+   "move": "g4f6",
+   "piece": "n",
+   "try_": 2,
+   "capture": false,
+   "seconds": 50.0,
+   "why": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+   "parked": true,
+   "read_before": [
+    "f4: a black piece seen (expected empty)",
+    "g4: no piece seen (expected black)"
+   ],
+   "read_after": [
+    "f4: a black piece seen (expected empty)",
+    "f6: no piece seen (expected black)"
+   ],
+   "result": "aborted, board reads neither before nor after"
+  }
+ ]
+}

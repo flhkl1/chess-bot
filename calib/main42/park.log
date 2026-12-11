@@ -1,0 +1,22 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: hover   speed x0.25
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261205_222541
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+  the arm is 169 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 119 ticks = 2.4 s planned, 0 grasp checkpoint(s), planned in 4.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  hover e4: OK; 71 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  go home: OK; 123 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 4.2 s
+  clearance: closest approach to a neighbour 17.14 mm in the move (per kind: move 17.1; target 5 mm)
+done; torque stays ON (the arm holds its rest pose)
+EXIT 0

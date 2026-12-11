@@ -1,0 +1,80 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+  servo gains shoulder_lift: P 32 D 64 (wanted 32 / 64)
+  servo gains elbow_flex: P 32 D 64 (wanted 32 / 64)
+  servo gains wrist_flex: P 32 D 64 (wanted 32 / 64)
+recording to runs/20261208_234542
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 5.0 s
+live game against Stockfish (Elo 1500), 0 plies; from ply 0: rnq4r/pb2kppp/1p2p3/2p1P3/1bBP4/2N2N2/PP3PPP/R2QK2R w KQ - 0 11
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+ENGINE: Stockfish 16 at Elo 1500, 1 s a move. The person plays White on the board; the overhead camera reads the moves, nobody types. Stop: touch /home/jack/Desktop/chess/run_logs/STOP_GAME
+SAY: Let's play. You are white. Your move.
+YOUR MOVE (White, move 11): watching the board
+PLY 0 O-O: yours, seen on the board after 4 s
+SAY: You played castles.
+ENGINE plays cxd4 (c5d4)
+SAY: pawn c takes d4
+  the arm is 18 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 34 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 2.4 s
+  clearance: closest approach to a neighbour 35.91 mm in the move (per kind: move 35.9; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.93
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.7 s
+  clearance: closest approach to a neighbour 35.91 mm in the move (per kind: move 35.9; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover d4: OK; 64 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 1.6 s
+  clearance: closest approach to a neighbour 35.91 mm in the move (per kind: move 35.9; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.48
+  jog: OK; 24 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 35.91 mm in the move (per kind: move 35.9; target 5 mm)
+  among neighbours: tilt +0 deg, +0 deg from the hover's heading, jaw open 18.0 deg: keeps 10.2 mm (15 orientations reach)
+  jog: OK; 69 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 35.91 mm in the move (per kind: move 35.9; target 5 mm)
+  jog: OK; 37 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 35.91 mm in the move (per kind: move 35.9; target 5 mm)
+pick: piece at [-19.5, -23.7] mm, v in the jaw +2.2 mm
+jaw closed: commanded -7.0 deg, reads -3.1 deg; the arm joints moved 0.00 deg while it closed
+jaw eased to -5.1 deg (2 deg past the piece), reads -2.8 deg
+  jog: OK; 88 ticks = 1.8 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 35.91 mm in the move (per kind: move 35.9; target 5 mm)
+grasp check: held: the jaw stopped 2.7 deg above its command
+  jog: OK; 34 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 35.91 mm in the move (per kind: move 35.9; target 5 mm)
+  carry at 112 mm: lowest over the board 126 mm (the held piece needs 101)
+  hover table: OK; 65 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 1.7 s
+  clearance: closest approach to a neighbour 35.91 mm in the move (per kind: move 35.9; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.42
+Traceback (most recent call last):
+  File "/home/jack/Desktop/chess/run_logs/cl_src_live/closed_loop/run_real.py", line 699, in hop
+    hover_checked(R, board2, "table", drop["xy"], z_c, z_g + z_tall + 0.004)
+  File "/home/jack/Desktop/chess/run_logs/cl_src_live/closed_loop/run_real.py", line 527, in hover_checked
+    ses.execute(plan, floor=L.top_max + min(z, king_clear + 0.015) - 0.015, lock=q[5])
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 145, in execute
+    return self.replayer.run(plan)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/replay.py", line 81, in run
+    raise SafetyAbort("trajectory rejected, nothing was moved: " + "; ".join(bad))
+real.safety.SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 119 mm below the floor 120 mm at tick 8
+4 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/stockfish17
+PLY 1 cxd4: try 1 stopped (SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 119 mm below the floor 120 mm at tick 8); home, then again
+SAY: I stopped. Trying pawn c takes d4 again.
+  go home: OK; 88 ticks = 1.8 s planned, 0 grasp checkpoint(s), planned in 4.7 s
+  clearance: closest approach to a neighbour 35.91 mm in the move (per kind: move 35.9; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+PLY 1 cxd4: FAILED: SafetyAbort: E-STOP
+SAY: Something went wrong. If my gripper holds a piece, please take it out.
+  go home: OK; 69 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 1.8 s
+  clearance: closest approach to a neighbour 35.91 mm in the move (per kind: move 35.9; target 5 mm)
+  the arm did not go home (SafetyAbort: E-STOP)
+PAUSE (--engine, no keyboard): make cxd4 (c5d4) by hand
+SAY: Please make my move for me: pawn c takes d4.
+GAME: 0 arm moves in 1.2 min: 0 by the loop, 0 partly, 0 by the runner's open loop, 0 by hand, 0 failed; 0 of 0 hops; 1 moves by the person; final rnq4r/pb2kppp/1p2p3/2p1P3/1bBP4/2N2N2/PP3PPP/R2Q1RK1 b - - 1 11
+  go home: OK; 69 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 1.5 s
+  clearance: closest approach to a neighbour 35.91 mm in the move (per kind: move 35.9; target 5 mm)
+go home failed: E-STOP

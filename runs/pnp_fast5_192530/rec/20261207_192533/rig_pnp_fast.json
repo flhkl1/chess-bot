@@ -1,0 +1,21 @@
+{
+ "fen0": "r1b2b1r/3kpppp/p1nq4/1pp5/2pPPn2/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1",
+ "fen": "r1b2b1r/3kpppp/p1nq4/1pp5/2pPPn2/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1",
+ "rows": [
+  {
+   "move": "d6d8",
+   "piece": "q",
+   "try_": 1,
+   "done": true,
+   "missed": null,
+   "stuck": false,
+   "why": "",
+   "plan_s": 0.91,
+   "motion_s": 14.89,
+   "seconds": 15.8,
+   "read_before": "a2 the piece looks black (expected white); d6 no piece seen (expected black); d7 no piece seen (expected black); d8 a black piece seen (expected empty)",
+   "read_after": "a2 the piece looks black (expected white); d7 no piece seen (expected black)",
+   "result": "board reads neither before nor after"
+  }
+ ]
+}

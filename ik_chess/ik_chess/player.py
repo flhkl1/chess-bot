@@ -295,7 +295,9 @@ class Player:
                 if mover is None or (f not in w.truth_squares() and self._sq_of(mover) is None):
                     raise Fail("verify_source", f"source square {f} not occupied")
                 if kind in ("capture", "promo_capture"):
-                    victim = ctx.get("victim") or self.sq2name[t]
+                    victim = ctx.get("victim") or self.sq2name.get(t)
+                    if victim is None:              # the record has a piece on t, the board does not (an earlier ply failed and the game went on): fail the ply, never crash (PR #610)
+                        raise Fail("verify_victim", f"nothing to capture: {t} is empty")
                     ctx["victim"] = victim
                     involved.add(victim)
                     phase = "remove_victim"
@@ -304,7 +306,9 @@ class Player:
                     self.sq2name.pop(t, None)
                 elif kind == "en_passant":
                     vsq = chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))
-                    victim = ctx.get("victim") or self.sq2name[vsq]
+                    victim = ctx.get("victim") or self.sq2name.get(vsq)
+                    if victim is None:
+                        raise Fail("verify_victim", f"nothing to capture en passant: {vsq} is empty")
                     ctx["victim"] = victim
                     involved.add(victim)
                     phase = "remove_victim"
@@ -382,6 +386,8 @@ class Player:
             occ = w.truth_squares()
             if t not in occ:
                 res.ok, res.phase, res.why = False, "verify_target", f"target {t} not occupied afterwards"
+            elif occ[t] != self._expected_on_target(kind, ctx, white):
+                res.ok, res.phase, res.why = False, "verify_target", f"{t} holds {occ[t]}, not the moved piece {self._expected_on_target(kind, ctx, white)}"
             else:
                 res.err_mm = float(np.linalg.norm(w.pos(occ[t])[:2] - w.L.square_xy(t)) * 1000)
                 if kind == "castle":                      # the rook too: error is the worse of the two pieces
@@ -617,12 +623,20 @@ class Player:
         elif flagged:
             self._recentre_flagged(flagged, after, "post_place")
 
+    @staticmethod
+    def _expected_on_target(kind, ctx, white):
+        """The piece that must stand on the target square after the move: the mover; after a promotion the spare queen that was put there (the pawn is in the graveyard)."""
+        return f"{'w' if white else 'b'}_Q_1" if kind.startswith("promo") else ctx.get("mover")
+
     def _pre_press_check(self, board, mv, kind, t, before, involved):
         """Checks that must hold before the move is committed. -> None, or (phase, why)."""
         w = self.w
         occ = w.truth_squares()
         if t not in occ:
             return "verify_target", f"target {t} not occupied afterwards"
+        exp = self._expected_on_target(kind, self.ctx or {}, board.turn)
+        if occ[t] != exp:                       # #334: the occupant must be the moved piece, not any piece
+            return "verify_target", f"{t} holds {occ[t]}, not the moved piece {exp}"
         if kind == "castle":
             rf, rt = self._rook_squares(board, mv)
             if occ.get(rt) != (self.ctx or {}).get("rook"):

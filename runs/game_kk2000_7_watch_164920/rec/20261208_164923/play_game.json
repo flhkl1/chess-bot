@@ -1,0 +1,24 @@
+{
+ "game": "WorldChamp2000#7",
+ "rows": [
+  {
+   "ply": 18,
+   "san": "O-O",
+   "uci": "e1g1",
+   "by": "human",
+   "seen_s": 3.3,
+   "confirmed": true
+  },
+  {
+   "ply": 19,
+   "san": "Be6",
+   "uci": "c8e6",
+   "tries": 1,
+   "done": true,
+   "verified": true,
+   "note": "cameras (overhead): board matches",
+   "seconds": 120.2
+  }
+ ],
+ "fen": "r1b1kb1r/1pq2ppp/p1p2n2/4p3/2P5/2NQ2P1/PP2PPBP/R1B2RK1 b kq - 1 10"
+}

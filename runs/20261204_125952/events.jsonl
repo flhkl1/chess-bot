@@ -1,0 +1,8 @@
+{"t": 8.297, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.323, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 11.142, "event": "plan", "name": "go home", "ok": true, "ticks": 50, "why": ""}
+{"t": 11.142, "event": "clearance", "move": "go home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 14.793, "event": "plan", "name": "leave home", "ok": true, "ticks": 103, "why": ""}
+{"t": 14.793, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 20.156, "event": "abort", "why": "tracking error 14.3 deg for 0.6s (blocked, collision or lost torque?)"}
+{"t": 20.156, "event": "replay_ply", "game": "PCAChamp1993#1", "ply": 0, "uci": "e2e4", "san": "e4", "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "ok": false, "why": "SafetyAbort: tracking error 14.3 deg for 0.6s (blocked, collision or lost torque?)"}

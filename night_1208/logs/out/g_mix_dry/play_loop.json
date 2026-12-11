@@ -1,0 +1,333 @@
+{
+ "title": "moves d7d5,f8d6,d6f4,f4f8,h8h6,h6h8,d8d6,d6g5,g5d6,d6d8,d5d7,c4f6,f6g8",
+ "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQq - 2 14",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "d5",
+   "uci": "d7d5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "d7",
+     "to": "d5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 13.8,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 17.0,
+   "read": []
+  },
+  {
+   "ply": 1,
+   "san": "f8d6",
+   "uci": "f8d6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "b",
+     "frm": "f8",
+     "to": "d6",
+     "ok": false,
+     "stage": "pick",
+     "why": "the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)",
+     "seconds": 8.9,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "runner",
+   "why": "pick: the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)",
+   "verified": null,
+   "note": "",
+   "done": true,
+   "seconds": 81.1,
+   "read": []
+  },
+  {
+   "ply": 2,
+   "san": "Bf4",
+   "uci": "d6f4",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "b",
+     "frm": "d6",
+     "to": "f4",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 12.2,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 14.6,
+   "read": []
+  },
+  {
+   "ply": 3,
+   "san": "f4f8",
+   "uci": "f4f8",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "b",
+     "frm": "f4",
+     "to": "f8",
+     "ok": false,
+     "stage": "pick",
+     "why": "the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there)",
+     "seconds": 24.1,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "runner",
+   "why": "pick: the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there)",
+   "verified": null,
+   "note": "",
+   "done": true,
+   "seconds": 58.7,
+   "read": []
+  },
+  {
+   "ply": 4,
+   "san": "h8h6",
+   "uci": "h8h6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "r",
+     "frm": "h8",
+     "to": "h6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 12.2,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      -0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 15.4,
+   "read": []
+  },
+  {
+   "ply": 5,
+   "san": "h6h8",
+   "uci": "h6h8",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "r",
+     "frm": "h6",
+     "to": "h8",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 12.3,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      -0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 15.8,
+   "read": []
+  },
+  {
+   "ply": 6,
+   "san": "Qd6",
+   "uci": "d8d6",
+   "tries": 1,
+   "hops": [],
+   "by": "runner",
+   "why": "d8 not for the loop (--open-loop auto)",
+   "verified": null,
+   "note": "",
+   "done": true,
+   "seconds": 168.2,
+   "read": []
+  },
+  {
+   "ply": 7,
+   "san": "d6g5",
+   "uci": "d6g5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "q",
+     "frm": "d6",
+     "to": "g5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 12.0,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 15.2,
+   "read": []
+  },
+  {
+   "ply": 8,
+   "san": "g5d6",
+   "uci": "g5d6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "q",
+     "frm": "g5",
+     "to": "d6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 12.3,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      -0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 15.2,
+   "read": []
+  },
+  {
+   "ply": 9,
+   "san": "Qd8",
+   "uci": "d6d8",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "q",
+     "frm": "d6",
+     "to": "d8",
+     "ok": false,
+     "stage": "pick",
+     "why": "the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there)",
+     "seconds": 26.4,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "runner",
+   "why": "pick: the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there)",
+   "verified": null,
+   "note": "",
+   "done": true,
+   "seconds": 175.3,
+   "read": []
+  },
+  {
+   "ply": 10,
+   "san": "d5d7",
+   "uci": "d5d7",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "d5",
+     "to": "d7",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 15.8,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      -0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 19.6,
+   "read": []
+  },
+  {
+   "ply": 11,
+   "san": "c4f6",
+   "uci": "c4f6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "c4",
+     "to": "f6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 12.4,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      -0.0,
+      0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 15.5,
+   "read": []
+  },
+  {
+   "ply": 12,
+   "san": "Ng8",
+   "uci": "f6g8",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "f6",
+     "to": "g8",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 21.9,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 26.1,
+   "read": []
+  }
+ ],
+ "taken": []
+}

@@ -1,0 +1,9 @@
+{"t": 8.683, "event": "grasp_heights", "king": 55.0, "queen": 52.5, "rook": 21.0, "bishop": 22.5, "knight": 17.5, "pawn": 22.5}
+{"t": 9.291, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 15.443, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 15.443, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 83.399, "event": "plan", "name": "move c8e6", "ok": true, "ticks": 549, "why": ""}
+{"t": 83.399, "event": "clearance", "move": "move c8e6", "min_mm": 39.8, "worst_path": "retreat", "by_path": {"approach": 40.43, "carry": 42.13, "retreat": 39.8}, "target_mm": 5.0, "searched": [{"kind": "place", "piece": "b_B_1", "chosen": "every approach tilt", "nb_mm": 5.83, "evals": 5411, "search_s": 0.5, "tried": [{"name": "default", "nb_mm": 3.82}, {"name": "every approach tilt", "evals": 5411, "nb_mm": 5.83, "tilt": 0, "yaw": 300}]}]}
+{"t": 107.811, "event": "grip_close", "verdict": "holding", "stall": -0.0044, "cmd": -0.0448, "lead": 0.0404, "t_close": 1.29}
+{"t": 117.152, "event": "grip_hold_end", "stall": -0.0044, "drift": 0.0, "stable": true, "lost": false, "hold_s": 9.34, "load_mean": 9.9}
+{"t": 132.763, "event": "verify", "ok": true, "unexpected": [], "missing": [], "unseen": [], "scores": {"overhead": {"e6": 25.8, "c8": 29.9}}, "top": {"overhead": [[29.9, "c8"], [25.8, "e6"], [12.9, "e5"], [11.0, "b7"], [10.9, "c7"], [3.5, "g1"]]}}

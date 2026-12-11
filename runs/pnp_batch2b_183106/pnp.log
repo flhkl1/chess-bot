@@ -1,0 +1,47 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/pnp_batch2b_183106/rec/20261207_183109
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+robot move a5 (a7a5) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move a7a5: OK; 427 ticks = 8.5 s planned, 1 grasp checkpoint(s), planned in 13.1 s
+  clearance: closest approach to a neighbour 39.83 mm in the approach (per kind: approach 39.8, carry 41.1, retreat 40.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.22
+  jaw stalled on the piece at -2.1 deg: holding it at -4.1 deg (plan: -3.9 and closing; twin hold -2.6)
+  grasp: jaw -2.1 deg, planned squeeze -2.6 deg -> holding a piece
+  MISMATCH: unexpected changes [], expected-but-unchanged ['a5', 'a7']
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 39.83 mm in the approach (per kind: approach 39.8, carry 41.1, retreat 40.0, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover a5: OK; 73 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 1.6 s
+  clearance: closest approach to a neighbour 39.83 mm in the approach (per kind: approach 39.8, carry 41.1, retreat 40.0, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.69
+  wrist look a5: True
+  the arm is 170 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 86 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  clearance: closest approach to a neighbour 39.83 mm in the approach (per kind: approach 39.8, carry 41.1, retreat 40.0, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 39.83 mm in the approach (per kind: approach 39.8, carry 41.1, retreat 40.0, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover a7: OK; 79 ticks = 1.6 s planned, 0 grasp checkpoint(s), planned in 1.6 s
+  clearance: closest approach to a neighbour 39.83 mm in the approach (per kind: approach 39.8, carry 41.1, retreat 40.0, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.55
+  wrist look a7: True
+  go home: OK; 83 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  clearance: closest approach to a neighbour 39.83 mm in the approach (per kind: approach 39.8, carry 41.1, retreat 40.0, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  {'a5': True, 'a7': True} -> does not confirm ['a7'] (expected occupied: {'a5': True, 'a7': False})
+MOVE a7a5 (p): done, board off in 126.8 s, try 1; verified False MISMATCH: unexpected changes [], expected-but-unchanged ['a5', 'a7']; wrist camera: {'a5': True, 'a7': True} -> does not confirm ['a7'] (expected occupied: {'a5': True, 'a7': False})
+STOP: after a7a5 the board reads off: ['g4: no piece seen (expected black)']
+PNP: 1 moves done of 1 tried; 0 retries; final rnbqkb1r/ppp1pppp/8/8/2pPPnq1/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1
+EXIT 0

@@ -1,0 +1,18 @@
+{"t": 8.374, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.621, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 9.969, "event": "plan", "name": "leave home", "ok": true, "ticks": 100, "why": ""}
+{"t": 9.969, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 19.732, "event": "plan", "name": "hover table", "ok": true, "ticks": 64, "why": ""}
+{"t": 19.732, "event": "clearance", "move": "hover table", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 25.674, "event": "plan", "name": "hover table", "ok": true, "ticks": 55, "why": ""}
+{"t": 25.674, "event": "clearance", "move": "hover table", "min_mm": 46.28, "worst_path": "move", "by_path": {"move": 46.28}, "target_mm": 5.0, "searched": []}
+{"t": 30.01, "event": "plan", "name": "hover table", "ok": true, "ticks": 54, "why": ""}
+{"t": 30.01, "event": "clearance", "move": "hover table", "min_mm": 46.16, "worst_path": "move", "by_path": {"move": 46.16}, "target_mm": 5.0, "searched": []}
+{"t": 33.294, "event": "plan", "name": "hover table", "ok": true, "ticks": 54, "why": ""}
+{"t": 33.294, "event": "clearance", "move": "hover table", "min_mm": 45.56, "worst_path": "move", "by_path": {"move": 45.56}, "target_mm": 5.0, "searched": []}
+{"t": 35.752, "event": "hover_piece", "square": "table", "xy0": [0.1761, 0.36910000000000004], "xy": [0.18380799089898744, 0.3745261644401419], "looks": 3}
+{"t": 43.15, "event": "plan", "name": "table p -> d7", "ok": true, "ticks": 271, "why": ""}
+{"t": 43.15, "event": "clearance", "move": "table p -> d7", "min_mm": 4.76, "worst_path": "carry", "by_path": {"move": 45.56, "approach": 11.11, "carry": 4.76, "retreat": 27.44}, "target_mm": 5.0, "searched": []}
+{"t": 57.925, "event": "grip_close", "verdict": "nothing", "stall": null, "cmd": -0.1605, "lead": 0.02, "t_close": 3.6, "at": "floor"}
+{"t": 59.793, "event": "abort", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 59.793, "event": "abort", "move": "table p d7"}

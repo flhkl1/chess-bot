@@ -1,0 +1,462 @@
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+moves d7d5,f8d6,d6f4,f4f8,h8h6,h6h8,d8d6,d6g5,g5d6,d6d8,d5d7,c4f6,f6g8, 13 plies; from ply 0: rnbqkb1r/pppppppp/8/8/2n5/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  hover d7: OK; 59 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 1.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 30 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  among neighbours: tilt +0 deg, -15 deg from the hover's heading, jaw open 18.0 deg: keeps 8.4 mm (12 orientations reach)
+  jog: OK; 97 ticks = 1.9 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  grasp orientation: tilt +0 deg, chosen among the neighbours (1 steps); reached tilt -0.0, jaws 0.0 deg from level; wrist flex 71 deg at the hover, 55 at the grasp
+  jog: OK; 25 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 89 ticks = 1.8 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 26 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+pick: piece at [-21.0, 105.0] mm, v in the jaw -0.0 mm
+  jog: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 25 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 136 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 0.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  place orientation: tilt +0 deg (the grasp's +0), +0 deg from the hover's heading; release at 18.0 deg keeps 17.3 mm to the neighbours
+  jog: OK; 33 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 24 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 72 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 20 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 61 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 41 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+post-release look: {'seen_xy': [-0.021, 0.021], 'seen_err_mm': [0.0, -0.0], 'e_g_mm': [0.0, 0.0, -0.0], 'b_g_before_mm': [0.0, 0.0, 0.0], 'n': 6}
+11 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_mix_dry
+  hop d7 -> d5 (p): done in 13.8 s; seen [0.0, -0.0] mm from the centre
+  go home: OK; 122 ticks = 2.4 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+PLY 0 d5: loop in 17.0 s (try 1)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  hover f8: OK; 86 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 4.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 41 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+loop stopped: the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there); lifting straight up
+  jog: OK; 13 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+2 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_mix_dry
+  hop f8 -> d6 (b): STOPPED at pick: the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there) in 8.9 s
+  the runner's open-loop planner makes f8d6 (pick: the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there))
+robot move relocate b (f8d6) mode=dry-run speed x1
+  the arm is 171 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 164 ticks = 3.3 s planned, 0 grasp checkpoint(s), planned in 3.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  move f8d6: OK; 564 ticks = 11.3 s planned, 1 grasp checkpoint(s), planned in 30.5 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0; target 5 mm)
+  clearance search verified on the executed stream: kept the plain plan (the search made phase descent worse); searched 3.69 mm, plain 3.76 mm
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+PLY 1 f8d6: runner in 81.1 s (try 1); pick: the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  hover d6: OK; 58 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 1.1 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  jog: OK; 33 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  among neighbours: tilt +0 deg, +0 deg from the hover's heading, jaw open 18.0 deg: keeps 9.0 mm (15 orientations reach)
+  jog: OK; 72 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  jog: OK; 25 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+pick: piece at [-21.0, 63.0] mm, v in the jaw -0.1 mm
+  jog: OK; 96 ticks = 1.9 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  jog: OK; 26 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  carry at 119 mm: lowest over the board 118 mm (the held piece needs 108)
+  hover f4: OK; 60 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  place orientation: tilt +0 deg (the grasp's +0), +0 deg from the hover's heading; release at 18.0 deg keeps 19.6 mm to the neighbours
+  jog: OK; 63 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  jog: OK; 27 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  jog: OK; 63 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  jog: OK; 19 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  jog: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  jog: OK; 23 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+post-release look: {'seen_xy': [0.063, -0.021], 'seen_err_mm': [0.0, -0.0], 'e_g_mm': [0.0, 0.0, -0.0], 'b_g_before_mm': [0.0, 0.0, 0.0], 'n': 6}
+10 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_mix_dry
+  hop d6 -> f4 (b): done in 12.2 s; seen [0.0, -0.0] mm from the centre
+  go home: OK; 89 ticks = 1.8 s planned, 0 grasp checkpoint(s), planned in 2.4 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+PLY 2 Bf4: loop in 14.6 s (try 1)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  hover f4: OK; 75 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  jog: OK; 39 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+loop stopped: the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there); lifting straight up
+  jog: OK; 12 ticks = 0.2 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+2 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_mix_dry
+  hop f4 -> f8 (b): STOPPED at pick: the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there) in 24.1 s
+  the runner's open-loop planner makes f4f8 (pick: the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there))
+robot move relocate b (f4f8) mode=dry-run speed x1
+  the arm is 173 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 108 ticks = 2.2 s planned, 0 grasp checkpoint(s), planned in 3.7 s
+  clearance: closest approach to a neighbour 4.82 mm in the approach (per kind: approach 4.8, carry 41.7, retreat 40.0, move 50.0; target 5 mm)
+  WARNING clearance 4.82 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  move f4f8: OK; 572 ticks = 11.4 s planned, 1 grasp checkpoint(s), planned in 30.9 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9; target 5 mm)
+PLY 3 f4f8: runner in 58.7 s (try 1); pick: the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  hover h8: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 24 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  among neighbours: tilt +0 deg, +0 deg from the hover's heading, jaw open 18.0 deg: keeps 8.7 mm (13 orientations reach)
+  jog: OK; 73 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 26 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+pick: piece at [147.0, 147.0] mm, v in the jaw -0.1 mm
+  jog: OK; 98 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 30 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 124 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  place orientation: tilt +0 deg (the grasp's +0), +0 deg from the hover's heading; release at 18.0 deg keeps 10.3 mm to the neighbours
+  jog: OK; 38 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 22 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 69 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 20 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 61 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 37 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+post-release look: {'seen_xy': [0.147, 0.063], 'seen_err_mm': [-0.0, -0.0], 'e_g_mm': [0.0, -0.0, -0.0], 'b_g_before_mm': [0.0, 0.0, 0.0], 'n': 6}
+10 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_mix_dry
+  hop h8 -> h6 (r): done in 12.2 s; seen [-0.0, -0.0] mm from the centre
+  go home: OK; 106 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.2 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+PLY 4 h8h6: loop in 15.4 s (try 1)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  hover h6: OK; 76 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 1.5 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 29 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  among neighbours: tilt +0 deg, +0 deg from the hover's heading, jaw open 18.0 deg: keeps 12.6 mm (14 orientations reach); the place leaves 6.9 mm
+  jog: OK; 66 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 24 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+pick: piece at [147.0, 63.0] mm, v in the jaw -0.1 mm
+  jog: OK; 88 ticks = 1.8 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 29 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 126 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  place orientation: tilt +0 deg (the grasp's +0), +0 deg from the hover's heading; release at 18.0 deg keeps 6.9 mm to the neighbours
+  jog: OK; 40 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 19 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 76 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 21 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 68 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+  jog: OK; 40 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+post-release look: {'seen_xy': [0.147, 0.147], 'seen_err_mm': [-0.0, -0.0], 'e_g_mm': [0.0, 0.0, -0.0], 'b_g_before_mm': [0.0, 0.0, 0.0], 'n': 6}
+10 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_mix_dry
+  hop h6 -> h8 (r): done in 12.3 s; seen [-0.0, -0.0] mm from the centre
+  go home: OK; 138 ticks = 2.8 s planned, 0 grasp checkpoint(s), planned in 3.5 s
+  clearance: closest approach to a neighbour 39.55 mm in the approach (per kind: approach 39.5, carry 41.2, retreat 39.9, move 50.0; target 5 mm)
+PLY 5 h6h8: loop in 15.8 s (try 1)
+  the runner's open-loop planner makes d8d6 (d8 not for the loop (--open-loop auto))
+robot move Qd6 (d8d6) mode=dry-run speed x1
+  move d8d6: OK; 549 ticks = 11.0 s planned, 1 grasp checkpoint(s), planned in 33.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0; target 5 mm)
+PLY 6 Qd6: runner in 168.2 s (try 1); d8 not for the loop (--open-loop auto)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  hover d6: OK; 56 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 1.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 34 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  among neighbours: tilt +0 deg, +0 deg from the hover's heading, jaw open 18.0 deg: keeps 25.1 mm (15 orientations reach)
+  jog: OK; 60 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 25 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+pick: piece at [-21.0, 63.0] mm, v in the jaw -0.1 mm
+  jog: OK; 84 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 39 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  carry at 149 mm: lowest over the board 148 mm (the held piece needs 138)
+  hover g5: OK; 57 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  place orientation: tilt +0 deg (the grasp's +0), +0 deg from the hover's heading; release at 18.0 deg keeps 50.0 mm to the neighbours
+  jog: OK; 61 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 24 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 67 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 20 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 62 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 35 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+post-release look: {'seen_xy': [0.105, 0.021], 'seen_err_mm': [0.0, -0.0], 'e_g_mm': [0.0, 0.0, 0.0], 'b_g_before_mm': [0.0, 0.0, 0.0], 'n': 6}
+10 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_mix_dry
+  hop d6 -> g5 (q): done in 12.0 s; seen [0.0, -0.0] mm from the centre
+  go home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 3.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+PLY 7 d6g5: loop in 15.2 s (try 1)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  hover g5: OK; 66 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 1.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 34 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  among neighbours: tilt +0 deg, +0 deg from the hover's heading, jaw open 18.0 deg: keeps 50.0 mm (14 orientations reach); the place leaves 19.0 mm
+  jog: OK; 57 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 24 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+pick: piece at [105.0, 21.0] mm, v in the jaw -0.1 mm
+  jog: OK; 80 ticks = 1.6 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 38 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  carry at 149 mm: lowest over the board 149 mm (the held piece needs 138)
+  hover d6: OK; 57 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  place orientation: tilt +0 deg (the grasp's +0), +0 deg from the hover's heading; release at 18.0 deg keeps 19.0 mm to the neighbours
+  jog: OK; 58 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 24 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 20 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 65 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 36 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+post-release look: {'seen_xy': [-0.021, 0.063], 'seen_err_mm': [-0.0, -0.0], 'e_g_mm': [0.0, 0.0, 0.0], 'b_g_before_mm': [0.0, 0.0, 0.0], 'n': 6}
+10 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_mix_dry
+  hop g5 -> d6 (q): done in 12.3 s; seen [-0.0, -0.0] mm from the centre
+  go home: OK; 96 ticks = 1.9 s planned, 0 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+PLY 8 g5d6: loop in 15.2 s (try 1)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  hover d6: OK; 56 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 1.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 34 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+loop stopped: the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there); lifting straight up
+  jog: OK; 12 ticks = 0.2 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+2 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_mix_dry
+  hop d6 -> d8 (q): STOPPED at pick: the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there) in 26.4 s
+  the runner's open-loop planner makes d6d8 (pick: the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there))
+robot move Qd8 (d6d8) mode=dry-run speed x1
+  the arm is 169 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 118 ticks = 2.4 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  move d6d8: OK; 479 ticks = 9.6 s planned, 1 grasp checkpoint(s), planned in 29.9 s
+  clearance: closest approach to a neighbour 12.21 mm in the retreat (per kind: approach 50.0, carry 50.0, retreat 12.2; target 5 mm)
+PLY 9 Qd8: runner in 175.3 s (try 1); pick: the destination leaves no room for a piece held the way it can be taken here (15 orientations: the arm cannot hold their tilt there)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  hover d5: OK; 60 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 1.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 35 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  among neighbours: tilt -4 deg, -65 deg from the hover's heading, jaw open 18.0 deg: keeps 10.8 mm (15 orientations reach); the place leaves 7.8 mm
+  jog: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 105 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 106 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  grasp orientation: tilt -4 deg, chosen among the neighbours (4 steps); reached tilt -4.0, jaws 0.1 deg from level; wrist flex 80 deg at the hover, 67 at the grasp
+  jog: OK; 48 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 78 ticks = 1.6 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 24 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+pick: piece at [-21.0, 21.0] mm, v in the jaw +0.6 mm
+  jog: OK; 90 ticks = 1.8 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 24 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 152 ticks = 3.0 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  place orientation: tilt -4 deg (the grasp's -4), +0 deg from the hover's heading; release at 8.9 deg keeps 7.8 mm to the neighbours
+  jog: OK; 35 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 21 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 80 ticks = 1.6 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 21 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 68 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 43 ticks = 0.9 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+post-release look: {'seen_xy': [-0.021, 0.105], 'seen_err_mm': [-0.0, -0.0], 'e_g_mm': [0.0, 0.0, 0.0], 'b_g_before_mm': [0.0, 0.0, 0.0], 'n': 6}
+11 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_mix_dry
+  hop d5 -> d7 (p): done in 15.8 s; seen [-0.0, -0.0] mm from the centre
+  go home: OK; 157 ticks = 3.1 s planned, 0 grasp checkpoint(s), planned in 3.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+PLY 10 d5d7: loop in 19.6 s (try 1)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  hover c4: OK; 62 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 1.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 48 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  among neighbours: tilt +0 deg, +0 deg from the hover's heading, jaw open 18.0 deg: keeps 23.1 mm (16 orientations reach); the place leaves 7.7 mm
+  jog: OK; 64 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 23 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+pick: piece at [-63.0, -21.0] mm, v in the jaw -0.0 mm
+  jog: OK; 87 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 25 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  carry at 114 mm: lowest over the board 114 mm (the held piece needs 103)
+  hover f6: OK; 58 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  place orientation: tilt +0 deg (the grasp's +0), +0 deg from the hover's heading; release at 18.0 deg keeps 7.7 mm to the neighbours
+  jog: OK; 51 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 23 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 74 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 20 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 71 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 33 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+post-release look: {'seen_xy': [0.063, 0.063], 'seen_err_mm': [-0.0, 0.0], 'e_g_mm': [0.0, -0.0, -0.0], 'b_g_before_mm': [0.0, 0.0, 0.0], 'n': 6}
+10 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_mix_dry
+  hop c4 -> f6 (n): done in 12.4 s; seen [-0.0, 0.0] mm from the centre
+  go home: OK; 106 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+PLY 11 c4f6: loop in 15.5 s (try 1)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  hover f6: OK; 65 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 1.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 35 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  among neighbours: tilt -12 deg, +128 deg from the hover's heading, jaw open 18.0 deg: keeps 5.0 mm (16 orientations reach)
+  jog: OK; 116 ticks = 2.3 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 116 ticks = 2.3 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 115 ticks = 2.3 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 115 ticks = 2.3 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 116 ticks = 2.3 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 117 ticks = 2.3 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 119 ticks = 2.4 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  grasp orientation: tilt -12 deg, chosen among the neighbours (7 steps); reached tilt -12.0, jaws 0.7 deg from level; wrist flex 87 deg at the hover, 74 at the grasp
+  jog: OK; 47 ticks = 0.9 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 77 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 24 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+pick: piece at [63.0, 63.0] mm, v in the jaw -0.1 mm
+  jog: OK; 90 ticks = 1.8 s planned, 0 grasp checkpoint(s), planned in 1.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 26 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  carry at 114 mm: lowest over the board 113 mm (the held piece needs 103)
+  hover g8: OK; 74 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 1.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  place orientation: tilt -12 deg (the grasp's -12), +19 deg from the hover's heading; release at 16.9 deg keeps 5.5 mm to the neighbours
+  jog: OK; 124 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  grasp orientation: tilt -12 deg, for the place (1 steps); reached tilt -12.0, jaws 0.4 deg from level; wrist flex 86 deg at the hover, 67 at the grasp
+  jog: OK; 36 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 21 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 77 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 21 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 75 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  jog: OK; 34 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+post-release look: {'seen_xy': [0.105, 0.147], 'seen_err_mm': [0.0, -0.0], 'e_g_mm': [0.0, -0.0, 0.0], 'b_g_before_mm': [0.0, 0.0, 0.0], 'n': 6}
+11 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_mix_dry
+  hop f6 -> g8 (n): done in 21.9 s; seen [0.0, -0.0] mm from the centre
+  go home: OK; 147 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 4.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+PLY 12 Ng8: loop in 26.1 s (try 1)
+GAME: 13 arm moves in 10.6 min: 9 by the loop, 0 partly, 4 by the runner's open loop, 0 by hand, 0 failed; 9 of 12 hops; 0 moves by the person; final rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQq - 2 14

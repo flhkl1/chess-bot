@@ -1,0 +1,54 @@
+[
+ {
+  "move": "d4e4",
+  "done": true,
+  "tries": 2,
+  "seconds": 15.26,
+  "plan_s": 0.54,
+  "motion_s": 8.39,
+  "why": "",
+  "seen": [
+   "e7"
+  ]
+ },
+ {
+  "move": "e4e5",
+  "done": true,
+  "tries": 1,
+  "seconds": 9.94,
+  "plan_s": 0.1,
+  "motion_s": 9.84,
+  "why": "",
+  "seen": [
+   "e6"
+  ]
+ },
+ {
+  "move": "e5d5",
+  "done": true,
+  "tries": 1,
+  "seconds": 9.01,
+  "plan_s": 0.54,
+  "motion_s": 8.47,
+  "why": "",
+  "seen": [
+   "c3",
+   "d5",
+   "e6",
+   "e7"
+  ]
+ },
+ {
+  "move": "d5d4",
+  "done": true,
+  "tries": 1,
+  "seconds": 9.34,
+  "plan_s": 0.55,
+  "motion_s": 8.79,
+  "why": "",
+  "seen": [
+   "c3",
+   "d4"
+  ]
+ }
+]

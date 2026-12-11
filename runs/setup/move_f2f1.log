@@ -1,0 +1,18 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261204_020010
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+robot move relocate B (f2f1) mode=full speed x1
+  onto the parking pose: OK; 20 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  move f2f1: OK; 735 ticks = 14.7 s planned, 1 grasp checkpoint(s), planned in 10.9 s
+  clearance: closest approach to a neighbour 30.60 mm in the retreat (per kind: approach 30.8, carry 32.1, retreat 30.6; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.19
+ABORTED: trajectory rejected, nothing was moved: wrist roll travels 280 deg in one plan (limit 180): the wrist camera's cable; set wrist_roll_max_deg or re-plan  (the arm was told to hold its present pose; torque is still ON)
+exit 1

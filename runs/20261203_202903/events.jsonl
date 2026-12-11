@@ -1,0 +1,4 @@
+{"t": 7.346, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 7.444, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 8.25, "event": "plan", "name": "go home", "ok": false, "ticks": 1, "why": "home: no collision-free path home"}
+{"t": 8.25, "event": "clearance", "move": "go home", "min_mm": NaN, "worst_path": null, "by_path": {}, "target_mm": 5.0, "searched": []}

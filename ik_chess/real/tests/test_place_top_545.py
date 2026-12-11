@@ -20,8 +20,11 @@ from real.session import DRY, Session
 
 DATA = Path(__file__).parent / "data"
 ROOT = Path(__file__).resolve().parents[3]
+# home_q_deg: the rig's parking pose since the 12-07 flat-top calibration (#542, calib/ik_real_long.json; it was 60, -4, 72, -90, 0, 17). PR #610 brings the rig's
+# Layout.jaw_shift (4.5 mm, in SETUP below), which main's layout ignored: from the old pose the leave-home then passed 5 mm from a piece and the twin froze it (tool tip
+# 3.8 mm off, limit 3.4); from the current pose e7e5 plans, grasps, releases and parks (A/B 2026-12-11, PR #610)
 RIG = dict(arm="long", stall_guard_mm=40.0, pace_mm=0.0, cross_track_mm=0.0, joint_speed_dps=(60.0, 50.0, 50.0, 60.0, 50.0), max_speed_rad_s=1.6,       # Jack's rig (as test_reach_cap_538.py, plus the grasp settings of calib/ik_real_long.json on jack/long-arm-bringup)
-           home_q_deg=(60.0, -4.0, 72.0, -90.0, 0.0, 17.0), grip_squeeze_deg=2.0,
+           home_q_deg=(60.0, -3.31, 78.14, -93.1, 1.06, 17.0), grip_squeeze_deg=2.0,
            workspace_xy_m=(-0.4, 0.4, -0.03, 0.7), workspace_z_m=(0.002, 0.45), shoulder_lift_max_deg=75.0, joint_margin_deg=0.5, planner_margin_deg=2.5)
 
 SETUP = {"piece_profiles": str(ROOT / "calib" / "piece_profiles.json"), "grasp_h_pref": {"queen": 0.6, "pawn": 0.7}, "jaw_mu": 0.8, "hinge_gap": 0.0, "arm_raise": 0.0, "jaw_shift": 0.0045}

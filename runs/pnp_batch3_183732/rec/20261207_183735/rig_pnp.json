@@ -1,0 +1,86 @@
+{
+ "fen0": "rnbqkb1r/1pp1pppp/p7/8/2pPPnq1/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1",
+ "fen": "rnbqkb1r/4pppp/p7/1pp5/2pPPnq1/5N2/PP1P1PPP/RN1Q1B1R b - - 0 3",
+ "rows": [
+  {
+   "move": "b7b5",
+   "piece": "p",
+   "try_": 1,
+   "capture": false,
+   "result": "done",
+   "verified": true,
+   "note": "cameras (overhead, diagonal): board matches",
+   "seconds": 80.8
+  },
+  {
+   "move": "c7c5",
+   "piece": "p",
+   "try_": 1,
+   "capture": false,
+   "result": "done",
+   "verified": true,
+   "note": "MISMATCH: unexpected changes [], expected-but-unchanged ['c5']; wrist camera: {'c5': True} -> board matches",
+   "seconds": 105.8
+  },
+  {
+   "move": "e7e6",
+   "piece": "p",
+   "try_": 1,
+   "capture": false,
+   "seconds": 57.3,
+   "why": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+   "parked": true,
+   "read_before": [],
+   "read_after": [
+    "e6: no piece seen (expected black)",
+    "e7: a black piece seen (expected empty)"
+   ],
+   "result": "missed, board unchanged: retry"
+  },
+  {
+   "move": "e7e6",
+   "piece": "p",
+   "try_": 2,
+   "capture": false,
+   "seconds": 55.4,
+   "why": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+   "parked": true,
+   "read_before": [],
+   "read_after": [
+    "e6: no piece seen (expected black)",
+    "e7: a black piece seen (expected empty)"
+   ],
+   "result": "aborted, board unchanged: skipped"
+  },
+  {
+   "move": "h7h6",
+   "piece": "p",
+   "try_": 1,
+   "capture": false,
+   "seconds": 42.2,
+   "why": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+   "parked": true,
+   "read_before": [],
+   "read_after": [
+    "h6: no piece seen (expected black)",
+    "h7: a black piece seen (expected empty)"
+   ],
+   "result": "missed, board unchanged: retry"
+  },
+  {
+   "move": "h7h6",
+   "piece": "p",
+   "try_": 2,
+   "capture": false,
+   "seconds": 42.4,
+   "why": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+   "parked": true,
+   "read_before": [],
+   "read_after": [
+    "h6: no piece seen (expected black)",
+    "h7: a black piece seen (expected empty)"
+   ],
+   "result": "aborted, board unchanged: skipped"
+  }
+ ]
+}

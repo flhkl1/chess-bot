@@ -1,0 +1,15 @@
+{"t": 8.233, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.474, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 9.759, "event": "plan", "name": "leave home", "ok": true, "ticks": 100, "why": ""}
+{"t": 9.759, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 19.408, "event": "plan", "name": "hover table", "ok": true, "ticks": 67, "why": ""}
+{"t": 19.408, "event": "clearance", "move": "hover table", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 24.219, "event": "hover_piece", "square": "table", "xy0": [-0.182, 0.36069999999999997], "xy": [-0.18235222652069347, 0.3606438262112404], "looks": 1}
+{"t": 29.694, "event": "plan", "name": "table Q -> d1", "ok": true, "ticks": 294, "why": ""}
+{"t": 29.695, "event": "clearance", "move": "table Q -> d1", "min_mm": 19.26, "worst_path": "approach", "by_path": {"move": 50.0, "approach": 19.26, "carry": 21.27, "retreat": 36.01}, "target_mm": 5.0, "searched": []}
+{"t": 44.554, "event": "grip_close", "verdict": "holding", "stall": -0.0162, "cmd": -0.0534, "lead": 0.0372, "t_close": 14.45}
+{"t": 53.564, "event": "grip_hold_end", "stall": -0.0162, "drift": 0.0, "stable": true, "lost": false, "hold_s": 9.04, "load_mean": 4.5}
+{"t": 59.68, "event": "table_place", "piece": "Q", "xy_mm": [-182.4, 360.6], "to": "d1", "ok": true}
+{"t": 64.564, "event": "plan", "name": "go home", "ok": true, "ticks": 86, "why": ""}
+{"t": 64.564, "event": "clearance", "move": "go home", "min_mm": 19.26, "worst_path": "approach", "by_path": {"move": 24.16, "approach": 19.26, "carry": 21.27, "retreat": 36.01}, "target_mm": 5.0, "searched": []}
+{"t": 73.694, "event": "setup_piece", "piece": "L17", "letter": "Q", "square": "d1", "ok": true, "check": {"overhead": {"square": 4.526916980743408, "table": 34.484500885009766}, "diagonal": {"square": 1.7862968444824219, "table": 30.840129852294922}}}

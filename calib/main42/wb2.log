@@ -1,0 +1,98 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: hover   speed x0.25
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/wb42_221204/20261205_221207
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+wrist board check: hovering over h8 at 92 mm
+  hover h8: OK; 65 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 3.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  h8: 2 lattice corners found, the board is -4.3 / +8.4 mm (x / y) from the model here
+wrist board check: hovering over a8 at 92 mm
+  hover a8: OK; 73 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  a8: no lattice corner confirmed (see the overlay image)
+wrist board check: hovering over e7 at 92 mm
+  hover e7: OK; 59 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  e7: 1 lattice corners found, the board is -4.9 / +0.6 mm (x / y) from the model here
+wrist board check: hovering over d5 at 92 mm
+  hover d5: OK; 57 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  d5: no lattice corner confirmed (see the overlay image)
+wrist board check: hovering over b4 at 92 mm
+  hover b4: OK; 56 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  b4: no lattice corner confirmed (see the overlay image)
+wrist board check: hovering over g4 at 92 mm
+  hover g4: OK; 61 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  g4: 4 lattice corners found, the board is +3.9 / -3.1 mm (x / y) from the model here
+wrist board check: hovering over c2 at 92 mm
+  hover c2: OK; 90 ticks = 1.8 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  c2: no lattice corner confirmed (see the overlay image)
+wrist board check: hovering over f2 at 92 mm
+  hover f2: OK; 56 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  f2: no lattice corner confirmed (see the overlay image)
+{
+ "h8": {
+  "n": 2,
+  "dx_mm": -4.3,
+  "dy_mm": 8.4,
+  "coarse_mm": [
+   -5.1,
+   11.9
+  ],
+  "score": 13.7
+ },
+ "a8": {
+  "n": 0
+ },
+ "e7": {
+  "n": 1,
+  "dx_mm": -4.9,
+  "dy_mm": 0.6,
+  "coarse_mm": [
+   -9.1,
+   5.9
+  ],
+  "score": 18.1
+ },
+ "d5": {
+  "n": 0
+ },
+ "b4": {
+  "n": 0
+ },
+ "g4": {
+  "n": 4,
+  "dx_mm": 3.9,
+  "dy_mm": -3.1,
+  "coarse_mm": [
+   -2.1,
+   -2.1
+  ],
+  "score": 14.1
+ },
+ "c2": {
+  "n": 0
+ },
+ "f2": {
+  "n": 0
+ }
+}
+rigid correction from 7 lattice corners: dx -0.6 mm, dy +0.6 mm, yaw -3.18 deg, residual 5.6 mm rms
+saved calib/board_model_long.json (the old one is calib/board_model_long.json.bak )
+  go home: OK; 138 ticks = 2.8 s planned, 0 grasp checkpoint(s), planned in 3.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+done; torque stays ON (the arm holds its rest pose)
+EXIT 0
