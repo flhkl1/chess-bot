@@ -13,6 +13,7 @@ ik_chess/tests/test_long_arm_lift_limit.py      # 77
 ik_chess/tests/test_put_down.py                 # 32
 # safety layer / executor guards / referee / arbiter
 ik_chess/tests/test_executor_guards.py          # 37
+ik_chess/tests/test_capture_square_empty.py     # 40   (a capture whose victim is missing fails the ply, never crashes; one world, PR #610)
 ik_chess/tests/test_extended_arm_removed.py     # 4   (the removed 50/50 arm fails with one clear message; defaults are long)
 ik_chess/tests/test_arbiter.py                  # 10
 ik_chess/tests/test_referee.py                  # 1

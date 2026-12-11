@@ -295,7 +295,9 @@ class Player:
                 if mover is None or (f not in w.truth_squares() and self._sq_of(mover) is None):
                     raise Fail("verify_source", f"source square {f} not occupied")
                 if kind in ("capture", "promo_capture"):
-                    victim = ctx.get("victim") or self.sq2name[t]
+                    victim = ctx.get("victim") or self.sq2name.get(t)
+                    if victim is None:              # the record has a piece on t, the board does not (an earlier ply failed and the game went on): fail the ply, never crash (PR #610)
+                        raise Fail("verify_victim", f"nothing to capture: {t} is empty")
                     ctx["victim"] = victim
                     involved.add(victim)
                     phase = "remove_victim"
@@ -304,7 +306,9 @@ class Player:
                     self.sq2name.pop(t, None)
                 elif kind == "en_passant":
                     vsq = chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))
-                    victim = ctx.get("victim") or self.sq2name[vsq]
+                    victim = ctx.get("victim") or self.sq2name.get(vsq)
+                    if victim is None:
+                        raise Fail("verify_victim", f"nothing to capture en passant: {vsq} is empty")
                     ctx["victim"] = victim
                     involved.add(victim)
                     phase = "remove_victim"
