@@ -99,6 +99,27 @@ def verify_robot_move(board_before: chess.Board, mv: chess.Move, scores, thr=10.
     return (not unexpected and not missing), [SQ_NAMES[i] for i in unexpected], [SQ_NAMES[i] for i in missing]
 
 
+def verify_views(board_before: chess.Board, mv: chess.Move, scores_by_cam: dict, hidden_by_cam: dict, thr=10.0):
+    """After the robot's move, seen by several fixed cameras (2026-12-04, long arm: the parked arm hides most of the black half from the
+    overhead camera; the diagonal one sees it). An expected square is missing when every camera that sees it (not hidden by the parked arm)
+    saw no change; one that no camera sees is reported, not failed. An unexpected change counts only when at least two cameras see the square
+    and all of them changed (a tall piece spills into the squares behind it, differently per camera; the wrist camera's cable moves).
+    -> (ok, unexpected, missing, unseen)."""
+    exp = expected_changed(board_before, mv)
+    unexpected, missing, unseen = [], [], []
+    for i in range(64):
+        cams = [c for c in scores_by_cam if i not in hidden_by_cam.get(c, ())]
+        ch = [float(scores_by_cam[c][i]) > thr for c in cams]
+        if i in exp:
+            if not cams:
+                unseen.append(SQ_NAMES[i])
+            elif not any(ch):
+                missing.append(SQ_NAMES[i])
+        elif len(cams) >= 2 and all(ch):
+            unexpected.append(SQ_NAMES[i])
+    return (not unexpected and not missing), unexpected, missing, unseen
+
+
 def wait_still(grab, motion_thr=2.0, still_s=0.8, timeout=30.0, sleep=time.sleep):
     """Block until consecutive frames stop changing (the hand left); return the last frame."""
     import cv2

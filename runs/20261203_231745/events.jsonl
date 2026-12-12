@@ -1,0 +1,22 @@
+{"t": 8.128, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.152, "event": "session", "mode": "hover", "scale": 1.0, "color": "black"}
+{"t": 9.489, "event": "plan", "name": "leave home", "ok": true, "ticks": 103, "why": ""}
+{"t": 9.489, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 19.564, "event": "plan", "name": "hover b3", "ok": true, "ticks": 65, "why": ""}
+{"t": 19.565, "event": "clearance", "move": "hover b3", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 25.66, "event": "plan", "name": "hover d3", "ok": true, "ticks": 50, "why": ""}
+{"t": 25.66, "event": "clearance", "move": "hover d3", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 28.483, "event": "plan", "name": "hover f3", "ok": true, "ticks": 50, "why": ""}
+{"t": 28.484, "event": "clearance", "move": "hover f3", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 31.41, "event": "plan", "name": "hover b5", "ok": true, "ticks": 56, "why": ""}
+{"t": 31.41, "event": "clearance", "move": "hover b5", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 35.768, "event": "plan", "name": "hover d5", "ok": true, "ticks": 50, "why": ""}
+{"t": 35.768, "event": "clearance", "move": "hover d5", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 38.773, "event": "plan", "name": "hover f5", "ok": true, "ticks": 50, "why": ""}
+{"t": 38.773, "event": "clearance", "move": "hover f5", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 41.972, "event": "plan", "name": "hover c7", "ok": true, "ticks": 54, "why": ""}
+{"t": 41.972, "event": "clearance", "move": "hover c7", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 46.091, "event": "plan", "name": "hover e7", "ok": true, "ticks": 50, "why": ""}
+{"t": 46.091, "event": "clearance", "move": "hover e7", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 52.202, "event": "plan", "name": "go home", "ok": true, "ticks": 119, "why": ""}
+{"t": 52.203, "event": "clearance", "move": "go home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}

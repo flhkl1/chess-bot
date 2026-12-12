@@ -13,6 +13,7 @@ ik_chess/tests/test_long_arm_lift_limit.py      # 77
 ik_chess/tests/test_put_down.py                 # 32
 # safety layer / executor guards / referee / arbiter
 ik_chess/tests/test_executor_guards.py          # 37
+ik_chess/tests/test_capture_square_empty.py     # 40   (a capture whose victim is missing fails the ply, never crashes; one world, PR #610)
 ik_chess/tests/test_extended_arm_removed.py     # 4   (the removed 50/50 arm fails with one clear message; defaults are long)
 ik_chess/tests/test_arbiter.py                  # 10
 ik_chess/tests/test_referee.py                  # 1
@@ -40,6 +41,7 @@ ik_chess/real/tests/test_refine.py              # 13
 ik_chess/real/tests/test_handeye.py             # 9
 ik_chess/real/tests/test_perception.py          # 6
 ik_chess/real/tests/test_piecepose.py           # 3
+ik_chess/real/tests/test_calib_fit.py           # 8   (the standard calibration procedure, #605)
 ik_chess/real/tests/test_boardlayout.py         # 6
 ik_chess/real/tests/test_parking_band.py        # 3
 ik_chess/real/tests/test_teach.py               # 6
@@ -129,6 +131,10 @@ tests/test_collect_all_tiers.py                 # 15   (#384: every fast/slow te
 ik_chess/tests/test_waypoint_count_roundoff.py   # 5
 src/pieces/reader2/test_rig_heldout.py   # 1 (dibs job 9941: 3 passed, 0.05 s, peak RAM 42M)
 ik_chess/tests/test_knight_tilt_margin_bites.py   # 10
+ik_chess/real/tests/test_long_calib_convert.py   # 15
+ik_chess/real/tests/test_units_long.py   # 2
+tests/test_read_long.py   # 1
+ik_chess/real/tests/test_gripper_offset.py   # 2
 ik_chess/tests/test_lift_floor_spring.py   # 3 (job 10950: 5 tests, 2.7 s, peak RAM 89M)
 ik_chess/tests/test_group_shift.py                     # 35   (GitHub-measured 2026-12-06)
 ik_chess/tests/test_guard_detectors.py                 # 1   (GitHub-measured 2026-12-06)
@@ -142,3 +148,7 @@ ik_chess/real/tests/test_go_home_clears_placed_piece.py   # 90 (#537: 13 recorde
 tests/test_slow_tier.py                                # 3
 
 ik_chess/real/tests/test_go_home_tray_568.py    # 150  (#568: queen-a8a7 spare queen in a tray, go_home keeps its promised 5 mm; per-piece bar; predicted-touch candidate skipped / WARNING)
+ik_chess/real/tests/test_match.py               # 5  (the referee's move reading + match loop on fakes, no MuJoCo; from the long arm's branch, PR #610)
+ik_chess/real/tests/test_table_level.py         # 30 (the long-arm rig's table_level setup key, used by the Dec 10 game config; PR #610)
+ik_chess/real/tests/test_real_configs_load.py   # 5  (every tracked real-arm config loads: Config keys + board layout; PR #610)
+ik_chess/real/tests/test_real_arm_defaults.py   # 2

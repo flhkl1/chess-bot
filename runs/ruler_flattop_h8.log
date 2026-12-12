@@ -1,0 +1,41 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': -37.05596447737138,
+                      'safe goal_pos': -36.94505494505495}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': -37.88723469526689,
+                      'safe goal_pos': -37.824175824175825}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': -46.110016830276656,
+                      'safe goal_pos': -46.08791208791209}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': -46.89899540693681,
+                      'safe goal_pos': -46.7032967032967}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': -47.67646122724931,
+                      'safe goal_pos': -47.582417582417584}}
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261207_144038
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+  opening the jaw in place (-5.4 -> 12 deg) before moving on
+  the arm is 147 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 185 ticks = 3.7 s planned, 0 grasp checkpoint(s), planned in 2.0 s
+  clearance: closest approach to a neighbour 35.35 mm in the move (per kind: move 35.4; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.52
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 1.2 s
+  clearance: closest approach to a neighbour 35.35 mm in the move (per kind: move 35.4; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.32
+  hover probe: OK; 79 ticks = 1.6 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 35.35 mm in the move (per kind: move 35.4; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.50
+jog to TCP 42.4 mm (model board top 27.4 mm + 15): ok=True 
+  jog: OK; 89 ticks = 1.8 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 35.35 mm in the move (per kind: move 35.4; target 5 mm)
+HOLDING over h8: TCP by FK (measured joints) 44.9 mm = 17.5 mm above the model's board top; jaw -5.4 deg; tilt 0.0 deg

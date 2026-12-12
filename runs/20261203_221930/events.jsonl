@@ -1,0 +1,14 @@
+{"t": 8.2, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.451, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 11.441, "event": "plan", "name": "go home", "ok": true, "ticks": 165, "why": ""}
+{"t": 11.441, "event": "clearance", "move": "go home", "min_mm": 11.43, "worst_path": "move", "by_path": {"move": 11.43}, "target_mm": 5.0, "searched": []}
+{"t": 28.01, "event": "plan", "name": "leave home", "ok": true, "ticks": 100, "why": ""}
+{"t": 28.01, "event": "clearance", "move": "leave home", "min_mm": 11.43, "worst_path": "move", "by_path": {"move": 11.43}, "target_mm": 5.0, "searched": []}
+{"t": 37.805, "event": "plan", "name": "hover table", "ok": true, "ticks": 67, "why": ""}
+{"t": 37.805, "event": "clearance", "move": "hover table", "min_mm": 11.43, "worst_path": "move", "by_path": {"move": 11.43}, "target_mm": 5.0, "searched": []}
+{"t": 44.561, "event": "hover_piece", "square": "table", "xy0": [0.2523, 0.2744], "xy": [0.2519135563127297, 0.2736386292853508], "looks": 1}
+{"t": 48.924, "event": "plan", "name": "table B -> c1", "ok": true, "ticks": 312, "why": ""}
+{"t": 48.925, "event": "clearance", "move": "table B -> c1", "min_mm": 11.43, "worst_path": "move", "by_path": {"move": 11.43, "approach": 14.55, "carry": 15.95, "retreat": 31.43}, "target_mm": 5.0, "searched": []}
+{"t": 66.261, "event": "grip_close", "verdict": "holding", "stall": -0.0698, "cmd": -0.1017, "lead": 0.0318, "t_close": 15.83}
+{"t": 68.533, "event": "abort", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 68.533, "event": "abort", "move": "table B c1"}

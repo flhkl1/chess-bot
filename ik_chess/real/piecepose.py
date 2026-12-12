@@ -5,7 +5,15 @@
   board reader calib/ik_real.json  "board_reader": "piecepose"               -> PiecePoseReader: the BoardReader of play.py,
                with the piece TYPE, the colour from the model, where the piece stands, and whether it lies on its side.
   optional keys of "recogniser": weights (default $IK_PIECEPOSE_WEIGHTS or weights/piecepose-v1/pose_v1_mix.pt), device, imgsz,
-  frames (fresh grabs per board-reader read, majority vote; default 3).
+  frames (fresh frames per board-reader read, majority vote; default 3), half (fp16 on a GPU; default false), grab ("burst",
+  the default: that many consecutive raw frames, one batched model pass; "mean": a 6-frame mean per frame, one pass each, as
+  before), warmup (one pass at start, default true: the first pass costs 0.7 s on a CPU and 1-4 s on a ROCm GPU).
+
+Speed on Jack's PC (2026-12-05, Ryzen 5 7600X + RX 6800 XT, long-arm overhead frames): one model pass 80 ms on the CPU at
+imgsz 800, 49 ms at 640; on the GPU 15 ms, 12 ms with half and imgsz 640 (the long rig's crop is 388 x 472 px, so 640 loses
+no pixels; on the nov21 frames 640 and 800 both read 36 of 38 right, 512 only 32). A whole read with "mean" grabs took 1.0-1.2
+s, almost all of it the 3 x 6 frames 50 ms apart; "burst" takes (frames - 1) camera frame times plus one batched pass. Fast:
+"recogniser": {"kind": "piecepose", "device": "cuda:0", "half": true, "imgsz": 640}.
 
 What it does on one frame: the board crop the model was trained on (corners + focal length -> canonical crop, the frame
 turned so the board's up points up, as the nov21 rig check did), one YOLO11s-pose pass, then per piece: class, box, base
@@ -57,6 +65,34 @@ def _paths():
             sys.path.insert(0, str(q))
 
 
+def gpu_safe_nms(force=False):
+    """On ROCm, ultralytics' own torch NMS instead of torchvision's. With a second GPU visible that ROCm does not support (the
+    Ryzen iGPU next to the RX 6800 XT on Jack's PC), torchvision's NMS segfaults inside ultralytics' predict (2026-12-05;
+    HIP_VISIBLE_DEVICES=0 avoids it too). The torch NMS gave the same detections as the CPU on 4 rig frames."""
+    import torch
+    if not (force or getattr(torch.version, "hip", None)):
+        return
+    try:
+        import ultralytics.utils.nms as N
+    except ImportError:
+        return
+    if not hasattr(N, "TorchNMS") or getattr(N.nms_boxes, "torch_only", False):
+        return
+
+    def nms_boxes(boxes, scores, iou, rotated=False):
+        if rotated:
+            return N.TorchNMS.fast_nms(boxes, scores, iou, iou_func=N.batch_probiou)
+        return N.TorchNMS.nms(boxes, scores, iou)
+    nms_boxes.torch_only = True
+    N.nms_boxes = nms_boxes
+
+
+def half_kwargs():
+    """predict() keywords for fp16: ultralytics 8.4 renamed half to quantize (half still works, with a warning)."""
+    from ultralytics.cfg import DEFAULT_CFG_DICT
+    return {"quantize": 16} if "quantize" in DEFAULT_CFG_DICT else {"half": True}
+
+
 def rot_pts(p, k, w, h):
     """Points after np.rot90(img, k) (counter-clockwise quarter turns) of a w x h image."""
     p = np.asarray(p, float).reshape(-1, 2)
@@ -77,35 +113,54 @@ def upright_turns(Y, corners, w, h, f):
 class PiecePose:
     """The model: frame + board corners (a1, h1, h8, a8 outer, pixels) + focal length -> detections in frame pixels."""
 
-    def __init__(self, weights=None, device="cpu", imgsz=800, conf=0.05, margin=None):
+    def __init__(self, weights=None, device="cpu", imgsz=800, conf=0.05, margin=None, half=False):
         _paths()
         import canon as C
         from ultralytics import YOLO
         w = Path(weights or os.environ.get("IK_PIECEPOSE_WEIGHTS") or WEIGHTS)
         if not w.exists():
             raise FileNotFoundError(f"PiecePose weights {w} not found (set IK_PIECEPOSE_WEIGHTS or recogniser.weights)")
+        gpu = str(device) != "cpu"
+        if gpu:
+            gpu_safe_nms()
         self.C, self.Y = C, C.Y
         self.model, self.device, self.imgsz, self.conf = YOLO(str(w)), device, imgsz, conf
+        self.precision = half_kwargs() if (half and gpu) else {}      # fp16 only on a GPU (the CPU computes in fp32 anyway)
         self.margin = C.MARGIN if margin is None else margin
         self.last_seconds = 0.0
 
     def detect(self, bgr, corners, f):
         """-> kp (n, 2, 2) base and top points, cls (n,) 0..11 (PNBRQK light side, then dark), conf (n,), all in frame pixels."""
+        return self.detect_many([bgr], corners, f)[0]
+
+    def detect_many(self, bgrs, corners, f):
+        """detect() for frames of one fixed camera (same size, same corners) in ONE model pass. -> [(kp, cls, conf)] per frame."""
         t0 = time.time()
         C, Y = self.C, self.Y
-        H, W = bgr.shape[:2]
+        H, W = bgrs[0].shape[:2]
         k = upright_turns(Y, corners, W, H, f)
-        img = np.ascontiguousarray(np.rot90(bgr, k))
-        h2, w2 = img.shape[:2]
+        imgs = [np.ascontiguousarray(np.rot90(b, k)) for b in bgrs]
+        h2, w2 = imgs[0].shape[:2]
         x0, y0, x1, y1 = C.canon_box(Y.camera(rot_pts(corners, k, W, H), w2, h2, f), w2, h2, self.margin)
-        r = self.model.predict(img[y0:y1, x0:x1], imgsz=self.imgsz, conf=self.conf, iou=0.6, verbose=False, max_det=150,
-                               device=self.device)[0]
+        rs = self.model.predict([im[y0:y1, x0:x1] for im in imgs], imgsz=self.imgsz, conf=self.conf, iou=0.6, verbose=False,
+                                max_det=150, device=self.device, **self.precision)
+        out = []
+        for r in rs:
+            if r.keypoints is None or len(r.boxes) == 0:
+                out.append((np.zeros((0, 2, 2)), np.zeros(0, int), np.zeros(0)))
+                continue
+            kp = r.keypoints.xy.cpu().numpy() + [x0, y0]
+            kp = rot_pts(kp.reshape(-1, 2), (4 - k) % 4, w2, h2).reshape(-1, 2, 2)
+            out.append((kp, r.boxes.cls.cpu().numpy().astype(int), r.boxes.conf.cpu().numpy()))
         self.last_seconds = time.time() - t0
-        if r.keypoints is None or len(r.boxes) == 0:
-            return np.zeros((0, 2, 2)), np.zeros(0, int), np.zeros(0)
-        kp = r.keypoints.xy.cpu().numpy() + [x0, y0]
-        kp = rot_pts(kp.reshape(-1, 2), (4 - k) % 4, w2, h2).reshape(-1, 2, 2)
-        return kp, r.boxes.cls.cpu().numpy().astype(int), r.boxes.conf.cpu().numpy()
+        return out
+
+    def warmup(self, size, corners, f, batches=(1,)):
+        """One pass per batch size on a blank frame of `size` (w, h): the first pass of a process builds the predictor and, on
+        a GPU, its kernels (0.7 s on a CPU, 1-4 s on the ROCm GPU), so the first read of a game does not stall."""
+        blank = np.zeros((int(size[1]), int(size[0]), 3), np.uint8)
+        for n in sorted(set(batches)):
+            self.detect_many([blank] * n, corners, f)
 
     def posterior(self, bgr, corners, f):
         """(64, 13) [empty, white P N B R Q K, black p n b r q k] per square (a1 = 0), from the base points."""
@@ -152,13 +207,23 @@ class PiecePoseRecogniser:
     def from_config(cls, cfg):
         r = dict(getattr(cfg, "recogniser", None) or {})
         cam = _overhead(cfg)
-        return cls(PiecePose(r.get("weights"), r.get("device", "cpu"), int(r.get("imgsz", 800))), cam.f)
+        pp = _model(r)
+        if r.get("warmup", True):
+            from board_geometry import load_board_model
+            bm = load_board_model(cfg.board_model)
+            pp.warmup(cfg.cam_size, cam.project(np.array([bm.corners_mm[n] for n in ("a1", "h1", "h8", "a8")], float)), cam.f)
+        return cls(pp, cam.f)
 
     def posterior(self, rgb, corners, f=None):
         bgr = np.ascontiguousarray(np.asarray(rgb)[..., ::-1])
         return self.pp.posterior(bgr, np.asarray(corners, float), f or self.f)
 
     __call__ = posterior
+
+
+def _model(r):
+    """PiecePose from the "recogniser" config keys."""
+    return PiecePose(r.get("weights"), r.get("device", "cpu"), int(r.get("imgsz", 800)), half=bool(r.get("half", False)))
 
 
 def _overhead(cfg):
@@ -250,20 +315,24 @@ class PiecePoseReader:
     frame, from the a1 corner), offset_mm (from the square centre, along files / ranks), white, type, letter, pose, unsure}};
     `last_scene` keeps every piece of the last read, the ones off the board and lying ones included."""
 
-    def __init__(self, cfg, grab, save_dir=None, pp: PiecePose | None = None):
+    def __init__(self, cfg, grab, save_dir=None, pp: PiecePose | None = None, burst=None):
+        """grab(): one frame (a 6-frame mean, board_reader.rig_grab); burst(n): n consecutive raw frames (rig_burst)."""
         from board_geometry import load_board_model
-        self.grab = grab
+        self.grab, self.burst = grab, burst
         bm = load_board_model(cfg.board_model)
         self.F = BoardFrame.from_model(bm)
         self.cam = _overhead(cfg)
         self.corners = np.array([bm.corners_mm[n] for n in ("a1", "h1", "h8", "a8")], float)
         self.prof = json.load(open(Path(cfg.board_model).parent / "piece_profiles.json"))["measured"]
         r = dict(getattr(cfg, "recogniser", None) or {})
-        self.pp = pp or PiecePose(r.get("weights"), r.get("device", "cpu"), int(r.get("imgsz", 800)))
+        self.pp = pp or _model(r)
         self.thr, self.flip = 127.5, False
-        self.frames = int(r.get("frames", 3))           # fresh grabs per live read (majority vote)
+        self.frames = int(r.get("frames", 3))           # fresh frames per live read (majority vote)
+        self.grab_mode = r.get("grab", "burst")         # "burst": consecutive raw frames, one batched pass; "mean": grab() each
         self.save_dir, self.n = (Path(save_dir) if save_dir else None), 0
         self.last_scene = []
+        if r.get("warmup", True):
+            self.pp.warmup(cfg.cam_size, self.corners_px(), self.cam.f, batches=(1, self.frames))
 
     def corners_px(self):
         return self.cam.project(self.corners)
@@ -271,6 +340,10 @@ class PiecePoseReader:
     def scene(self, bgr):
         kp, cls, cf = self.pp.detect(bgr, self.corners_px(), self.cam.f)
         return self.scene_from(kp, cls, cf)
+
+    def scenes(self, bgrs):
+        """scene() of several frames in one model pass."""
+        return [self.scene_from(*d) for d in self.pp.detect_many(bgrs, self.corners_px(), self.cam.f)]
 
     def scene_from(self, kp, cls, cf):
         out = []
@@ -290,20 +363,22 @@ class PiecePoseReader:
         return out
 
     def read(self, img=None, rots=(None,), frames=None):
-        """One read. From the live camera, `frames` (default self.frames) fresh grabs are read and a square counts only if
+        """One read. From the live camera, `frames` (default self.frames) fresh frames are read and a square counts only if
         most of them put a piece on it: a hand passing, a flicker on clutter or a one-frame misread drops out. Type and
-        colour: confidence-weighted vote; pose: majority; conf: summed confidence / number of frames."""
+        colour: confidence-weighted vote; pose: majority; conf: summed confidence / number of frames. The frames are
+        consecutive raw camera frames read in one model pass (grab "burst"), or 6-frame means 50 ms apart (grab "mean")."""
         if img is not None:
             ims = [img]
         else:
-            ims = [self.grab() for _ in range(frames or self.frames)]
+            n = frames or self.frames
+            ims = self.burst(n) if (self.burst is not None and self.grab_mode == "burst") else [self.grab() for _ in range(n)]
             if self.save_dir is not None:
                 import cv2
                 self.save_dir.mkdir(parents=True, exist_ok=True)
                 for im in ims:
                     self.n += 1
                     cv2.imwrite(str(self.save_dir / f"read_{self.n:03d}.jpg"), im)
-        scenes = [self.scene(im) for im in ims]
+        scenes = self.scenes(ims)
         self.last_scene = scenes[-1]
         per = [self.squares(sc) for sc in scenes]
         if len(per) == 1:

@@ -39,8 +39,15 @@ def make_reader(cfg, cam, save_dir=None) -> BoardReader:
     cfg.board_reader = "piecepose" picks PiecePose (piecepose.py) instead of the YOLO + brightness reader."""
     if getattr(cfg, "board_reader", "yolo_colour") == "piecepose":
         from .piecepose import PiecePoseReader
-        return PiecePoseReader(cfg, lambda: rig_grab(cam), save_dir)
+        return PiecePoseReader(cfg, lambda: rig_grab(cam), save_dir, burst=lambda n: rig_burst(cam, n))
     return YoloColourReader(cfg, lambda: rig_grab(cam), save_dir)
+
+
+def rig_burst(cam, n):
+    """n consecutive raw overhead frames, BGR, not averaged (PiecePose votes over them instead): about (n - 1) / 30 s at 30 fps
+    against 0.3 s per rig_grab. A camera without burst() (replays, mocks) gives its latest frame n times."""
+    fr = cam.burst(n, raw=True) if hasattr(cam, "burst") else [cam.latest(raw=True)] * n
+    return [cv2.cvtColor(f, cv2.COLOR_RGB2BGR) for f in fr]
 
 
 def rig_grab(cam, n=6):
