@@ -78,7 +78,7 @@
   "trim_load_per_deg": 10.5,
   "fast_column_dps": 12.0,
   "fast_clearance_floor_mm": 6.0,
-  "_fastgrasp_597": "2026-12-08 (#597, CANDIDATE, not run on the arm): hover_settle_ticks = wait at the hover for the measured arm before the column; trim_load_per_deg = Present_Load % per deg of error the trim guard allows (P32: ~10.5, so the servo own P-term is not read as contact, g1 12-07); fast_column_dps = stop at the hover and go down the grasp column at 12 deg/s per joint. Remove the three keys to get the old behaviour.",
+  "_fastgrasp_597": "2026-12-08 (#597, CANDIDATE, not run on the arm): hover_settle_ticks = wait at the hover for the measured arm before the column; trim_load_per_deg = Present_Load % per deg of error the trim guard allows (P32: ~10.5, so the servo own P-term is not read as contact, g1 12-07); fast_column_dps = stop at the hover and go down the grasp column at 12 deg/s per joint. Remove the three keys to get the old behavior.",
   "_preclose_1207": "2026-12-07 (#542): knight b1c3 closed with the elbow 0.87 deg off (the plan's own pre-close hold too short for the trim at full reach) and the jaw went onto the board; without a camera look the schedule now waits for the trim before a close (<= 150 ticks = 3 s; ends at 0.3 deg or after 60 ticks without improvement)",
   "surface": {
    "order": 3,
