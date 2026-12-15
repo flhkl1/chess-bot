@@ -1,0 +1,12 @@
+{
+ "what": "Executed-run provenance of the captured-piece slots of layout_10ft_D.json. The layout file's per-slot `executed_status` is read from THIS file by tools/gen_layout_10ft_D.py: a slot is 'passed' or 'failed' only if its id (board#n, for example R2B1#7) is listed under that heading by a named run; every slot reads 'pending' while status is 'pending'. Never edited by hand from a formula: reach10 posts PASSED / FAILED / NOT RUN id lists with the run id, the layout rev and the layout file sha256 the run used.",
+ "status": "pending",
+ "run": "12480",
+ "run_by": "reach10",
+ "run_on_layout_rev": 11,
+ "run_on_layout_sha256": "574ce0469def7ae3347c2eaa131017ad109d01aaea0131b4102d2dfbe56d867c",
+ "passed": [],
+ "failed": [],
+ "not_run": [],
+ "history": [{"run": "12398", "layout_rev": 10, "result": "48 of 51 legs on boards 0, 4, 1 passed, radius 159..561 mm, angle -102..+101 deg; board 0 n=2 at 159 mm failed (5.65 mm). Rev 10 positions at another pitch: it proves the radius window, not the rev 11+ slots."}]
+}

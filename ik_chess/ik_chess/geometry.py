@@ -176,6 +176,7 @@ class Layout:
     rail_a_max: float = 0.4            # m/s2, the servo's acceleration limit (the driver's CarriageConfig.accel_mm_s2)
     rail_force_max: float = 154.0      # N, the servo's peak (2.94 N.m at the 38.2 mm pulley)
     extra_statics: tuple = ()          # extra fixed obstacles (simul rail: neighbour boards' pieces, strut bars): ('box'|'cyl', cx, cy, z0, hx, hy, hz) world metres; cylinders use hx as radius
+    carriage_boxes: tuple = ()         # simul rail: collision boxes that RIDE with the carriage (servo cradle, mast, Pi box, camera head, plank): ('box', cx, cy, z0, hx, hy, hz) in the carriage body's frame, meters (origin = the arm base origin, z0 above the platform top); () = none (hardware/simul_rail/layout_10ft_D.json via ik_chess/scripts/simul_layout_10ft.py)
     table_top: float | None = None     # height (m) of the bare table around the board where pieces stand off it (2026-12-03, long arm at home: no tray platforms, the
                                        # pieces to set up and the captures stand on the table ~18 mm below the board top). None: everything off the board stands at board_top (the sim's trays)
     table_level: bool = False          # the table is level in the REAL (arm) frame, not parallel to the board plane the scene is rotated to (2026-12-04, long arm: the board
