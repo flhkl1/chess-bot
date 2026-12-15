@@ -28,7 +28,9 @@ def touch_verify(sess, targets=("a1", "h8", "h1"), hover_mm=1.5, max_jog_mm=15.0
     """-> (refined BoardModel | None, report dict). Raises nothing on 'abort': returns (None, {...})."""
     bm = sess.bm
     touches, jogged = {}, {}
-    sess.go_ready()
+    import chess
+    empty = chess.Board(None)                 # the touch runs on an EMPTY board: with the default start position the planner saw a rook under the a1 touch and refused every way home
+    sess.go_ready(empty)
     for name in targets:
         p = (np.array(bm.corners_mm[name]) if name in bm.corners_mm else bm.square_center(name)) / 1000.0
         tgt = np.array([p[0], p[1], p[2] + TIP_BELOW_TCP + hover_mm / 1000.0])
@@ -43,10 +45,13 @@ def touch_verify(sess, targets=("a1", "h8", "h1"), hover_mm=1.5, max_jog_mm=15.0
                 return None, {"aborted": True, "touches": {k: v.tolist() for k, v in touches.items()}}
             if cmd == "skip":
                 break
-            m = JOG.match(cmd)
+            toks = [t for t in re.split(r"[\s,;]+", cmd) if t]
+            ms = [JOG.match(t) for t in toks]
+            m = ms[0] if toks and all(ms) else None
             if m:
                 d = np.zeros(3)
-                d["xyz".index(m.group(1))] = float(m.group(2)) / 1000.0
+                for mm_ in ms:                                     # several nudges on one line: "x+2 y+1 z+0"
+                    d["xyz".index(mm_.group(1))] += float(mm_.group(2)) / 1000.0
                 if np.abs(d).max() * 1000 > max_step_mm:
                     sess.out(f"  at most {max_step_mm} mm per command")
                     continue

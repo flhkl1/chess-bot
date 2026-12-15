@@ -1,0 +1,19 @@
+{"t": 8.075, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.324, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 9.627, "event": "plan", "name": "leave home", "ok": true, "ticks": 100, "why": ""}
+{"t": 9.627, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 19.335, "event": "plan", "name": "hover table", "ok": true, "ticks": 62, "why": ""}
+{"t": 19.335, "event": "clearance", "move": "hover table", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 28.431, "event": "plan", "name": "go home", "ok": true, "ticks": 119, "why": ""}
+{"t": 28.431, "event": "clearance", "move": "go home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 40.772, "event": "plan", "name": "leave home", "ok": true, "ticks": 100, "why": ""}
+{"t": 40.772, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 50.484, "event": "plan", "name": "hover table", "ok": true, "ticks": 62, "why": ""}
+{"t": 50.484, "event": "clearance", "move": "hover table", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 55.454, "event": "hover_piece", "square": "table", "xy0": [0.1715, 0.3267], "xy": [0.16901950638358065, 0.3353903579889681], "looks": 2}
+{"t": 61.395, "event": "plan", "name": "table p -> a7", "ok": true, "ticks": 313, "why": ""}
+{"t": 61.395, "event": "clearance", "move": "table p -> a7", "min_mm": 9.13, "worst_path": "approach", "by_path": {"move": 50.0, "approach": 9.13, "carry": 10.84, "retreat": 26.29}, "target_mm": 5.0, "searched": []}
+{"t": 75.329, "event": "grip_close", "verdict": "false_contact", "stall": 0.0466, "cmd": 0.0065, "lead": 0.0402, "t_close": 0.65}
+{"t": 86.73, "event": "table_place", "piece": "p", "xy_mm": [169.0, 335.4], "to": "a7", "ok": true}
+{"t": 91.134, "event": "plan", "name": "go home", "ok": true, "ticks": 80, "why": ""}
+{"t": 91.134, "event": "clearance", "move": "go home", "min_mm": 9.13, "worst_path": "approach", "by_path": {"move": 21.31, "approach": 9.13, "carry": 10.84, "retreat": 26.29}, "target_mm": 5.0, "searched": []}

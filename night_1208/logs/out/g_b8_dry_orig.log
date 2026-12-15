@@ -1,0 +1,19 @@
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+moves b8c6, 1 plies; from ply 0: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  hover b8: OK; 87 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 4.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 60 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+loop stopped: the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there); lifting straight up
+  jog: OK; 33 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+2 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_b8_dry_orig
+  hop b8 -> c6 (n): STOPPED at pick: the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there) in 9.3 s
+  go home: OK; 159 ticks = 3.2 s planned, 0 grasp checkpoint(s), planned in 4.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+PAUSE: the loop stopped before the grasp (pick: the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)). Make Nc6 (b8c6) by hand; hands clear. Enter = made by hand, r = retry with the arm, q = stop.
+PLY 0 Nc6: hand in 13.3 s (try 1); pick: the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)
+GAME: 1 arm moves in 0.2 min: 0 by the loop, 0 partly, 0 by the runner's open loop, 1 by hand, 0 failed; 0 of 1 hops; 0 moves by the person; final r1bqkbnr/pppppppp/2n5/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 1 2

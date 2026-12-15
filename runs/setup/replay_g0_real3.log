@@ -1,0 +1,313 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261204_125952
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+replay PCAChamp1993#1: Kasparov, Gary - Short, Nigel D 1-0 (78 plies), from ply 0
+=== ply 0 (1. e4) e2e4
+robot move e4 (e2e4) mode=full speed x1
+  the arm is 12 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 50 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.53
+  leave home: OK; 103 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 1.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 60.2662118788499,
+                      'safe goal_pos': 60.37362637362638}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 59.97257174213115,
+                      'safe goal_pos': 60.28571428571429}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 59.676139247013964,
+                      'safe goal_pos': 59.93406593406593}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 59.37966097552959,
+                      'safe goal_pos': 59.58241758241758}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 59.08312548358623,
+                      'safe goal_pos': 59.318681318681314}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 58.78653658588115,
+                      'safe goal_pos': 58.967032967032964}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 58.489894282414355,
+                      'safe goal_pos': 58.527472527472526}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 56.38527239520732,
+                      'safe goal_pos': 56.417582417582416}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 56.08182467181865,
+                      'safe goal_pos': 56.24175824175824}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 55.778312098576464,
+                      'safe goal_pos': 55.97802197802198}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 55.474730860783495,
+                      'safe goal_pos': 55.714285714285715}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 55.17108858783428,
+                      'safe goal_pos': 55.362637362637365}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 54.86605776508037,
+                      'safe goal_pos': 55.010989010989015}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 54.55995501239482,
+                      'safe goal_pos': 54.747252747252745}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 54.253783595158495,
+                      'safe goal_pos': 54.48351648351648}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 53.947543513371386,
+                      'safe goal_pos': 54.30769230769231}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 53.641234767033495,
+                      'safe goal_pos': 53.69230769230769}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 53.33485354144756,
+                      'safe goal_pos': 53.34065934065934}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 52.71839464862529,
+                      'safe goal_pos': 52.9010989010989}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 52.41004503925029,
+                      'safe goal_pos': 52.9010989010989}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 52.10161913592998,
+                      'safe goal_pos': 52.81318681318681}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 51.793116938664355,
+                      'safe goal_pos': 52.54945054945055}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 51.484069239689745,
+                      'safe goal_pos': 52.285714285714285}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 51.17424334247295,
+                      'safe goal_pos': 52.02197802197802}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 50.86434115131084,
+                      'safe goal_pos': 51.67032967032967}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 50.55436266620342,
+                      'safe goal_pos': 51.40659340659341}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 50.24430407245342,
+                      'safe goal_pos': 51.142857142857146}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 49.93416537006084,
+                      'safe goal_pos': 50.879120879120876}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 49.62346209247295,
+                      'safe goal_pos': 50.61538461538461}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{'elbow_flex': {'original goal_pos': 49.31257952411357, 'safe goal_pos': 50.0}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 49.001613032414355,
+                      'safe goal_pos': 49.64835164835165}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 48.69056261737529,
+                      'safe goal_pos': 49.56043956043956}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 48.37943209369365,
+                      'safe goal_pos': 49.56043956043956}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 48.06821764667217,
+                      'safe goal_pos': 49.38461538461539}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 47.756923091008105,
+                      'safe goal_pos': 49.20879120879121}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 47.4455446120042,
+                      'safe goal_pos': 48.94505494505494}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 47.13407839496318,
+                      'safe goal_pos': 48.68131868131868}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 46.82253206927959,
+                      'safe goal_pos': 48.417582417582416}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 46.510898005558886,
+                      'safe goal_pos': 48.15384615384615}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 46.19956911761943,
+                      'safe goal_pos': 47.89010989010989}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 45.88835467059795,
+                      'safe goal_pos': 47.53846153846154}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 45.57705630023662,
+                      'safe goal_pos': 47.362637362637365}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 45.26567019183818,
+                      'safe goal_pos': 47.0989010989011}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 44.9542001600999,
+                      'safe goal_pos': 46.65934065934066}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 44.642733943058886,
+                      'safe goal_pos': 46.395604395604394}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 44.332267176701464,
+                      'safe goal_pos': 46.395604395604394}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 44.0217164870042,
+                      'safe goal_pos': 46.30769230769231}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 43.71107424457256,
+                      'safe goal_pos': 46.30769230769231}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 43.40035189349834,
+                      'safe goal_pos': 46.13186813186813}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 43.089537989689745,
+                      'safe goal_pos': 45.956043956043956}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 42.779513728215136,
+                      'safe goal_pos': 45.78021978021978}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 42.47029055316631,
+                      'safe goal_pos': 45.51648351648352}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 42.160983454777636,
+                      'safe goal_pos': 45.16483516483517}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 41.85159243304912,
+                      'safe goal_pos': 44.989010989010985}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 41.54210985858623,
+                      'safe goal_pos': 44.81318681318681}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 41.232543360783495,
+                      'safe goal_pos': 44.637362637362635}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 40.9250367995042,
+                      'safe goal_pos': 44.46153846153846}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 40.61764467914287,
+                      'safe goal_pos': 44.285714285714285}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 40.3101686354417,
+                      'safe goal_pos': 43.934065934065934}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 40.00260866840068,
+                      'safe goal_pos': 43.934065934065934}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 39.69495714862529,
+                      'safe goal_pos': 43.934065934065934}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 39.38819826801006,
+                      'safe goal_pos': 43.84615384615385}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 39.08330858905498,
+                      'safe goal_pos': 43.67032967032967}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 38.77833498676006,
+                      'safe goal_pos': 43.40659340659341}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 38.47327746112529,
+                      'safe goal_pos': 43.23076923076923}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 38.16813410480205,
+                      'safe goal_pos': 43.05494505494506}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 37.862906825138964,
+                      'safe goal_pos': 42.879120879120876}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 37.56022585590068,
+                      'safe goal_pos': 42.7032967032967}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 37.258334528996386,
+                      'safe goal_pos': 42.527472527472526}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 36.95636118610088,
+                      'safe goal_pos': 42.43956043956044}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 36.65430391986553,
+                      'safe goal_pos': 42.175824175824175}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 36.3521665449876,
+                      'safe goal_pos': 41.56043956043956}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 36.0506357069749,
+                      'safe goal_pos': 41.20879120879121}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 35.75240267474834,
+                      'safe goal_pos': 41.20879120879121}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 35.4540895338792,
+                      'safe goal_pos': 41.120879120879124}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 35.15569628436748,
+                      'safe goal_pos': 41.032967032967036}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 34.85722674091045,
+                      'safe goal_pos': 40.94505494505494}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 34.558675181462206,
+                      'safe goal_pos': 40.76923076923077}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 34.262761485173144,
+                      'safe goal_pos': 40.68131868131868}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 33.96867693622295,
+                      'safe goal_pos': 40.505494505494504}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 33.67451609332744,
+                      'safe goal_pos': 40.32967032967033}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 33.38028086383525,
+                      'safe goal_pos': 40.15384615384615}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 33.08596934039775,
+                      'safe goal_pos': 39.97802197802198}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 32.791612040593066,
+                      'safe goal_pos': 39.8021978021978}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 32.5023130293626,
+                      'safe goal_pos': 39.27472527472528}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 32.212943446232714,
+                      'safe goal_pos': 38.92307692307692}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 31.92350138385478,
+                      'safe goal_pos': 38.747252747252745}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 31.633986842228804,
+                      'safe goal_pos': 38.65934065934066}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 31.344401728703414,
+                      'safe goal_pos': 38.65934065934066}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 31.057158839299117,
+                      'safe goal_pos': 38.65934065934066}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 30.773126017643843,
+                      'safe goal_pos': 38.57142857142857}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 30.489022624089156,
+                      'safe goal_pos': 38.48351648351648}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 30.204854380680953,
+                      'safe goal_pos': 38.395604395604394}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 29.92061747272197,
+                      'safe goal_pos': 38.21978021978022}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 29.636313807560835,
+                      'safe goal_pos': 38.043956043956044}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 29.35716952045146,
+                      'safe goal_pos': 37.956043956043956}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 29.078940760685835,
+                      'safe goal_pos': 37.604395604395606}}
+ABORTED: tracking error 14.3 deg for 0.6s (blocked, collision or lost torque?)  (the arm was told to hold its present pose; torque is still ON)
+exit 1

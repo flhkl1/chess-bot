@@ -1,0 +1,28 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 8.0 (team override grasp_h_frac 0.2 x h, steep contact!, profile band says 17.5), pawn 17.5 (profile band)
+replay PCAChamp1993#1: Kasparov, Gary - Short, Nigel D 1-0 (78 plies), from ply 0
+=== ply 0 (1. e4) e2e4
+  leave home: OK; 103 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 1.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  fast e2e4: OK; 196 ticks = 3.9 s planned, 1 grasp checkpoint(s), planned in 0.2 s
+  fast: planned 0.17 s, moved 0.0 s (planned motion 3.9 s); total 0.2 s
+=== ply 1 (1... e5) e7e5
+  fast e7e5: OK; 270 ticks = 5.4 s planned, 1 grasp checkpoint(s), planned in 0.2 s
+  fast: planned 0.17 s, moved 0.0 s (planned motion 5.4 s); total 0.2 s
+=== ply 2 (2. Nf3) g1f3
+Traceback (most recent call last):
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/run.py", line 25, in <module>
+    main()
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/cli.py", line 1054, in main
+    args.f(args)
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/cli.py", line 632, in cmd_replay
+    rep = s.fast_move(board, mv) if args.fast else _move_probing(s, board, mv)
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 386, in fast_move
+    plan = FM.plan(self.twin, board, mv, q0, self.cfg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/fastmove.py", line 136, in plan
+    raise FastPlanError(f"no fast plan for {src} -> {dst if isinstance(dst, str) else 'the tray'} (IK, clearance or the roll window, every heading)")
+real.fastmove.FastPlanError: no fast plan for g1 -> f3 (IK, clearance or the roll window, every heading)
+exit 1

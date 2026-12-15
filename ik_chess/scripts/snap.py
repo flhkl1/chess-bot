@@ -1,4 +1,4 @@
-"""Stills of the scene: python snap.py out_prefix cam [cam...]   env IK_ARM (short|extended|long) IK_SQ IK_TWO=1"""
+"""Stills of the scene: python snap.py out_prefix cam [cam...]   env IK_ARM (short|long) IK_SQ IK_TWO=1"""
 import sys, os, numpy as np, chess, mujoco, cv2
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))

@@ -1,0 +1,134 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261208_223216
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 1.5 s
+live game against Stockfish (Elo 1500), 0 plies; from ply 0: rn1qk1nr/pbp2ppp/1p2p3/3pP3/1bPP4/2N2N2/PP3PPP/R1BQKB1R b KQkq - 2 6
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+ENGINE: Stockfish 16 at Elo 1500, 1 s a move. The person plays White on the board; the overhead camera reads the moves, nobody types. Stop: touch /home/jack/Desktop/chess/run_logs/STOP_GAME
+SAY: Let's play. You are white. I move first.
+ENGINE plays c5 (c7c5)
+SAY: pawn c5
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 31.474875208928047,
+                      'safe goal_pos': 31.626373626373628}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 31.107395884587227,
+                      'safe goal_pos': 31.18681318681319}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 30.740591761662422,
+                      'safe goal_pos': 30.747252747252745}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 30.37366747577375,
+                      'safe goal_pos': 30.395604395604394}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 30.006624934269844,
+                      'safe goal_pos': 30.043956043956044}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 28.194456812931953,
+                      'safe goal_pos': 28.285714285714285}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 27.83601641376203,
+                      'safe goal_pos': 28.197802197802197}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 27.480686900212227,
+                      'safe goal_pos': 27.846153846153847}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 27.125252482487618,
+                      'safe goal_pos': 27.582417582417584}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 26.76971125323957,
+                      'safe goal_pos': 27.142857142857146}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 26.414067027165352,
+                      'safe goal_pos': 26.7032967032967}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 26.06438135822004,
+                      'safe goal_pos': 26.35164835164835}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 25.71574282367414,
+                      'safe goal_pos': 26.087912087912088}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 25.367005106999336,
+                      'safe goal_pos': 25.64835164835165}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 24.32937502582258,
+                      'safe goal_pos': 24.32967032967033}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 23.988077876164375,
+                      'safe goal_pos': 24.153846153846153}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 23.64669108112043,
+                      'safe goal_pos': 23.802197802197803}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 23.305214640690743,
+                      'safe goal_pos': 23.36263736263736}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 20.010754344059883,
+                      'safe goal_pos': 20.197802197802197}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 19.695307490422188,
+                      'safe goal_pos': 19.934065934065934}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 19.379793879582344,
+                      'safe goal_pos': 19.494505494505493}}
+  hover c7: OK; 64 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 1.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.49
+  jog: OK; 22 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 18 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  among neighbours: tilt +0 deg, +0 deg from the hover's heading, jaw open 18.0 deg: keeps 13.8 mm (9 orientations reach); the place leaves 9.4 mm
+  jog: OK; 96 ticks = 1.9 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 32 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+pick: piece at [-69.3, 111.3] mm, v in the jaw -1.9 mm
+jaw closed: commanded -7.0 deg, reads -3.0 deg; the arm joints moved 0.00 deg while it closed
+  jog: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 1.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+Traceback (most recent call last):
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/run_real.py", line 656, in hop
+    w.move_tcp(ctrl.cmd_xy, pk["z_hover"] + ctrl.cmd_dz)      # + the height correction the pick ended with: a true lift
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/real_world.py", line 653, in move_tcp
+    self._jog(p, True)
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/real_world.py", line 182, in _jog
+    ses.execute(plan, floor=min(floor_real, p_real[2] - 0.001), lock=q[5])
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 145, in execute
+    return self.replayer.run(plan)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/replay.py", line 85, in run
+    self.preflight()
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 56, in <lambda>
+    pace_min_rate=cfg.pace_min_rate, pace_giveup=cfg.pace_giveup_s, cross_track_mm=cfg.cross_track_mm, preflight=(lambda: preflight(driver, cfg.torque_limit_expected)),
+                                                                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/safety.py", line 243, in preflight
+    raise SafetyAbort("pre-flight refused, nothing moved: " + "; ".join(bad) + ". Check the load, then power-cycle the arm if a Torque_Limit stays low.")
+real.safety.SafetyAbort: pre-flight refused, nothing moved: gripper: Status 0x20 (error flag set). Check the load, then power-cycle the arm if a Torque_Limit stays low.
+6 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/stockfish10
+PLY 0 c5: try 1 stopped (SafetyAbort: pre-flight refused, nothing moved: gripper: Status 0x20 (error flag set). Check the load, then power-cycle the arm if a Torque_Limit stays low.); home, then again
+SAY: I stopped. Trying pawn c5 again.
+  go home: FAILED (torque: the path starts -5.7 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 5.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+PLY 0 c5: FAILED: PlanFailed: torque: the path starts -5.7 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused
+SAY: Something went wrong. If my gripper holds a piece, please take it out.
+  go home: FAILED (torque: the path starts -5.6 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 5.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  the arm did not go home (PlanFailed: torque: the path starts -5.6 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused)
+PAUSE (--engine, no keyboard): make c5 (c7c5) by hand
+SAY: Please make my move for me: pawn c5.
+GAME: 0 arm moves in 1.0 min: 0 by the loop, 0 partly, 0 by the runner's open loop, 0 by hand, 0 failed; 0 of 0 hops; 0 moves by the person; final rn1qk1nr/pbp2ppp/1p2p3/3pP3/1bPP4/2N2N2/PP3PPP/R1BQKB1R b KQkq - 2 6
+  go home: FAILED (torque: the path starts -6.1 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 5.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+go home failed: torque: the path starts -6.1 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused

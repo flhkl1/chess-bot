@@ -20,6 +20,9 @@ def _world():
     return w, mo, name
 
 
+# No xfail since PR #610: at the long arm's default lift floor (the shoulder mount, -50 deg; user 2026-12-10: "Please remove any hard limits in the code that
+# would have prevented such planning.") this pawn is held under the servo-lag default; at the spring's -7 deg floor (IK_SPRING=spring70) the jaw still
+# closes beside it (#523), as on main (A/B 2026-12-11, PR #610)
 def test_a_real_pick_logs_a_holding_verdict_and_holds():
     w, mo, name = _world()
     mo.pick(name, w.pos(name)[:2])

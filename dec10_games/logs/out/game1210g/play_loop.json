@@ -1,0 +1,91 @@
+{
+ "title": "live game against Stockfish (Elo 1500)",
+ "fen": "r1b1kb1r/ppq1ppp1/2n5/2Pp2p1/3N4/3BP3/PPP2PPP/R2Q1RK1 b kq - 3 11",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "O-O",
+   "uci": "e1g1",
+   "by": "human"
+  },
+  {
+   "ply": 1,
+   "san": "hxg5",
+   "uci": "h6g5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "N",
+     "frm": "g5",
+     "to": "table",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 43.2,
+     "jaw_deg": 0.65,
+     "seen_err_mm": null
+    },
+    {
+     "piece": "p",
+     "frm": "h6",
+     "to": "g5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 38.9,
+     "jaw_deg": -2.95,
+     "seen_err_mm": [
+      -3.92,
+      -0.24
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 96.9
+  },
+  {
+   "ply": 2,
+   "san": "Nb3",
+   "uci": "d2b3",
+   "by": "human"
+  },
+  {
+   "ply": 3,
+   "san": "Qc7",
+   "uci": "a5c7",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "q",
+     "frm": "a5",
+     "to": "c7",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 53.0,
+     "jaw_deg": -0.03,
+     "seen_err_mm": [
+      -8.86,
+      -0.14
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 64.5
+  },
+  {
+   "ply": 4,
+   "san": "Nd4",
+   "uci": "b3d4",
+   "by": "human"
+  }
+ ],
+ "taken": [
+  [
+   true,
+   "N"
+  ]
+ ]
+}
