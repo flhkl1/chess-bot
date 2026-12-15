@@ -1,7 +1,7 @@
 """The localiser interface the rail logic codes against (agreed with the 'charuco' agent through main; the real one reads the table's ChArUco boards from the platform and wrist cameras).
 
     TableLocalizer.platform_pose(frames=None) -> PlatformPose   (x_mm, y_mm along / across the rail in the TABLE frame, yaw_rad, cov 3x3 over (x, y, yaw))
-    TableLocalizer.board_pose(board_id)       -> 4x4 SE(3), board centre in the table frame
+    TableLocalizer.board_pose(board_id)       -> 4x4 SE(3), board center in the table frame
 
 `GroundTruthLocalizer` is the stand-in until the vision one exists: ground truth plus Gaussian noise, an optional dropout and an optional lag, behind the same interface. Nothing here touches hardware."""
 from __future__ import annotations
@@ -29,7 +29,7 @@ class PlatformPose:
 
 
 class TableLocalizer(Protocol):
-    def platform_pose(self, frames=None) -> PlatformPose: ...
+    def platform_pose(self, frames=None, plat_z=None, prior=None) -> PlatformPose: ...   # plat_z / prior optional (CharucoTableLocalizer); implementations may ignore them
     def board_pose(self, board_id) -> np.ndarray: ...
 
 
@@ -51,7 +51,7 @@ class GroundTruthLocalizer:
     def outlier_next(self, mm):
         self._outlier = float(mm)
 
-    def platform_pose(self, frames=None) -> PlatformPose:
+    def platform_pose(self, frames=None, plat_z=None, prior=None) -> PlatformPose:
         self.calls += 1
         if self._fail > 0:
             self._fail -= 1

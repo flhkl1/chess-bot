@@ -3,7 +3,7 @@
 The rail is semi-accurate ON PURPOSE: the servo's encoder says where the SERVO is, not where the platform is. Belt slack (backlash), belt stretch (scale), slip and tooth skips put the platform several mm
 off the encoder. The table's ChArUco boards give the true platform pose (table_localizer.py), so `move_to` closes the loop on the localiser:
 
-    command, settle, localise, correct ... until |error| < tol_mm or max_tries.
+    command, settle, localize, correct ... until |error| < tol_mm or max_tries.
 
 It needs no calibration of the encoder-to-table offset: each correction is `measured error` in the table frame, turned into encoder units by `sign` (+1 when table x grows with the encoder), added to the
 CURRENT encoder reading. A scale error just shows up as a smaller or larger step that the next try fixes.
@@ -41,8 +41,8 @@ class BeltErrorModel:
     """Servo-side position s (mm, what the encoder sees) -> true platform position c (mm along the rail).
       backlash_mm   total play in the belt clamps and pulley: the carriage follows the servo only after the play is taken up (dead-zone model), so a reversal loses backlash_mm.
       scale         belt stretch / effective pulley radius: c is multiplied by (1 + scale).
-      slip_sigma    random-walk slip, mm per sqrt(metre) travelled by the servo.
-      skip_per_m    expected tooth skips per metre travelled; each skips +-tooth_mm (the 2 mm GT2 pitch)."""
+      slip_sigma    random-walk slip, mm per sqrt(meter) travelled by the servo.
+      skip_per_m    expected tooth skips per meter travelled; each skips +-tooth_mm (the 2 mm GT2 pitch)."""
     backlash_mm: float = 0.6
     scale: float = 0.003
     slip_sigma: float = 0.6
@@ -175,11 +175,11 @@ class MoveResult:
     elapsed_s: float = 0.0
 
 
-def closed_loop_move_to(car, loc: TableLocalizer, target_mm: float, *, tol_mm=1.0, max_tries=6, max_sigma_mm=0.5, max_step_mm=30.0, agree_mm=2.0, settle_s=0.3, reversal_comp_mm=0.3,
+def closed_loop_move_to(car, loc: TableLocalizer, target_mm: float, *, tol_mm=1.0, max_tries=8, max_sigma_mm=2.5, max_step_mm=30.0, agree_mm=2.0, settle_s=0.3, reversal_comp_mm=0.3,
                         raise_on_fail=True) -> MoveResult:
     """Drive the platform to target_mm (table frame, along the rail) to within tol_mm of what the localiser sees.
 
-    * A pose whose x sigma exceeds max_sigma_mm (or a LocalizationError) is not used; two trusted poses must agree within agree_mm (an outlier is re-read), else the move fails: never act on a pose
+    * A pose whose x sigma exceeds max_sigma_mm (or a LocalizationError) is not used; two trusted poses must agree within max(agree_mm, 4 combined sigma) (an outlier is re-read), else the move fails: never act on a pose
       we do not trust.
     * The first move is the approach (any length); each later correction is clipped to max_step_mm. The command must stay inside the carriage's soft limits.
     * On a reversal of direction the command gets reversal_comp_mm extra to take up the belt's play.
@@ -206,7 +206,7 @@ def closed_loop_move_to(car, loc: TableLocalizer, target_mm: float, *, tol_mm=1.
                 car.sleep(0.05)
                 continue
             for q in got:
-                if abs(p.x_mm - q.x_mm) <= agree_mm:
+                if abs(p.x_mm - q.x_mm) <= max(agree_mm, 4.0 * math.sqrt(p.cov[0, 0] + q.cov[0, 0])):
                     return type(p)((p.x_mm + q.x_mm) / 2, (p.y_mm + q.y_mm) / 2, (p.yaw_rad + q.yaw_rad) / 2, (p.cov + q.cov) / 4)
             got.append(p)
         return None
@@ -222,7 +222,7 @@ def closed_loop_move_to(car, loc: TableLocalizer, target_mm: float, *, tol_mm=1.
             break
         if k == max_tries:
             return _fail(res, f"|error| {abs(res.error_mm):.2f} mm still above {tol_mm} mm after {max_tries} corrections", raise_on_fail, car, t0)
-        worse = worse + 1 if abs(res.error_mm) >= prev_err - 0.05 else 0
+        worse = worse + 1 if abs(res.error_mm) >= prev_err - 0.05 and abs(res.error_mm) > tol_mm + 3.0 * p.sigma_x_mm else 0     # measurement noise alone is not divergence
         if worse >= 2:
             return _fail(res, f"error not shrinking ({abs(res.error_mm):.2f} mm)", raise_on_fail, car, t0)
         prev_err = abs(res.error_mm)
@@ -252,3 +252,41 @@ def _fail(res, why, raise_it, car, t0):
     if raise_it:
         raise MoveFailed(why, res)
     return res
+
+
+# ---- the planner's view of the carriage: closed loop on the localiser ---------------------------------------------------------------------------------------------------------------
+class LoopRailAxis:
+    """Drop-in for carriage_driver.RailAxis (what Skills.rail_driver talks to), but every goto is a closed-loop move on the localiser. Planner rail coordinate x_m (meters) maps to the table frame by
+    `table_mm = origin_mm + 1000 * x_m` (origin_mm = the table x of the layout's rail coordinate 0; set it per board). `x_m` reports the LAST LOCALIZED position (the real system has no better truth);
+    `on_tick(x_m)` is called every control period with the position the twin should follow (the platform's true position in the simulator)."""
+
+    def __init__(self, car: SimCarriage, loc: TableLocalizer, origin_mm: float = 0.0, **move_kw):
+        self.car, self.loc, self.origin_mm, self.move_kw = car, loc, float(origin_mm), move_kw
+        self.last_mm = math.nan
+        self.moves: list[MoveResult] = []
+
+    @property
+    def tick_s(self):
+        return self.car.car.cfg.tick_s
+
+    @property
+    def x_m(self) -> float:
+        if not math.isfinite(self.last_mm):
+            self.refresh()
+        return (self.last_mm - self.origin_mm) / 1000.0
+
+    def refresh(self) -> float:
+        self.last_mm = self.loc.platform_pose().x_mm
+        return self.x_m
+
+    def goto(self, x_m: float, on_tick=None) -> float:
+        prev = self.car.on_tick
+        if on_tick is not None:
+            self.car.on_tick = lambda _true: on_tick((self.car.table_x_mm - self.origin_mm) / 1000.0)
+        try:
+            r = closed_loop_move_to(self.car, self.loc, self.origin_mm + 1000.0 * x_m, **self.move_kw)
+        finally:
+            self.car.on_tick = prev
+        self.moves.append(r)
+        self.last_mm = r.measured_mm
+        return (r.measured_mm - self.origin_mm) / 1000.0

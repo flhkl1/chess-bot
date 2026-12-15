@@ -56,7 +56,7 @@ def test_already_there_makes_no_move():
 
 
 def test_untrusted_pose_is_never_acted_on():
-    car, loc = rig(2, sigma_x_mm=2.0)                               # reported sigma above max_sigma_mm
+    car, loc = rig(2, sigma_x_mm=4.0)                               # reported sigma above max_sigma_mm
     x0 = car.bus.x_mm
     with pytest.raises(MoveFailed, match="trusted"):
         closed_loop_move_to(car, loc, car.table_x_mm + 100)
@@ -116,3 +116,32 @@ def test_real_carriage_needs_user_approval_and_runs_on_a_mock_bus():
     car.goto_enc(700.0)
     assert abs(bus.x_mm - 700.0) < 1.0 and abs(car.x_enc_mm - 700.0) < 0.2
     assert car.car.cfg.counts_per_mm == pytest.approx(4096 / 120.0)       # 60T GT2: 120 mm per turn, 0.029 mm per count
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_converges_with_the_charuco_sim_noise_1p2mm(seed):
+    """The charuco agent's sim platform pose accuracy is 0.3-1.2 mm: the M3/M4 runs use the 1.2 mm worst case. The 1 mm gate is unchanged; truth stays within 2.5 mm (noise included)."""
+    car, loc = rig(seed, sigma_x_mm=1.2)
+    rng = np.random.default_rng(seed)
+    for _ in range(5):
+        tgt = car.table_x0_mm + rng.uniform(150, 1800)
+        r = closed_loop_move_to(car, loc, tgt)
+        assert r.converged and abs(tgt - car.table_x_mm) < 2.5
+
+
+def test_platform_pose_accepts_the_optional_plat_z_and_prior_arguments():
+    car, loc = rig(0)
+    p = loc.platform_pose(None, plat_z=0.12, prior=(car.table_x_mm, 0.0, 0.0))
+    assert abs(p.x_mm - car.table_x_mm) < 3.0
+
+
+def test_loop_rail_axis_is_a_railaxis_drop_in_and_the_twin_follows_the_true_position():
+    from rail_carriage import LoopRailAxis
+    car, loc = rig(3, sigma_x_mm=1.2)
+    ax = LoopRailAxis(car, loc, origin_mm=1000.0)
+    seen = []
+    x0 = ax.refresh()
+    got = ax.goto(x0 + 0.35, on_tick=seen.append)
+    assert abs(got - (x0 + 0.35)) < 0.003 and abs((car.table_x_mm - 1000.0) / 1000.0 - (x0 + 0.35)) < 0.004
+    assert seen and abs(seen[-1] - (car.table_x_mm - 1000.0) / 1000.0) < 1e-9 and ax.moves[-1].converged
+    assert car.on_tick is None                                     # restored
