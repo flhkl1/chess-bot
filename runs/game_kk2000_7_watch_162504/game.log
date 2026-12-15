@@ -1,0 +1,64 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/game_kk2000_7_watch_162504/rec/20261208_162508
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+game WorldChamp2000#7 Kasparov,G - Kramnik,V, 21 plies; from ply 14: r1b1kb1r/1pqp1ppp/p1n1pn2/8/2PN4/2NQ2P1/PP2PP1P/R1B1KB1R w KQkq - 3 8
+YOUR MOVE (White): Nxc6 (d4c6); watching the board
+  waiting 2 s: d4: a white piece seen (expected empty); f1: no piece seen (expected white); g2: a white piece seen (expected empty)
+PLY 14 Nxc6: seen on the board after 29 s
+robot move dxc6 (d7c6) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move d7c6: OK; 708 ticks = 14.2 s planned, 2 grasp checkpoint(s), planned in 15.9 s
+  clearance: closest approach to a neighbour 9.68 mm in the retreat (per kind: approach 47.9, carry 9.9, retreat 9.7; target 5 mm)
+  clearance search grasp b_P_4: default 2.39 mm -> 13.79 mm with 'every approach tilt' (tried: every approach tilt 13.79)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 3.94 mm, plain 2.36 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.24
+  jaw stalled on the piece at 1.3 deg: holding it at -0.7 deg (plan: -0.6 and closing; twin hold -1.9)
+  grasp: jaw 1.2 deg, planned squeeze -1.9 deg -> holding a piece
+  jaw stalled on the piece at -2.0 deg: holding it at -4.0 deg (plan: -3.9 and closing; twin hold -3.0)
+  grasp: jaw -2.2 deg, planned squeeze -3.0 deg -> holding a piece
+  cameras (overhead): board matches
+PLY 15 dxc6: DONE in 123.7 s (try 1); verified True cameras (overhead): board matches
+YOUR MOVE (White): Bg2 (f1g2); watching the board
+  waiting 1 s: e7: a black piece seen (expected empty)
+PLY 16 Bg2: seen on the board after 24 s
+robot move e5 (e6e5) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  clearance: closest approach to a neighbour 4.86 mm in the retreat (per kind: approach 39.6, carry 9.1, retreat 4.9, move 50.0; target 5 mm)
+  WARNING clearance 4.86 mm < 5 mm in the retreat: planned anyway (log only); the arm's tracking error is millimetres
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move e6e5: OK; 478 ticks = 9.6 s planned, 1 grasp checkpoint(s), planned in 9.5 s
+  clearance: closest approach to a neighbour 39.25 mm in the approach (per kind: approach 39.2, carry 40.5, retreat 39.5; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.24
+  jaw stalled on the piece at -2.1 deg: holding it at -4.1 deg (plan: -4.0 and closing; twin hold -2.7)
+  grasp: jaw -2.3 deg, planned squeeze -2.7 deg -> holding a piece
+  cameras (overhead): board matches
+PLY 17 e5: DONE in 67.4 s (try 1); verified True cameras (overhead): board matches
+YOUR MOVE (White): O-O (e1g1); watching the board
+  waiting 1 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 31 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); c1: no piece seen (expected white)
+  waiting 61 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 91 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 121 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 152 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 182 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 212 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); c1: no piece seen (expected white)
+  waiting 243 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 273 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 303 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 333 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 363 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 393 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 423 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 454 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+  waiting 484 s: a2: no piece seen (expected white); b1: a white piece seen (expected empty); b2: no piece seen (expected white)
+EXIT 143

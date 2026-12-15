@@ -37,3 +37,6 @@ Other senses of the word (a spring "180 mm extended", "extended lattice", "exten
 | `ik_chess/tests/test_extended_arm_removed.py`, `ci/budgets/ik_chess__tests__test_extended_arm_removed.json` | tests the removal message | same file |
 | `REMOVED_EXTENDED_MSG` | the constant that holds the removal message | `ik_chess/ik_chess/scene.py` |
 | `startswith("extended")` | the check that raises it | `ik_chess/ik_chess/scene.py` |
+| `calib/main42/*.py.*` | Jack's backup copies of runner code from the 42 mm rig (12-05..12-07), kept as they were; came with the long arm's merge (#447) | `config.py.orig`, `scene.py.orig`, `scene.py.spring_none_20261207` |
+| `ik_chess/real/twin.py.pre_pr557_558` | Jack's backup of the twin before PRs #557/#558 (12-07), kept as it was | same file |
+| `docs/TO_JACKS_AGENT.md` | a dated note to Jack's agent; its line about the removed arm is history | same file |

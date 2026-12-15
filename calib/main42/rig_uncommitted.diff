@@ -1,0 +1,81 @@
+diff --git a/calib/ik_real_long.json b/calib/ik_real_long.json
+index 5756ad48..73871baa 100644
+--- a/calib/ik_real_long.json
++++ b/calib/ik_real_long.json
+@@ -5,7 +5,7 @@
+  "arm": "long",
+  "robot_color": "black",
+  "cam_overhead": "/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_438E8F5F-video-index0",
+- "cam_diagonal": null,
++ "cam_diagonal": "/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Apr_10_2024-10:29:26-N60V1-video-index0",
+  "cam_wrist": "/dev/v4l/by-id/usb-Global_Shutter_Camera_Global_Shutter_Camera_01.00.00-video-index0",
+  "lift_check": false,
+  "use_recogniser": false,
+diff --git a/ik_chess/real/config.py b/ik_chess/real/config.py
+index 35fd6e65..45d7344f 100644
+--- a/ik_chess/real/config.py
++++ b/ik_chess/real/config.py
+@@ -37,6 +37,8 @@ class Config:
+     joint_margin_deg: float = 1.0          # keep this far inside the model joint range AND the arm's calibrated range
+     wrist_stop_margin_deg: float = 3.0     # the planner keeps wrist_flex at least this far from its stop (pushing into a stop saturates the load: overload protection, which may LATCH, #141); tilts the gripper instead
+     torque_limit_expected: dict = field(default_factory=lambda: {"shoulder_pan": 1000, "shoulder_lift": 1000, "elbow_flex": 1000, "wrist_flex": 1000, "wrist_roll": 1000})   # pre-flight: live Torque_Limit per servo (the gripper is not checked)
++    pan_backlash_deg: float = 0.0          # swivel play, each way (deg): >0 = the arm trails the servo by this much in the last direction of motion;
++                                           # the driver then leads the servo by it (2026-12-05: 80 hand touches on the 42 mm board fit 0.67-0.74)
+     planner_margin_deg: float = 0.11       # extra margin for the PLANNER only, so its smoothed paths stay inside the safety limits
+     wrist_roll_max_deg: float | None = None  # upper wrist-roll limit for planner AND safety (planner frame, deg): a backstop
+                                            # for the wrist camera housing (real/wrist_housing.py); None = the model's range
+diff --git a/ik_chess/real/driver.py b/ik_chess/real/driver.py
+index 505a98f3..5e351528 100644
+--- a/ik_chess/real/driver.py
++++ b/ik_chess/real/driver.py
+@@ -140,6 +140,8 @@ class LeRobotDriver:
+                                                        disable_torque_on_disconnect=False))   # default True would DROP the arm on every exit
+         self.gains = {j: (int(p), int(d)) for j, (p, d) in (getattr(cfg, "servo_gains", None) or {}).items()}
+         self.connected = False
++        self.pan_b = float(np.radians(getattr(cfg, "pan_backlash_deg", 0.0) or 0.0))   # swivel backlash compensation (0 = off)
++        self._pan_dir, self._pan_ref = 0, None
+ 
+     def _apply_gains(self, limp):
+         """cfg.servo_gains {joint: [P, D]} on those servos, read back (2026-12-04: a power cut left the long arm's servos limp; the limp connect's
+@@ -203,9 +205,25 @@ class LeRobotDriver:
+         return {f"{m}.pos": v for m, v in p.items()}
+ 
+     def read_q(self):
+-        return self.units.from_lerobot(self._present())
++        q = self.units.from_lerobot(self._present())
++        if self.pan_b and self._pan_dir:              # the arm trails the servo by the play in the last direction of motion
++            q = np.array(q, float); q[0] -= self._pan_dir * self.pan_b
++        return q
+ 
+     def send_q(self, q6):
++        if self.pan_b:                                # backlash compensation of the swivel: lead the servo by the play
++            q6 = np.array(q6, float); x = float(q6[0]); eps = np.radians(0.1)
++            if self._pan_ref is None:
++                self._pan_ref = x
++            elif (self._pan_dir >= 0 and x > self._pan_ref) or (self._pan_dir <= 0 and x < self._pan_ref):
++                self._pan_ref = x if self._pan_dir else self._pan_ref
++            if x > self._pan_ref + eps and self._pan_dir <= 0:
++                self._pan_dir, self._pan_ref = 1, x
++            elif x < self._pan_ref - eps and self._pan_dir >= 0:
++                self._pan_dir, self._pan_ref = -1, x
++            elif self._pan_dir > 0 and x > self._pan_ref or self._pan_dir < 0 and x < self._pan_ref:
++                self._pan_ref = x
++            q6[0] = x + self._pan_dir * self.pan_b
+         self.robot.send_action(self.units.to_lerobot(q6))
+ 
+     def hold(self):
+diff --git a/ik_chess/real/fastmove.py b/ik_chess/real/fastmove.py
+index d9857375..bdf9b590 100644
+--- a/ik_chess/real/fastmove.py
++++ b/ik_chess/real/fastmove.py
+@@ -27,8 +27,8 @@ HOVER_Z = 0.075          # m over the board top: the empty jaw's tips (~6 mm und
+ TALLEST = 0.055          # m: the tallest piece standing anywhere
+ CARRY_CLEAR = 0.012      # m: the carried piece's bottom over TALLEST
+ COLUMN = 0.03            # m: the last part of a descent (and the first of a lift) is straight along the column
+-PUSH_MARGIN = 0.004      # m: the fixed pad's stand-off from the piece before the close
+-OPEN_EXTRAS = (0.014, 0.011, 0.008, 0.006, 0.004)   # m: jaw opening beyond the piece, the widest that clears the neighbours (27 mm squares: 14 mm hit
++PUSH_MARGIN = 0.008      # m (main 2026-12-06, 42 mm board: was 0.004; the margin used is min(this, open extra / 2)): the fixed pad's stand-off from the piece before the close
++OPEN_EXTRAS = (0.030, 0.024, 0.018, 0.014, 0.011, 0.008, 0.006, 0.004)   # m (main 2026-12-06: 30-18 mm added first, the arm lands 5-10 mm off on the 42 mm board): jaw opening beyond the piece, the widest that clears the neighbours (27 mm squares: 14 mm hit
+                                                     # them at g1; the slow planner went down to 4 mm on the back rank)
+ CLOSE_RATE = 1.2         # rad/s of the jaw command while closing
+ OPEN_RATE = 1.5

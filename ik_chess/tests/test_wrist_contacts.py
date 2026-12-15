@@ -16,7 +16,7 @@ ARMS = ["short", "long"]
 
 @pytest.fixture(autouse=True)
 def _no_flags(monkeypatch):
-    for k in ("IK_WRIST_HW", "IK_WRIST_MOUNT", "IK_HOUSING_PHYSICS", "IK_GHOST_HOUSING"):
+    for k in ("IK_WRIST_HW", "IK_WRIST_MOUNT", "IK_HOUSING_PHYSICS", "IK_GHOST_HOUSING", "IK_WRIST_CONTACTS"):
         monkeypatch.delenv(k, raising=False)
 
 
@@ -102,3 +102,13 @@ def test_layout_opt_out_and_official_mount_replace_it(monkeypatch):
     monkeypatch.setenv("IK_WRIST_HW", "1")
     m = _build("short")
     assert not _cam_geoms(m, 0) and not _mount_geoms(m, 0), "the official hex-nut mount must replace Jack's camera, not stack on it"
+
+
+def test_the_env_opt_out_drops_the_plate_and_lens_and_keeps_the_envelope(monkeypatch):
+    """IK_WRIST_CONTACTS=0 (set by the real-arm launchers, PR #610): the twin of the Dec 10 games, without the camera solids; the planner's envelope box stays."""
+    monkeypatch.setenv("IK_WRIST_CONTACTS", "0")
+    m = _build("long")
+    assert _cam_geoms(m) == [] and _mount_geoms(m)
+    monkeypatch.setenv("IK_WRIST_CONTACTS", "1")
+    assert len(_cam_geoms(_build("long"))) == 2
+

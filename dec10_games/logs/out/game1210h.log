@@ -1,0 +1,56 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261210_081153
+  grasp heights (mm; source): king 48.0 (team override grasp_h_frac 0.6575 x h, profile band says 55.0), queen 42.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 1.1 s
+live game against Stockfish (Elo 1500), 0 plies; from ply 0: r1b1kb1r/ppq1ppp1/2n5/2Pp2p1/3N4/3BP3/PPP2PPP/R2Q1RK1 b kq - 3 11
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+ENGINE: Stockfish 19 at Elo 1500, 1 s a move. The person plays White on the board; the overhead camera reads the moves, nobody types. Stop: touch /home/andrew/Desktop/chess/run_logs/STOP_GAME
+SAY: Let's play. You are white. I move first.
+ENGINE plays Qxh2# (c7h2)
+SAY: queen  takes h2 mate
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover h2: OK; 194 ticks = 3.9 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 42 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  among neighbours: tilt +4 deg, +133 deg from the hover's heading, jaw open 18.0 deg: keeps 8.7 mm (4 orientations reach)
+  jog: OK; 121 ticks = 2.4 s planned, 0 grasp checkpoint(s), planned in 0.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 133 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 136 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 136 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 136 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 145 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 145 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  grasp orientation: tilt +4 deg, chosen among the neighbours (7 steps); reached tilt +6.0, jaws 0.1 deg from level; wrist flex 86 deg at the hover, 72 at the grasp
+  jog: OK; 86 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 78 ticks = 1.6 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+loop stopped: target 2.4 mm above the board is under the 4 mm floor; lifting straight up
+  jog: OK; 77 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+4 looks, 0 without a board pose; frames and log in /home/andrew/Desktop/chess/yuan-closed-loop/out/game1210h
+  hop h2 -> table (P): STOPPED at pick: target 2.4 mm above the board is under the 4 mm floor in 56.3 s
+  go home: OK; 149 ticks = 3.0 s planned, 0 grasp checkpoint(s), planned in 5.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.35
+PAUSE (--engine, no keyboard): the loop stopped before the grasp (pick: target 2.4 mm above the board is under the 4 mm floor). Make Qxh2# (c7h2) by hand; hands clear.
+SAY: Please make my move for me: queen  takes h2 mate.
+PLY 0 Qxh2#: hand in 143.1 s (try 1); pick: target 2.4 mm above the board is under the 4 mm floor
+GAME: 0 arm moves in 2.4 min: 0 by the loop, 0 partly, 0 by the runner's open loop, 0 by hand, 0 failed; 0 of 0 hops; 0 moves by the person; final r1b1kb1r/ppq1ppp1/2n5/2Pp2p1/3N4/3BP3/PPP2PPP/R2Q1RK1 b kq - 3 11
