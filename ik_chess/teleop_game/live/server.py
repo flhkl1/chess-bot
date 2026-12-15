@@ -138,6 +138,8 @@ class Handler(BaseHTTPRequestHandler):
         self.path = self.path.split("?", 1)[0]
         if self.path in ("/", "/index.html"):
             return self._send(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if self.path in ("/pad_map.js", "/pad.html"):          # the gamepad mapping (shared with the node test) and the dry controller test page: no arm involved
+            return self._send(200, (HERE / self.path[1:]).read_bytes(), "text/javascript; charset=utf-8" if self.path.endswith(".js") else "text/html; charset=utf-8")
         if self.path == "/api/log":
             return self._json(200, {"lines": list(LOG)[-150:], "alive": SESSION.alive()})
         if self.path == "/api/ice":

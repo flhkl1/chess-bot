@@ -18,7 +18,7 @@ It needs the `chessbot` command, signed in. Only one session runs at a time. The
 ## How it connects
 
     browser --WebRTC data channels (ctl / in / vid)--> bridge.py on the robot PC --stdin/stdout--> robot_teleop.py --> LeRobot driver
-       \--HTTP--> server.py --`chessbot run -`--> (signalling: the offer goes in, bridge.py prints the answer)
+       \--HTTP--> server.py --`chessbot run -`--> (signaling: the offer goes in, bridge.py prints the answer)
 
 The `chessbot run` stays open as the lifeline. Disconnect, Ctrl-C on the server, or the server dying all send Ctrl-C to the robot side: the arm holds and the controller ends.
 
@@ -35,9 +35,54 @@ The `chessbot run` stays open as the lifeline. Disconnect, Ctrl-C on the server,
 - **Ready pose (H):** straight up to a safe height, then the runner's own checked path (via home when it starts far from it). It takes about 25 s, and the page doesn't update during it. Esc aborts it (the runner raises SafetyAbort), and the arm holds where it is.
 - **No sag ratchet:** the controller keeps the servos' goals when it connects and when it stops, and starts from what they hold. The driver's goal := present lets the arm sag one gravity step each time: 20 mm over an evening of reconnects. The jaws keep their goal, so a held piece stays squeezed across a reconnect. A stop uses goal := present only when the arm lags the command by more than 3°, which ends a push.
 
-## Gamepads
+## Gamepads (DualShock 4 and Xbox, USB or Bluetooth)
 
-Only pads with the browser's `standard` layout are used. On other pads a resting trigger can read as a full stick deflection, and Back isn't E-STOP. The page shows a red chip and keeps to the keyboard.
+Andrew approved the controller on 2026-12-14 ("make sure you can also connect a ps4/xbox controller to the computer to control it"). The mapping is `pad_map.js`; the game, the dry test page and the node test all use it.
+
+Only pads with the browser's `standard` layout drive the arm: on other pads a resting trigger can read as a full stick deflection, and View is not E-STOP. The page shows a red chip and keeps to the keyboard. A DualShock 4 and an Xbox pad use the same indices:
+
+| Input (DualShock 4 / Xbox) | Does |
+|---|---|
+| left stick | move on the board (up = away from you), camera-relative |
+| right stick | x = yaw, y = tilt |
+| RT / LT (R2 / L2) | up / down (the d-pad up and down do the same) |
+| LB (L1), held | precision speed |
+| View / Share | E-STOP |
+| Menu / Options | resume after an E-STOP or a freeze |
+| A / Cross | grip toggle |
+| B / Circle | ready pose (H) |
+| RB (R1) | next camera |
+| Y / Triangle, X / Square | finish mission, next mission |
+
+The deadman is the robot side's 0.3 s rule: the page streams the sticks at 30 Hz, and with no input for 0.3 s the arm holds. A controller that was driving and then goes away (unplugged, the Bluetooth link drops, the pad sleeps) or a tab that loses focus (browsers hide the pad from an unfocused tab) sends one E-STOP, so the arm holds like after a lost link; press Resume (R or Menu) after reconnecting. Plugging a pad in later (hot-plug) works: press any button once, because browsers hide a pad until it is touched.
+
+### Dry test page (no arm)
+
+    python3 server.py        # then open http://localhost:8771/pad.html
+
+It shows every axis and button live, the command the game would send for the current input, and a line each time the game would send E-STOP. It never opens a connection to the arm. The mapping logic is also tested without a browser or pad:
+
+    node test_pad_map.mjs        # simulated pad states (also run by CI: test_pad_map.py)
+
+### Pairing on Linux
+
+Drivers on this laptop (kernel 7.0): `hid_playstation` (DualShock 4 and DualSense), `hid_sony`, `xpad` (Xbox, USB), `hid_microsoft`. `bluetoothctl` is installed. Check with `modinfo hid_playstation xpad | grep filename` and `lsmod | grep -E "hid_playstation|xpad"`. If the driver is not loaded, `sudo modprobe hid_playstation xpad`.
+
+- **USB:** plug the cable in. `ls /dev/input/js*` or `evtest` lists it; the page sees it after the first button press. The DualShock 4 appears as "Wireless Controller", Xbox as "Xbox ... Controller".
+- **Bluetooth, DualShock 4:** hold Share and the PS button together until the light bar flashes quickly (pairing mode), then:
+
+      bluetoothctl
+      power on
+      agent on
+      scan on                  # wait for "Wireless Controller"; note its address AA:BB:CC:DD:EE:FF
+      pair AA:BB:CC:DD:EE:FF
+      trust AA:BB:CC:DD:EE:FF
+      connect AA:BB:CC:DD:EE:FF
+      scan off
+
+  Later sessions: press the PS button; because the pad is trusted it reconnects by itself.
+- **Bluetooth, Xbox:** hold the pairing button on top (next to the USB port) until the Xbox logo flashes fast, then the same `scan on`, `pair`, `trust`, `connect` steps (the pad is listed as "Xbox Wireless Controller"). Xbox pads over Bluetooth need `hid_microsoft` and recent firmware; an older Xbox One pad usually needs `xpadneo` (a DKMS driver, not installed here: `dkms status`). If the page says "non-standard layout", plug the pad in by USB instead.
+- **Check:** `bluetoothctl devices Connected`, then open `pad.html`. If a pad connects but `pad.html` shows "mapping ''", the browser did not recognize it: use the cable.
 
 ## Driving
 
@@ -50,8 +95,8 @@ Only pads with the browser's `standard` layout are used. On other pads a resting
 Nothing at the rig makes light. On 2026-12-06 at night every camera was black at its locked settings. At its longest exposure the overhead camera sits at about 4/255: one frame is noise, but about 16 averaged show the squares and cables (`night_probe.py`). The side camera stays black: it keeps 30 frames a second whatever exposure it is set to. A full-white window on the robot PC's screen changed no camera's brightness (`light_probe.py`): the screen faces away, is off, or the window was covered; the test can't tell which. Someone has to switch a light on, or the rig needs its own lamp.
 
 - **The page** opens on the board map when every camera is dark.
-- **Night view (L, or the button), wrist:** the wrist camera switches to a manual 1 s exposure at full gain. It gives about 2 pictures a second. The robot side balances the colour (the night light is strongly blue) and brightens the picture. While the arm holds still it averages the pictures, so they clear up within about 2 s; moving restarts the average. In the dark room it showed the whole board from the ready pose.
-- **Night view, overhead:** the overhead camera switches to its longest exposure (0.2 s) at full gain and drops to 4 frames a second by itself. Its picture is the grey running mean of the last 16 frames (4 s), stretched; it isn't reset when the arm moves, so the board stays visible and a moving arm smears. In a lit room the picture passes through unstretched (overexposed), and the page says to turn the night view off.
+- **Night view (L, or the button), wrist:** the wrist camera switches to a manual 1 s exposure at full gain. It gives about 2 pictures a second. The robot side balances the color (the night light is strongly blue) and brightens the picture. While the arm holds still it averages the pictures, so they clear up within about 2 s; moving restarts the average. In the dark room it showed the whole board from the ready pose.
+- **Night view, overhead:** the overhead camera switches to its longest exposure (0.2 s) at full gain and drops to 4 frames a second by itself. Its picture is the gray running mean of the last 16 frames (4 s), stretched; it isn't reset when the arm moves, so the board stays visible and a moving arm smears. In a lit room the picture passes through unstretched (overexposed), and the page says to turn the night view off.
 - **The side camera** has no night view.
 - **Restoring the cameras:** the wrist camera isn't in `camera_color.json`, so nothing else re-locks it. Each night camera's own settings are saved in `$XDG_RUNTIME_DIR/teleop_wrist_night.json` while the night view is on. Turning the view off, ending the session, or the next session after a crash puts them back. A camera that isn't open stays in the file until a run that has it.
 

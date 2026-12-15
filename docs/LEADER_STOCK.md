@@ -146,6 +146,7 @@ Kripner's `Kripi/so101-chess-king-moves-real` (261 real teleop episodes, 30 fps;
 ## Teleop and calibration steps (for the person at the robot)
 
 **Agents never run any of this against the real arm.** The tool is tested only on a mocked bus (`tests/test_teleop_long.py`, `mock_bus.py`) and in simulation.
+**One approved exception (Andrew, 2026-12-14, #535):** the browser or gamepad game in `ik_chess/teleop_game/live/` drives the real long arm through `robot_teleop.py`, with its own safety chain (see its README). Andrew: "this is fine. make sure you can also connect a ps4/xbox controller to the computer to control it." Everything else uses `teleop_long.py`.
 `src/robot/arms/leader_stock/teleop_long.py` wraps a stock `so_leader` driving the long `so_follower`:
 
 | what it does | how |
