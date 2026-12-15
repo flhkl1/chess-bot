@@ -1,3 +1,5 @@
+> **Superseded for the build by docs/SIMUL_BUILD_GUIDE.md (#591, tracked in #593); this doc is history.**
+
 # Simul rail: 8 simultaneous games on FIDE boards (issue #202, PR #203)
 
 > Chess clocks removed 2026-12-05 at the user's request: the robot presses no clock and the sim has none. Mentions of clocks below are historical (kept as the record of earlier results) unless a section says otherwise.

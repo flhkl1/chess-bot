@@ -1,3 +1,5 @@
+> **Superseded for the build by docs/SIMUL_BUILD_GUIDE.md (#591, tracked in #593); this doc is history.**
+
 # Simul rail, option D: wheels on conduit (the MPCNC pattern). Build manual, DRAFT
 
 DRAFT: not built, not tested, nothing ordered. **Revision 2 (2026-12-05, inboard and low):** rails moved in to y = +-41 and the truck made 34 mm half-width, so the boards' near edge is 75 mm and the platform top is 62 mm (both the same as A and C). While doing this I found and fixed two faults in revision 1: the old clips would have blocked the trucks (a clip every 400 mm cannot be passed by a truck that wraps the tube), and one bearing sat 1.7 mm below the table. Every price and size is an ESTIMATE. The numbers come from `hardware/simul_rail/manual/option_d_model.py` (estimates from textbook formulas, not measurements). Decided by the user, 2026-12-05: the table mechanism must cost $50 to $100 and be simple: wheels, a wooden platform, stability.

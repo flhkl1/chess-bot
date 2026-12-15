@@ -1,3 +1,5 @@
+> **Superseded for the build by docs/SIMUL_BUILD_GUIDE.md (#591, tracked in #593); this doc is history.**
+
 # Simul rail on top of a 2x4 deck: option A (lean V-wheels, STS3215 drive) vs option B (MGN15H rails, NEMA17 drive)
 
 > **DECISION 2026-12-04 (user): option A (V-wheels on aluminium V-slot) is the build, it is cheaper.** Its manual is `SIMUL_RAIL_BUILD.md`; the stiffness model and the bench-test go/no-go are in it (`hardware/simul_rail/tools/wheel_roll_model.py`). Option B is the fallback (+$240 on A's beams if the bench test fails). The table below is the earlier side-by-side with the first estimates (A about $260 before the design work; now about $305 + $110 deck).
