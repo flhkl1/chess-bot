@@ -60,11 +60,10 @@ def test_aware_planner_bottoms_out_on_the_surface(kind):
     assert worst < 1.0, f"{kind}: aware planner descent bottoms out {worst:.2f} mm from the true surface ({errs})"
 
 
-@pytest.mark.xfail(strict=True, reason="#380: with #307 merged the default clearance search is bounded (1.5 M evaluations per search, never run on a refused square) but the 3 squares still cost about 580 s: 6.7 M IK residual evaluations at about 0.09 ms each (dibs 8189, main ef285f05); goes green when the cost per evaluation or the per-search budget drops", run=True)
 @pytest.mark.timeout(300, method="signal")
 def test_aware_planner_with_the_default_clearance_search_on_ridge():
     """Integration check in the DEFAULT config (the #232 clearance search ON): 3 squares. The search's wall-clock budget is only checked between variants (#307 replaces it with evaluation counts checked inside
-    the search), so this can run past its timeout today."""
+    the search). It was a strict xfail for #380 (about 580 s); it passes inside the 300 s timeout since the PR #610 follow-up (strict XPASS in slow run 48820385681)."""
     errs = _bottom_z_error("ridge", aware=True, clear_search=True, nsq=3)
     assert len(errs) >= 2, errs
     assert max(abs(e) for e, _ in errs.values()) < 1.0, errs

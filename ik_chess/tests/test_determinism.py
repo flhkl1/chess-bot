@@ -60,7 +60,7 @@ def test_same_seed_same_trace_across_interpreters_and_hash_seeds(digest_pair):
     _check_identical(a, b)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#466 and #562: long arm at the current spring's -7 deg floor the digest game's e2e4 fails in plan_grasp (IK infeasible for every yaw/tilt, #466); e7e5 fails in grasp (err_mm NaN) under the realistic servo (#562, its own cause, not #466). Main's heavy 48149961063: e2e4 plan_grasp, e7e5 grasp")
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#562 and #616: since the -7 deg floor is gone (PR #610 and its follow-up) e2e4 plans; e7e5 still fails in grasp under the realistic servo (#562). Before: main's heavy 48149961063 (e2e4 plan_grasp at -7, e7e5 grasp)")
 def test_the_digest_game_plans_every_ply(digest_pair):
     a, b = digest_pair
     assert not _failed(a) and not _failed(b), f"a ply FAILED (this is not nondeterminism): run a {_failed(a)}, run b {_failed(b)}"
@@ -93,7 +93,7 @@ def test_a_longer_game_with_a_castle_and_a_capture_is_bit_identical(longer_pair)
 
 
 @HEAVY_ONLY
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#466 and #562: all 10 plies fail in both interpreters (ci-run 48194097247 at 964cf8c0): e2e4, g1f3, f1c4, e1g1 in plan_grasp (the spring floor, #466: the same IK-infeasible class as the KNOWN matrix cells); e7e5 in grasp under the realistic servo (#562's second cause); b8c6, f8c5, d7d6 in travel_to_pick and f3e5, c6e5 in verify_source, which follow the failed plies before them (inferred, not separately diagnosed). Not a nondeterminism: identical in both runs")
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#562 and #616: e2e4 plans since the -7 deg floor is gone, e7e5 fails in grasp under the realistic servo (#562) and the plies after it follow (f3e5 now fails the ply in verify_victim, acc835b5). At -7 all 10 plies failed (ci-run 48194097247 at 964cf8c0). Not a nondeterminism: identical in both runs")
 def test_the_longer_game_plans_every_ply(longer_pair):
     a, b = longer_pair
     assert not _failed(a) and not _failed(b), f"a ply FAILED (this is not nondeterminism, #473): run a {_failed(a)}, run b {_failed(b)}"

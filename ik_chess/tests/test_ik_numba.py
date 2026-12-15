@@ -198,6 +198,16 @@ def _play_hashes(solver, uci="e2e4"):
     return out
 
 
+@pytest.fixture
+def _dec10_settings():
+    """From the Dec 10 rig branch (#367): the move is planned and executed with the launcher's settings (real/dec10_settings.py); with main's servo-lag
+    model (#478) the move fails and the determinism check never runs (#615; user 2026-12-14, "fix everything")."""
+    from real.dec10_settings import dec10_env
+    with dec10_env():
+        yield
+
+
+@pytest.mark.usefixtures("_dec10_settings")
 def test_a_planned_and_executed_move_is_bit_identical_when_repeated_with_numba():
     """Determinism rule: the same move twice in one process gives the same solve calls, planned paths and executed stream, bit for bit (the separate-process case is in test_two_numba_runs_are_bit_identical)."""
     from ik_chess import ik_numba as N
