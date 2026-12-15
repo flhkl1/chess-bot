@@ -1,0 +1,3 @@
+diagonal.mp4: gh release download videos-20261210 --repo andrewboldi/chess-bot-videos --pattern 20261210_063225_diagonal.mp4  (sha256 dcbcffaa79eb982e37f04d53d6ff67634f4af0b0dd363f4fea62214327a12608)
+overhead.mp4: gh release download videos-20261210 --repo andrewboldi/chess-bot-videos --pattern 20261210_063225_overhead.mp4  (sha256 d4308c2cb2cdf8a630cb7227f997cfa541f2b8b1130a3bf1c8bc047cd9e283b7)
+wrist.mp4: gh release download videos-20261210 --repo andrewboldi/chess-bot-videos --pattern 20261210_063225_wrist.mp4  (sha256 d2dd193bdb1299a2d44916eb57f3727d65b8252ca51d871e2aec24163916200e)

@@ -1,0 +1,70 @@
+rules_version = '2';
+// Chess robot remote panel. Only signed-in Google users whose verified email is in access/allowlist may read the
+// robot's status or queue a command. Only the agent on the robot PC (Admin SDK, which skips these rules) writes
+// status, jobs, meta and the allowlist. What a command may do is decided by the agent (agent.py: job_argv), not here.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function allowed() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/access/allowlist).data.emails;
+    }
+    match /status/{id} { allow read: if allowed(); }
+    match /jobs/{id} { allow read: if allowed(); }
+    match /meta/{id} { allow read: if allowed(); }
+    // The Observe tab (observe.py on the robot PC writes these with the Admin SDK): what runs, its stage, thumbnails of saved frames.
+    match /observe/{id} { allow read: if allowed(); }
+    // The Observe tab's toggles (observe.py reads them): only "stockfish_eval" (Stockfish on the tracked position, on/off).
+    match /observe/controls {
+      allow create, update: if allowed()
+        && request.resource.data.keys().hasOnly(["stockfish_eval", "by", "at"])
+        && request.resource.data.stockfish_eval is bool
+        && request.resource.data.by == request.auth.token.email
+        && request.resource.data.at == request.time;
+    }
+    // The Observe tab's heartbeat while it is open and visible (every 40 s; on=false when it closes): observe.py publishes the
+    // live camera frames (observe/live) only while someone watches. One document per person, written only by that person.
+    match /observe_watch/{uid} {
+      allow create, update: if allowed() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["by", "at", "on"])
+        && request.resource.data.by == request.auth.token.email
+        && request.resource.data.at == request.time
+        && request.resource.data.on is bool;
+    }
+    match /commands/{id} {
+      allow read: if allowed();
+      allow create: if allowed()
+        && request.resource.data.keys().hasOnly(["action", "job", "params", "text", "by", "at", "state"])
+        && request.resource.data.action in ["start", "stop", "input", "snapshot"]
+        && request.resource.data.by == request.auth.token.email
+        && request.resource.data.at == request.time
+        && request.resource.data.state == "new"
+        && (!("text" in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 80))
+        && (!("params" in request.resource.data) || (request.resource.data.params is map && request.resource.data.params.size() <= 8));
+    }
+    // Shell handshakes from the Terminal tab and chessbot (shell.py answers them, after checking the ID token in the
+    // request itself). Each person sees only their own; the token is deleted once the request is handled.
+    match /shells/{id} {
+      allow read: if allowed() && resource.data.by == request.auth.token.email;
+      allow create: if allowed()
+        && request.resource.data.keys().hasOnly(["by", "at", "state", "offer", "token", "cols", "rows", "client"])
+        && request.resource.data.by == request.auth.token.email
+        && request.resource.data.at == request.time
+        && request.resource.data.state == "offer"
+        && request.resource.data.offer is map
+        && request.resource.data.token is string && request.resource.data.token.size() < 4096
+        && (!("client" in request.resource.data) || (request.resource.data.client is string && request.resource.data.client.size() <= 20));
+    }
+    // `chessbot login` hand-overs: cli.html stores the sign-in encrypted with a key that only the CLI and its link's
+    // #fragment hold. The id is a 32-character secret from the same link, so whoever knows it may read that one document.
+    match /cli_logins/{id} {
+      allow get: if true;
+      allow create: if allowed() && id.size() >= 30
+        && request.resource.data.keys().hasOnly(["by", "at", "iv", "ct"])
+        && request.resource.data.by == request.auth.token.email
+        && request.resource.data.at == request.time
+        && request.resource.data.iv is string && request.resource.data.ct is string && request.resource.data.ct.size() < 8192;
+      allow delete: if allowed() && resource.data.by == request.auth.token.email;
+    }
+  }
+}

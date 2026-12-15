@@ -79,12 +79,9 @@ def replay(case, variant, save_frames=False):
     w.srv.set_pose(qf[0])
     ach, ctrl = [], []
     frames = []
-    bt = {"w": 0.0, "b": 0.0}
 
     def hook(s):
         ach.append(s.q())
-        for k in "wb":
-            bt[k] = max(bt[k], w.button_depth(k))
         if save_frames and len(ach) % 2 == 0:
             frames.append(w.d.qpos.astype(np.float32).copy())
     w.srv.hooks.append(hook)
@@ -105,7 +102,7 @@ def replay(case, variant, save_frames=False):
     displaced = [n for n in others if np.linalg.norm(w.pos(n)[:2] - pos0[n]) > 0.002]
     after = chess.Board(fen); after.push(mv)
     res = dict(case=case, variant=variant, err_mm=err, moved_from_source_mm=from_src_mm, tilt_deg=upright, displaced=displaced, on_square=err < 0.4 * 57,
-               clock_btn_mm=bt, ticks=len(ach), n_squares_after=len(ts), expected_squares=len(after.piece_map()))
+               ticks=len(ach), n_squares_after=len(ts), expected_squares=len(after.piece_map()))
     out = common.REPO / "results" / "leader_stock"
     json.dump(res, open(out / f"replay_{case}_{variant}.json", "w"), indent=1, default=float)
     np.savez_compressed(out / f"replay_{case}_{variant}.npz", q_leader=qop, q_follower_cmd=qf, q_follower=np.array(ach), dt=float(d["dt"]),

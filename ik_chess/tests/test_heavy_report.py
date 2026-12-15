@@ -1,5 +1,5 @@
 """ci/heavy.py must not pass a sim game that stopped early: the per-ply log only holds the plies that COMPLETED, so a game that dies at ply 3 of 8 used to read as "0 failed".
-(servo-fit agent's heavy run: extended_opening stopped at Nf3, ply 3 of 8, and the report said 3 games, 0 failed.)  Pure Python, no MuJoCo."""
+(servo-fit agent's heavy run: a 50 mm-arm opening game stopped at Nf3, ply 3 of 8, and the report said 3 games, 0 failed.)  Pure Python, no MuJoCo."""
 import json
 import sys
 from pathlib import Path
