@@ -1,0 +1,39 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+  servo gains shoulder_lift: P 32 D 64 (wanted 32 / 64)
+  servo gains elbow_flex: P 32 D 64 (wanted 32 / 64)
+  servo gains wrist_flex: P 32 D 64 (wanted 32 / 64)
+parking pose for this run: where the arm rests now (2.6 deg from the stored one, elbow); no snap onto the stored pose
+recording to runs/20261208_195204
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 1.0 s
+moves e5e7,b8c6,c6b8,h8h6,h6h8,d7d5,d5d7, 7 plies; from ply 0: rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  timing (topp, real limits): 2.1 s planned -> 4.6 s over 3 segments
+  hover e5: OK; 59 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 1.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  timing (topp, real limits): 1.2 s planned -> 1.7 s over 3 segments
+  jog: OK; 20 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  timing (topp, real limits): 0.4 s planned -> 0.6 s over 3 segments
+loop stopped: pick: no piece seen on the square from the hover; lifting straight up
+  jog: OK; 20 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  timing (topp, real limits): 0.4 s planned -> 0.6 s over 3 segments
+4 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/g_fast1
+  hop e5 -> e7 (p): STOPPED at pick: pick: no piece seen on the square from the hover in 15.9 s
+  go home: OK; 144 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 4.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  timing (topp, real limits): 2.9 s planned -> 5.6 s over 2 segments
+PAUSE: the loop stopped before the grasp (pick: pick: no piece seen on the square from the hover). Make e5e7 (e5e7) by hand; hands clear. Enter = made by hand, r = retry with the arm, q = stop.
+PLY 0 e5e7: hand in 87.4 s (try 1); pick: pick: no piece seen on the square from the hover
+STOPPED before pushing ply 0 e5e7 (the board is as before it)
+GAME: 1 arm moves in 1.5 min: 0 by the loop, 0 partly, 0 by the runner's open loop, 1 by hand, 0 failed; 0 of 1 hops; 0 moves by the person; final rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1

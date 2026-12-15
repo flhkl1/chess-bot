@@ -1,0 +1,58 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -39.94007993023211,
+                      'safe goal_pos': -39.84615384615385}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -40.586045506403984,
+                      'safe goal_pos': -40.285714285714285}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -41.22115445415789,
+                      'safe goal_pos': -41.16483516483517}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -55.83204388897234,
+                      'safe goal_pos': -55.75824175824176}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -56.48459744732195,
+                      'safe goal_pos': -56.37362637362637}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -62.1130764512282,
+                      'safe goal_pos': -61.91208791208791}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -62.85686993877703,
+                      'safe goal_pos': -62.7032967032967}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -67.20615887920673,
+                      'safe goal_pos': -67.09890109890111}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -67.87161755840594,
+                      'safe goal_pos': -67.71428571428572}}
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261207_154559
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+  opening the jaw in place (-5.4 -> 12 deg) before moving on
+  the arm is 175 deg from its rest (an earlier run stopped there): going home first
+  no direct path home from here: lifting 50 mm straight up first
+  jog: OK; 112 ticks = 2.2 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 40.69 mm in the move (per kind: move 40.7; target 5 mm)
+  the arm is 185 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 149 ticks = 3.0 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 40.69 mm in the move (per kind: move 40.7; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.42
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 1.2 s
+  clearance: closest approach to a neighbour 40.69 mm in the move (per kind: move 40.7; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.32
+  hover probe: OK; 219 ticks = 4.4 s planned, 0 grasp checkpoint(s), planned in 1.6 s
+  clearance: closest approach to a neighbour 40.69 mm in the move (per kind: move 40.7; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.67
+jog to TCP 61.0 mm (model board top 26.0 mm + 35): ok=True 
+settle: 3.0 s hold at the target (150 ticks), droop trim on (max 4.0 deg per joint)
+  jog: OK; 353 ticks = 7.1 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 40.69 mm in the move (per kind: move 40.7; target 5 mm)
+HOLDING over f1: TCP by FK (measured joints) 59.5 mm = 33.5 mm above the model's board top; jaw -5.4 deg; tilt 11.7 deg

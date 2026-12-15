@@ -1,0 +1,3 @@
+# Line-oriented CI lists: a merge keeps both sides' added lines (#418). tests/test_ci_lists_no_duplicates.py fails if two PRs add the same line.
+ci/fast_tests.txt merge=union
+ci/test_tiers.txt merge=union

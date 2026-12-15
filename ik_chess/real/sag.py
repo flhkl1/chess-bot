@@ -41,15 +41,15 @@ class SagModel:
             d.qpos[a] = v
         d.qvel[:] = 0
         self.mj.mj_forward(m, d)
-        return np.array([d.qfrc_bias[i] for i in self.dof])
+        return np.array([d.qfrc_bias[i] - d.qfrc_passive[i] for i in self.dof])     # what the servo holds: gravity minus passive forces (the long arm's shoulder spring)
 
     def gravity_torque(self, q5):
-        """Joint torques (N m) that hold the arm still at q5 (zero velocity)."""
+        """Joint torques (N m) the servos must supply to hold the arm still at q5 (zero velocity): gravity minus passive forces (springs)."""
         for a, v in zip(self.rb["qadr"][:5], np.asarray(q5, float)[:5]):
             self.d.qpos[a] = v
         self.d.qvel[:] = 0
         self.mj.mj_forward(self.m, self.d)
-        return np.array([self.d.qfrc_bias[i] for i in self.dof])
+        return np.array([self.d.qfrc_bias[i] - self.d.qfrc_passive[i] for i in self.dof])     # gravity minus passive forces (the shoulder spring carries part of the long arm's lift load)
 
     def lag(self, q5):
         """Predicted standing lag (cmd - measured, rad) of each arm joint at configuration q5."""

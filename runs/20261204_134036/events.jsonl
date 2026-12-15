@@ -1,0 +1,9 @@
+{"t": 8.062, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 8.0, "pawn": 17.5}
+{"t": 8.082, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 9.075, "event": "plan", "name": "hover g1", "ok": true, "ticks": 65, "why": ""}
+{"t": 9.075, "event": "clearance", "move": "hover g1", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 16.258, "event": "plan", "name": "hover g1", "ok": true, "ticks": 49, "why": ""}
+{"t": 16.258, "event": "clearance", "move": "hover g1", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 18.23, "event": "board_look", "blobs": 14, "area_exp_px": 27328, "parallax_px": 14.8, "why": "no piece-sized blob on the B side of the parallax", "square": "g1"}
+{"t": 22.43, "event": "plan", "name": "go home", "ok": true, "ticks": 85, "why": ""}
+{"t": 22.43, "event": "clearance", "move": "go home", "min_mm": 7.83, "worst_path": "move", "by_path": {"move": 7.83}, "target_mm": 5.0, "searched": []}

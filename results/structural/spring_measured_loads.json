@@ -1,0 +1,177 @@
+{
+ "lift_range_deg": [
+  -99.99999999999959,
+  100.00000000000041
+ ],
+ "n_poses": 128,
+ "old (0.302 N/mm, L0 70, IT 0)": {
+  "board_poses": {
+   "peak_abs_Nm": 1.1460457811481535,
+   "tau_min": -1.1460457811481535,
+   "tau_max": 0.19453764022137698,
+   "n_neg": 124,
+   "n_pos": 4,
+   "n_small": 6,
+   "peak_spring_N": 22.886645088886638,
+   "peak_spring_lift_deg": 57.249957142432024
+  },
+  "backward_upright (elbow 0, wrist 0)": {
+   "min_Nm": -1.1128590978850932,
+   "at_lift_deg": 7.0,
+   "max_Nm": 0.4140458201998353,
+   "at_lift_max_deg": -57.0
+  },
+  "backward_folded (elbow +87, wrist -83)": {
+   "min_Nm": -0.3404005260681965,
+   "at_lift_deg": -17.0,
+   "max_Nm": 0.6079165588278695,
+   "at_lift_max_deg": 70.0
+  },
+  "backward_grid_min": {
+   "Nm": -1.5927663097705076,
+   "lift_elbow_wrist_deg": [
+    75,
+    -80,
+    5
+   ]
+  },
+  "poses": {
+   "planned rest pose (arm.LONG_REST_Q: lift -52, elbow 83, wrist -90)": {
+    "spring_N": 0.0,
+    "spring_len_mm": 54.4728851673043,
+    "shoulder_Nm": -0.004904682011406994,
+    "elbow_Nm": -1.0204704149415014
+   },
+   "earlier centred rest pose q=[-110,14,87,-83]": {
+    "spring_N": 9.736633875426586,
+    "spring_len_mm": 102.24050952128009,
+    "shoulder_Nm": 0.07783731804924265,
+    "elbow_Nm": -0.06546634969013851
+   },
+   "READY (lift -39)": {
+    "spring_N": 0.0,
+    "spring_len_mm": 55.11049376825445,
+    "shoulder_Nm": -0.21175709477443602,
+    "elbow_Nm": -0.9835833736516857
+   }
+  },
+  "forces": {
+   "lift range lower end": {
+    "lift_deg": -99.99999999999959,
+    "spring_N": 7.275568268825528,
+    "len_mm": 94.09128565836268
+   },
+   "lift -57 (post)": {
+    "lift_deg": -57.0,
+    "spring_N": 0.0,
+    "len_mm": 56.055231526816215
+   },
+   "lift 0": {
+    "lift_deg": 0.0,
+    "spring_N": 5.099028893298432,
+    "len_mm": 86.88420163343852
+   },
+   "lift +60": {
+    "lift_deg": 60.0,
+    "spring_N": 23.58985756906693,
+    "len_mm": 148.11211115585078
+   },
+   "planning upper +75": {
+    "lift_deg": 75.0,
+    "spring_N": 27.045500178717557,
+    "len_mm": 159.5546363533694
+   },
+   "lift range upper end (hard stop)": {
+    "lift_deg": 100.00000000000041,
+    "spring_N": 31.20806542216529,
+    "len_mm": 173.33796497405726
+   }
+  },
+  "working_peak_N_lift_-57_to_75": 27.045500178717557
+ },
+ "measured (0.335 N/mm, Lp 73.8, IT 3.1)": {
+  "board_poses": {
+   "peak_abs_Nm": 0.9330582272377197,
+   "tau_min": -0.9330582272377197,
+   "tau_max": 0.19453764022137698,
+   "n_neg": 124,
+   "n_pos": 4,
+   "n_small": 6,
+   "peak_spring_N": 27.214503658202066,
+   "peak_spring_lift_deg": 57.249957142432024
+  },
+  "backward_upright (elbow 0, wrist 0)": {
+   "min_Nm": -1.0633867566993835,
+   "at_lift_deg": -13.0,
+   "max_Nm": 0.4140458201998353,
+   "at_lift_max_deg": -57.0
+  },
+  "backward_folded (elbow +87, wrist -83)": {
+   "min_Nm": -0.37266153422945836,
+   "at_lift_deg": -13.0,
+   "max_Nm": 0.8082073011549372,
+   "at_lift_max_deg": 66.0
+  },
+  "backward_grid_min": {
+   "Nm": -1.4042474666648956,
+   "lift_elbow_wrist_deg": [
+    75,
+    -80,
+    5
+   ]
+  },
+  "poses": {
+   "planned rest pose (arm.LONG_REST_Q: lift -52, elbow 83, wrist -90)": {
+    "spring_N": 0.0,
+    "spring_len_mm": 54.4728851673043,
+    "shoulder_Nm": -0.004904682011406994,
+    "elbow_Nm": -1.0204704149415014
+   },
+   "earlier centred rest pose q=[-110,14,87,-83]": {
+    "spring_N": 12.627570689628831,
+    "spring_len_mm": 102.24050952128009,
+    "shoulder_Nm": 0.2601227892366925,
+    "elbow_Nm": -0.06546634969013851
+   },
+   "READY (lift -39)": {
+    "spring_N": 0.0,
+    "spring_len_mm": 55.11049376825445,
+    "shoulder_Nm": -0.21175709477443602,
+    "elbow_Nm": -0.9835833736516857
+   }
+  },
+  "forces": {
+   "lift range lower end": {
+    "lift_deg": -99.99999999999959,
+    "spring_N": 9.897580695551499,
+    "len_mm": 94.09128565836268
+   },
+   "lift -57 (post)": {
+    "lift_deg": -57.0,
+    "spring_N": 0.0,
+    "len_mm": 56.055231526816215
+   },
+   "lift 0": {
+    "lift_deg": 0.0,
+    "spring_N": 7.483207547201907,
+    "len_mm": 86.88420163343852
+   },
+   "lift +60": {
+    "lift_deg": 60.0,
+    "spring_N": 27.99455723721001,
+    "len_mm": 148.11211115585078
+   },
+   "planning upper +75": {
+    "lift_deg": 75.0,
+    "spring_N": 31.82780317837875,
+    "len_mm": 159.5546363533694
+   },
+   "lift range upper end (hard stop)": {
+    "lift_deg": 100.00000000000041,
+    "spring_N": 36.44521826630918,
+    "len_mm": 173.33796497405726
+   }
+  },
+  "working_peak_N_lift_-57_to_75": 31.82780317837875
+ }
+}

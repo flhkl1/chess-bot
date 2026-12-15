@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SO-101 3D Viewer</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root {
+  --bg: #eef0f3; --panel: #ffffff; --panel2: #f4f5f7; --ink: #1c2330; --muted: #5d6879; --line: #d4d9e1; --accent: #2b6cb0; --accent-ink: #ffffff;
+  --new: #e8892b; --reused: #b9c4d0; --servo: #3a4350; --camera: #f5f7fa; --warn: #c53030; --ok: #2f855a; --scene-bg: #e9ecf1; --grid1: #b8c0cc; --grid2: #d3d8e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161c; --panel: #1b212a; --panel2: #232a35; --ink: #e6eaf0; --muted: #98a3b5; --line: #323b49; --accent: #63a4ff; --accent-ink: #0b1220;
+    --new: #f0a050; --reused: #8d9bb0; --servo: #596577; --camera: #e8ecf2; --warn: #fc8181; --ok: #68d391; --scene-bg: #171c24; --grid1: #3a4352; --grid2: #262d38;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161c; --panel: #1b212a; --panel2: #232a35; --ink: #e6eaf0; --muted: #98a3b5; --line: #323b49; --accent: #63a4ff; --accent-ink: #0b1220;
+  --new: #f0a050; --reused: #8d9bb0; --servo: #596577; --camera: #e8ecf2; --warn: #fc8181; --ok: #68d391; --scene-bg: #171c24; --grid1: #3a4352; --grid2: #262d38;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+#app { display: grid; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: 100%; height: 100%; }
+#side { min-width: 0; overflow: hidden; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+#stage { position: relative; min-width: 0; min-height: 0; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+header { padding: 10px 16px 6px; display: flex; align-items: baseline; gap: 8px; }
+header h1 { font-size: 16px; margin: 0; letter-spacing: .01em; }
+header .sub { color: var(--muted); font-size: 12px; }
+nav.tabs { display: flex; flex-wrap: wrap; gap: 0 2px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+nav.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 7px 9px; font: inherit; cursor: pointer; white-space: nowrap; }
+nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.pane { display: none; padding: 12px 16px 16px; overflow: auto; flex: 1; min-height: 0; }
+.pane.on { display: block; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; font-weight: 600; }
+h2:first-child { margin-top: 0; }
+button.btn, select { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
+button.btn:hover { border-color: var(--accent); }
+button.btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; align-items: center; }
+.slider { display: grid; grid-template-columns: 112px minmax(0, 1fr) 56px; gap: 8px; align-items: center; margin: 6px 0; }
+.slider label { font-size: 13px; }
+.slider output { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); font-size: 12px; }
+.slider.lim label::after { content: " !"; color: var(--warn); font-weight: 700; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.tree .grp { margin: 8px 0 2px; font-weight: 600; font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.tree .part { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 5px; cursor: pointer; }
+.tree .part:hover { background: var(--panel2); }
+.tree .part.sel { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.tree .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; border: 1px solid var(--line); }
+.tree .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree .nm.hid { opacity: .4; text-decoration: line-through; }
+.tree button { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 2px 5px; font: inherit; font-size: 12px; border-radius: 4px; }
+.tree button:hover { color: var(--ink); background: var(--panel2); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; gap: 6px; align-items: center; padding: 3px 8px; border: 1px solid var(--line); border-radius: 99px; font-size: 12px; cursor: pointer; background: var(--panel2); }
+.chip.off { opacity: .45; }
+.chip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.card h3 { margin: 0 0 2px; font-size: 16px; }
+.card .tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 99px; background: var(--panel2); border: 1px solid var(--line); margin-right: 4px; }
+.card dl { margin: 10px 0 0; display: grid; grid-template-columns: 96px 1fr; gap: 4px 10px; font-size: 13px; }
+.card dt { color: var(--muted); }
+.card dd { margin: 0; overflow-wrap: anywhere; }
+.card a { color: var(--accent); }
+.card .warn { border-left: 3px solid var(--warn); padding: 4px 10px; margin: 10px 0; background: var(--panel2); font-size: 13px; }
+.hint { color: var(--muted); font-size: 12px; }
+#hud { position: absolute; left: 12px; bottom: 12px; right: 12px; pointer-events: none; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+#hud .tag { pointer-events: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--muted); max-width: 60%; }
+#toolbar { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 20px); }
+#toolbar .btn { background: var(--panel); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+#toolbar .btn.on { background: var(--accent); }
+#mlabel { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--accent); color: var(--ink); border-radius: 6px; padding: 2px 8px; font-size: 13px; font-weight: 600; transform: translate(-50%, -140%); display: none; }
+.wk { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 2px solid #fff; color: #fff; font-weight: 700; font-size: 12px; display: none; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 0 0 0 rgba(229,62,62,.6); animation: pulse 1.8s infinite; }
+.wk.high { background: #e53e3e; } .wk.medium { background: #dd8a1e; } .wk.low { background: #3182ce; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(229,62,62,.55); } 70% { box-shadow: 0 0 0 12px rgba(229,62,62,0); } 100% { box-shadow: 0 0 0 0 rgba(229,62,62,0); } }
+#shot { position: absolute; inset: 0; z-index: 8; background: color-mix(in srgb, var(--bg) 88%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; }
+#shot[hidden] { display: none; }
+#shot img { max-width: 100%; max-height: 80%; border: 1px solid var(--line); border-radius: 8px; }
+#pl_note { overflow-wrap: anywhere; }
+#loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--scene-bg); color: var(--muted); z-index: 5; }
+@media (max-width: 760px) {
+  #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 44vh; }
+  #side { order: 2; border-right: 0; border-top: 1px solid var(--line); }
+  header { padding: 8px 16px 4px; }
+  .pane { padding: 10px 16px 14px; }
+  nav.tabs { padding: 0 8px; }
+  .slider { grid-template-columns: 92px minmax(0, 1fr) 50px; }
+  #hud .tag { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <header><h1>SO-101 long arm</h1><span class="sub" id="sub">viewer</span></header>
+    <nav class="tabs" role="tablist" id="tabs">
+      <button role="tab" data-pane="parts" aria-selected="true">Parts</button>
+      <button role="tab" data-pane="pose" aria-selected="false">Pose</button>
+      <button role="tab" data-pane="view" aria-selected="false">View</button>
+      <button role="tab" data-pane="assemble" aria-selected="false">Assemble</button>
+      <button role="tab" data-pane="print" aria-selected="false">Print</button>
+      <button role="tab" data-pane="play" aria-selected="false">Play</button>
+      <button role="tab" data-pane="info" aria-selected="false">Info</button>
+    </nav>
+    <section class="pane on" id="pane-parts">
+      <h2>Show by type</h2><div class="chips" id="chips"></div>
+      <div class="row"><button class="btn" id="showall">Show all</button><button class="btn" id="unisolate">Un-isolate</button></div>
+      <h2>Part tree</h2><div class="tree" id="tree"></div>
+    </section>
+    <section class="pane" id="pane-pose">
+      <h2>Joints</h2><div id="sliders"></div>
+      <h2>Presets</h2><div class="row" id="presets"></div>
+      <div class="hint" id="posenote"></div>
+      <label class="row"><input type="checkbox" id="softlim" checked> <span>Mark the powered lift limit (-55 deg, #152)</span></label>
+    </section>
+    <section class="pane" id="pane-view">
+      <h2>Exploded view</h2>
+      <div class="slider" style="grid-template-columns:1fr 56px"><input type="range" id="explode" min="0" max="1" step="0.01" value="0"><output id="explode_o">0%</output></div>
+      <h2>Section plane</h2>
+      <div class="row"><select id="secax"><option value="off">off</option><option value="x">cut X (front/back)</option><option value="y">cut Y (left/right)</option><option value="z">cut Z (height)</option></select>
+        <label><input type="checkbox" id="secflip"> flip</label></div>
+      <div class="slider" style="grid-template-columns:1fr 66px"><input type="range" id="secpos" min="-0.4" max="0.7" step="0.001" value="0.1"><output id="secpos_o">100 mm</output></div>
+      <h2>Scene</h2>
+      <div class="row"><button class="btn on" data-scene="arm">Arm only</button><button class="btn" data-scene="simul">Simul table (lean B-wood)</button></div>
+      <div id="sim_ctl" hidden>
+        <div class="slider" style="grid-template-columns:96px minmax(0,1fr) 64px"><label for="car_x">Carriage</label><input type="range" id="car_x" min="58" max="2288" step="1" value="303"><output id="car_o">303 mm</output></div>
+        <div class="row"><button class="btn" id="sim_row1">Face row 1</button><button class="btn" id="sim_row2">Face row 2</button><button class="btn" id="sim_view">Whole table</button></div>
+        <div class="hint" id="sim_note"></div>
+      </div>
+      <h2>Annotations</h2>
+      <label class="row"><input type="checkbox" id="showspring" checked> <span>Shoulder spring</span></label>
+      <label class="row"><input type="checkbox" id="showweak" checked> <span>Weak-spot markers (#138)</span></label>
+      <label class="row"><input type="checkbox" id="showgrid" checked> <span>Grid</span></label>
+      <label class="row"><input type="checkbox" id="wire"> <span>Wireframe</span></label>
+      <h2>Camera</h2>
+      <div class="row"><button class="btn" data-cam="iso">Iso</button><button class="btn" data-cam="front">Front</button><button class="btn" data-cam="side">Side</button><button class="btn" data-cam="top">Top</button></div>
+      <h2>Theme</h2>
+      <div class="row"><button class="btn" data-theme="auto">Auto</button><button class="btn" data-theme="light">Light</button><button class="btn" data-theme="dark">Dark</button></div>
+    </section>
+    <section class="pane" id="pane-assemble">
+      <h2>Assembly order (ASSEMBLY.md)</h2>
+      <div class="row"><button class="btn" id="as_prev">Prev</button><button class="btn" id="as_next">Next</button><button class="btn" id="as_off">Show everything</button></div>
+      <label class="row"><input type="checkbox" id="as_ghost" checked> <span>Ghost the parts not yet fitted</span></label>
+      <div id="as_list"></div>
+    </section>
+    <section class="pane" id="pane-print">
+      <h2>X1C print plates (256 x 256 mm bed)</h2>
+      <div class="row" id="pl_btns"></div>
+      <div class="hint" id="pl_note">As sliced in the packed 3MFs (Bambu Studio / Orca), PLA, parts diagonal on purpose. Click a part for its card.</div>
+      <div class="row"><button class="btn" id="pl_off">Back to the arm</button></div>
+    </section>
+    <section class="pane" id="pane-play">
+      <h2>Recorded motion</h2>
+      <div class="row" id="tr_btns"></div>
+      <div class="row"><button class="btn" id="tr_play">Play</button><button class="btn" id="tr_restart">Restart</button>
+        <label>speed <select id="tr_speed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select></label></div>
+      <div class="slider" style="grid-template-columns:minmax(0,1fr) 70px"><input type="range" id="tr_t" min="0" max="1" step="0.001" value="0"><output id="tr_o">0.0 s</output></div>
+      <div class="hint" id="tr_note"></div>
+    </section>
+    <section class="pane card" id="pane-info"><div class="hint">Click a part (or a red marker) in the 3D view.</div></section>
+  </aside>
+  <main id="stage">
+    <canvas id="gl"></canvas>
+    <div id="toolbar">
+      <button class="btn" id="b_measure" title="Click two points on the model">Measure</button>
+      <button class="btn" id="b_clear" title="Clear measurement" hidden>Clear</button>
+      <button class="btn" id="b_shot">Screenshot</button>
+      <button class="btn" id="b_reset">Reset view</button>
+    </div>
+    <div id="mlabel"></div>
+    <div id="hud"><div class="tag" id="status">loading</div></div>
+    <div id="shot" hidden><img id="shotimg" alt="Screenshot of the 3D view"><div class="hint">Right-click (or long-press) the image to save it.</div><button class="btn" id="shotclose">Close</button></div>
+    <div id="loading">Loading parts...</div>
+  </main>
+</div>
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

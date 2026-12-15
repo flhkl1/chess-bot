@@ -3,12 +3,18 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from ik_chess import arm as A
 from ik_chess import scene as S
 
+
+
+@pytest.fixture(autouse=True)
+def _fixed_spring_mount(monkeypatch):
+    monkeypatch.setenv("IK_SPRING", "post")          # these tests pin the -55 deg floor of the FIXED spring mount (the default is the current 70 mm spring, -7 deg: test_lift_floor_spring.py)
 
 def test_long_arm_plans_never_go_below_minus_55_deg():
     lo0, hi0 = A.LO.copy(), A.HI.copy()

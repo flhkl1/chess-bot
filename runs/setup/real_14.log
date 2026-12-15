@@ -1,0 +1,44 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261203_224245
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+  opening the jaw in place (-1.8 -> 12 deg) before moving on
+=== setup: R13 (B) from the table (248, 270) mm -> c1  [0 of 32 placed]
+  the arm is 146 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 164 ticks = 3.3 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 25.25 mm in the move (per kind: move 25.2; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+table -> board: B at (248, 270) mm -> c1 mode=full speed x1
+  leave home: OK; 100 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.2 s
+  clearance: closest approach to a neighbour 25.25 mm in the move (per kind: move 25.2; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+  hover table: OK; 69 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 25.25 mm in the move (per kind: move 25.2; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  hover table: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 25.25 mm in the move (per kind: move 25.2; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.35
+  hover table: OK; 54 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 25.25 mm in the move (per kind: move 25.2; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.43
+  wrist look: moved 20.6 mm
+  wrist look: moved 1.8 mm
+  wrist look: moved 0.4 mm
+  wrist camera puts the bishop 21.3 mm from the fixed cameras' estimate
+  table B -> c1: FAILED (carry: no clear transport path); 172 ticks = 3.4 s planned, 1 grasp checkpoint(s), planned in 9.3 s
+  clearance: closest approach to a neighbour 10.30 mm in the approach (per kind: move 25.2, approach 10.3; target 5 mm)
+  R13: FAILED (PlanFailed: carry: no clear transport path); it waits until the others are placed
+  go home: OK; 120 ticks = 2.4 s planned, 0 grasp checkpoint(s), planned in 4.2 s
+  clearance: closest approach to a neighbour 10.30 mm in the approach (per kind: move 25.2, approach 10.3; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+setup: 0 of 32 pieces placed; board 8/8/8/8/8/8/8/8
+inventory: runs/setup/inventory.json | placed: 0 of 32
+done; torque stays ON (the arm holds its rest pose)
+exit 0

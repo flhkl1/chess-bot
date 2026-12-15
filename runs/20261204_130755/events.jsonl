@@ -1,0 +1,18 @@
+{"t": 8.155, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.175, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 10.016, "event": "plan", "name": "leave home", "ok": true, "ticks": 102, "why": ""}
+{"t": 10.017, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 28.376, "event": "plan", "name": "move e7e5", "ok": true, "ticks": 443, "why": ""}
+{"t": 28.376, "event": "clearance", "move": "move e7e5", "min_mm": 1.0, "worst_path": "approach", "by_path": {"approach": 1.0, "carry": 1.93, "retreat": 27.04}, "target_mm": 5.0, "searched": []}
+{"t": 45.006, "event": "grip_close", "verdict": "holding", "stall": -0.0738, "cmd": -0.1077, "lead": 0.034, "t_close": 1.66}
+{"t": 52.346, "event": "grip_hold_end", "stall": -0.0738, "drift": 0.0, "stable": true, "lost": false, "hold_s": 7.34, "load_mean": 12.0}
+{"t": 71.985, "event": "verify", "ok": true, "unexpected": [], "missing": [], "unseen": [], "scores": {"overhead": {"e5": 16.7, "e7": 12.7}, "diagonal": {"e5": 11.1, "e7": 12.9}}, "top": {"overhead": [[20.4, "f7"], [16.7, "e5"], [12.7, "e7"], [11.7, "g8"], [11.5, "a8"], [10.9, "f8"]], "diagonal": [[17.7, "d6"], [12.9, "e7"], [12.7, "e6"], [12.1, "e4"], [11.1, "e5"], [9.6, "d4"]]}}
+{"t": 71.986, "event": "replay_ply", "game": "PCAChamp1993#1", "ply": 1, "uci": "e7e5", "san": "e5", "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "ok": true, "verified": true, "note": "cameras (overhead, diagonal): board matches"}
+{"t": 73.662, "event": "plan", "name": "leave home", "ok": true, "ticks": 102, "why": ""}
+{"t": 73.662, "event": "clearance", "move": "leave home", "min_mm": 1.0, "worst_path": "approach", "by_path": {"approach": 1.0, "carry": 1.93, "retreat": 27.04, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 96.589, "event": "plan", "name": "move g1f3", "ok": true, "ticks": 422, "why": ""}
+{"t": 96.589, "event": "clearance", "move": "move g1f3", "min_mm": 5.85, "worst_path": "carry", "by_path": {"approach": 40.48, "carry": 5.85, "retreat": 6.74}, "target_mm": 5.0, "searched": []}
+{"t": 109.673, "event": "grip_close", "verdict": "nothing", "stall": null, "cmd": -0.1571, "lead": 0.0179, "t_close": 2.27}
+{"t": 111.387, "event": "abort", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 111.387, "event": "abort", "move": "g1f3"}
+{"t": 111.387, "event": "replay_ply", "game": "PCAChamp1993#1", "ply": 2, "uci": "g1f3", "san": "Nf3", "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "ok": false, "why": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
