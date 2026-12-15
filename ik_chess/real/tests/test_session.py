@@ -83,6 +83,76 @@ def test_impossible_move_plan_fails_before_any_command():
     assert d.sent == []
 
 
+def test_a_full_move_is_planned_before_the_first_command_and_still_looks_from_the_rest():
+    """#336, plan before moving (2026-12-14): from the ready pose the arm still goes home (the before-frames are taken there), out to the ready pose and
+    makes the move, in that order; but the move was planned before the first of those commands, once, from where the trip out ends."""
+    s0 = sess(DRY)
+    d = MockDriver(s0.ready, lag=1.0, piece_jaw=0.15)
+    s = sess(FULL, d, input_fn=lambda p: "y")
+    log, plan_move, execute = [], s.twin.plan_move, s.execute
+
+    def rec_plan(board, mv, q0, offsets=None):
+        log.append(("plan", len(d.sent)))
+        return plan_move(board, mv, q0, offsets)
+
+    def rec_run(p, *a, **k):
+        log.append(("run", len(d.sent)))
+        return execute(p, *a, **k)
+    s.twin.plan_move, s.execute = rec_plan, rec_run
+    s.views = {"overhead": None}                                         # one camera: every frame is recorded (None: verify asks the operator)
+    s._frame = lambda cam="overhead": log.append(("frame", len(d.sent), s.at_home(d.read_q())))
+    rep = s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
+    assert rep.executed and rep.verified
+    assert [e[0] for e in log] == ["plan", "run", "frame", "run", "run", "frame"], log     # plan; home, look, out, move; look
+    assert log[0][1] == 0                                                # planned before the first command
+    assert log[2][2]                                                     # the before-frame: parked on the rest
+    assert s.at_home(d.read_q())
+
+
+def test_a_full_move_is_planned_again_when_the_arm_stops_short_of_where_it_was_planned_to_start():
+    """#336: the move is planned from where the trip out to the ready pose is PLANNED to end; an arm that ends it more than 0.08 rad from there
+    (fast_move's test) gets the move planned again from where it stands, before any of the move is sent."""
+    s0 = sess(DRY)
+    d = MockDriver(s0.ready, lag=1.0, piece_jaw=0.15)
+    s = sess(FULL, d, input_fn=lambda p: "y")
+    starts, plan_move, execute = [], s.twin.plan_move, s.execute
+
+    class Stop(Exception):
+        pass
+
+    def rec_plan(board, mv, q0, offsets=None):
+        starts.append((len(d.sent), np.asarray(q0, float).copy()))
+        if len(starts) == 2:
+            raise Stop
+        return plan_move(board, mv, q0, offsets)
+
+    def short(p, *a, **k):
+        r = execute(p, *a, **k)
+        if p.name == "leave home":
+            d.q = d.q + np.array([0.12, 0.0, 0.0, 0.0, 0.0, 0.0])         # the base stopped 7 deg short of the ready pose
+        return r
+    s.twin.plan_move, s.execute = rec_plan, short
+    with pytest.raises(Stop):
+        s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
+    assert starts[0][0] == 0                                             # the first plan: before any command
+    assert np.allclose(starts[1][1][:5], d.read_q()[:5])                 # the second: from where the arm stands
+
+
+def test_no_way_home_means_not_one_command_not_even_the_lift():
+    """#336: with no path home (and no 50 mm lift either) the move stops before anything moves; snap_home used to lift first, then stop."""
+    from real.twin import Plan
+    s0 = sess(DRY)
+    d = MockDriver(s0.ready, lag=1.0)
+    s = sess(FULL, d, input_fn=lambda p: "y")
+    s.twin.plan_go_home = lambda *a, **k: Plan("go home", np.zeros((0, 6)), 0.02, ok=False, why="no path home from here")
+    s.twin.plan_joint_move = lambda *a, **k: Plan("onto the parking pose", np.zeros((0, 6)), 0.02, ok=False, why="no path home from here")   # near the rest: the small move
+    s.twin.plan_tcp_jog = lambda *a, **k: Plan("jog", np.zeros((0, 6)), 0.02, ok=False, why="no lift either")
+    s.twin.plan_move = lambda *a, **k: pytest.fail("the move must not be planned when the way home already failed")
+    with pytest.raises(PlanFailed, match="no path home"):
+        s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
+    assert d.sent == [] and d.holds == 0
+
+
 def test_hover_mode_never_changes_gripper_and_stays_high():
     s0 = sess(DRY)
     d = MockDriver(s0.ready, lag=1.0)
