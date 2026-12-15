@@ -1,0 +1,9 @@
+{"t": 8.149, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.4, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 9.818, "event": "plan", "name": "leave home", "ok": true, "ticks": 100, "why": ""}
+{"t": 9.818, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 21.591, "event": "plan", "name": "f1 -> table", "ok": true, "ticks": 296, "why": ""}
+{"t": 21.591, "event": "clearance", "move": "f1 -> table", "min_mm": 14.52, "worst_path": "retreat", "by_path": {"move": 50.0, "approach": 31.35, "carry": 23.86, "retreat": 14.52}, "target_mm": 5.0, "searched": []}
+{"t": 36.457, "event": "grip_close", "verdict": "nothing", "stall": null, "cmd": -0.152, "lead": 0.0154, "t_close": 2.14}
+{"t": 38.154, "event": "abort", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 38.154, "event": "abort", "move": "f1 -> table"}

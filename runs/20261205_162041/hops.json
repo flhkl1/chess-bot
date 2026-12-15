@@ -1,0 +1,53 @@
+[
+ {
+  "move": "d4e4",
+  "done": true,
+  "tries": 1,
+  "seconds": 8.61,
+  "plan_s": 0.55,
+  "motion_s": 8.06,
+  "why": "",
+  "seen": [
+   "b3",
+   "c4",
+   "d5",
+   "e4"
+  ]
+ },
+ {
+  "move": "e4e5",
+  "done": true,
+  "tries": 1,
+  "seconds": 10.37,
+  "plan_s": 0.53,
+  "motion_s": 9.83,
+  "why": "",
+  "seen": [
+   "e6"
+  ]
+ },
+ {
+  "move": "e5d5",
+  "done": true,
+  "tries": 1,
+  "seconds": 10.14,
+  "plan_s": 0.53,
+  "motion_s": 9.61,
+  "why": "",
+  "seen": [
+   "d5"
+  ]
+ },
+ {
+  "move": "d5d4",
+  "done": false,
+  "tries": 2,
+  "seconds": 13.38,
+  "plan_s": 0.54,
+  "motion_s": 6.19,
+  "why": "grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "seen": [
+   "d6"
+  ]
+ }
+]

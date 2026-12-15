@@ -36,7 +36,7 @@ Z_TRAY = 70.0
 SIDE_OFFSET = 60.0
 TAUS = [2, 10, 15, 20, 30, 40, 45, 50, 60, 70]
 TILTS = {t: t for t in TAUS}
-ARMS = ["stock", "extended", "so6dof", "extended6dof"]
+ARMS = ["stock", "so6dof"]
 
 
 def set_border(border_mm: float):

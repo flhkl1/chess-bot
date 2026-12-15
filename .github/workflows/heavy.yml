@@ -17,8 +17,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: heavy-${{ github.ref }}
-  cancel-in-progress: true   # only the latest commit of a ref matters (a stack of merges to main would otherwise queue one full heavy run per merge)
+  # #547: PR runs are keyed by PR number. A label event on a MERGED PR runs with github.ref = refs/heads/main, so keyed by ref it joined main's group
+  # with cancel-in-progress on and cancelled main's push run (2026-12-07: both post-merge heavy runs on main).
+  group: heavy-${{ github.event.pull_request.number || github.ref }}
+  # #518: only the latest commit of a ref matters, so a superseded PR / dispatch run is cancelled; pushes to main are never cancelled (each main run is a gate baseline)
+  cancel-in-progress: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 env:
   MUJOCO_GL: osmesa
   PYOPENGL_PLATFORM: osmesa
@@ -45,11 +48,14 @@ jobs:
             /src/
             /tests/
             /calib/
+            /night_1208/run_logs/configs/
+            /scripts/long_arm/
             /ci/
             /tools/
             /conftest.py
             /pyproject.toml
-            /hardware/so101_extended_print/
+            /hardware/so101_long_print/
+            /docs/LEGACY_NAMES.md
             /hardware/simul_rail/
             /dataset/tools/
             /docs/act_teleop/
@@ -91,11 +97,14 @@ jobs:
             /src/
             /tests/
             /calib/
+            /night_1208/run_logs/configs/
+            /scripts/long_arm/
             /ci/
             /tools/
             /conftest.py
             /pyproject.toml
-            /hardware/so101_extended_print/
+            /hardware/so101_long_print/
+            /docs/LEGACY_NAMES.md
             /hardware/simul_rail/
             /dataset/tools/
             /docs/act_teleop/

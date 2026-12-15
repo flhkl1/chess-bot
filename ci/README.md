@@ -8,6 +8,7 @@
 |---|---|---|
 | `tests.yml` | PR into main, push to main, dispatch | fast tier in 12 shards (`python ci/run_fast.py --shard I/12`), required check `gate` |
 | `heavy.yml` | push to main, dispatch, PR labelled `full-ci` | matrix smoke (5 cells x 2 servo modes, one job each) + determinism + a summary job listing failing ids |
+| `slow.yml` | nightly 10:00 UTC, dispatch, PR labelled `slow-ci` | slow tier: one job per `slow` file of `ci/test_tiers.txt`, junit artifact each, NON-GATING, summary table (#563) |
 | `ci-run.yml` | dispatch | TEST/BUILD runner for agents: pytest selections in parallel, outputs as artifacts |
 | `.github/actions/setup-ci` | (composite) | Python 3.12, cached pip, OSMesa libs, CPU torch, pinned vla-chess (the `arm` package) |
 
@@ -34,6 +35,22 @@ Runner: `ubuntu-latest`, 4 vCPU, 15 GB RAM, no GPU, 20 concurrent jobs for the o
 
 A DRAFT PR gets `gate` green in about 11 s WITHOUT running any test (the `changes` job skips the shards). A PR counts as tested only when its `fast (shard I/12)` jobs actually ran and passed. Mark the PR ready for review (`gh pr ready N`) to start them; read the shard conclusions, not just `gate`, before merging a re-land or any PR that touches code.
 
+## Same SHA, different runner (#556)
+
+The `ubuntu-latest` pool is a mix of CPUs. Measured 2026-12-08 (ci-run 48036451789 and 48048520654, all jobs "HEAD is now at" the same SHA): AMD EPYC 7763 (AVX2 only, OpenBLAS core Haswell) versus AMD EPYC 9V74, EPYC 9V45 and Intel Xeon Platinum 8573C (AVX-512, OpenBLAS core SkylakeX).
+numpy's AVX-512 paths for float64 exp, log, arctan2, pow and arccos, and the OpenBLAS SkylakeX kernel (dot, matmul, solve, svd, pinv, inv; scipy's bundled OpenBLAS too) differ in the last bits; sin, cos, tanh, sqrt and MuJoCo itself do not. The simulator is chaotic in the start pose
+(about 1e-9 rad changes a marginal grasp), so `test_bare_printed_pads_eject_the_pawn_gripped_on_its_collar` ("jaw closed on nothing") passed on the AVX2 machines and failed on the AVX-512 ones, identically in 3 of 3 repeats on each.
+Repeats on one runner were bit-identical, so this is not in-process nondeterminism.
+
+`.github/actions/setup-ci` therefore exports, for every workflow (tests, heavy, slow, ci-run): `NPY_DISABLE_CPU_FEATURES=AVX512F,AVX512CD,AVX512_SKX,AVX512_CLX,AVX512_CNL,AVX512_ICL,AVX512_SPR` and `OPENBLAS_CORETYPE=Haswell`.
+Both are needed: either alone still gave a different grasp trajectory on the AVX-512 machines. With both, the grasp digest (chain of qpos every 100 steps) was identical on 3 AVX2 and 5 AVX-512 runners. `ik_chess/tests/test_hw_pins.py` pins numpy's digests to golden values on GitHub, so losing the pins fails the fast tier.
+Every pytest session prints a `hw:` header (CPU model and flags, numpy SIMD targets, BLAS core, mujoco, libc, the pins): bucket any future flake by it. Pass `-q` and the header is hidden; use `--no-header`-free runs when you need it.
+Pinned code is NOT bit-identical to an unpinned run, to a different numpy/scipy/OpenBLAS version, or to your own machine.
+
+## Nightly jitter check (#556, tracking issue #586)
+
+`.github/workflows/jitter.yml` (09:30 UTC and dispatch; report-only, never a required check) re-runs the fast tier with `IK_JITTER=<seed>:<amp>`, a tiny perturbation of the sim's START pose (`world.start_jitter`; unset = byte-identical, only the sim reads it), for seed 1 each night (manual dispatch defaults to seeds 1 2 3; 3 nightly seeds only after a week of seed-1 nights shows the flip rate is worth it), and compares per-test OUTCOMES with the un-jittered run (main's push `tests` run when its head SHA matches, else its own un-jittered pass) with `ci/jitter_report.py`. A test whose outcome flips has zero margin. It posts one comment on #586, only when something flips. Amplitude ladder when a night is clean: `gh workflow run jitter.yml -f amp=1e-6`, then `-f amp=1e-4`. Phase 1 compares outcomes only; millimetre spreads are not parsed.
+
 ## Parity: GitHub vs the local machine
 
 Same Python (3.12), numpy 2.2.6, scipy 1.18.1, mujoco 3.12.0 (ci/requirements-ci.txt matches the team venv); the GitHub runner has a different CPU and BLAS, no GPU, osmesa instead of EGL, and torch is the CPU build. Differences found when the GitHub gate was first run (2026-12-05):
@@ -53,7 +70,18 @@ Fallback, run it locally through dibs (a SimWorld is about 1 GB; per-shard RAM i
 Adding a test: put its path (or node id) in `ci/fast_tests.txt` with a `# seconds` estimate. Keep a shard under about 6 minutes. A test that is red on the trunk is marked
 `xfail(strict=True, reason="#issue: ...")` (so it fails loudly when fixed) or left out of the fast tier and tracked in the heavy report.
 
-## Heavy tier (nightly, through dibs)
+## Slow tier on GitHub (`slow.yml`, #563)
+
+Every file `ci/test_tiers.txt` marks `slow` runs, except `test_matrix_smoke.py` and `test_determinism.py`, which `heavy.yml` runs. The files are packed into at most 12 shard jobs, balanced by expected seconds (`ci/slow_durations.json` = measured GitHub wall time per file from a baseline `results.json`; files not in it use 3x their `est` in the budgets). Inside a shard each file is its own pytest run with its own timeout (3x expected, 20..300 min), `junit.xml` and `result.json`; a hung file is recorded `timeout` (rc 124), a file the shard ran out of time for is `notrun` (rc 125). The matrix is built by `python ci/slow_tier.py plan` from `ci/test_tiers.txt`, so a new slow file needs no workflow edit (rebalance now and then: `python ci/slow_tier.py durations results.json > ci/slow_durations.json`).
+**Non-gating**: every job exits 0; the run summary lists each file (pass/fail/error/timeout/notrun/crashed, counts, wall time) and the first error line of each red test. Which files gate is a later decision.
+
+    nightly 10:00 UTC (schedule, default branch only) | gh workflow run slow.yml --ref main -f ref=<sha> -f only=<path substring> -f max_parallel=6 | label a PR `slow-ci`
+    gh run download <id> -n slow-summary -D slow_new/                     # results.json + summary.md
+    python ci/slow_tier.py compare slow_old/results.json slow_new/results.json   # NEW / FIXED tests and file state changes; exit 1 on NEW
+
+At most 12 shard jobs, 6 at once by default, so PR fast tiers keep their runners. Baseline and red-file issues: #563.
+
+## Heavy tier (old dibs runner; the nightly now runs on GitHub, see above)
 
 `ci/heavy.py` submits one dibs job per test file (every file of `ik_chess/tests`, `ik_chess/real/tests`, `tests`) and three sim games (`ik_chess/scripts/play_game.py`),
 waits for them, and writes `report.md` and `heavy.json` (per-file result, seconds, peak RSS; per-game result). It holds almost no RAM itself.

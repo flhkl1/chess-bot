@@ -1,0 +1,167 @@
+{
+ "title": "live game against Stockfish (Elo 1500)",
+ "fen": "r1bqk2r/pppp1ppp/1bn2n2/4p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 3 6",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "e4",
+   "uci": "e2e4",
+   "by": "human"
+  },
+  {
+   "ply": 1,
+   "san": "e5",
+   "uci": "e7e5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "e7",
+     "to": "e5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 13.8,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 17.1,
+   "read": []
+  },
+  {
+   "ply": 2,
+   "san": "Nf3",
+   "uci": "g1f3",
+   "by": "human"
+  },
+  {
+   "ply": 3,
+   "san": "Nc6",
+   "uci": "b8c6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "b8",
+     "to": "c6",
+     "ok": false,
+     "stage": "pick",
+     "why": "the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)",
+     "seconds": 9.2,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "runner",
+   "why": "pick: the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)",
+   "verified": null,
+   "note": "",
+   "done": true,
+   "seconds": 43.3,
+   "read": []
+  },
+  {
+   "ply": 4,
+   "san": "Bc4",
+   "uci": "f1c4",
+   "by": "human"
+  },
+  {
+   "ply": 5,
+   "san": "Bc5",
+   "uci": "f8c5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "b",
+     "frm": "f8",
+     "to": "c5",
+     "ok": false,
+     "stage": "pick",
+     "why": "the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)",
+     "seconds": 10.8,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "runner",
+   "why": "pick: the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)",
+   "verified": null,
+   "note": "",
+   "done": true,
+   "seconds": 43.1,
+   "read": []
+  },
+  {
+   "ply": 6,
+   "san": "d3",
+   "uci": "d2d3",
+   "by": "human"
+  },
+  {
+   "ply": 7,
+   "san": "Bb6",
+   "uci": "c5b6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "b",
+     "frm": "c5",
+     "to": "b6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 13.4,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 16.4,
+   "read": []
+  },
+  {
+   "ply": 8,
+   "san": "Nc3",
+   "uci": "b1c3",
+   "by": "human"
+  },
+  {
+   "ply": 9,
+   "san": "Nf6",
+   "uci": "g8f6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "g8",
+     "to": "f6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 19.3,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 22.9,
+   "read": []
+  }
+ ],
+ "taken": []
+}
