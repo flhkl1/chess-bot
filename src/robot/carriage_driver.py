@@ -48,6 +48,7 @@ class CarriageConfig:
     soft_margin_mm: float = 20.0         # the far soft limit sits this far inside the far end: [0, stroke - margin] (the home stop is at x = -home_backoff_mm)
     v_max_mm_s: float = 80.0             # loaded belt speed is 60-70 mm/s (doc 3g); no-load 90
     accel_mm_s2: float = 400.0           # host ramp. The planner's carry hop uses 1 m/s2 (RAIL_A); the servo's own register is set to the same
+    v_min_mm_s: float = 12.0             # creep floor: below this the belt's static friction beats a proportional command (sub-mm closed-loop corrections stalled); never more than the error covers in one tick
     kp_per_s: float = 4.0                # velocity per mm of error near the target
     deadband_counts: int = 2
     tick_s: float = 0.02
@@ -304,6 +305,7 @@ class Carriage:
         if abs(err) * c.counts_per_mm <= c.deadband_counts:
             return 0.0
         mag = min(c.v_max_mm_s, math.sqrt(2.0 * c.accel_mm_s2 * abs(err)), c.kp_per_s * abs(err))
+        mag = max(mag, min(c.v_min_mm_s, 0.8 * abs(err) / c.tick_s))
         return math.copysign(mag, err)
 
     def _log_stall(self, now, x):
