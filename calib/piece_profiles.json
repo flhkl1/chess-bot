@@ -1,21 +1,23 @@
 {
  "measured": {
   "pawn": {
-   "h": 0.028,
+   "h": 0.0344,
    "r": [
-    9.46,
-    9.39,
-    7.52,
-    5.29,
-    4.97,
-    4.13
+    11.62,
+    11.56,
+    10.31,
+    8.28,
+    6.44,
+    6.12,
+    5.15
    ],
-   "mass": 0.01,
+   "mass": 0.0185,
    "n": 1,
    "h_spread_mm": [
-    28.0,
-    28.0
-   ]
+    34.4,
+    34.4
+   ],
+   "note": "scaled x1.229 from Jack's 28 mm pawn to the 42 mm board's 34.4 mm wooden pawn (main 2026-12-06); Jack's in calib/main42/piece_profiles.jack.json"
   },
   "knight": {
    "h": 0.04,

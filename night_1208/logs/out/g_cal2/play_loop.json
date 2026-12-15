@@ -1,0 +1,143 @@
+{
+ "title": "moves f6d5,d5f6,f6g8,e5e7",
+ "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 5",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "Nd5",
+   "uci": "f6d5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "f6",
+     "to": "d5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 48.0,
+     "jaw_deg": 1.7,
+     "seen_err_mm": [
+      -0.76,
+      -1.76
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 61.9,
+   "read": [
+    "a6: a black piece seen (expected empty)",
+    "a7: no piece seen (expected black)",
+    "b1: no piece seen (expected white)",
+    "c1: no piece seen (expected white)",
+    "e1: no piece seen (expected white)",
+    "e7: a black piece seen (expected empty)",
+    "f8: no piece seen (expected black)",
+    "g1: no piece seen (expected white)"
+   ]
+  },
+  {
+   "ply": 1,
+   "san": "Nf6",
+   "uci": "d5f6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "d5",
+     "to": "f6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 46.1,
+     "jaw_deg": 0.8,
+     "seen_err_mm": [
+      -1.78,
+      -4.08
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 60.4,
+   "read": [
+    "a1: no piece seen (expected white)",
+    "a6: a black piece seen (expected empty)",
+    "a7: no piece seen (expected black)",
+    "b1: no piece seen (expected white)",
+    "c1: no piece seen (expected white)",
+    "e1: no piece seen (expected white)",
+    "e7: a black piece seen (expected empty)",
+    "g1: no piece seen (expected white)"
+   ]
+  },
+  {
+   "ply": 2,
+   "san": "Ng8",
+   "uci": "f6g8",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "f6",
+     "to": "g8",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 80.4,
+     "jaw_deg": -1.75,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 100.7,
+   "read": [
+    "a1: no piece seen (expected white)",
+    "a6: a black piece seen (expected empty)",
+    "a7: no piece seen (expected black)",
+    "b1: no piece seen (expected white)",
+    "c1: no piece seen (expected white)",
+    "e1: no piece seen (expected white)",
+    "e7: a black piece seen (expected empty)",
+    "g1: no piece seen (expected white)"
+   ]
+  },
+  {
+   "ply": 3,
+   "san": "e5e7",
+   "uci": "e5e7",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "e5",
+     "to": "e7",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 52.9,
+     "jaw_deg": -2.95,
+     "seen_err_mm": [
+      -4.49,
+      -1.97
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 67.5,
+   "read": [
+    "a1: no piece seen (expected white)",
+    "a6: a black piece seen (expected empty)",
+    "a7: no piece seen (expected black)",
+    "b1: no piece seen (expected white)",
+    "c1: no piece seen (expected white)",
+    "e1: no piece seen (expected white)",
+    "g1: no piece seen (expected white)"
+   ]
+  }
+ ],
+ "taken": []
+}

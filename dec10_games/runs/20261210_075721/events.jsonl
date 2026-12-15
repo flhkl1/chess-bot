@@ -1,0 +1,199 @@
+{"t":10.324,"event":"grasp_heights","king":48.0,"queen":42.5,"rook":21.0,"bishop":22.5,"knight":17.5,"pawn":22.5}
+{"t":10.946,"event":"session","mode":"full","scale":1.0,"color":"black"}
+{"t":21.156,"event":"plan","name":"leave home","ok":true,"ticks":104,"why":""}
+{"t":21.156,"event":"clearance","move":"leave home","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":30.855,"event":"plan","name":"hover g5","ok":true,"ticks":71,"why":""}
+{"t":30.855,"event":"clearance","move":"hover g5","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":35.205,"event":"jaw_here","from_deg":17.4,"to_deg":18.0}
+{"t":35.39,"event":"plan","name":"jog","ok":true,"ticks":27,"why":""}
+{"t":35.39,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":37.642,"event":"plan","name":"jog","ok":true,"ticks":78,"why":""}
+{"t":37.642,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":40.173,"event":"plan","name":"jog","ok":true,"ticks":30,"why":""}
+{"t":40.173,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":42.879,"event":"jaw_here","from_deg":17.4,"to_deg":-2.0}
+{"t":43.517,"event":"jaw_here","from_deg":0.6,"to_deg":-1.3522643777297452}
+{"t":44.301,"event":"plan","name":"jog","ok":true,"ticks":92,"why":""}
+{"t":44.301,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":46.636,"event":"plan","name":"jog","ok":true,"ticks":35,"why":""}
+{"t":46.636,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":48.468,"event":"plan","name":"hover table","ok":true,"ticks":57,"why":""}
+{"t":48.468,"event":"clearance","move":"hover table","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":51.357,"event":"plan","name":"jog","ok":true,"ticks":147,"why":""}
+{"t":51.357,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":55.886,"event":"jaw_here","from_deg":1.2,"to_deg":18.0}
+{"t":56.903,"event":"plan","name":"jog","ok":true,"ticks":142,"why":""}
+{"t":56.903,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":57.892,"event":"plan","name":"jog","ok":true,"ticks":140,"why":""}
+{"t":57.892,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":61.882,"event":"plan","name":"hover h6","ok":true,"ticks":54,"why":""}
+{"t":61.882,"event":"clearance","move":"hover h6","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":64.682,"event":"jaw_here","from_deg":17.4,"to_deg":18.0}
+{"t":64.841,"event":"plan","name":"jog","ok":true,"ticks":23,"why":""}
+{"t":64.841,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":66.575,"event":"plan","name":"jog","ok":true,"ticks":24,"why":""}
+{"t":66.575,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":68.263,"event":"plan","name":"jog","ok":true,"ticks":28,"why":""}
+{"t":68.263,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":69.741,"event":"plan","name":"jog","ok":true,"ticks":90,"why":""}
+{"t":69.741,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":72.554,"event":"plan","name":"jog","ok":true,"ticks":35,"why":""}
+{"t":72.554,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":75.366,"event":"jaw_here","from_deg":17.4,"to_deg":-7.0}
+{"t":76.0,"event":"jaw_here","from_deg":-3.0,"to_deg":-4.9514423002160015}
+{"t":77.558,"event":"plan","name":"jog","ok":true,"ticks":96,"why":""}
+{"t":77.558,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":80.191,"event":"plan","name":"jog","ok":true,"ticks":34,"why":""}
+{"t":80.191,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":81.758,"event":"plan","name":"jog","ok":true,"ticks":56,"why":""}
+{"t":81.758,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":83.613,"event":"plan","name":"jog","ok":true,"ticks":34,"why":""}
+{"t":83.613,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":84.948,"event":"plan","name":"jog","ok":true,"ticks":22,"why":""}
+{"t":84.948,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":87.5,"event":"plan","name":"jog","ok":true,"ticks":70,"why":""}
+{"t":87.5,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":90.401,"event":"plan","name":"jog","ok":true,"ticks":35,"why":""}
+{"t":90.401,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":93.225,"event":"jaw_here","from_deg":-2.1,"to_deg":18.0}
+{"t":94.734,"event":"plan","name":"jog","ok":true,"ticks":62,"why":""}
+{"t":94.734,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":97.868,"event":"plan","name":"jog","ok":true,"ticks":41,"why":""}
+{"t":97.868,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":104.823,"event":"plan","name":"go home","ok":true,"ticks":166,"why":""}
+{"t":104.823,"event":"clearance","move":"go home","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":131.376,"event":"plan","name":"leave home","ok":true,"ticks":104,"why":""}
+{"t":131.376,"event":"clearance","move":"leave home","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":141.406,"event":"plan","name":"hover a5","ok":true,"ticks":77,"why":""}
+{"t":141.406,"event":"clearance","move":"hover a5","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":144.88,"event":"jaw_here","from_deg":17.4,"to_deg":18.0}
+{"t":145.14,"event":"plan","name":"jog","ok":true,"ticks":40,"why":""}
+{"t":145.14,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":147.258,"event":"plan","name":"jog","ok":true,"ticks":43,"why":""}
+{"t":147.258,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":150.04,"event":"plan","name":"jog","ok":true,"ticks":40,"why":""}
+{"t":150.04,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":151.691,"event":"plan","name":"jog","ok":true,"ticks":76,"why":""}
+{"t":151.691,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":154.215,"event":"plan","name":"jog","ok":true,"ticks":32,"why":""}
+{"t":154.215,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":155.752,"event":"plan","name":"jog","ok":true,"ticks":15,"why":""}
+{"t":155.752,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":158.165,"event":"jaw_here","from_deg":17.4,"to_deg":-3.0}
+{"t":158.806,"event":"jaw_here","from_deg":-0.0,"to_deg":-2.027110238195923}
+{"t":159.404,"event":"plan","name":"jog","ok":true,"ticks":79,"why":""}
+{"t":159.404,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":161.667,"event":"plan","name":"jog","ok":true,"ticks":52,"why":""}
+{"t":161.667,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":164.05,"event":"plan","name":"hover c7","ok":true,"ticks":56,"why":""}
+{"t":164.05,"event":"clearance","move":"hover c7","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":166.596,"event":"plan","name":"jog","ok":true,"ticks":55,"why":""}
+{"t":166.596,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":168.027,"event":"plan","name":"jog","ok":true,"ticks":25,"why":""}
+{"t":168.027,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":169.833,"event":"plan","name":"jog","ok":true,"ticks":74,"why":""}
+{"t":169.833,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":172.319,"event":"plan","name":"jog","ok":true,"ticks":41,"why":""}
+{"t":172.319,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":174.043,"event":"plan","name":"jog","ok":true,"ticks":20,"why":""}
+{"t":174.043,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":176.019,"event":"jaw_here","from_deg":0.8,"to_deg":18.0}
+{"t":176.523,"event":"plan","name":"jog","ok":true,"ticks":70,"why":""}
+{"t":176.523,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":179.245,"event":"plan","name":"jog","ok":true,"ticks":37,"why":""}
+{"t":179.246,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":184.86,"event":"plan","name":"go home","ok":true,"ticks":113,"why":""}
+{"t":184.86,"event":"clearance","move":"go home","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":231.058,"event":"plan","name":"leave home","ok":true,"ticks":104,"why":""}
+{"t":231.058,"event":"clearance","move":"leave home","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":242.689,"event":"plan","name":"hover h2","ok":true,"ticks":194,"why":""}
+{"t":242.69,"event":"clearance","move":"hover h2","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":248.013,"event":"jaw_here","from_deg":17.4,"to_deg":18.0}
+{"t":248.241,"event":"plan","name":"jog","ok":true,"ticks":36,"why":""}
+{"t":248.241,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":251.229,"event":"plan","name":"jog","ok":true,"ticks":121,"why":""}
+{"t":251.229,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":254.635,"event":"plan","name":"jog","ok":true,"ticks":132,"why":""}
+{"t":254.635,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":258.24,"event":"plan","name":"jog","ok":true,"ticks":137,"why":""}
+{"t":258.24,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":261.969,"event":"plan","name":"jog","ok":true,"ticks":137,"why":""}
+{"t":261.969,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":265.677,"event":"plan","name":"jog","ok":true,"ticks":138,"why":""}
+{"t":265.677,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":269.443,"event":"plan","name":"jog","ok":true,"ticks":141,"why":""}
+{"t":269.443,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":273.28,"event":"plan","name":"jog","ok":true,"ticks":147,"why":""}
+{"t":273.28,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":276.906,"event":"plan","name":"jog","ok":true,"ticks":71,"why":""}
+{"t":276.906,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":279.66,"event":"plan","name":"jog","ok":true,"ticks":68,"why":""}
+{"t":279.66,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":282.065,"event":"plan","name":"jog","ok":true,"ticks":47,"why":""}
+{"t":282.065,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":282.563,"event":"plan","name":"jog","ok":true,"ticks":70,"why":""}
+{"t":282.563,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":287.83,"event":"plan","name":"go home","ok":true,"ticks":155,"why":""}
+{"t":287.83,"event":"clearance","move":"go home","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":300.163,"event":"plan","name":"leave home","ok":true,"ticks":104,"why":""}
+{"t":300.163,"event":"clearance","move":"leave home","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":311.911,"event":"plan","name":"hover h2","ok":true,"ticks":190,"why":""}
+{"t":311.911,"event":"clearance","move":"hover h2","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":317.131,"event":"jaw_here","from_deg":17.4,"to_deg":18.0}
+{"t":317.362,"event":"plan","name":"jog","ok":true,"ticks":33,"why":""}
+{"t":317.362,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":320.201,"event":"plan","name":"jog","ok":true,"ticks":121,"why":""}
+{"t":320.201,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":323.585,"event":"plan","name":"jog","ok":true,"ticks":132,"why":""}
+{"t":323.585,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":327.15,"event":"plan","name":"jog","ok":true,"ticks":135,"why":""}
+{"t":327.15,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":330.815,"event":"plan","name":"jog","ok":true,"ticks":138,"why":""}
+{"t":330.815,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":334.499,"event":"plan","name":"jog","ok":true,"ticks":134,"why":""}
+{"t":334.499,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":338.244,"event":"plan","name":"jog","ok":true,"ticks":144,"why":""}
+{"t":338.244,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":342.127,"event":"plan","name":"jog","ok":true,"ticks":144,"why":""}
+{"t":342.127,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":345.697,"event":"plan","name":"jog","ok":true,"ticks":73,"why":""}
+{"t":345.697,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":348.438,"event":"plan","name":"jog","ok":true,"ticks":71,"why":""}
+{"t":348.438,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":351.073,"event":"plan","name":"jog","ok":true,"ticks":42,"why":""}
+{"t":351.073,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":351.701,"event":"plan","name":"jog","ok":true,"ticks":67,"why":""}
+{"t":351.701,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":356.897,"event":"plan","name":"go home","ok":true,"ticks":152,"why":""}
+{"t":356.898,"event":"clearance","move":"go home","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":369.349,"event":"plan","name":"leave home","ok":true,"ticks":104,"why":""}
+{"t":369.349,"event":"clearance","move":"leave home","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":380.843,"event":"plan","name":"hover h2","ok":true,"ticks":170,"why":""}
+{"t":380.843,"event":"clearance","move":"hover h2","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":386.584,"event":"jaw_here","from_deg":17.4,"to_deg":18.0}
+{"t":386.844,"event":"plan","name":"jog","ok":true,"ticks":39,"why":""}
+{"t":386.844,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":389.835,"event":"plan","name":"jog","ok":true,"ticks":121,"why":""}
+{"t":389.835,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":393.238,"event":"plan","name":"jog","ok":true,"ticks":136,"why":""}
+{"t":393.238,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":396.982,"event":"plan","name":"jog","ok":true,"ticks":142,"why":""}
+{"t":396.982,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":400.918,"event":"plan","name":"jog","ok":true,"ticks":145,"why":""}
+{"t":400.918,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":404.837,"event":"plan","name":"jog","ok":true,"ticks":144,"why":""}
+{"t":404.837,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":408.907,"event":"plan","name":"jog","ok":true,"ticks":142,"why":""}
+{"t":408.907,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":412.801,"event":"plan","name":"jog","ok":true,"ticks":144,"why":""}
+{"t":412.801,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":416.754,"event":"plan","name":"jog","ok":true,"ticks":96,"why":""}
+{"t":416.754,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":419.932,"event":"plan","name":"jog","ok":true,"ticks":72,"why":""}
+{"t":419.932,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":422.568,"event":"plan","name":"jog","ok":true,"ticks":49,"why":""}
+{"t":422.568,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":423.059,"event":"plan","name":"jog","ok":true,"ticks":69,"why":""}
+{"t":423.059,"event":"clearance","move":"jog","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}
+{"t":439.877,"event":"plan","name":"go home","ok":true,"ticks":215,"why":""}
+{"t":439.877,"event":"clearance","move":"go home","min_mm":50.0,"worst_path":"move","by_path":{"move":50.0},"target_mm":5.0,"searched":[]}

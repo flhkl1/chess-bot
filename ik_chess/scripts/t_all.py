@@ -22,7 +22,7 @@ CASES = {
  "w_castle_q": ("r3k2r/pppqbppp/2n1bn2/3pp3/3PP3/2N1BN2/PPPQBPPP/R3K2R w KQkq - 0 1", "e1c1"),
 }
 names = sys.argv[1:] or list(CASES)
-ARM = os.environ.get('IK_ARM', 'extended'); SQ = float(os.environ.get('IK_SQ', '0.040'))
+ARM = os.environ.get('IK_ARM', 'long'); SQ = float(os.environ.get('IK_SQ', '0.057'))
 for nm in names:
     fen, uci = CASES[nm]
     b = chess.Board(fen); mv = chess.Move.from_uci(uci)

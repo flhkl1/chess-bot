@@ -1,0 +1,21 @@
+{"t": 8.115, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.138, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 13.793, "event": "plan", "name": "jog", "ok": true, "ticks": 79, "why": ""}
+{"t": 13.793, "event": "clearance", "move": "jog", "min_mm": NaN, "worst_path": null, "by_path": {}, "target_mm": 5.0, "searched": []}
+{"t": 20.052, "event": "plan", "name": "go home", "ok": true, "ticks": 116, "why": ""}
+{"t": 20.052, "event": "clearance", "move": "go home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 34.042, "event": "plan", "name": "leave home", "ok": true, "ticks": 102, "why": ""}
+{"t": 34.042, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 44.529, "event": "plan", "name": "hover g1", "ok": true, "ticks": 102, "why": ""}
+{"t": 44.529, "event": "clearance", "move": "hover g1", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 50.474, "event": "wrist_refine", "square": "g1", "accepted": false, "fg_frac": 0.951142327878975}
+{"t": 55.035, "event": "plan", "name": "go home", "ok": true, "ticks": 127, "why": ""}
+{"t": 55.035, "event": "clearance", "move": "go home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 70.435, "event": "plan", "name": "leave home", "ok": true, "ticks": 102, "why": ""}
+{"t": 70.435, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 93.431, "event": "plan", "name": "move g1f3", "ok": true, "ticks": 426, "why": ""}
+{"t": 93.431, "event": "clearance", "move": "move g1f3", "min_mm": 5.85, "worst_path": "carry", "by_path": {"approach": 40.48, "carry": 5.85, "retreat": 6.74}, "target_mm": 5.0, "searched": []}
+{"t": 106.901, "event": "grip_close", "verdict": "nothing", "stall": null, "cmd": -0.1518, "lead": 0.0126, "t_close": 2.2}
+{"t": 108.586, "event": "abort", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 108.586, "event": "abort", "move": "g1f3"}
+{"t": 108.586, "event": "replay_ply", "game": "PCAChamp1993#1", "ply": 2, "uci": "g1f3", "san": "Nf3", "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "ok": false, "why": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}

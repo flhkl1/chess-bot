@@ -91,14 +91,17 @@ class LocalNet:
 
 
 class RemoteNet:
-    def __init__(self, url, timeout=30.0):
-        self.url, self.timeout = url.rstrip("/"), timeout
+    """The recogniser on piece_server.py (here, or on the laptop for a robot computer that cannot run it: issue #431). The frame
+    goes as JPEG (quality 95, about 0.2-0.3 MB) unless jpeg=False (raw pixels, about 2 MB compressed; any server version)."""
+
+    def __init__(self, url, timeout=30.0, jpeg=True, retries=2):
+        self.url, self.timeout, self.jpeg, self.retries = url.rstrip("/"), timeout, jpeg, retries
 
     def raw(self, bgr, corners, f=None) -> dict:
-        import urllib.request
-        body = pack(img=np.ascontiguousarray(bgr), corners=np.asarray(corners, float), f=np.float64(f or 0.0))
-        with urllib.request.urlopen(urllib.request.Request(self.url + "/raw", data=body), timeout=self.timeout) as r:
-            return unpack(r.read())
+        from .vision_remote import encode_jpeg, post
+        img = {"jpg": encode_jpeg(bgr)} if self.jpeg else {"img": np.ascontiguousarray(bgr)}
+        body = pack(**img, corners=np.asarray(corners, float), f=np.float64(f or 0.0))
+        return unpack(post(self.url, "/raw", body, self.timeout, self.retries))
 
 
 class PieceRecogniser:
@@ -113,7 +116,11 @@ class PieceRecogniser:
     @classmethod
     def from_config(cls, cfg):
         r = dict(getattr(cfg, "recogniser", None) or {})
-        net = RemoteNet(r["remote"]) if r.get("remote") else LocalNet(r.get("ckpt"), r.get("arch", "dinos-ft-upright"),
+        if r.get("kind") == "piecepose":
+            from .piecepose import PiecePoseRecogniser
+            return PiecePoseRecogniser.from_config(cfg)
+        url = r.get("remote") or getattr(cfg, "vision_remote", None)      # recogniser.remote wins; vision_remote = every model remote (#431)
+        net = RemoteNet(url) if url else LocalNet(r.get("ckpt"), r.get("arch", "dinos-ft-upright"),
                                                                       r.get("device", "cpu"), r.get("threads"))
         return cls(net, load_calibration(r["calib"]) if r.get("calib") else None)
 

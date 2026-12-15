@@ -1,7 +1,7 @@
 """Shared constants and frames for the structural verification (issue #53).
 
 Units in the FE world: mm, N, N.mm, MPa (N/mm^2), tonne/mm^3 for density.  MuJoCo world: SI.
-Print frame of a link = the frame of the STL in hardware/so101_extended_print/stl/long_arm/ (z = build direction, the plate lies flat;
+Print frame of a link = the frame of the STL in hardware/so101_long_print/stl/long_arm/ (z = build direction, the plate lies flat;
 the joint axes run along print y).  `to_print(link)` maps MuJoCo body-frame coordinates (m) of that link to its print frame (mm); it is
 derived from the stretched MJCF mesh and the printed STL (ICP, mean error below the sampling noise) and pinned to the hole centres of the
 printed parts (shoulder / elbow horn axis).
@@ -16,7 +16,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 ARMS = REPO / "src/robot/arms"
-KIT = REPO / "hardware/so101_extended_print"
+KIT = REPO / "hardware/so101_long_print"
 STL_LONG = KIT / "stl/long_arm"
 STL_STOCK = KIT / "stl/stock_oriented"
 sys.path.insert(0, str(ARMS)); sys.path.insert(0, str(HERE.parent))
@@ -84,7 +84,7 @@ GAP_CUT_X = {"upper": 130.0, "fore": 130.0}      # print-frame x inside the cons
 
 
 def _kit_file(rel: str) -> Path:
-    """File of the print kit, read from this working tree only (hardware/so101_extended_print/<rel>). A missing file raises FileNotFoundError: it never shells out to git
+    """File of the print kit, read from this working tree only (hardware/so101_long_print/<rel>). A missing file raises FileNotFoundError: it never shells out to git
     (the old fallback read files from print-kit branches that are deleted or archived)."""
     p = KIT / rel
     if not p.exists():

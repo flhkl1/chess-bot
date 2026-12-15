@@ -1,0 +1,37 @@
+{
+ "title": "moves e7e5,g8f6,f8c5",
+ "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "e5",
+   "uci": "e7e5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "e7",
+     "to": "e5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 50.4,
+     "jaw_deg": -6.63,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 65.3,
+   "read": [
+    "a1: no piece seen (expected white)",
+    "b1: no piece seen (expected white)",
+    "c1: no piece seen (expected white)",
+    "e1: no piece seen (expected white)",
+    "e5: no piece seen (expected black)",
+    "e7: a black piece seen (expected empty)"
+   ]
+  }
+ ],
+ "taken": []
+}
