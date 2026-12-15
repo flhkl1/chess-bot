@@ -1,0 +1,222 @@
+{
+ "ready_deg": [
+  1.3,
+  -1.31,
+  -5.24,
+  95.0,
+  -85.88
+ ],
+ "ready_roll_deg": -85.8754614227128,
+ "tcp_mm": [
+  0.0,
+  377.9,
+  253.7
+ ],
+ "pitch_deg": 88.4,
+ "best_fitting": [
+  {
+   "tcp_shift_mm": 1.4,
+   "lift": -4.0,
+   "elbow": -2.0,
+   "wrist": 90.0,
+   "pitch": 84.0,
+   "clear_mm": 80.0,
+   "clear_to": null,
+   "self_col": false,
+   "hold": [
+    0.0,
+    0.146,
+    0.261
+   ],
+   "spring_pin_mm": 82.6,
+   "spring_N": 6.0
+  },
+  {
+   "tcp_shift_mm": 2.5,
+   "lift": -4.0,
+   "elbow": -2.0,
+   "wrist": 91.0,
+   "pitch": 85.0,
+   "clear_mm": 80.0,
+   "clear_to": null,
+   "self_col": false,
+   "hold": [
+    0.0,
+    0.146,
+    0.26
+   ],
+   "spring_pin_mm": 82.6,
+   "spring_N": 6.0
+  },
+  {
+   "tcp_shift_mm": 2.9,
+   "lift": -3.0,
+   "elbow": -3.0,
+   "wrist": 91.0,
+   "pitch": 85.0,
+   "clear_mm": 80.0,
+   "clear_to": null,
+   "self_col": false,
+   "hold": [
+    0.0,
+    0.144,
+    0.26
+   ],
+   "spring_pin_mm": 83.7,
+   "spring_N": 6.4
+  },
+  {
+   "tcp_shift_mm": 3.8,
+   "lift": -4.0,
+   "elbow": -3.0,
+   "wrist": 91.0,
+   "pitch": 84.0,
+   "clear_mm": 80.0,
+   "clear_to": null,
+   "self_col": false,
+   "hold": [
+    0.0,
+    0.146,
+    0.26
+   ],
+   "spring_pin_mm": 82.6,
+   "spring_N": 6.0
+  },
+  {
+   "tcp_shift_mm": 3.8,
+   "lift": -5.0,
+   "elbow": -1.0,
+   "wrist": 90.0,
+   "pitch": 84.0,
+   "clear_mm": 80.0,
+   "clear_to": null,
+   "self_col": false,
+   "hold": [
+    0.0,
+    0.147,
+    0.261
+   ],
+   "spring_pin_mm": 81.5,
+   "spring_N": 5.7
+  },
+  {
+   "tcp_shift_mm": 5.4,
+   "lift": -3.0,
+   "elbow": -3.0,
+   "wrist": 90.0,
+   "pitch": 84.0,
+   "clear_mm": 80.0,
+   "clear_to": null,
+   "self_col": false,
+   "hold": [
+    0.0,
+    0.145,
+    0.261
+   ],
+   "spring_pin_mm": 83.7,
+   "spring_N": 6.4
+  },
+  {
+   "tcp_shift_mm": 5.8,
+   "lift": -3.0,
+   "elbow": -4.0,
+   "wrist": 91.0,
+   "pitch": 84.0,
+   "clear_mm": 80.0,
+   "clear_to": null,
+   "self_col": false,
+   "hold": [
+    0.0,
+    0.144,
+    0.26
+   ],
+   "spring_pin_mm": 83.7,
+   "spring_N": 6.4
+  },
+  {
+   "tcp_shift_mm": 5.8,
+   "lift": -5.0,
+   "elbow": -2.0,
+   "wrist": 91.0,
+   "pitch": 84.0,
+   "clear_mm": 80.0,
+   "clear_to": null,
+   "self_col": false,
+   "hold": [
+    0.0,
+    0.147,
+    0.26
+   ],
+   "spring_pin_mm": 81.5,
+   "spring_N": 5.7
+  },
+  {
+   "tcp_shift_mm": 6.3,
+   "lift": -4.0,
+   "elbow": -1.0,
+   "wrist": 89.0,
+   "pitch": 84.0,
+   "clear_mm": 80.0,
+   "clear_to": null,
+   "self_col": false,
+   "hold": [
+    0.0,
+    0.147,
+    0.261
+   ],
+   "spring_pin_mm": 82.6,
+   "spring_N": 6.0
+  },
+  {
+   "tcp_shift_mm": 6.5,
+   "lift": -4.0,
+   "elbow": -1.0,
+   "wrist": 90.0,
+   "pitch": 85.0,
+   "clear_mm": 80.0,
+   "clear_to": null,
+   "self_col": false,
+   "hold": [
+    0.0,
+    0.146,
+    0.261
+   ],
+   "spring_pin_mm": 82.6,
+   "spring_N": 6.0
+  },
+  {
+   "tcp_shift_mm": 6.6,
+   "lift": -5.0,
+   "elbow": -1.0,
+   "wrist": 91.0,
+   "pitch": 85.0,
+   "clear_mm": 80.0,
+   "clear_to": null,
+   "self_col": false,
+   "hold": [
+    0.0,
+    0.147,
+    0.26
+   ],
+   "spring_pin_mm": 81.5,
+   "spring_N": 5.7
+  },
+  {
+   "tcp_shift_mm": 6.7,
+   "lift": -5.0,
+   "elbow": 0.0,
+   "wrist": 89.0,
+   "pitch": 84.0,
+   "clear_mm": 80.0,
+   "clear_to": null,
+   "self_col": false,
+   "hold": [
+    0.0,
+    0.148,
+    0.261
+   ],
+   "spring_pin_mm": 81.5,
+   "spring_N": 5.7
+  }
+ ]
+}

@@ -1,10 +1,10 @@
 """Builds calib/fastmove_poses_long.json: per source square, the grasp poses (jaw heading, tilt) from which the fast mover's carry really lifts to the
 carry height and plans, found with the full planner on a bare board (#578). fastmove tries those poses first; the table only orders the search,
-the neighbours still veto at run time.
+the neighbors still veto at run time.
 
   python -m real.pose_table build d8 e8 ...      (cwd: the repo root; prints the entries as JSON)
   python -m real.pose_table merge OUT.json part1.json part2.json ...
-A square has three lists, by the direction of the destination's file offset ("0" straight on, "+" towards higher files, "-" lower): the poses that plan to
+A square has three lists, by the direction of the destination's file offset ("0" straight on, "+" toward higher files, "-" lower): the poses that plan to
 a destination three squares away in that direction (straight, or two files over and two ranks on) within the 15 deg tilt gate, the fastest motion first
 (at most KEEP of them): the runtime tries them in that order, and the first that plans is the move (the cap is 10 s, a match has no slow planner behind it).
 The mover is the queen (the tallest, widest-gripped piece: the hardest to lift); a king stands on a4 and h4."""

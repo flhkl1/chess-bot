@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/tests/test_station_corner_hops.py",
+ "mem": "1G",
+ "est": "60m"
+}

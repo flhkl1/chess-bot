@@ -1,0 +1,271 @@
+{
+ "title": "live game against Stockfish (Elo 1500)",
+ "fen": "r1bqkb1r/1p3p1p/p2p1pp1/n1p5/2P5/3P1NP1/PP2PPBP/RN1Q1RK1 w kq - 0 9",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "Nf3",
+   "uci": "g1f3",
+   "by": "human"
+  },
+  {
+   "ply": 1,
+   "san": "c5",
+   "uci": "c7c5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "c7",
+     "to": "c5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 50.4,
+     "jaw_deg": -2.95,
+     "seen_err_mm": [
+      -4.81,
+      -7.88
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 65.3
+  },
+  {
+   "ply": 2,
+   "san": "c4",
+   "uci": "c2c4",
+   "by": "human"
+  },
+  {
+   "ply": 3,
+   "san": "Nc6",
+   "uci": "b8c6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "b8",
+     "to": "c6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 71.0,
+     "jaw_deg": 1.7,
+     "seen_err_mm": [
+      2.74,
+      -10.06
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 85.2
+  },
+  {
+   "ply": 4,
+   "san": "g3",
+   "uci": "g2g3",
+   "by": "human"
+  },
+  {
+   "ply": 5,
+   "san": "Nf6",
+   "uci": "g8f6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "g8",
+     "to": "f6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 56.9,
+     "jaw_deg": 0.8,
+     "seen_err_mm": [
+      -3.69,
+      -4.6
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 72.8
+  },
+  {
+   "ply": 6,
+   "san": "Bg2",
+   "uci": "f1g2",
+   "by": "human"
+  },
+  {
+   "ply": 7,
+   "san": "Na5",
+   "uci": "c6a5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "c6",
+     "to": "a5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 49.4,
+     "jaw_deg": 0.42,
+     "seen_err_mm": [
+      -9.8,
+      -9.24
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 64.9
+  },
+  {
+   "ply": 8,
+   "san": "d3",
+   "uci": "d2d3",
+   "by": "human"
+  },
+  {
+   "ply": 9,
+   "san": "g6",
+   "uci": "g7g6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "g7",
+     "to": "g6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 49.0,
+     "jaw_deg": -3.03,
+     "seen_err_mm": [
+      -3.77,
+      -1.14
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 63.3
+  },
+  {
+   "ply": 10,
+   "san": "O-O",
+   "uci": "e1g1",
+   "by": "human"
+  },
+  {
+   "ply": 11,
+   "san": "a6",
+   "uci": "a7a6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "a7",
+     "to": "a6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 86.2,
+     "jaw_deg": -3.03,
+     "seen_err_mm": [
+      -3.43,
+      -0.38
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 101.2
+  },
+  {
+   "ply": 12,
+   "san": "Bg5",
+   "uci": "c1g5",
+   "by": "human"
+  },
+  {
+   "ply": 13,
+   "san": "d6",
+   "uci": "d7d6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "d7",
+     "to": "d6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 51.9,
+     "jaw_deg": -2.95,
+     "seen_err_mm": [
+      -6.2,
+      -6.46
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 66.1
+  },
+  {
+   "ply": 14,
+   "san": "Bxf6",
+   "uci": "g5f6",
+   "by": "human"
+  },
+  {
+   "ply": 15,
+   "san": "exf6",
+   "uci": "e7f6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "B",
+     "frm": "f6",
+     "to": "table",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 47.2,
+     "jaw_deg": -0.93,
+     "seen_err_mm": null
+    },
+    {
+     "piece": "p",
+     "frm": "e7",
+     "to": "f6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 38.9,
+     "jaw_deg": -3.03,
+     "seen_err_mm": [
+      -7.71,
+      -6.74
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 100.5
+  }
+ ],
+ "taken": [
+  [
+   true,
+   "B"
+  ]
+ ]
+}

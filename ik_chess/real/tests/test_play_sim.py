@@ -39,7 +39,7 @@ def game_run(tmp_path_factory):
     d = tmp_path_factory.mktemp("rig")
     he = d / "wrist_hand_eye.json"
     he.write_text(json.dumps({"T_gripper_cam": T_GRIPPER_CAM}))
-    cfg = Config(arm="stock", hand_eye=str(he), home_q_deg=REST_DEG, wrist_roll_max_deg=ROLL_MAX_DEG, clock=False,
+    cfg = Config(arm="stock", hand_eye=str(he), home_q_deg=REST_DEG, wrist_roll_max_deg=ROLL_MAX_DEG,
                  setup={"wrist_housing": HOUSING, "arm_raise": 0.0431, "tray_sides": [-1], "tray_cols": 3, "tray_rows": 4,
                         "human_keeps_captures": True})
     bm = make_model("black", cx=-12.2, cy=250.8, yaw_files=180.0, z=13.5)

@@ -82,6 +82,7 @@ class Session:
             self.views["overhead"], self.cam_models["overhead"] = self.view, overhead_cam_model
         self.mount = wrist_mount
         self._move_deadline = None
+        self._sim_move_s = 0.0
         self.wrist_K = wrist_K
         self.recogniser = recogniser
         self.corners_px = board_corners_px if board_corners_px is not None else (
@@ -111,6 +112,16 @@ class Session:
     def q_now(self):
         return self.driver.read_q() if self.driver is not None else self._sim_q.copy()
 
+    def _start_move_deadline(self, what):
+        """The per-move time limit (cfg.move_timeout_s). HOVER and FULL: wall clock, it protects the real arm. DRY (#310): SIMULATED time, the seconds the move's plans would take at the session's speed,
+        so a slow or loaded machine can never abort a dry move, while a simulated move that really is too long still does."""
+        from .safety import Deadline
+        if self.mode == DRY:
+            self._sim_move_s = 0.0
+            self._move_deadline = Deadline(self.cfg.move_timeout_s, what, clock=lambda: self._sim_move_s)
+        else:
+            self._move_deadline = Deadline(self.cfg.move_timeout_s, what)
+
     def execute(self, plan: Plan, floor=None, lock=None):
         """Dry-run: pretend. Otherwise: validate the WHOLE plan, then stream it."""
         self.out("  " + plan.summary())
@@ -122,6 +133,8 @@ class Session:
             c_ = plan.clearance
             self.event("clearance", move=plan.name, min_mm=c_["min_mm"], worst_path=c_["kind"], by_path=c_["by_kind"], target_mm=c_["target_mm"], searched=c_["alternatives"])
         self.estop.check()          # an e-stop pressed while planning must not be forgotten (re-arm explicitly)
+        if self.mode == DRY and plan.ok:
+            self._sim_move_s += len(plan.traj) * plan.dt / max(self.scale, 1e-3)       # the dry run "plays" the plan: its duration is the move's simulated time (#310)
         if self._move_deadline is not None:
             self._move_deadline.check()
         if not plan.ok:
@@ -140,11 +153,29 @@ class Session:
         plan, scale = retime(plan, lim, self.scale)
         if scale < self.scale - 1e-9:
             self.out(f"  planner speed is above the {lim.max_speed:g} rad/s cap: running this segment at x{scale:.2f}")
+        scale = self.reach_capped(plan, scale)
         self.replayer.scale = scale
         try:
             return self.replayer.run(plan)
         finally:
             self.replayer.scale = self.scale
+
+    def reach_capped(self, plan, scale):
+        """#538: the replay scale for `plan`, slowed (never sped up) until the stall metric the replayer will measure is PREDICTED to stay under cfg.stall_margin x the stall limit under the fitted servo lag model.
+        The joint speed caps are in rad/s, but the guard counts millimetres at the tip: at a far square 5.5 deg of pan lag is 40 mm. The limit itself is unchanged."""
+        cfg = self.cfg
+        if cfg.stall_margin <= 0 or cfg.stall_guard_mm <= 0 or len(plan.traj) < 3:
+            return scale
+        from .servo_model import stall_servo_params
+        from .timing import stall_scale
+        floor = min(1.0, 0.25 / scale)          # the cap never takes the TOTAL replay scale below 0.25 (--slow is already 0.25: no compounding); log-only past it
+        f, info = stall_scale(plan.traj, plan.dt / scale, self.twin, stall_servo_params(cfg.arm), stall_mm=cfg.stall_guard_mm, margin=cfg.stall_margin, floor=floor)
+        if f < 1.0:
+            self.out(f"  reach cap: the predicted stall metric is {info['peak_1']:.0f} mm (limit {cfg.stall_guard_mm:.0f}, planned under {info['limit']:.0f}): running this plan at x{f:.2f} of its speed ({info['peak']:.0f} mm predicted)")
+        if not info["ok"]:
+            self.out(f"  WARNING (log only, nothing stopped): the predicted stall metric is still {info['peak']:.0f} mm (limit {cfg.stall_guard_mm:.0f}) at the slowest replay scale the cap allows (x0.25 in total): the stall guard may trip")
+        self.event("reach_cap", plan=plan.name, peak_1_mm=round(info["peak_1"], 1), peak_mm=round(info["peak"], 1), limit_mm=round(info["limit"], 1), factor=round(f, 3), ok=info["ok"])
+        return scale * f
 
     def timed(self, plan, lim=None):
         """The plan re-timed per segment under the real limits (real/timing.py). -> (plan2, report)."""
@@ -333,8 +364,7 @@ class Session:
         measured centre, neighbours where they really are); a wrist look at the pick square overrides that square's entry. `offsets` (explicit) replaces both, as before.
         verify=False: the caller checks the board itself (play.py reads it with YOLO; the image-difference check here
         flagged the parked arm's squares e8 / f8 at 18:17)."""
-        from .safety import Deadline
-        self._move_deadline = Deadline(self.cfg.move_timeout_s, f"move {mv.uci()}")
+        self._start_move_deadline(f"move {mv.uci()}")
         name = board.san(mv) if board.is_legal(mv) else f"relocate {board.piece_at(mv.from_square)}"
         self.out(f"robot move {name} ({mv.uci()}) mode={self.mode} speed x{self.scale:g}")
         if self.mode == HOVER:
@@ -813,7 +843,7 @@ class Session:
         cam = self.rig.get("overhead")
         if cam is not None and (self.recogniser is not None and self.corners_px is not None
                                 or (self.view is not None and before_img is not None)):
-            self.input("Make your move (and press your clock), take your hand away, then press Enter... ")
+            self.input("Make your move, take your hand away, then press Enter... ")
             frame = P.wait_still(lambda: cam.latest(raw=True))
             ok = False
             if self.recogniser is not None and self.corners_px is not None:
