@@ -1,5 +1,5 @@
 {
  "file": "ik_chess/real/tests/test_wrist_calib_sim.py",
  "mem": "2G",
- "est": "10m"
+ "est": "4m"
 }
