@@ -1,10 +1,11 @@
-"""#566 (Refs #559, #555): the pick closed the jaws 0.05 s (0.1 s after the fixed-pad slide) after the descent, before the lagging arm of the realistic servo (#478) had arrived. On the 42 mm rig board's
-wooden pawn the jaws stalled 2 deg further (-0.034 rad instead of 0.000), onto the thinner neck, and the pawn was squeezed out at the end of the lift: e7e5 "toppled" (ci-run traces in #559, #564).
-Motion._settle holds the command until joints 1-5 stop moving (IK_PRECLOSE_SETTLE, on by default) before the slide and the close. The real runner settles the same way before a close.
+"""#566 (Refs #559, #555), SIMULATOR ONLY: the pick closed the jaws 0.05 s after the descent, before the lagging arm of the realistic servo (#478) had arrived. On the 42 mm rig board's wooden pawn the jaws
+stalled 2 deg further (-0.034 rad instead of 0.000), onto the thinner neck, and the pawn was squeezed out at the end of the lift: e7e5 "toppled" (ci-run traces in #559, #564).
+Motion._settle makes the sim wait before the close the way the real replayer already does (real/replay.py preclose_settle_ticks: within 0.3 deg, or no improvement for 60 ticks, or the tick cap). Those ticks are
+never recorded into plan.traj, so the real runner streams exactly what it streamed before (Andrew, 2026-12-14: "no i don't think we need it. We had no problems on dec10.").
 
-  * RED on main, GREEN with the settle: the wooden pawn's e7e5 on the rig board is carried and put down upright on the e5 square under the default (realistic) servo (its landing error, 6.3 mm, is a separate finding);
-  * the jaw stalls where the ideal servo's did (within 0.01 rad of 0), not 0.034 rad further;
-  * under the ideal servo the settle is a few ticks: the plan gets only hold ticks (<= 0.25 s per pick) and the pawn lands within 0.5 mm of where it did without the settle.
+  * RED on main, GREEN with the settle: the wooden pawn's e7e5 on the rig board is carried and put down upright on the e5 square under the default (realistic) servo;
+  * the jaw stalls where the ideal servo's did (within 0.3 mm of the half gap), not 0.034 rad further;
+  * the plan the real runner streams is unchanged: same rows, same length, with and without the wait, while the wait did run (settle_log).
 Run from ik_chess/: python -m pytest real/tests/test_preclose_settle_566.py -q"""
 import os
 os.environ.setdefault("MUJOCO_GL", "osmesa")
@@ -68,7 +69,7 @@ def test_the_wooden_pawn_survives_the_lift_under_the_realistic_servo():
     # What this gate pins is the LIFT: the pawn is carried and put down upright on its own square. Its landing error under the realistic servo is a separate finding (6.3 mm: the pawn is 6.2 mm
     # off its target and 4 mm high in the jaws BEFORE the release, the arm's standing offset that the real runner trims with place_trim); the ideal servo lands it within 0.4 mm.
     assert tilt < 5.0 and err < 0.5 * tw.L.square, (err, tilt)
-    assert getattr(tw.mo, "settle_log", []) and max(s for _, s in getattr(tw.mo, "settle_log", [])) <= MO.PRECLOSE_SETTLE_CAP + 1e-9
+    assert getattr(tw.mo, "settle_log", [])
 
 
 def test_the_jaw_stalls_where_the_ideal_servo_stalls(monkeypatch):
@@ -82,13 +83,18 @@ def test_the_jaw_stalls_where_the_ideal_servo_stalls(monkeypatch):
     assert abs(tw1.mo.hold_log[-1]["half_gap_mm"] - ideal_gap) < 0.3, (tw1.mo.hold_log[-1], tw0.mo.hold_log[-1])
 
 
-def test_under_the_ideal_servo_the_settle_only_adds_hold_ticks(monkeypatch):
+def test_the_streamed_plan_is_unchanged_by_the_wait(monkeypatch):
+    """The wait is sim-only: plan.traj (what the real runner streams) has the same rows with and without it, under the ideal servo (where the sim state does not depend on the wait)."""
     monkeypatch.setenv("IK_REAL_SERVO", "0")
-    tw0, p0, e0, _ = play(False)
-    tw1, p1, e1, _ = play(True)
-    extra = len(p1.traj) - len(p0.traj)
-    secs = sum(s for _, s in getattr(tw1.mo, "settle_log", []))
-    print(f"ideal servo: +{extra} ticks, settles {getattr(tw1.mo, 'settle_log', [])}; landing {1000 * e0:.2f} -> {1000 * e1:.2f} mm")
-    assert 0 <= extra <= 0.25 / p1.dt + 1, extra
-    assert secs <= 0.25, getattr(tw1.mo, "settle_log", [])
-    assert abs(e1 - e0) < 0.0005, (e0, e1)
+    tw0, p0, _, _ = play(False)
+    tw1, p1, _, _ = play(True)
+    assert not tw0.mo.settle_log and tw1.mo.settle_log, (tw0.mo.settle_log, tw1.mo.settle_log)          # the wait ran in one and not in the other
+    assert len(p1.traj) == len(p0.traj), (len(p0.traj), len(p1.traj))
+    assert np.allclose(p1.traj, p0.traj, atol=1e-6), float(np.abs(p1.traj - p0.traj).max())
+
+
+def test_the_wait_follows_the_replayers_rule():
+    """One wait per pick, at most the tick cap, and never more than the replayer's own limit (cap 150 ticks = 3 s)."""
+    tw, p, _, _ = play(True)
+    log = tw.mo.settle_log
+    assert log and all(s <= (150 + 1) * p.dt + 1e-9 for _, s in log), log
