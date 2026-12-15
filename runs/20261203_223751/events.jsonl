@@ -1,0 +1,17 @@
+{"t": 8.246, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.505, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 9.877, "event": "open_jaw_here", "from_deg": -8.3, "to_deg": 12.0}
+{"t": 13.196, "event": "plan", "name": "go home", "ok": true, "ticks": 155, "why": ""}
+{"t": 13.196, "event": "clearance", "move": "go home", "min_mm": 11.76, "worst_path": "move", "by_path": {"move": 11.76}, "target_mm": 5.0, "searched": []}
+{"t": 25.165, "event": "plan", "name": "leave home", "ok": true, "ticks": 100, "why": ""}
+{"t": 25.165, "event": "clearance", "move": "leave home", "min_mm": 11.76, "worst_path": "move", "by_path": {"move": 11.76}, "target_mm": 5.0, "searched": []}
+{"t": 35.004, "event": "plan", "name": "hover table", "ok": true, "ticks": 69, "why": ""}
+{"t": 35.004, "event": "clearance", "move": "hover table", "min_mm": 11.76, "worst_path": "move", "by_path": {"move": 11.76}, "target_mm": 5.0, "searched": []}
+{"t": 42.594, "event": "plan", "name": "hover table", "ok": true, "ticks": 55, "why": ""}
+{"t": 42.595, "event": "clearance", "move": "hover table", "min_mm": 11.76, "worst_path": "move", "by_path": {"move": 11.76}, "target_mm": 5.0, "searched": []}
+{"t": 46.051, "event": "hover_piece", "square": "table", "xy0": [0.24819999999999998, 0.2699], "xy": [0.245097448628059, 0.28325891540353926], "looks": 2}
+{"t": 49.009, "event": "plan", "name": "table B -> c1", "ok": true, "ticks": 298, "why": ""}
+{"t": 49.009, "event": "clearance", "move": "table B -> c1", "min_mm": 11.76, "worst_path": "move", "by_path": {"move": 11.76, "approach": 23.66, "carry": 16.22, "retreat": 31.72}, "target_mm": 5.0, "searched": []}
+{"t": 65.296, "event": "grip_close", "verdict": "holding", "stall": -0.0978, "cmd": -0.1279, "lead": 0.0302, "t_close": 4.03}
+{"t": 67.378, "event": "abort", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 67.378, "event": "abort", "move": "table B c1"}

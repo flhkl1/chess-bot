@@ -39,6 +39,11 @@ R466 = "#466: long arm at the current spring's -7 deg floor this cell fails (it 
 KNOWN = {      # (cell, move) -> "#issue: reason"  (strict xfail)
     ("long-b45-club3in", "pawn_e4"): R466 + " [no_release_dip 1.69 mm, no_tunnelling]",
     ("long-b57-uscf", "capture_exd5"): R466 + " [neighbour_clearance]",
+    # #466 only (the -7 deg spring floor: "IK infeasible for every yaw/tilt", ci-run 47940757985); NOT permission to xfail other failures. The release, clearance and dip failures stay RED (#261)
+    ("long-b45-club3in", "castle_O-O"): R466 + " [grasp: IK infeasible for every yaw/tilt]",
+    ("long-b57-uscf", "castle_O-O"): R466 + " [grasp: IK infeasible for every yaw/tilt]",
+    ("long-b57-warAdmiral", "castle_O-O"): R466 + " [grasp: IK infeasible for every yaw/tilt]",
+    ("long-b57-warAdmiral", "knight_f3"): R466 + " [grasp: IK infeasible for every yaw/tilt]",
     # ("long-b57-warAdmiral", "pawn_e4") passes since #545 (place column top = board top + z_top, PR #546): XPASS(strict) in heavy run 47940888924
 }
 

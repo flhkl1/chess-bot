@@ -1,0 +1,17 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261206_000701
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+  fast mover: joint speeds up to [58, 48, 48, 58, 48] deg/s
+  fast mover: no grasp IK file for this calibration (calib/fast_ik_memo_long.pkl): first visits to a square plan slower (scripts/long_arm/fast_warm.py)
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  teach e4: OK; 64 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+teach: the jaws are open where the arm grasps a pawn on e4 (the arm holds there, torque on). Set the black pawn on the board between the two jaws, centred, without touching the arm; then run the tour with --start e4
+EXIT 0

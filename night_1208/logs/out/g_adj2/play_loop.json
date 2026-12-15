@@ -1,0 +1,111 @@
+{
+ "title": "moves h8h6,h6h8,d7d5,d5d7",
+ "fen": "rnbqkbn1/pppppppp/7r/8/8/8/PPPPPPPP/RNBQKBNR b KQq - 1 2",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "h8h6",
+   "uci": "h8h6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "r",
+     "frm": "h8",
+     "to": "h6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 40.6,
+     "jaw_deg": -1.9,
+     "seen_err_mm": [
+      -7.55,
+      -14.38
+     ]
+    },
+    {
+     "piece": "r",
+     "frm": "h6",
+     "to": "h6",
+     "adjust": 1,
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seen_err_mm": [
+      -2.03,
+      -7.46
+     ]
+    },
+    {
+     "piece": "r",
+     "frm": "h6",
+     "to": "h6",
+     "adjust": 2,
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seen_err_mm": [
+      -7.9,
+      -9.19
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 156.1,
+   "read": []
+  },
+  {
+   "ply": 1,
+   "san": "h6h8",
+   "uci": "h6h8",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "r",
+     "frm": "h6",
+     "to": "h8",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 36.5,
+     "jaw_deg": -2.05,
+     "seen_err_mm": [
+      -7.42,
+      -12.31
+     ]
+    },
+    {
+     "piece": "r",
+     "frm": "h8",
+     "to": "h8",
+     "adjust": 1,
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seen_err_mm": [
+      -10.4,
+      -11.96
+     ]
+    },
+    {
+     "piece": "r",
+     "frm": "h8",
+     "to": "h8",
+     "adjust": 2,
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seen_err_mm": [
+      -9.31,
+      -6.31
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 168.5,
+   "read": []
+  }
+ ],
+ "taken": []
+}

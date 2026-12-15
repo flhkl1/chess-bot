@@ -1,0 +1,74 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 1.7411791112111945,
+                   'safe goal_pos': 2.1117927743694604}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 1.4886790643567607,
+                   'safe goal_pos': 2.1117927743694604}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 1.4886790643567607,
+                   'safe goal_pos': 2.0436264485344253}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 1.4886790643567607,
+                   'safe goal_pos': 2.0436264485344253}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 1.4886790643567607,
+                   'safe goal_pos': 1.9754601226993866}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 1.4886790643567607,
+                   'safe goal_pos': 1.9754601226993866}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 1.4886790643567607,
+                   'safe goal_pos': 1.9754601226993866}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 1.4886790643567607,
+                   'safe goal_pos': 1.9754601226993866}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 17.508683321268663,
+                   'safe goal_pos': 16.906612133605996}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 18.758955921815787,
+                   'safe goal_pos': 17.520109066121336}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 20.009228522362914,
+                   'safe goal_pos': 18.338104976141786}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 21.259504070748452,
+                   'safe goal_pos': 20.587593728698025}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 22.50977667129558,
+                   'safe goal_pos': 20.92842535787321}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 23.760049271842707,
+                   'safe goal_pos': 21.20109066121336}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 23.760049271842707,
+                   'safe goal_pos': 21.950920245398773}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 23.760049271842707,
+                   'safe goal_pos': 22.496250852079072}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 23.760049271842707,
+                   'safe goal_pos': 23.109747784594408}}
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/pnp_fast5_192530/rec/20261207_192533
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+  fast mover: joint speeds up to [47, 39, 39, 47, 39] deg/s
+  fast mover: no grasp IK file for this calibration (calib/fast_ik_memo_long.pkl): first visits to a square plan slower (scripts/long_arm/fast_warm.py)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  fast d6d8: OK; 474 ticks = 9.5 s planned, 1 grasp checkpoint(s), planned in 0.9 s
+  jaw stalled on the piece at -1.2 deg: holding it at -3.2 deg (plan: -8.4 and closing; twin hold -3.5)
+  grasp b_Q_0: jaw -0.9 deg, planned squeeze -3.5 deg -> holding a piece
+STOP: after d6d8 the board reads neither: before a2 the piece looks black (expected white); d6 no piece seen (expected black); d7 no piece seen (expected black); d8 a black piece seen (expected empty) / after a2 the piece looks black (expected white); d7 no piece seen (expected black)
+PNP-FAST: 0 moves done of 1 tried; final r1b2b1r/3kpppp/p1nq4/1pp5/2pPPn2/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+EXIT 0

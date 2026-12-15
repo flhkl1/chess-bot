@@ -1,0 +1,13 @@
+{"t": 8.212, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.46, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 9.826, "event": "plan", "name": "leave home", "ok": true, "ticks": 100, "why": ""}
+{"t": 9.826, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 19.729, "event": "plan", "name": "hover table", "ok": true, "ticks": 86, "why": ""}
+{"t": 19.729, "event": "clearance", "move": "hover table", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 27.79, "event": "hover_piece", "square": "table", "xy0": [-0.2127, 0.5033], "xy": [-0.21302469896616766, 0.5036818190243003], "looks": 1}
+{"t": 30.775, "event": "plan", "name": "table K -> e1", "ok": true, "ticks": 275, "why": ""}
+{"t": 30.775, "event": "clearance", "move": "table K -> e1", "min_mm": 6.08, "worst_path": "carry", "by_path": {"move": 50.0, "approach": 46.05, "carry": 6.08, "retreat": 45.94}, "target_mm": 5.0, "searched": []}
+{"t": 37.177, "event": "preclose_look", "tag": "K_e1", "duv_px": [-47.0, 0.0], "dxy_mm": [1.6, -5.3], "blob_px": 27364, "overlap_px": 25823, "c_pred": [827.0, 538.0], "c_meas": [780.0, 496.0]}
+{"t": 43.485, "event": "grip_close", "verdict": "nothing", "stall": null, "cmd": -0.1563, "lead": 0.0171, "t_close": 3.17}
+{"t": 44.823, "event": "abort", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 44.824, "event": "abort", "move": "table K e1"}
