@@ -10,7 +10,6 @@ import mujoco
 import numpy as np
 
 from . import armcolors
-from . import clock as ckmod
 from . import springviz
 
 
@@ -49,7 +48,7 @@ def draw_caption(img, lines, height_ref=None):
 
 class Recorder:
     def __init__(self, world, path, cam="threeq", size=(960, 540), fps=25, every=2, inset=None, inset_frac=0.30,
-                 crf=28, clock_inset=True, encoder=None, small_text=True, arm_colors=armcolors.DEFAULT):
+                 crf=28, encoder=None, small_text=True, arm_colors=armcolors.DEFAULT):
         self.small_text = small_text
         armcolors.apply(world.m, arm_colors)
         self.w, self.cam, self.size, self.every, self.n = world, cam, size, every, 0
@@ -57,12 +56,6 @@ class Recorder:
         self.caption = ""
         self.r = mujoco.Renderer(world.m, size[1], size[0])
         self.r2 = None
-        self.r3 = None
-        self.clk_row = None                 # chess-clock state row to show (replay); None = read the live world.chess_clock
-        self.disp = ckmod.Display(world.m) if world.m.ngeom and any(world.m.geom(i).name == "ck_w_0_a" for i in range(world.m.ngeom)) else None
-        if self.disp is not None and clock_inset:
-            csz = (int(size[0] * 0.30), int(size[1] * 0.30 * 0.62))
-            self.r3 = mujoco.Renderer(world.m, csz[1], csz[0])
         if inset:
             isz = (int(size[0] * inset_frac), int(size[1] * inset_frac))
             self.r2 = mujoco.Renderer(world.m, isz[1], isz[0])
@@ -83,12 +76,7 @@ class Recorder:
                 r_.scene.flags[mujoco.mjtRndFlag.mjRND_FOG] = True        # the cream studio fog (envscene); a no-op when the model has none
 
     def frame(self):
-        self._fog(self.r, self.r2, self.r3)
-        row = self.clk_row
-        if row is None and hasattr(self.w, "chess_clock"):
-            row = self.w.chess_clock.row()
-        if row is not None and self.disp is not None:
-            self.disp.apply(row)
+        self._fog(self.r, self.r2)
         self.r.update_scene(self.w.d, camera=self.cam)
         springviz.draw(self.r.scene, self.w.m, self.w.d)
         img = self.r.render().copy()
@@ -99,14 +87,6 @@ class Recorder:
             h, wd = ins.shape[:2]
             img[8:8 + h, img.shape[1] - wd - 8:img.shape[1] - 8] = ins
             cv2.rectangle(img, (img.shape[1] - wd - 8, 8), (img.shape[1] - 8, 8 + h), (255, 255, 255), 1)
-        if self.r3 is not None and row is not None:                   # close-up of the clock head, bottom right
-            self.r3.update_scene(self.w.d, camera="clockcam")
-            springviz.draw(self.r3.scene, self.w.m, self.w.d)
-            cc = self.r3.render()
-            h, wd = cc.shape[:2]
-            y0, x0 = img.shape[0] - h - 8, img.shape[1] - wd - 8
-            img[y0:y0 + h, x0:x0 + wd] = cc
-            cv2.rectangle(img, (x0, y0), (x0 + wd, y0 + h), (255, 255, 255), 1)
         self._caption(img)
         self.proc.stdin.write(img.tobytes())
 
@@ -142,7 +122,6 @@ class Trace:
     def __init__(self, world, every=2, arm=None, style="walnut"):
         self.w, self.every, self.n = world, every, 0
         self.q, self.cap, self.flag, self.ctrl, self.tau = [], [], [], [], []
-        self.clk = []                         # chess-clock state row per frame (clock.ChessClock.row), empty when the world has no clock
         self.plans = []
         self.events = []
         self.plyarr = []
@@ -162,8 +141,6 @@ class Trace:
             self.ctrl.append(self._ctrl())
             self.tau.append(self._tau())
             self.plyarr.append(self.ply)
-            cc = getattr(self.w, "chess_clock", None)
-            self.clk.append(cc.row() if cc is not None else np.zeros(ckmod.ROW_N, np.float32))
 
     def _ctrl(self):
         out = np.zeros(12, np.float32)
@@ -200,8 +177,6 @@ class Trace:
             self.ctrl.append(self.ctrl[-1].copy())
             self.tau.append(self.tau[-1].copy())
             self.plyarr.append(self.ply)
-            if self.clk:
-                self.clk.append(self.clk[-1].copy())
 
     def mark(self):
         return len(self.q)
@@ -211,18 +186,14 @@ class Trace:
         self.aborted.append(dict(ply=self.ply, f0=n, frames=len(self.q) - n, attempt=(ev[0]["attempt"] if ev else None), events=ev,
                                  q=np.array(self.q[n:], np.float32)))          # keep the aborted attempt (frames + events) for the arbiter
         self.events = [e for e in self.events if e["frame"] < n]
-        del self.q[n:], self.cap[n:], self.flag[n:], self.ctrl[n:], self.tau[n:], self.plyarr[n:], self.clk[n:]
+        del self.q[n:], self.cap[n:], self.flag[n:], self.ctrl[n:], self.tau[n:], self.plyarr[n:]
         self.plans = [p for p in self.plans if p["f1"] < n]
         self.n = n * self.every
 
     def save(self, path):
         import pickle
         import json
-        cc = getattr(self.w, "chess_clock", None)
-        extra = {}
-        if cc is not None and len(self.clk) == len(self.q):
-            extra = dict(clk=np.array(self.clk, np.float32), clock_events=np.str_(json.dumps(cc.events)), clock_tc=np.array([cc.tc.base, cc.tc.inc], np.float32))
-        np.savez_compressed(path, **extra, q=np.array(self.q), cap=np.array(self.cap), flag=np.array(self.flag), ctrl=np.array(self.ctrl),
+        np.savez_compressed(path, q=np.array(self.q), cap=np.array(self.cap), flag=np.array(self.flag), ctrl=np.array(self.ctrl),
                             qfrc_actuator=np.array(self.tau), plan=np.str_(json.dumps(self.plans)), events=np.str_(json.dumps(self.events)), ply=np.array(self.plyarr, np.int32),
                             aborted=np.str_(json.dumps([{k: v for k, v in a.items() if k != 'q'} for a in self.aborted])),
                             aborted_q=(np.concatenate([a['q'] for a in self.aborted]) if self.aborted else np.zeros((0, 1), np.float32)), frame_period_s=np.float32(self.every * self.w.srv.dt), meta=np.frombuffer(pickle.dumps(self.meta), np.uint8))
@@ -250,7 +221,6 @@ def _render_chunk(args):
     rec = Recorder(w, out, cam=cam, size=size, fps=fps, every=1, inset=inset, crf=crf, encoder=encoder,
                small_text=small_text, arm_colors=arm_colors)
     Q, CAP = z["q"], z["cap"]
-    CLK = z["clk"] if "clk" in z.files else None
     n = len(Q)
     for i in idx:
         for k in range(interp):                 # linear qpos interpolation between trace frames (smooth 25 fps from 12.5 Hz traces)
@@ -258,7 +228,6 @@ def _render_chunk(args):
             d.qpos[:] = Q[i] if (k == 0 or i + 1 >= n) else (1 - tt) * Q[i] + tt * Q[i + 1]
             mujoco.mj_forward(model, d)
             rec.caption = caption if caption is not None else str(CAP[i])
-            rec.clk_row = None if CLK is None else CLK[i]
             rec.frame()
     rec.close()
     return out

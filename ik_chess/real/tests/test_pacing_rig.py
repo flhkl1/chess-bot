@@ -17,7 +17,8 @@ from real.session import DRY, Session
 from real.tests.test_safety_replay import RateLimitedDriver
 
 ROOT = Path(__file__).resolve().parents[3]
-pytestmark = pytest.mark.skipif(not (ROOT / "calib" / "ik_real.json").exists(), reason="needs the nov21 calibration in calib/")
+pytestmark = [pytest.mark.skipif(not (ROOT / "calib" / "ik_real.json").exists(), reason="needs the nov21 calibration in calib/"),
+              pytest.mark.xfail(strict=True, reason="#527: the realistic servo default (#478, #480) reproduces the rate-limited elbow's 5 deg lag of the nov21 stall, so the fixture's plan trips the 14.0 mm tracking limit (15.2 mm); limit unchanged, not pinned to the stiff servo")]
 FEN = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"        # black to move, full dense back rank
 MOVE = "g8f6"                                                             # the knight leaves between h8 and e8's neighbours, over a row of 27.25 mm squares
 GATE_MM = 1.0

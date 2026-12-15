@@ -22,7 +22,7 @@ DIRS = ["ik_chess/tests", "ik_chess/real/tests", "tests"]
 GAMES = [  # (name, pgn, extra play_game.py args, est minutes, RAM)
     ("castle_kingside", "games/castle_kingside.pgn", ["--arm", "long", "--max-plies", "12"], 25, "4G"),
     ("castle_queenside", "games/castle_queenside.pgn", ["--arm", "long", "--max-plies", "12"], 25, "4G"),
-    ("extended_opening", "games/castle_kingside.pgn", ["--arm", "extended", "--max-plies", "8"], 20, "4G"),
+    ("long_opening", "games/castle_kingside.pgn", ["--arm", "long", "--max-plies", "8"], 20, "4G"),
 ]
 
 

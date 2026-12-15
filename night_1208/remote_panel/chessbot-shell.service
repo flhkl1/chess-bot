@@ -1,0 +1,13 @@
+[Unit]
+Description=Chess robot browser terminal (WebRTC shell for the panel's allowed users, shell.py)
+
+[Service]
+ExecStart=%h/Desktop/chess/remote-panel/.venv/bin/python -W ignore::DeprecationWarning %h/Desktop/chess/remote-panel/shell.py
+Environment=GRPC_VERBOSITY=ERROR
+Restart=always
+RestartSec=10
+# Only the service process stops on a restart: the tmux server (and what runs in it) lives on, and people reattach
+KillMode=process
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Chess robot remote panel agent (Firestore commands -> the whitelisted robot jobs in agent.py)
+
+[Service]
+ExecStart=%h/Desktop/chess/remote-panel/.venv/bin/python %h/Desktop/chess/remote-panel/agent.py run
+Restart=always
+RestartSec=10
+# SIGTERM goes to the agent only: it stops a running job with Ctrl-C (the run's e-stop) before it exits
+KillMode=mixed
+TimeoutStopSec=40
+
+[Install]
+WantedBy=default.target

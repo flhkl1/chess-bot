@@ -1,0 +1,7 @@
+{"t": 8.268, "event": "grasp_heights", "king": 55.0, "queen": 52.5, "rook": 21.0, "bishop": 22.5, "knight": 17.5, "pawn": 22.5}
+{"t": 8.943, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 11.561, "event": "into_range", "joints": [3], "from_deg": [57.04, -25.1, 89.89, -101.03, 30.07], "to_deg": [57.04, -25.1, 89.89, -93.28, 30.07]}
+{"t": 12.399, "event": "plan", "name": "go home", "ok": false, "ticks": 1, "why": "torque: the path starts -0.8 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused"}
+{"t": 12.4, "event": "clearance", "move": "go home", "min_mm": 18.09, "worst_path": "move", "by_path": {"move": 18.09}, "target_mm": 5.0, "searched": []}
+{"t": 12.898, "event": "plan", "name": "go home", "ok": false, "ticks": 1, "why": "torque: the path starts -0.8 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused"}
+{"t": 12.898, "event": "clearance", "move": "go home", "min_mm": 18.09, "worst_path": "move", "by_path": {"move": 18.09}, "target_mm": 5.0, "searched": []}

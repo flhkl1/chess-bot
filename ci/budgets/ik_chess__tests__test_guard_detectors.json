@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/tests/test_guard_detectors.py",
+ "mem": "100M",
+ "est": "1m"
+}

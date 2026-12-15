@@ -68,7 +68,7 @@ def _cells(nb_name):
 # test_notebook_embeds_the_same_module (stock train_pi05.ipynb embeds gpu_presets.py) is not landed: main's stock notebook is unchanged (tag archive/pi05-extended).
 
 
-@pytest.mark.parametrize("nb_name", ["train_pi05_extended.ipynb"])
+@pytest.mark.parametrize("nb_name", ["train_pi05_long57.ipynb"])
 @pytest.mark.parametrize("gpu,mem,batch,dtype", [("NVIDIA A100-SXM4-40GB", 40960, 8, "bfloat16"), ("NVIDIA L4", 23034, 2, "bfloat16")])
 def test_notebook_preset_cell_runs_with_mocked_gpu(nb_name, gpu, mem, batch, dtype, tmp_path, monkeypatch):
     cell = next(s for s in _cells(nb_name) if "GPU = G.detect()" in s)

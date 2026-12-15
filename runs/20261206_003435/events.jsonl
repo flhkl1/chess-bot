@@ -1,0 +1,13 @@
+{"t": 8.44, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.689, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 11.003, "event": "plan", "name": "fast transit", "ok": true, "ticks": 225, "why": ""}
+{"t": 16.081, "event": "plan", "name": "look calib d4", "ok": true, "ticks": 64, "why": ""}
+{"t": 63.217, "event": "plan", "name": "look calib close d4", "ok": true, "ticks": 42, "why": ""}
+{"t": 63.779, "event": "grip_close", "verdict": "holding", "stall": 0.0126, "cmd": -0.1069, "lead": 0.1196, "t_close": 47.83}
+{"t": 64.441, "event": "abort", "why": "grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 64.443, "event": "plan", "name": "look calib open", "ok": true, "ticks": 25, "why": ""}
+{"t": 64.569, "event": "grip_hold_end", "stall": 0.0126, "drift": 0.0, "stable": true, "lost": false, "hold_s": 0.79, "load_mean": 31.7}
+{"t": 65.681, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 66.724, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 67.757, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 68.795, "event": "plan", "name": "fast transit", "ok": true, "ticks": 35, "why": ""}

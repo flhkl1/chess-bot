@@ -1,0 +1,511 @@
+{
+ "argv": [
+  "/home/andrew/Desktop/chess/yuan-closed-loop/src/closed_loop/play_loop.py",
+  "play",
+  "--config",
+  "night_1208/run_logs/configs/ik_real_long.game.json",
+  "--execute",
+  "--i-am-at-the-robot",
+  "--engine",
+  "/home/andrew/.local/bin/stockfish",
+  "--elo",
+  "1500",
+  "--think",
+  "1.0",
+  "--human-white",
+  "--fen",
+  "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1",
+  "--board-state",
+  "/home/andrew/Desktop/chess/run_logs/board_state/state.json",
+  "--jaw-ease-deg",
+  "2",
+  "--open-loop",
+  "none",
+  "--no-fallback",
+  "--tcp-bias-mm=3.5,2.9,0",
+  "--grasp-bias-mm=0,0,-8.5",
+  "--sag-mm",
+  "0",
+  "--seed-gain",
+  "0",
+  "--prior-corners",
+  "1",
+  "--pose_weights",
+  "/home/andrew/Desktop/chess/chess-bot-long-arm/weights/piecepose-v2-set42/pose_v2_set42.pt",
+  "--look-frames",
+  "3",
+  "--grasp-retries",
+  "2",
+  "--recenter-mm",
+  "4",
+  "--nadir-tall",
+  "QKB",
+  "--max-temp",
+  "70",
+  "--cool-to",
+  "60",
+  "--device",
+  "cpu",
+  "--out",
+  "/home/andrew/Desktop/chess/yuan-closed-loop/out/game1210c"
+ ],
+ "args": {
+  "cmd": "play",
+  "config": "night_1208/run_logs/configs/ik_real_long.game.json",
+  "board_model": null,
+  "robot_color": null,
+  "slow": false,
+  "execute": true,
+  "hover": false,
+  "port": null,
+  "record": null,
+  "no_cameras": false,
+  "cameras_only": false,
+  "no_recogniser": false,
+  "allow_nominal_board": false,
+  "corner_ckpt": "weights/board-corners-v1/board_corners_v1.pt",
+  "pose_weights": "/home/andrew/Desktop/chess/chess-bot-long-arm/weights/piecepose-v2-set42/pose_v2_set42.pt",
+  "yolo_base": "weights/yolo11s-pose.pt",
+  "device": "cpu",
+  "half": false,
+  "out": "/home/andrew/Desktop/chess/yuan-closed-loop/out/game1210c",
+  "fen": "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1",
+  "square": "e2",
+  "to": "e4",
+  "xy_mm": null,
+  "open_deg": 18.0,
+  "close_deg": null,
+  "max_step_mm": 45.0,
+  "max_total_mm": 60.0,
+  "frame": null,
+  "ideal": false,
+  "grasp_mm": null,
+  "radius_mm": null,
+  "pad_radius_mm": null,
+  "close_margin_mm": 9.0,
+  "a1": "dark",
+  "jaw_gap_cal": null,
+  "place_upright": 2,
+  "read_gate_mm": 6.0,
+  "close_twice": false,
+  "view_bias_mm": 0.0,
+  "jaw_mesh": null,
+  "prior_corners": 1,
+  "few_corners": 3,
+  "seat_span_mm": 0.0,
+  "no_nadir_look": true,
+  "no_edge_look": false,
+  "go_hover": false,
+  "squares": null,
+  "heights_mm": null,
+  "piece_mm": null,
+  "register": false,
+  "looks": null,
+  "settle_s": 0.6,
+  "look_frames": 3,
+  "look_retries": 2,
+  "grasp_retries": 2,
+  "held_deg": 1.5,
+  "jaw_ease_deg": 2.0,
+  "nadir_tall": "QKB",
+  "adjust_mm": 0.0,
+  "adjust_tries": 2,
+  "recenter_mm": 4.0,
+  "decisive": true,
+  "fk_gate_mm": 45.0,
+  "rms_max_px": 3.0,
+  "any_class_sq": 0.5,
+  "sag_mm": 0.0,
+  "seed_gain": 0.0,
+  "seed_retry": true,
+  "tcp_bias_mm": "3.5,2.9,0",
+  "pp_imgsz": 800,
+  "grasp_bias_mm": "0,0,-8.5",
+  "hinge_mm": null,
+  "i_am_at_the_robot": true,
+  "game": null,
+  "moves": null,
+  "from_ply": 0,
+  "max_plies": 400,
+  "human_white": true,
+  "pieces": null,
+  "open_loop": "none",
+  "no_fallback": true,
+  "nb_min_mm": 2.5,
+  "nb_want_mm": 5.0,
+  "carry_over_mm": 15.0,
+  "ignore": "",
+  "robot_moves": "",
+  "engine": "/home/andrew/.local/bin/stockfish",
+  "elo": 1500,
+  "think": 1.0,
+  "board_state": "/home/andrew/Desktop/chess/run_logs/board_state/state.json",
+  "sim_human": null,
+  "max_temp": 70.0,
+  "cool_to": 60.0,
+  "square_m": 0.042
+ },
+ "time": "2026-12-10 07:33:12",
+ "mode": "real",
+ "K": [
+  [
+   439.2040976467948,
+   0.0,
+   641.1447215315641
+  ],
+  [
+   0.0,
+   479.66363065226165,
+   361.8216773418935
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "square_m": 0.042,
+ "T_RB": [
+  [
+   -0.9991451298307502,
+   -0.04133231781318548,
+   -0.0008056299909318522,
+   0.02432
+  ],
+  [
+   0.04132774888664005,
+   -0.999132929514283,
+   0.00504046943938774,
+   0.43776
+  ],
+  [
+   -0.0010132657377407005,
+   0.005002865618464356,
+   0.9999869722292127,
+   0.026799998175311413
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "T_cam_tcp_nominal": [
+  [
+   -0.9904453269845481,
+   -0.12536837260125325,
+   0.05745281025140766,
+   -0.001225708074762466
+  ],
+  [
+   0.06714139376675263,
+   -0.8022704126378662,
+   -0.5931730086989161,
+   0.01961823804364482
+  ],
+  [
+   0.12045782455917392,
+   -0.5836479728031099,
+   0.8030223884458577,
+   0.057655652939692575
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "board_model_path": "calib/board_model_long.json",
+ "board_model": {
+  "version": 1,
+  "frame": "robot_base",
+  "corners_mm": {
+   "a1": [
+    199.06,
+    598.64,
+    26.129854506040022
+   ],
+   "h1": [
+    -136.58,
+    612.57,
+    25.78923467907595
+   ],
+   "h8": [
+    -150.42,
+    276.88,
+    27.47014184458281
+   ],
+   "a8": [
+    185.22,
+    262.95,
+    27.810761671546878
+   ]
+  },
+  "corner_sigma_mm": {},
+  "square_mm": 42.0,
+  "square_sigma_mm": 0.0,
+  "playing_area_mm": 336.0,
+  "top_surface_z_mm": 26.799998175311423,
+  "z_sigma_mm": 8.173728353924012,
+  "normal": [
+   -0.0005589514738814962,
+   0.005073683822536835,
+   0.9999869725680024
+  ],
+  "yaw_deg": 177.6234285944992,
+  "yaw_sigma_deg": 0.0,
+  "center_mm": [
+   24.32,
+   437.76000000000005,
+   26.799998175311423
+  ],
+  "origin_mm": [
+   199.06,
+   598.64,
+   26.129854506040022
+  ],
+  "files_dir": [
+   -0.9991393561615538,
+   0.041467081490080174,
+   -0.0010139633971181722
+  ],
+  "ranks_dir": [
+   -0.04119300355216629,
+   -0.9991386822562643,
+   0.005003006852571218
+  ],
+  "border_mm": null,
+  "thickness_mm": 25.0,
+  "views_used": [],
+  "reproj_rms_px": {},
+  "method": "wrist-camera registration (calibrate.sh register 20261210_065659_register: 12 looks, 388 corners), x/y of the corners; z kept from the previous model. Previous: wrist-camera registration (calibrate.sh register 20261210_065153_register: 3 looks, 67 corners), x/y of the corners; z kept from the previous model. Previous: fixed_jaw_touches_main42 (80 points, xy rms 8.7 mm); shifted (-5.0, +0.0) mm (Andrew, by eye); then corrected by Jack's agent 2026-12-07 02:0",
+  "notes": {
+   "source": "Andrew hand-guided the closed jaw tip to the centres of a1,h1,h8,a8 (run.py fk, 2026-12-05); Kabsch fit, residual max 8.2 mm",
+   "ruler_correction_20261207": {
+    "why": "powered holds: the jaw landed ~16.6 mm toward rank 8 of each square centre and met the board with FK's TCP 30.1+-2.9 mm over the model top (6 readings; probe 26.0)",
+    "fit": {
+     "dx_mm": 0.1,
+     "dy_mm": 16.6,
+     "rot_deg": -0.55,
+     "residual_rms_mm": 4.6,
+     "per_square_mm": {
+      "e5": 3.3,
+      "b7": 4.6,
+      "g7": 7.1,
+      "e4": 1.9
+     }
+    },
+    "tip_below_tcp_mm_assumed": 6.3,
+    "backup": "calib/board_model_long.json.pre_ruler_20261207",
+    "runs": "runs/20261207_0145*"
+   },
+   "fit_overnight_20261207": {
+    "b_dx": 3.56,
+    "b_dy": -21.43,
+    "b_dz": -30.72,
+    "b_yaw": -1.04,
+    "b_tx": 0.0,
+    "b_ty": 0.0
+   },
+   "register_20261210_0656": {
+    "session": "/home/andrew/Desktop/chess/run_logs/calib/20261210_065153_register",
+    "shift_mm": [
+     5.16,
+     -30.95,
+     -0.85
+    ],
+    "yaw_deg": 3.035,
+    "tilt_deg": 2.37,
+    "looks": {
+     "c3@120": {
+      "off_mm": 0.0,
+      "n": 32,
+      "rms_px": 1.593,
+      "hyp": [
+       -0.5,
+       0.0,
+       0.0
+      ]
+     },
+     "c3@150": {
+      "off_mm": 1.33,
+      "n": 35,
+      "rms_px": 1.415,
+      "hyp": [
+       -0.5,
+       0.0,
+       0.0
+      ]
+     }
+    },
+    "runner_up": {
+     "looks": 2,
+     "corners": 64,
+     "centre_off_mm": 84.0
+    },
+    "backup": "/home/andrew/Desktop/chess/chess-bot-long-arm/calib/board_model_long.json.pre_register_20261210_065659",
+    "check_square": "a3",
+    "check_move_files_ranks_mm": [
+     -4.3,
+     22.7
+    ],
+    "ruler_a3_20261210": "Andrew: jaw centred left-right on a3, ~20 mm toward rank 1 (on the a3/a2 edge), bottom 88 mm over the board at a 92 mm command"
+   },
+   "register_20261210_0710": {
+    "session": "/home/andrew/Desktop/chess/run_logs/calib/20261210_065659_register",
+    "shift_mm": [
+     3.83,
+     0.28,
+     -3.16
+    ],
+    "yaw_deg": -0.245,
+    "tilt_deg": 1.36,
+    "looks": {
+     "c3@120": {
+      "off_mm": 0.94,
+      "n": 31,
+      "rms_px": 1.66,
+      "hyp": [
+       -0.5,
+       -1.0,
+       0.0
+      ]
+     },
+     "c3@150": {
+      "off_mm": 0.8,
+      "n": 32,
+      "rms_px": 1.565,
+      "hyp": [
+       -0.5,
+       -1.0,
+       0.0
+      ]
+     },
+     "f3@120": {
+      "off_mm": 3.87,
+      "n": 41,
+      "rms_px": 1.183,
+      "hyp": [
+       -1.0,
+       -0.5,
+       0.0
+      ]
+     },
+     "f3@150": {
+      "off_mm": 2.47,
+      "n": 43,
+      "rms_px": 1.142,
+      "hyp": [
+       -1.0,
+       -0.5,
+       0.0
+      ]
+     },
+     "f6@120": {
+      "off_mm": 2.67,
+      "n": 34,
+      "rms_px": 1.258,
+      "hyp": [
+       -0.5,
+       -1.0,
+       0.0
+      ]
+     },
+     "f6@150": {
+      "off_mm": 2.7,
+      "n": 36,
+      "rms_px": 1.206,
+      "hyp": [
+       -0.5,
+       -1.0,
+       0.0
+      ]
+     },
+     "c6@120": {
+      "off_mm": 3.13,
+      "n": 17,
+      "rms_px": 1.361,
+      "hyp": [
+       -0.5,
+       -1.0,
+       0.0
+      ]
+     },
+     "c6@150": {
+      "off_mm": 3.22,
+      "n": 17,
+      "rms_px": 1.085,
+      "hyp": [
+       -0.5,
+       -1.0,
+       0.0
+      ]
+     },
+     "d4@120": {
+      "off_mm": 1.27,
+      "n": 32,
+      "rms_px": 1.542,
+      "hyp": [
+       -0.5,
+       -1.0,
+       0.0
+      ]
+     },
+     "d4@150": {
+      "off_mm": 2.29,
+      "n": 35,
+      "rms_px": 1.581,
+      "hyp": [
+       -0.5,
+       -1.0,
+       0.0
+      ]
+     },
+     "e5@120": {
+      "off_mm": 0.0,
+      "n": 35,
+      "rms_px": 1.543,
+      "hyp": [
+       -0.5,
+       -1.0,
+       0.0
+      ]
+     },
+     "e5@150": {
+      "off_mm": 2.46,
+      "n": 35,
+      "rms_px": 1.342,
+      "hyp": [
+       -0.5,
+       -1.0,
+       0.0
+      ]
+     }
+    },
+    "runner_up": {
+     "looks": 12,
+     "corners": 342,
+     "centre_off_mm": 59.3
+    },
+    "backup": "/home/andrew/Desktop/chess/chess-bot-long-arm/calib/board_model_long.json.pre_register_20261210_071043",
+    "check_square": "a3",
+    "check_move_files_ranks_mm": [
+     -4.2,
+     0.2
+    ],
+    "ruler_a3_20261210": "Andrew: jaw centred left-right on a3, ~20 mm toward rank 1 (on the a3/a2 edge), bottom 88 mm over the board at a 92 mm command"
+   }
+  }
+ },
+ "runner_recording": "runs/20261210_073301",
+ "config": "night_1208/run_logs/configs/ik_real_long.game.json",
+ "code_md5": {
+  "run_real.py": "ce3a3742d24d0c19ad0ae415e8e48fc7",
+  "real_world.py": "9c9218e2b7fb7ef63563536a67b50117",
+  "controller.py": "5388bd97367556a2edbd200353be576c",
+  "perceive.py": "41fdb655c6bb37ae6d31a3c82e974eff",
+  "play_loop.py": "7537bf915ec305f1962450c4616e83d4"
+ }
+}
