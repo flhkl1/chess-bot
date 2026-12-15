@@ -1,6 +1,6 @@
 """Shared spare-queen pool of the simul rail (layout_10ft_D.json rev 12: R{row}POOL n 0, 1 = white queens, n 2, 3 = black queens; 15 captures per board).
 
-Refs #593 #596. Covers: Layout.spare_slot / first_free_slot (classic layouts unchanged), the scene's two spare queens per colour standing on the pool slots, a promotion CONSUMING a pool
+Refs #593 #596. Covers: Layout.spare_slot / first_free_slot (classic layouts unchanged), the scene's two spare queens per color standing on the pool slots, a promotion CONSUMING a pool
 slot, an empty pool giving a clean 'ask the human for a queen' failure plus event (not a crash), and board 1's overflow captures routing to the right end of the table.
 """
 import json
@@ -22,7 +22,7 @@ MM = 1e-3
 
 
 def file_slots(board_id):
-    """Pool n 0..3 of the board's row, then the board's captures n 2..16 (what the sim loader hands Layout.graveyard_slots), (x, y, station) in world metres."""
+    """Pool n 0..3 of the board's row, then the board's captures n 2..16 (what the sim loader hands Layout.graveyard_slots), (x, y, station) in world meters."""
     allS = J["captured_slots"]["slots"]
     pool = sorted((s for s in allS if s["board"] == board_id[:2] + "POOL"), key=lambda s: s["n"])
     caps = sorted((s for s in allS if s["board"] == board_id), key=lambda s: s["n"])

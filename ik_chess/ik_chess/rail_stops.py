@@ -41,7 +41,7 @@ class Limits:
 
     @classmethod
     def from_layout(cls, layout=None):
-        """Limits of the PAN AXIS (not the platform centre) on the 10 ft table, read from layout_10ft_D.json: `travel.commandable_pan_axis_x`, what the carriage DRIVER accepts (home backoff at the near end,
+        """Limits of the PAN AXIS (not the platform center) on the 10 ft table, read from layout_10ft_D.json: `travel.commandable_pan_axis_x`, what the carriage DRIVER accepts (home backoff at the near end,
         soft margin at the far end), so no planned station can raise LimitError. Nothing is hard-coded here: a new rev of the file moves the limits. `hard_from_layout` is the stop-to-stop range."""
         lay = layout if isinstance(layout, dict) else load_layout(layout)
         lo, hi = lay["travel"]["commandable_pan_axis_x"]

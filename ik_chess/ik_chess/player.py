@@ -121,8 +121,8 @@ class Player:
         return c        # ("wrist": Motion.pick refines it while hovering)
 
     def _take_spare(self, white):
-        """(body name, 0-based spare number) of the first spare queen of this colour still standing in its pool/tray slot. A promotion CONSUMES it (it leaves the slot for the
-        board). None left (the shared row pool holds 2 per colour): log the event 'spare_queen_pool_empty' and fail the promotion cleanly, before anything is touched, so the
+        """(body name, 0-based spare number) of the first spare queen of this color still standing in its pool/tray slot. A promotion CONSUMES it (it leaves the slot for the
+        board). None left (the shared row pool holds 2 per color): log the event 'spare_queen_pool_empty' and fail the promotion cleanly, before anything is touched, so the
         caller can ask the human for a queen."""
         L = self.w.L
         pool = self.w.spare_pool

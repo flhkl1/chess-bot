@@ -12,11 +12,11 @@ class SparePool:
         self.taken = {}                 # (white, n) -> board id that consumed it
 
     def free(self, white: bool):
-        """Free slot numbers of a colour (0-based within the colour: n 0, 1 are the slots of the file's R{row}POOL for white, 2, 3 for black)."""
+        """Free slot numbers of a color (0-based within the color: n 0, 1 are the slots of the file's R{row}POOL for white, 2, 3 for black)."""
         return [n for n in range(self.per_colour) if (white, n) not in self.taken]
 
     def take(self, white: bool, board: str = "", usable=lambda n: True):
-        """Consume the first free slot of this colour for which usable(n) is true; None if there is none (the pool is empty for this colour)."""
+        """Consume the first free slot of this color for which usable(n) is true; None if there is none (the pool is empty for this color)."""
         for n in self.free(white):
             if usable(n):
                 self.taken[(white, n)] = board

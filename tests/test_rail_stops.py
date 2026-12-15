@@ -58,7 +58,7 @@ def test_10ft_limits_and_driver_stroke_come_from_the_layout_file():
     c_lo, c_hi = lay["travel"]["platform_centre_x"]
     assert cfg.home_backoff_mm == lay["travel"]["driver"]["home_backoff_mm"] and cfg.soft_margin_mm == lay["travel"]["driver"]["far_soft_margin_mm"]      # one source
     assert cfg.stroke_mm == pytest.approx(hard.hi_mm - hard.lo_mm - cfg.home_backoff_mm)        # x = 0 is home_backoff_mm off the home stop: the far stop is at x = stroke
-    assert c_lo + cfg.home_backoff_mm + cfg.stroke_mm == pytest.approx(c_hi)                   # driver x -> platform centre x on the table
+    assert c_lo + cfg.home_backoff_mm + cfg.stroke_mm == pytest.approx(c_hi)                   # driver x -> platform center x on the table
     assert cfg.hi_mm < cfg.stroke_mm and cfg.lo_mm > -cfg.home_backoff_mm                      # the soft limits sit inside both stops
     assert c_lo + cfg.home_backoff_mm + cfg.hi_mm < c_hi - 10.0
     assert CarriageConfig().stroke_mm == 2300.0                          # the default is untouched until the freeze

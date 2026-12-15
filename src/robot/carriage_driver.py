@@ -71,7 +71,7 @@ class CarriageConfig:
 
     @classmethod
     def for_layout(cls, layout=None, **kw):
-        """Config for the 10 ft option D table, from hardware/simul_rail/layout_10ft_D.json. The platform centre runs from c_lo to c_hi (stop + truck extent at both ends,
+        """Config for the 10 ft option D table, from hardware/simul_rail/layout_10ft_D.json. The platform center runs from c_lo to c_hi (stop + truck extent at both ends,
         `travel.platform_centre_x`); homing stalls at the c_lo stop and defines x = 0 `home_backoff_mm` away from it, so the far stop is at x = (c_hi - c_lo) - home_backoff_mm = stroke_mm
         and platform_centre_x = c_lo + home_backoff_mm + x. The default stroke_mm (2300) is the old 8 ft number."""
         import json
