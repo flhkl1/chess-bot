@@ -1,0 +1,148 @@
+{
+ "_comment": "Jack's rig, LONG follower (his stock follower converted to +140/+150 mm, LeRobot id so101_long_follower, LeLab calibration 2026-12-03 17:55). Evening 2026-12-03: base flat on the table (no riser: arm_raise 0), small folding board (27.25 mm squares) moved so rank 8's near edge is ~260 mm from the pan axis (dry runs: all 64 squares reachable with the lift floor; at ~100 mm 30-40 squares are not). Shoulder lift floor -7 deg in the planner frame = servo reading -17 deg with the fitted shoulder residual +9.88 (the floor teleop has run at without the spring bowing; the spring bows a few degrees lower). Residuals and board model from the 2026-12-03 evening touches (scripts/long_arm/fit_board_touches.py, leave-one-out median 7.5 mm). Parking pose FACING FORWARD (user rule 2026-11-21/23: never sideways): [0, -4, 72, -90, 0, 17], TCP ~159 mm over rank 8's near edge. Wrist camera not used (cam_wrist null).",
+ "port": "/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00",
+ "robot_id": "so101_long_follower",
+ "arm": "long",
+ "robot_color": "black",
+ "cam_overhead": "/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_438E8F5F-video-index0",
+ "cam_diagonal": "/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Apr_10_2024-10:29:26-N60V1-video-index0",
+ "cam_wrist": "/dev/v4l/by-id/usb-Global_Shutter_Camera_Global_Shutter_Camera_01.00.00-video-index0",
+ "lift_check": false,
+ "use_recogniser": false,
+ "gripper_map": "percent",
+ "joint_residual": "calib/joint_residual_long.json",
+ "setup": {
+  "hinge_gap": 0.0,
+  "arm_raise": 0.0,
+  "piece_profiles": "calib/piece_profiles.json",
+  "grasp_h_pref": {
+   "queen": 0.6,
+   "pawn": 0.7
+  },
+  "jaw_mu": 0.8,
+  "tray_sides": [
+   -1
+  ],
+  "tray_cols": 3,
+  "tray_rows": 6,
+  "human_keeps_captures": true,
+  "wrist_housing": {
+   "box_cam_mm": [
+    -16,
+    36,
+    -33,
+    25,
+    -26,
+    6
+   ],
+   "bracket_mm": [
+    [
+     [
+      0,
+      20,
+      -10
+     ],
+     [
+      10,
+      40,
+      -38
+     ],
+     6
+    ]
+   ]
+  },
+  "table_top": 0.0018,
+  "clock_center": [
+   1.5,
+   1.5
+  ],
+  "_clock_note": "no chess clock on Jack's home rig: the default clock (placed relative to the board) stood in the a-file group of table pieces at (200, 412) mm and blocked plans (2026-12-03): parked far away",
+  "table_level": true,
+  "_table_note": "table_top 1.8 mm is the REAL-frame height of the bare table: the board tilts 1.4 deg in the arm frame, the table does not (2026-12-04 touch-off, runs/20261204_010935: no contact above TCP 4.5 mm at (-287, 389), where the board-parallel model put the table at 8.2 mm; the overhead photo of the 22:53 grasp shows the bishop's base on the level-table mark)",
+  "_jaw_note": "jaw_shift 4.5 mm: touch-offs 2026-12-04 (run 20261204_010935, b6 g5 e6 d4, jaws vertical) met the board with the TCP +1.75 mm (-0.4..+4.1) over the board model where the SO-101 model's fingertips (6.3 mm below its TCP) say +6.3; the twin's jaws and TCP move up the gripper axis",
+  "jaw_shift": 0.0045
+ },
+ "shoulder_lift_min_deg": -50.0,
+ "shoulder_lift_max_deg": 75.0,
+ "workspace_xy_m": [
+  -0.4,
+  0.4,
+  -0.03,
+  0.7
+ ],
+ "workspace_z_m": [
+  0.002,
+  0.45
+ ],
+ "joint_margin_deg": 0.5,
+ "planner_margin_deg": 2.5,
+ "max_speed_rad_s": 1.6,
+ "confirm_real": false,
+ "wrist_refine": false,
+ "servo_gains": {
+  "shoulder_lift": [
+   32,
+   64
+  ],
+  "elbow_flex": [
+   32,
+   64
+  ],
+  "wrist_flex": [
+   32,
+   64
+  ]
+ },
+ "home_q_deg": [
+  60.0,
+  -4.0,
+  72.0,
+  -90.0,
+  0.0,
+  17.0
+ ],
+ "max_roll_range_deg": 180.0,
+ "board_model": "calib/main42/board_ns180.json",
+ "stall_guard_mm": 40.0,
+ "stall_margin": 0.0,
+ "pace_mm": 0.0,
+ "cross_track_mm": 0.0,
+ "joint_speed_dps": [
+  60.0,
+  50.0,
+  50.0,
+  60.0,
+  50.0
+ ],
+ "sag_gain_rad_per_nm": [
+  0.0,
+  0.0227,
+  0.0325,
+  0.0582,
+  0.0
+ ],
+ "sag_fit_camera_kg": 0.0,
+ "sag_compensation": true,
+ "sag_mode": "height",
+ "control_hz": 60.0,
+ "extrinsics_overhead": "calib/extrinsics_long.json",
+ "grip_contact_max_deg": 0.0,
+ "grip_squeeze_deg": 2.0,
+ "grasp_trim": true,
+ "gripper_offset_deg": 0.0,
+ "table_grip_margin_m": 0.009,
+ "table_open_extra_m": 0.026,
+ "table_push_grasp": true,
+ "grip_stall_ticks": 8,
+ "preclose_look": false,
+ "table_roll_window_deg": 95.0,
+ "hand_eye": "calib/wrist_hand_eye_long.json",
+ "place_trim": true,
+ "board_reader": "piecepose",
+ "recogniser": {
+  "kind": "piecepose",
+  "imgsz": 800,
+  "frames": 3,
+  "_note": "PiecePose overhead reader (ik_chess/real/piecepose.py, #472/#479), CPU in the ik-real venv; read with the arm at rest"
+ }
+}

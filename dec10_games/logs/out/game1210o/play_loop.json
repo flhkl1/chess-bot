@@ -1,0 +1,199 @@
+{
+ "title": "live game against Stockfish (Elo 1500)",
+ "fen": "1r1qr1k1/3b1pbp/p2p1Np1/2n5/2P1P3/P4NP1/2Q2PBP/R4RK1 b - - 0 19",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "a3",
+   "uci": "a2a3",
+   "by": "human"
+  },
+  {
+   "ply": 1,
+   "san": "Bg7",
+   "uci": "h6g7",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "b",
+     "frm": "h6",
+     "to": "g7",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 53.5,
+     "jaw_deg": -1.15,
+     "seen_err_mm": [
+      -1.34,
+      -3.99
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 68.5
+  },
+  {
+   "ply": 2,
+   "san": "b4",
+   "uci": "b2b4",
+   "by": "human"
+  },
+  {
+   "ply": 3,
+   "san": "Nb7",
+   "uci": "a5b7",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "a5",
+     "to": "b7",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 70.6,
+     "jaw_deg": 2.22,
+     "seen_err_mm": [
+      -3.56,
+      -1.42
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 86.5
+  },
+  {
+   "ply": 4,
+   "san": "d4",
+   "uci": "d3d4",
+   "by": "human"
+  },
+  {
+   "ply": 5,
+   "san": "Re8",
+   "uci": "f8e8",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "r",
+     "frm": "f8",
+     "to": "e8",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 64.1,
+     "jaw_deg": -2.13,
+     "seen_err_mm": [
+      -6.7,
+      -1.28
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 80.9
+  },
+  {
+   "ply": 6,
+   "san": "bxc5",
+   "uci": "b4c5",
+   "by": "human"
+  },
+  {
+   "ply": 7,
+   "san": "bxc5",
+   "uci": "b6c5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "P",
+     "frm": "c5",
+     "to": "table",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 52.1,
+     "jaw_deg": -3.03,
+     "seen_err_mm": null
+    },
+    {
+     "piece": "p",
+     "frm": "b6",
+     "to": "c5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 43.1,
+     "jaw_deg": -3.03,
+     "seen_err_mm": [
+      -11.18,
+      -6.21
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 110.4
+  },
+  {
+   "ply": 8,
+   "san": "dxc5",
+   "uci": "d4c5",
+   "by": "human"
+  },
+  {
+   "ply": 9,
+   "san": "Nxc5",
+   "uci": "b7c5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "P",
+     "frm": "c5",
+     "to": "table",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 46.2,
+     "jaw_deg": -2.95,
+     "seen_err_mm": null
+    },
+    {
+     "piece": "n",
+     "frm": "b7",
+     "to": "c5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 51.5,
+     "jaw_deg": 0.5,
+     "seen_err_mm": [
+      -2.89,
+      -5.26
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 111.9
+  },
+  {
+   "ply": 10,
+   "san": "Nxf6+",
+   "uci": "d5f6",
+   "by": "human"
+  }
+ ],
+ "taken": [
+  [
+   true,
+   "P"
+  ],
+  [
+   true,
+   "P"
+  ]
+ ]
+}

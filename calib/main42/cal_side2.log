@@ -1,0 +1,24 @@
+[diagonal] move the board slowly; hold still ~0.5 s per pose. Keeping 27 views.
+  kept  1/27  (scale 0.19, tilt-aspect 0.93)  still empty: top-left, top-right, mid-left, mid-centre, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  2/27  (scale 0.19, tilt-aspect 0.92)  still empty: top-left, top-right, mid-left, mid-centre, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  3/27  (scale 0.18, tilt-aspect 0.88)  still empty: top-left, top-right, mid-left, mid-centre, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  4/27  (scale 0.22, tilt-aspect 0.78)  still empty: top-right, mid-left, mid-centre, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  5/27  (scale 0.21, tilt-aspect 0.76)  still empty: top-right, mid-left, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  6/27  (scale 0.21, tilt-aspect 0.68)  still empty: top-right, mid-left, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  7/27  (scale 0.22, tilt-aspect 0.67)  still empty: top-right, mid-left, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  8/27  (scale 0.14, tilt-aspect 0.82)  still empty: mid-left, mid-right, bottom-left, bottom-centre, bottom-right
+  kept  9/27  (scale 0.13, tilt-aspect 0.85)  still empty: mid-left, mid-right, bottom-left, bottom-centre, bottom-right
+  kept 10/27  (scale 0.13, tilt-aspect 0.83)  still empty: mid-left, bottom-left, bottom-centre, bottom-right
+  kept 11/27  (scale 0.13, tilt-aspect 0.86)  still empty: mid-left, bottom-left, bottom-centre, bottom-right
+  kept 12/27  (scale 0.13, tilt-aspect 0.81)  still empty: mid-left, bottom-left, bottom-centre, bottom-right
+  kept 13/27  (scale 0.45, tilt-aspect 0.56)  still empty: bottom-left, bottom-centre, bottom-right
+  kept 14/27  (scale 0.22, tilt-aspect 0.63)  still empty: bottom-left, bottom-right
+  kept 15/27  (scale 0.20, tilt-aspect 0.73)  still empty: bottom-left, bottom-right
+  kept 16/27  (scale 0.19, tilt-aspect 0.68)  still empty: bottom-left, bottom-right
+  kept 17/27  (scale 0.11, tilt-aspect 0.80)  still empty: bottom-left, bottom-right
+  kept 18/27  (scale 0.17, tilt-aspect 0.52)  still empty: bottom-left
+  kept 19/27  (scale 0.17, tilt-aspect 0.52)  still empty: bottom-left
+  kept 20/27  (scale 0.17, tilt-aspect 0.52)  still empty: bottom-left
+  kept 21/27  (scale 0.19, tilt-aspect 0.40)  still empty: none
+  kept 22/27  (scale 0.24, tilt-aspect 0.58)  still empty: none
+  kept 23/27  (scale 0.24, tilt-aspect 0.58)  still empty: none

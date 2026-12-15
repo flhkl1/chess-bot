@@ -1,0 +1,59 @@
+{
+ "title": "moves e7e5,g8f6",
+ "fen": "rnbqkb1r/pppp1ppp/5n2/4p3/8/8/PPPPPPPP/RNBQKBNR w KQkq - 1 3",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "e5",
+   "uci": "e7e5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "e7",
+     "to": "e5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 13.9,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 17.2,
+   "read": []
+  },
+  {
+   "ply": 1,
+   "san": "Nf6",
+   "uci": "g8f6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "g8",
+     "to": "f6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 19.3,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      -0.0,
+      0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 23.1,
+   "read": []
+  }
+ ],
+ "taken": []
+}

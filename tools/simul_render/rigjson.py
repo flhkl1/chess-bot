@@ -24,6 +24,4 @@ def load(path, base_mm=None):
     if "shelf" in d:
         d["shelf"]["z_top"] -= dz
         d["lane_fixed_z"] = [z - dz for z in d["lane_fixed_z"]]; d["lane_moving_z"] = [z - dz for z in d["lane_moving_z"]]; d["loop_top_z"] -= dz
-    for c in J["clocks"]:
-        c["z0"] -= dz
     return J

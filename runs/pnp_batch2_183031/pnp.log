@@ -1,0 +1,49 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/pnp_batch2_183031/rec/20261207_183034
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+robot move a5 (a7a5) mode=full speed x1
+MOVE a7a5 (p): FAILED try 1: RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)
+MOVE a5a7: SKIPPED, no piece on a5 in the believed board
+robot move c5 (c7c5) mode=full speed x1
+MOVE c7c5 (p): FAILED try 1: RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)
+MOVE c5c7: SKIPPED, no piece on c5 in the believed board
+robot move Rg8 (h8g8) mode=full speed x1
+MOVE h8g8 (r): FAILED try 1: RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)
+MOVE g8h8: SKIPPED, no piece on g8 in the believed board
+robot move relocate b (f8d6) mode=full speed x1
+MOVE f8d6 (b): FAILED try 1: RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)
+MOVE d6f8: SKIPPED, no piece on d6 in the believed board
+robot move relocate k (e8e6) mode=full speed x1
+MOVE e8e6 (k): FAILED try 1: RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)
+MOVE e6e8: SKIPPED, no piece on e6 in the believed board
+robot move Bd7 (c8d7) mode=full speed x1
+MOVE c8d7 (b): FAILED try 1: RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)
+MOVE d7c8: SKIPPED, no piece on d7 in the believed board
+robot move e5 (e7e5) mode=full speed x1
+MOVE e7e5 (p): FAILED try 1: RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)
+MOVE e5e7: SKIPPED, no piece on e5 in the believed board
+robot move Nc6 (b8c6) mode=full speed x1
+MOVE b8c6 (n): FAILED try 1: RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)
+MOVE c6b8: SKIPPED, no piece on c6 in the believed board
+robot move h5 (h7h5) mode=full speed x1
+MOVE h7h5 (p): FAILED try 1: RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)
+MOVE h5h7: SKIPPED, no piece on h5 in the believed board
+robot move Na3 (b1a3) mode=full speed x1
+MOVE b1a3 (N): FAILED try 1: RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)
+MOVE a3b1: SKIPPED, no piece on a3 in the believed board
+robot move a4 (a2a4) mode=full speed x1
+MOVE a2a4 (P): FAILED try 1: RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)
+MOVE a4a2: SKIPPED, no piece on a4 in the believed board
+robot move b3 (b2b3) mode=full speed x1
+MOVE b2b3 (P): FAILED try 1: RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)
+MOVE b3b2: SKIPPED, no piece on b3 in the believed board
+PNP: 0 moves done of 24 tried; 0 retries; final rnbqkb1r/ppp1pppp/8/8/2pPPnp1/5N2/PP1P1PPP/RN1Q1B1R w - - 0 1
+EXIT 0

@@ -1,0 +1,30 @@
+{
+ "title": "moves b8c6",
+ "fen": "r1bqkbnr/pppppppp/2n5/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 1 2",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "Nc6",
+   "uci": "b8c6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "b8",
+     "to": "c6",
+     "ok": false,
+     "stage": "pick",
+     "why": "the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)",
+     "seconds": 9.6,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "hand",
+   "why": "pick: the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)",
+   "done": true,
+   "seconds": 13.6
+  }
+ ],
+ "taken": []
+}

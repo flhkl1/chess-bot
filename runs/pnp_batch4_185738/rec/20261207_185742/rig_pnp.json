@@ -1,0 +1,36 @@
+{
+ "fen0": "rnbqkb1r/4pppp/p7/1pp5/2pPPnq1/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1",
+ "fen": "r1b2b1r/3kpppp/p1nq4/1pp5/2pPPnq1/5N2/PP1P1PPP/RN1Q1B1R w - - 3 4",
+ "rows": [
+  {
+   "move": "d8d6",
+   "piece": "q",
+   "try_": 1,
+   "capture": false,
+   "result": "done",
+   "verified": true,
+   "note": "cameras (overhead, diagonal): board matches",
+   "seconds": 145.9
+  },
+  {
+   "move": "e8d7",
+   "piece": "k",
+   "try_": 1,
+   "capture": false,
+   "result": "done",
+   "verified": true,
+   "note": "cameras (overhead, diagonal): board matches",
+   "seconds": 253.8
+  },
+  {
+   "move": "b8c6",
+   "piece": "n",
+   "try_": 1,
+   "capture": false,
+   "result": "done",
+   "verified": true,
+   "note": "cameras (overhead, diagonal): board matches",
+   "seconds": 118.2
+  }
+ ]
+}

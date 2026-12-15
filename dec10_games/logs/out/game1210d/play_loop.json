@@ -1,0 +1,131 @@
+{
+ "title": "live game against Stockfish (Elo 1500)",
+ "fen": "r1b1kb1r/pp1ppppp/2n5/q1P3B1/4n3/5N2/PPPNPPPP/R2QKB1R w KQkq - 5 6",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "d4",
+   "uci": "d2d4",
+   "by": "human"
+  },
+  {
+   "ply": 1,
+   "san": "Nf6",
+   "uci": "g8f6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "g8",
+     "to": "f6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 52.6,
+     "jaw_deg": 1.77,
+     "seen_err_mm": [
+      -3.95,
+      -4.36
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 67.4
+  },
+  {
+   "ply": 2,
+   "san": "dxc5",
+   "uci": "d4c5",
+   "by": "human"
+  },
+  {
+   "ply": 3,
+   "san": "Nc6",
+   "uci": "b8c6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "b8",
+     "to": "c6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 64.2,
+     "jaw_deg": 2.22,
+     "seen_err_mm": [
+      -3.32,
+      -4.24
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 78.6
+  },
+  {
+   "ply": 4,
+   "san": "Bg5",
+   "uci": "c1g5",
+   "by": "human"
+  },
+  {
+   "ply": 5,
+   "san": "Ne4",
+   "uci": "f6e4",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "f6",
+     "to": "e4",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 69.3,
+     "jaw_deg": 0.8,
+     "seen_err_mm": [
+      -8.04,
+      -5.7
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 85.0
+  },
+  {
+   "ply": 6,
+   "san": "Nbd2",
+   "uci": "b1d2",
+   "by": "human"
+  },
+  {
+   "ply": 7,
+   "san": "Qa5",
+   "uci": "d8a5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "q",
+     "frm": "d8",
+     "to": "a5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 54.8,
+     "jaw_deg": 0.87,
+     "seen_err_mm": [
+      1.29,
+      -1.77
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 68.4
+  }
+ ],
+ "taken": []
+}

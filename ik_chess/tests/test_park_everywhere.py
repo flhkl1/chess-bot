@@ -1,7 +1,7 @@
 """USER RULE (2026-11-23, again 2026-11-25): the rest / park pose is the stock rest -- pan about 0, folded on its stops -- on EVERY layout, never sideways, and the arm there is clear of every piece and solid.
 `World.park_q` is the stock rest (arm.HOME_Q); on rail layouts `_clear_park` may nudge it only when it is within 5 mm of a piece or solid, and only within the pan window checked here.
 Layouts, each built by the builder the scripts use (scripts/simul_layouts.r_layout = departure_sweep's layout R at that board's stop, scripts/rail_bwood.build = B-wood lean, both with the rail axis and
-the neighbour boards, pieces and clocks as obstacles): the single board, R (every board's station) and B-wood (every board's station), stock and extended arm.
+the neighbour boards, pieces and clocks as obstacles): the single board, R (every board's station) and B-wood (every board's station), stock and long arm.
 Run from ik_chess/ (about 2.5 GB per case; through dibs): python -m pytest tests/test_park_everywhere.py -q"""
 import json
 import sys
@@ -20,7 +20,7 @@ from ik_chess.motion import PREF_CLEAR, Clearance  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 MAX_PAN_DEG = 10.0
-ARMS = {"stock": "stock", "extended": "ext:140,150"}
+ARMS = {"stock": "stock", "long": "ext:140,150"}
 CASES = ([("single", 0, a) for a in ARMS] + [("R", i, a) for i in range(8) for a in ARMS] + [("B-wood", i, a) for i in range(8) for a in ARMS])
 XFAIL = {}        # (layout, station, arm) -> "#issue: why"; strict, filled only for a station that cannot satisfy both
 

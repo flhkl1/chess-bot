@@ -1,0 +1,331 @@
+{
+ "title": "game WorldChamp1963#22 Botvinnik, Mikhail - Petrosian, Tigran V",
+ "fen": "r2qkb1r/ppp2ppp/1n2p1n1/3P4/2p1P1b1/2N1BN2/PP3PPP/R2QKB1R w KQkq - 0 11",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "d4",
+   "uci": "d2d4",
+   "by": "human"
+  },
+  {
+   "ply": 1,
+   "san": "d5",
+   "uci": "d7d5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "d7",
+     "to": "d5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 11.7,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 15.0,
+   "read": []
+  },
+  {
+   "ply": 2,
+   "san": "c4",
+   "uci": "c2c4",
+   "by": "human"
+  },
+  {
+   "ply": 3,
+   "san": "dxc4",
+   "uci": "d5c4",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "P",
+     "frm": "c4",
+     "to": "table",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 9.3,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    },
+    {
+     "piece": "p",
+     "frm": "d5",
+     "to": "c4",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 6.9,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 18.7,
+   "read": []
+  },
+  {
+   "ply": 4,
+   "san": "Nf3",
+   "uci": "g1f3",
+   "by": "human"
+  },
+  {
+   "ply": 5,
+   "san": "Nf6",
+   "uci": "g8f6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "g8",
+     "to": "f6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 16.8,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 20.5,
+   "read": []
+  },
+  {
+   "ply": 6,
+   "san": "Qa4+",
+   "uci": "d1a4",
+   "by": "human"
+  },
+  {
+   "ply": 7,
+   "san": "Nc6",
+   "uci": "b8c6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "b8",
+     "to": "c6",
+     "ok": false,
+     "stage": "pick",
+     "why": "the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)",
+     "seconds": 8.8,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "runner",
+   "why": "pick: the destination leaves no room for a piece held the way it can be taken here (2 orientations: the arm cannot hold their tilt there)",
+   "verified": null,
+   "note": "",
+   "done": true,
+   "seconds": 42.9,
+   "read": []
+  },
+  {
+   "ply": 8,
+   "san": "Nc3",
+   "uci": "b1c3",
+   "by": "human"
+  },
+  {
+   "ply": 9,
+   "san": "Nd5",
+   "uci": "f6d5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "f6",
+     "to": "d5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 10.1,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      -0.0,
+      0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 13.1,
+   "read": []
+  },
+  {
+   "ply": 10,
+   "san": "e4",
+   "uci": "e2e4",
+   "by": "human"
+  },
+  {
+   "ply": 11,
+   "san": "Nb6",
+   "uci": "d5b6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "d5",
+     "to": "b6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 11.5,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      -0.0,
+      0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 14.4,
+   "read": []
+  },
+  {
+   "ply": 12,
+   "san": "Qd1",
+   "uci": "a4d1",
+   "by": "human"
+  },
+  {
+   "ply": 13,
+   "san": "Bg4",
+   "uci": "c8g4",
+   "tries": 1,
+   "hops": [],
+   "by": "runner",
+   "why": "c8 not for the loop (--open-loop auto)",
+   "verified": null,
+   "note": "",
+   "done": true,
+   "seconds": 100.3,
+   "read": []
+  },
+  {
+   "ply": 14,
+   "san": "d5",
+   "uci": "d4d5",
+   "by": "human"
+  },
+  {
+   "ply": 15,
+   "san": "Ne5",
+   "uci": "c6e5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "c6",
+     "to": "e5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 11.7,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      -0.0,
+      0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 14.5,
+   "read": []
+  },
+  {
+   "ply": 16,
+   "san": "Bf4",
+   "uci": "c1f4",
+   "by": "human"
+  },
+  {
+   "ply": 17,
+   "san": "Ng6",
+   "uci": "e5g6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "e5",
+     "to": "g6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 11.6,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      -0.0,
+      0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 14.7,
+   "read": []
+  },
+  {
+   "ply": 18,
+   "san": "Be3",
+   "uci": "f4e3",
+   "by": "human"
+  },
+  {
+   "ply": 19,
+   "san": "e6",
+   "uci": "e7e6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "e7",
+     "to": "e6",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 11.0,
+     "jaw_deg": null,
+     "seen_err_mm": [
+      0.0,
+      -0.0
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 14.1,
+   "read": []
+  }
+ ],
+ "taken": [
+  [
+   true,
+   "P"
+  ]
+ ]
+}

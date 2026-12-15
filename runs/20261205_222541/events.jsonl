@@ -1,0 +1,10 @@
+{"t": 7.885, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.105, "event": "session", "mode": "hover", "scale": 0.25, "color": "black"}
+{"t": 12.781, "event": "plan", "name": "go home", "ok": true, "ticks": 119, "why": ""}
+{"t": 12.781, "event": "clearance", "move": "go home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 24.86, "event": "plan", "name": "leave home", "ok": true, "ticks": 102, "why": ""}
+{"t": 24.861, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 34.429, "event": "plan", "name": "hover e4", "ok": true, "ticks": 71, "why": ""}
+{"t": 34.429, "event": "clearance", "move": "hover e4", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 44.833, "event": "plan", "name": "go home", "ok": true, "ticks": 123, "why": ""}
+{"t": 44.833, "event": "clearance", "move": "go home", "min_mm": 17.14, "worst_path": "move", "by_path": {"move": 17.14}, "target_mm": 5.0, "searched": []}
