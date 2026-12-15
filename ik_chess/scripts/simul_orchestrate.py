@@ -25,7 +25,7 @@ import chess  # noqa: E402
 import chess.engine  # noqa: E402
 from carriage_driver import CarriageConfig  # noqa: E402
 from rail_bwood import build  # noqa: E402
-from rail_carriage import BeltErrorModel, LOOP_CFG, LoopRailAxis, SimCarriage  # noqa: E402
+from rail_carriage import BeltErrorModel, LAYOUT_CFG, LOOP_CFG, LoopRailAxis, SimCarriage  # noqa: E402
 from table_localizer import GroundTruthLocalizer  # noqa: E402
 from ik_chess.motion import Skills  # noqa: E402
 from ik_chess.player import Player  # noqa: E402
@@ -62,8 +62,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     J = json.loads(LAYOUT.read_text())
     boards = [int(v) for v in a.boards.split(",")]
-    lim = Limits.table()
-    cfg = LOOP_CFG(stroke_mm=lim.hi_mm - lim.lo_mm + 20.0)
+    lim = Limits.from_layout()                                  # the 10 ft table's COMMANDABLE pan-axis range (layout_10ft_D.json), not the 8 ft numbers
+    cfg = LAYOUT_CFG()
     car = SimCarriage(BeltErrorModel(seed=a.seed), table_x0_mm=lim.lo_mm, cfg=cfg)     # homed at the -x end stop: table x = lim.lo
     loc = GroundTruthLocalizer(car.pose_truth, sigma_x_mm=a.sigma_mm, seed=a.seed + 7)
     rng = np.random.default_rng(a.seed)
