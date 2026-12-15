@@ -152,9 +152,6 @@ def build_rig(J, M, stl_dir):
         zc = zt - top_t - 0.040
         for k in range(int(2.0 / 0.0125)):
             box(f"chain{k}", (0.011, 0.030, 0.015), (0.3 + k * 0.0125, sy, zc), M["chain"], bevel=0.0005)
-    # clocks (DGT 3000, a plain box with button pads and a display strip)
-    for c in J["clocks"]:
-        LY.clock_body(f"clock_{c['board']}", c, M)
     return dict(sy=sy)
 
 

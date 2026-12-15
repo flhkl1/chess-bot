@@ -1,7 +1,7 @@
 """Legal carriage stops on the simul table (pure geometry, no MuJoCo). NOTE: `Limits.table()` and the prose below are the LEGACY 4x8 (8 ft) table; the 10 ft option D table is `Limits.from_layout()` (layout_10ft_D.json).
 
-Travel (docs/SIMUL_TABLE_BUILD.md, option D): two 92 in (2336.8 mm) tubes lie flush with the 92-1/4 in frame, which is centred on the 96 in (2438.4 mm) top; an end stop (30 mm) sits at each end and
-the truck half-length is 107 mm, so the PLATFORM CENTRE may travel x in [47.7 + 137, 2390.7 - 137] = [184.7, 2253.7] mm in the table frame (a stroke of 2069 mm, the doc's number). The frame's
+Travel (docs/SIMUL_TABLE_BUILD.md, option D): two 92 in (2336.8 mm) tubes lie flush with the 92-1/4 in frame, which is centered on the 96 in (2438.4 mm) top; an end stop (30 mm) sits at each end and
+the truck half-length is 107 mm, so the PLATFORM CENTER may travel x in [47.7 + 137, 2390.7 - 137] = [184.7, 2253.7] mm in the table frame (a stroke of 2069 mm, the doc's number). The frame's
 centring on the top is an ASSUMPTION to measure at the table (#400): every figure shifts with it.
 
 A board's station is `centre_x + dx` (dx = -170 mm, the user's rule). When that is outside the travel it is CLAMPED to the end stop, and the slide chooser (rail_plan.py) then finds the shortest legal
@@ -32,7 +32,7 @@ class Limits:
 
     @classmethod
     def table(cls, arm_offset_mm=0.0, overhang_mm=0.0):
-        """Limits of the PAN AXIS (= the platform centre when arm_offset_mm is 0, which is NOT measured: the reach agent finds the pan axis about +48 mm ahead of the platform centre, so pass arm_offset_mm=48
+        """Limits of the PAN AXIS (= the platform center when arm_offset_mm is 0, which is NOT measured: the reach agent finds the pan axis about +48 mm ahead of the platform center, so pass arm_offset_mm=48
         to see the real effect). `overhang_mm`: the tube runs this far past EACH end of the frame (a full 10 ft tube gives 352 mm; 0 = cut flush to 92 in): the travel grows by it at both ends."""
         tube_lo = (TABLE_LEN_MM - FRAME_LEN_MM) / 2.0 + (FRAME_LEN_MM - TUBE_LEN_MM) / 2.0
         lo = tube_lo + END_STOP_MM + TRUCK_HALF_MM
@@ -83,7 +83,7 @@ def legal_stop(x_mm: float, limits: Limits) -> float:
 
 
 def board_centres(n=4, board_mm=508.0, gap_mm=130.0, table_mm=TABLE_LEN_MM):
-    """Centre x of each board in a row of n, centred on the table (8.2 mm spare at each end for 4 x 508 + 3 x 130)."""
+    """Center x of each board in a row of n, centered on the table (8.2 mm spare at each end for 4 x 508 + 3 x 130)."""
     row = n * board_mm + (n - 1) * gap_mm
     x0 = (table_mm - row) / 2.0
     return [x0 + board_mm / 2.0 + i * (board_mm + gap_mm) for i in range(n)]

@@ -20,7 +20,7 @@ SQ, GAP, PY = 0.057, 0.100, 0.0388
 
 def b_layout(rail: bool):
     L = layout_for(SQ, "ext:140,150", near_gap=GAP, border=0.025, piece_set="fide_c02", robot_white=True)
-    L = L.with_(hinge_gap=0.0, board_thick=0.020, arm_raise=0.0826, tray_gap=0.6, yaw_deg=90.0, center=(GAP + 4 * SQ, PY), clock_center=(GAP + 4 * SQ, PY + 0.40), clock_yaw_deg=0.0)
+    L = L.with_(hinge_gap=0.0, board_thick=0.020, arm_raise=0.0826, tray_gap=0.6, yaw_deg=90.0, center=(GAP + 4 * SQ, PY))
     if rail:
         L = L.with_(rail_axis=(0.0, 1.0, -0.8, 0.8))          # the carriage slides along world +y, +-0.8 m from the base position
     return L

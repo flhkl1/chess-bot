@@ -1,0 +1,14 @@
+{"t": 9.102, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 22.5}
+{"t": 9.465, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 12.246, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 13.04, "event": "eyes_read", "harder": false, "pieces": 32, "seconds": 0.379, "thr": 127.5}
+{"t": 13.287, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 14.584, "event": "fast_plan", "uci": "d5c4", "ok": true, "plan_s": 1.544, "planned_motion_s": 17.12, "offsets": 26}
+{"t": 14.584, "event": "plan", "name": "fast d5c4", "ok": true, "ticks": 856, "why": ""}
+{"t": 17.732, "event": "grip_close", "verdict": "false_contact", "stall": 0.1945, "cmd": 0.1559, "lead": 0.0386, "t_close": 3.1}
+{"t": 29.498, "event": "grip_close", "verdict": "false_contact", "stall": 0.1893, "cmd": 0.1232, "lead": 0.0661, "t_close": 0.38}
+{"t": 30.556, "event": "abort", "why": "grasp b_P_4: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 30.955, "event": "plan", "name": "fast escape", "ok": true, "ticks": 153, "why": ""}
+{"t": 34.31, "event": "selfplay_ply", "ply": 3, "san": "dxc4", "uci": "d5c4", "done": false, "tries": 1, "move_s": 21.27, "plan_s": 1.54, "motion_s": 19.73, "why": "grasp b_P_4: the jaw closed on nothing (miss). Re-seat the piece and retry. (part of the move is done)"}
+{"t": 34.692, "event": "eyes_read", "harder": false, "pieces": 14, "seconds": 0.382, "thr": 127.5}
+{"t": 35.422, "event": "eyes_read", "harder": true, "pieces": 18, "seconds": 0.73, "thr": 127.5}

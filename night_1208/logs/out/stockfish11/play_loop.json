@@ -1,0 +1,51 @@
+{
+ "title": "live game against Stockfish (Elo 1500)",
+ "fen": "rnq1k1nr/pb3ppp/1p2p3/2ppP1B1/1bPP4/2N2N2/PP3PPP/R2QKB1R w KQkq - 2 8",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "c5",
+   "uci": "c7c5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "c7",
+     "to": "c5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 76.8,
+     "jaw_deg": -3.03,
+     "seen_err_mm": [
+      -4.29,
+      0.55
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 92.8
+  },
+  {
+   "ply": 1,
+   "san": "Bg5",
+   "uci": "c1g5",
+   "by": "human"
+  },
+  {
+   "ply": 2,
+   "san": "Qc8",
+   "uci": "d8c8",
+   "tries": 1,
+   "hops": [],
+   "by": "runner",
+   "why": "d8 not for the loop (--open-loop auto)",
+   "verified": null,
+   "note": "",
+   "done": true,
+   "seconds": 268.4
+  }
+ ],
+ "taken": []
+}

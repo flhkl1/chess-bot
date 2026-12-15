@@ -57,3 +57,53 @@ def test_a_housing_geom_inside_a_piece_fails_the_invariant(stock):
     finally:
         w.d.qpos[a:a + 7] = saved
         mujoco.mj_kinematics(w.m, w.d)
+
+
+def _live_snapshot(w):
+    return (w.d.geom_xpos.copy(), w.d.site_xpos.copy(), int(w.d.ncon))
+
+
+def _perturbed(w):
+    """Move one joint without refreshing the derived arrays, as after a mj_step (xpos lags qpos by one step)."""
+    a = int(w.m.jnt_qposadr[0])
+    saved = w.d.qpos[a]
+    w.d.qpos[a] = saved + 0.05
+    return a, saved
+
+
+def test_the_trace_measurements_do_not_touch_the_live_data(stock):
+    """#261: housing_clearance / housing_held_clearance / piece_margins_contact called mj_kinematics and mj_collision on the LIVE MjData, which refreshes xpos, site_xpos and the contact list that
+    the planner's and the servo's hooks read between two ticks. Tracing a move then changed its outcome (stock team27-measured e2e4: without the trace the pawn held, with it the pawn pivoted out of
+    the jaws on the lift). The measurements run on a private copy now."""
+    from simtest.trace import housing_held_clearance, piece_margins_contact
+    w, mo, pl, b = stock
+    a, saved = _perturbed(w)
+    try:
+        before = _live_snapshot(w)
+        housing_clearance(w, mo, 0)
+        housing_held_clearance(w, mo, 0, w.names[0])
+        piece_margins_contact(w)
+        after = _live_snapshot(w)
+        assert np.array_equal(before[0], after[0]) and np.array_equal(before[1], after[1]), "a trace measurement refreshed xpos / site_xpos on the live data"
+        assert before[2] == after[2], "a trace measurement recomputed the live contact list"
+    finally:
+        w.d.qpos[a] = saved
+        import mujoco
+        mujoco.mj_kinematics(w.m, w.d)
+
+
+def test_the_read_only_check_can_fail(stock, monkeypatch):
+    """The test above must be able to fail: measuring on the live data (the old behaviour) changes xpos."""
+    from simtest import trace as tr_mod
+    w, mo, pl, b = stock
+    monkeypatch.setattr(tr_mod, "_scratch", lambda world: world.d)
+    a, saved = _perturbed(w)
+    try:
+        before = _live_snapshot(w)
+        tr_mod.housing_clearance(w, mo, 0)
+        after = _live_snapshot(w)
+        assert not np.array_equal(before[0], after[0]), "the perturbation did not show: the read-only test would pass vacuously"
+    finally:
+        w.d.qpos[a] = saved
+        import mujoco
+        mujoco.mj_kinematics(w.m, w.d)

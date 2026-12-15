@@ -6,7 +6,7 @@ Per visit: drive to the board's station (closed loop on the stand-in localiser: 
 perception: not the camera yet), apply the scripted opponent's reply (a random legal NON-capturing move: a captured robot piece would need the human-keeps-captures flow), let the engine (stockfish depth 1) pick
 the robot's move, plan with slides (Skills.enable_slides, real travel limits), execute, verify the board against the python-chess state. Run it with the realistic servo (#480 default) and IK_CALIB_ERR=<seed>.
 
-What this does NOT model: each visit REBUILDS the board's world from the FEN (piece offsets and the graveyard slot count do not persist between visits); only ONE board's world exists at a time (neighbours are
+What this does NOT model: each visit REBUILDS the board's world from the FEN (piece offsets and the graveyard slot count do not persist between visits); only ONE board's world exists at a time (neighbors are
 static obstacles, as in rail_bwood.py); the carriage's travel between boards is driven by the carriage + localiser model and the twin follows its true position."""
 import argparse
 import gc
@@ -77,7 +77,7 @@ def main(argv=None):
                 t_wall, t_car0 = time.time(), car.clk.t
                 row = dict(round=rnd, board=bi)
                 L, bd = build(J, bi, graveyard=True)
-                sx = bd["centre_x"]                                   # mm: the layout's rail coordinate 0 is abreast of the board's centre
+                sx = bd["centre_x"]                                   # mm: the layout's rail coordinate 0 is abreast of the board's center
                 w = SimWorld(L, seed=7 + bi, arm="ext:140,150", offset_frac=0.0)
                 w.setup(b)
                 w.reset_arms()
@@ -87,7 +87,7 @@ def main(argv=None):
                     mo.enable_slides()
                 axis = LoopRailAxis(car, loc, origin_mm=sx)
                 mo.rail_driver = axis
-                w.set_rail(0, float(np.clip(axis.refresh(), *mo.rail_travel())))         # the twin starts where the carriage was localised
+                w.set_rail(0, float(np.clip(axis.refresh(), *mo.rail_travel())))         # the twin starts where the carriage was localized
                 pl = Player(w, mo, "oracle")
                 pl.reset(b)
                 try:
@@ -98,10 +98,10 @@ def main(argv=None):
                     if b.is_game_over():
                         row.update(ok=False, phase="game_over")
                     else:
-                        mo.rail_to(np.asarray(w.L.center, float))      # go to the station, localise (closed loop)
+                        mo.rail_to(np.asarray(w.L.center, float))      # go to the station, localize (closed loop)
                         mv = eng.play(b, chess.engine.Limit(depth=1)).move if eng else sorted(b.legal_moves, key=lambda m: m.uci())[0]
                         row["move"] = mv.uci()
-                        r = pl.play(b, mv, clock=False)                  # no chess clocks (user 12-05)
+                        r = pl.play(b, mv)                  # no chess clocks (user 12-05)
                         if r.ok:
                             b.push(mv)
                         bad = occupancy_errors(w, b) if r.ok else None
