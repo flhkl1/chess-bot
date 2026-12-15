@@ -155,3 +155,4 @@ ik_chess/real/tests/test_match.py               # 5  (the referee's move reading
 ik_chess/real/tests/test_table_level.py         # 30 (the long-arm rig's table_level setup key, used by the Dec 10 game config; PR #610)
 ik_chess/real/tests/test_real_configs_load.py   # 5  (every tracked real-arm config loads: Config keys + board layout; PR #610)
 ik_chess/real/tests/test_real_arm_defaults.py   # 2
+ik_chess/real/tests/test_move_fast_first.py   # 7   (Session.move_fast_first: fast mover first at 2.5 s, slow fallback, #598; job 12411: 4.96 s, peak 89M)
