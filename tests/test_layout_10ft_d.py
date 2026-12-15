@@ -42,7 +42,7 @@ def slot_rect(s):
 def test_rev_and_units():
     assert isinstance(L["rev"], int) and L["rev"] >= 1
     assert L["units"] == "mm" and L["changelog"] and any(f"rev {L['rev']}" in c for c in L["changelog"])
-    assert (T["x1"] - T["x0"], T["width"]) == (3048.0, 1219.2)                 # 10 ft x 4 ft; a metres value here would be 3.048
+    assert (T["x1"] - T["x0"], T["width"]) == (3048.0, 1219.2)                 # 10 ft x 4 ft; a meters value here would be 3.048
 
 
 def test_json_matches_generator():
@@ -180,7 +180,7 @@ def _loader():
 
 
 def test_sim_loader_feeds_rail_bwood_build_and_slots_and_boxes():
-    """The B-wood scripts' build() takes the compat dict unchanged; slots and boxes come out in world metres with the rail at y = 0.6096."""
+    """The B-wood scripts' build() takes the compat dict unchanged; slots and boxes come out in world meters with the rail at y = 0.6096."""
     import sys
     sys.path.insert(0, str(ROOT / "ik_chess"))
     sys.path.insert(0, str(ROOT / "ik_chess" / "scripts"))
@@ -228,7 +228,7 @@ def test_slot_order_and_trip_times_nearest_end():
 
 def test_carriage_boxes_ride_with_the_carriage_in_the_scene():
     """MuJoCo scene build (no stepping): the platform boxes are geoms of the carriage body, so sliding the rail joint moves every one of them by exactly the slide; the layout without
-    carriage_boxes has none (default behaviour unchanged)."""
+    carriage_boxes has none (default behavior unchanged)."""
     import sys
     sys.path.insert(0, str(ROOT / "ik_chess"))
     sys.path.insert(0, str(ROOT / "ik_chess" / "scripts"))

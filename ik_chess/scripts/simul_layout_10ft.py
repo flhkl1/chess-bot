@@ -1,15 +1,15 @@
 """Loader for hardware/simul_rail/layout_10ft_D.json (the canonical 10 ft option D geometry, #593), for the sim. Pure json + python, no MuJoCo.
 
-Nothing on main changes behaviour unless a script calls this: it adapts the file to the shapes the B-wood scripts already read.
+Nothing on main changes behavior unless a script calls this: it adapts the file to the shapes the B-wood scripts already read.
 
     from simul_layout_10ft import load, compat_bwood, graveyard_for, static_boxes, platform_boxes
     J = load()                                  # rev is J["rev"]: RECORD IT IN EVERY RESULT
     Jb = compat_bwood(J)                        # same keys as layout_Bwood_lean.json: rail_bwood.build(Jb, board_index, ...) works unchanged
-    L = L.with_(**graveyard_for(J, "R2B0", pool=False))     # sliding-graveyard slots of one board (world metres, carriage x = pan axis)
+    L = L.with_(**graveyard_for(J, "R2B0", pool=False))     # sliding-graveyard slots of one board (world meters, carriage x = pan axis)
     L = L.with_(extra_statics=L.extra_statics + static_boxes(J))      # tubes, saddles, end stops
     boxes = platform_boxes(J, platform_x)       # plank, trucks, mast post, camera head, Pi box at this platform position (they ride with the carriage)
 
-World frame of the sim: y_world = y + world_y_offset_mm (the rail line is y = 609.6 as in layout_Bwood); all outputs of the functions below are metres
+World frame of the sim: y_world = y + world_y_offset_mm (the rail line is y = 609.6 as in layout_Bwood); all outputs of the functions below are meters
 except compat_bwood (mm, like layout_Bwood). Slot heights: the sim's `graveyard_pads` stand the slots on a pad flush with the BOARD top (20 mm); the real slots are on the
 bare table surface, 20 mm lower: the pads here are returned at the board top as the sim expects, and `slot_surface_below_board_top_mm` says by how much that differs.
 """
@@ -44,7 +44,7 @@ def compat_bwood(J):
 
 
 def graveyard_for(J, board_id, pool=None):
-    """Layout.with_ kwargs for one board's captured-piece slots: graveyard_slots ((x, y, carriage_x), ...) and graveyard_pads ((cx, cy, hx, hy), ...), world metres.
+    """Layout.with_ kwargs for one board's captured-piece slots: graveyard_slots ((x, y, carriage_x), ...) and graveyard_pads ((cx, cy, hx, hy), ...), world meters.
     carriage_x is the PAN AXIS x that serves the slot (station_pan_x). Slot order = the file's `n`.
     pool=False (default, the classic 17-slot list): the row's shared spare queens n 0, 1 are the sim's slots 0, 1, then the board's captures n 2..16.
     pool=True (needs Layout.spare_pool / spare_per_colour from #596): all 4 pool slots (n 0, 1 = white queens, n 2, 3 = black queens) then the captures: 19 slots, spare_per_colour 2."""
@@ -67,7 +67,7 @@ def graveyard_for(J, board_id, pool=None):
 
 
 def static_boxes(J):
-    """extra_statics tuples ('box', cx, cy, z0, hx, hy, hz) (world metres, z0 above the table top) for what never moves: tubes, saddles, end stops."""
+    """extra_statics tuples ('box', cx, cy, z0, hx, hy, hz) (world meters, z0 above the table top) for what never moves: tubes, saddles, end stops."""
     off, R = J["world_y_offset_mm"], J["rail"]
     r = R["tube_od"] / 2
     zc = R["tube_axis_z_above_table"]
@@ -86,7 +86,7 @@ def static_boxes(J):
 
 def platform_boxes(J, platform_x):
     # NOT static: these bodies ride the carriage. Valid only for the platform position given; a sim that slides the carriage must move them with it (NOT done: the scene has no carriage-attached boxes yet).
-    """Boxes of the carriage body at platform-centre x `platform_x` (mm), world metres: plank, 4 trucks, servo cradle, mast post, camera head, Pi box."""
+    """Boxes of the carriage body at platform-centre x `platform_x` (mm), world meters: plank, 4 trucks, servo cradle, mast post, camera head, Pi box."""
     P, off = J["platform"], J["world_y_offset_mm"]
     pl, top = P["plank"], P["top_above_table"]
     out = []
@@ -117,7 +117,7 @@ BASE_TO_PAN_MM = 38.8        # so101_long.xml: the shoulder-pan axis is 38.8 mm 
 
 def carriage_boxes(J, parts=("plank", "cradle", "mast", "head", "pi", "towers", "dc", "foot", "camera_bodies", "trucks", "loop")):
     """Collision boxes that RIDE with the carriage, for `Layout.with_(carriage_boxes=...)` (scene.build adds them to the carriage body, so they move with the rail joint).
-    Frame: the carriage body = the arm base origin; x ahead along the rail (the arm faces +x), z above the platform top (62 mm over the table). Metres, ('box', cx, cy, z0, hx, hy, hz).
+    Frame: the carriage body = the arm base origin; x ahead along the rail (the arm faces +x), z above the platform top (62 mm over the table). Meters, ('box', cx, cy, z0, hx, hy, hz).
     Trucks are left out on purpose (they hang between the tubes, below anything the arm or a piece can touch, and would collide with the static tubes). The arm's -2.5 deg base yaw
     shifts y by under 2 mm and is ignored."""
     P = J["platform"]
