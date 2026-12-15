@@ -1,0 +1,12 @@
+{"t": 8.104, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.123, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 10.387, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 10.794, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 11.241, "event": "fast_plan", "uci": "d4e4", "ok": true, "plan_s": 0.51, "planned_motion_s": 4.94, "offsets": 0}
+{"t": 11.304, "event": "plan", "name": "fast transit", "ok": true, "ticks": 32, "why": ""}
+{"t": 11.61, "event": "grip_close", "verdict": "false_contact", "stall": 0.2691, "cmd": 0.2347, "lead": 0.0344, "t_close": 0.28}
+{"t": 12.476, "event": "wrist_aim", "uci": "d4e4", "square": "d4", "found": true, "n": 3, "ms": 187.2, "z_mm": 18.6, "dets": [["p", 0.69, 4.5], ["n", 0.7, 193.4], ["b", 0.42, 291.9]], "letter": "p", "conf": 0.69, "shift_mm": [-0.6, -4.5], "d_mm": 4.5, "base_px": [665.9, 299.0], "top_px": [657.5, 361.9], "matched": "type", "stand_miss_mm": 1.7, "stand_h_mm": 25.7}
+{"t": 12.574, "event": "plan", "name": "fast d4e4", "ok": true, "ticks": 228, "why": ""}
+{"t": 15.124, "event": "abort", "why": "stall: the arm is 42 mm off its expected pose beyond the slow droop (limit 40 mm near a piece): a joint is not following (blocked, protection, overload)"}
+{"t": 15.641, "event": "eyes_read", "harder": false, "pieces": 0, "seconds": 0.517, "thr": 160.0}
+{"t": 15.642, "event": "hop", "move": "d4e4", "done": false, "tries": 1, "seconds": 4.39, "plan_s": 0.51, "motion_s": 3.88, "why": "stall: the arm is 42 mm off its expected pose beyond the slow droop (limit 40 mm near a piece): a joint is not following (blocked, protection, overload)", "seen": []}

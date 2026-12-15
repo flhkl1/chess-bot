@@ -1,0 +1,57 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+Traceback (most recent call last):
+  File "/home/andrew/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/serial/serialposix.py", line 322, in open
+    self.fd = os.open(self.portstr, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/andrew/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/motors/motors_bus.py", line 532, in _connect
+    if not self.port_handler.openPort():
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/scservo_sdk/port_handler.py", line 25, in openPort
+    return self.setBaudRate(self.baudrate)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/scservo_sdk/port_handler.py", line 49, in setBaudRate
+    return self.setupPort(baud)
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/scservo_sdk/port_handler.py", line 95, in setupPort
+    self.ser = serial.Serial(
+               ^^^^^^^^^^^^^^
+  File "/home/andrew/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/serial/serialutil.py", line 244, in __init__
+    self.open()
+  File "/home/andrew/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/serial/serialposix.py", line 325, in open
+    raise SerialException(msg.errno, "could not open port {}: {}".format(self._port, msg))
+serial.serialutil.SerialException: [Errno 2] could not open port /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00: [Errno 2] No such file or directory: '/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/andrew/Desktop/chess/yuan-closed-loop/src/closed_loop/play_loop.py", line 888, in <module>
+    main()
+  File "/home/andrew/Desktop/chess/yuan-closed-loop/src/closed_loop/play_loop.py", line 141, in main
+    s = build(a)
+        ^^^^^^^^
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/cli.py", line 132, in build
+    driver.connect()
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/driver.py", line 176, in connect
+    r.bus.connect()
+  File "/home/andrew/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/utils/decorators.py", line 39, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/motors/motors_bus.py", line 526, in connect
+    self._connect(handshake)
+  File "/home/andrew/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/motors/motors_bus.py", line 537, in _connect
+    raise ConnectionError(
+ConnectionError: 
+Could not connect on port '/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00'. Make sure you are using the correct port.
+Try running `lerobot-find-port`
+

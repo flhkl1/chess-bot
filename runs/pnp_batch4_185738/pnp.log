@@ -1,0 +1,50 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/pnp_batch4_185738/rec/20261207_185742
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+robot move Qd6 (d8d6) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move d8d6: OK; 442 ticks = 8.8 s planned, 1 grasp checkpoint(s), planned in 45.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0; target 5 mm)
+  clearance search grasp b_Q_0: default 4.86 mm -> 22.29 mm with 'every approach tilt' (tried: every approach tilt 22.29)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 10.59 mm, plain 4.93 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  jaw stalled on the piece at 0.6 deg: holding it at -1.4 deg (plan: -2.3 and closing; twin hold -2.8)
+  grasp: jaw 0.4 deg, planned squeeze -2.8 deg -> holding a piece
+  cameras (overhead, diagonal): board matches
+MOVE d8d6 (q): done in 145.9 s, try 1; verified True cameras (overhead, diagonal): board matches
+robot move Kd7 (e8d7) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move e8d7: OK; 443 ticks = 8.9 s planned, 1 grasp checkpoint(s), planned in 42.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.34
+  jaw stalled on the piece at -0.4 deg: holding it at -2.4 deg (plan: -4.9 and closing; twin hold -3.6)
+  grasp: jaw -0.6 deg, planned squeeze -3.6 deg -> holding a piece
+  cameras (overhead, diagonal): board matches
+MOVE e8d7 (k): done in 253.8 s, try 1; verified True cameras (overhead, diagonal): board matches
+robot move Nc6 (b8c6) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the approach (per kind: approach 50.0, carry 50.0, retreat 50.0, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move b8c6: OK; 514 ticks = 10.3 s planned, 1 grasp checkpoint(s), planned in 27.8 s
+  clearance: closest approach to a neighbour 6.32 mm in the retreat (per kind: approach 39.5, carry 9.0, retreat 6.3; target 5 mm)
+  clearance search place b_N_1: default 4.98 mm -> 5.68 mm with 'every approach tilt' (tried: every approach tilt 5.68)
+  clearance search verified on the executed stream: kept the searched plan (the plain plan did not plan); searched None mm, plain None mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.22
+  jaw stalled on the piece at 1.9 deg: holding it at -0.1 deg (plan: -0.1 and closing; twin hold -2.2)
+  grasp: jaw 1.7 deg, planned squeeze -2.2 deg -> holding a piece
+  cameras (overhead, diagonal): board matches
+MOVE b8c6 (n): done in 118.2 s, try 1; verified True cameras (overhead, diagonal): board matches
+  HOT [34, 35, 60, 34, 34, 35]: parking until every servo is <= 42 C
+EXIT 143
