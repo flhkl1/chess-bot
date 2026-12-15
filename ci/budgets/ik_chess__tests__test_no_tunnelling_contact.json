@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/tests/test_no_tunnelling_contact.py",
+ "mem": "200M",
+ "est": "1m"
+}

@@ -9,6 +9,7 @@ test directories is run. Heavy: run it through dibs (see ci/README.md).
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -45,7 +46,8 @@ def main():
             rc = "timeout"
         peak = next((int(l.split()[1]) for l in out.splitlines() if l.startswith("PEAK_RSS_KB")), None)
         last = [l for l in out.splitlines() if l.strip()][-40 if rc != 0 else -3:]
-        r = dict(file=f, rc=rc, seconds=round(time.time() - t0, 1),
+        skipped = sum(int(n) for n in re.findall(r"(\d+) skipped", "\n".join(out.splitlines()[-6:])))      # the summary line, e.g. '10 passed, 2 skipped in 120s'
+        r = dict(file=f, rc=rc, seconds=round(time.time() - t0, 1), skipped=skipped,
                  peak_rss_gb=None if peak is None else round(peak / 1e6, 2), tail=last)
         res.append(r)
         print(f"{f:55s} rc={rc!s:7s} {r['seconds']:7.1f}s peak={r['peak_rss_gb']} GB | {last[-1] if last else ''}", flush=True)

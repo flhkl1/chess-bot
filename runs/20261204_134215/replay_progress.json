@@ -1,0 +1,6 @@
+{
+ "game": "PCAChamp1993#1",
+ "ply": 3,
+ "fen_before": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+ "status": "ply 3 Nc6: SafetyAbort: pre-flight refused, nothing moved: elbow_flex: Status 0x4 (error flag set). Check the load, then power-cycle the arm if a Torque_Limit stays low."
+}

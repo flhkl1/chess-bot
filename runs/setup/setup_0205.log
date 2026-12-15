@@ -1,0 +1,41 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+Traceback (most recent call last):
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/run.py", line 25, in <module>
+    main()
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/cli.py", line 925, in main
+    args.f(args)
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/cli.py", line 280, in cmd_setup_board
+    s = build(args)
+        ^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/cli.py", line 130, in build
+    driver.connect()
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/driver.py", line 150, in connect
+    r.bus.connect()
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/utils/decorators.py", line 39, in wrapper
+    return func(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/motors/motors_bus.py", line 526, in connect
+    self._connect(handshake)
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/motors/motors_bus.py", line 535, in _connect
+    self._handshake()
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/motors/feetech/feetech.py", line 156, in _handshake
+    self._assert_motors_exist()
+  File "/home/jack/Desktop/chess/chess-bot-ik-real/.venv/lib/python3.12/site-packages/lerobot/motors/motors_bus.py", line 502, in _assert_motors_exist
+    raise RuntimeError("\n".join(error_lines))
+RuntimeError: FeetechMotorsBus motor check failed on port '/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00':
+
+Missing motor IDs:
+  - 1 (expected model: 777)
+
+Full expected motor list (id: model_number):
+{1: 777, 2: 777, 3: 777, 4: 777, 5: 777, 6: 777}
+
+Full found motor list (id: model_number):
+{2: 777, 3: 777, 4: 777, 5: 777, 6: 777}
+exit 1

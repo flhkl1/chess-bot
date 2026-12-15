@@ -1,0 +1,1 @@
+# Test files that cannot be collected today (ci/check_collect.py): <path>  # #issue why. A file that collects again must be removed (the check fails on a stale line).

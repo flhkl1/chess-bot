@@ -95,7 +95,7 @@ def build_world(pset, arm="long", seed=5, near_gap=None, mu=None, contact=None):
         pset = register_piece_profiles(str(Path(__file__).resolve().parents[2] / "calib" / "piece_profiles.json"))
     from ik_chess.geometry import layout_for
     from ik_chess.world import SimWorld
-    sq = {"long": 0.057, "extended": 0.040, "stock": 0.030}.get(arm, 0.057)
+    sq = {"long": 0.057, "stock": 0.030}.get(arm, 0.057)
     try:
         from ik_chess import piece_sets as ps
         if pset in ps.SPECS:

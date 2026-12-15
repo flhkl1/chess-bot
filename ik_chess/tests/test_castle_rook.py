@@ -34,3 +34,27 @@ def test_castle_rook_holds_and_lands(label, fen, uci, rook, sq):
     assert not {k for k, v in r.touches.items() if v > 0}, r.touches
     assert r.err_rook_mm <= 5.0, f"{label}: rook landed {r.err_rook_mm:.1f} mm off its square"
     assert r.retries == 0 if hasattr(r, "retries") else True
+
+
+# #375: #217's MEASURED sim grasp heights for polyhaven_staunton (mm; assets/sim_grasp_heights.json on sim-grasp-table). With the rook at 26 mm the b-O-O rook approach put the gripper body about 0.5 mm
+# inside the king's capsule next to it and the torque guard refused the path ("executed path is -0.7 mm from a piece where the waypoint path had -0.5 mm"); at main's 35 mm it passed.
+TABLE_217 = {"rook": 0.026, "bishop": 0.030, "pawn": 0.013, "king": 0.030, "queen": 0.030}
+
+
+@pytest.mark.parametrize("label,fen,uci,rook,sq", [CASES[2]], ids=["b-O-O"])
+def test_castle_rook_b_oo_at_the_measured_table_heights(label, fen, uci, rook, sq):
+    L = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
+    w = SimWorld(L, seed=7, arm="long", offset_frac=0.1, knight_tidy=True)
+    w.reset_arms()
+    mos = [Skills(w, k) for k in range(2)]
+    for m in mos:
+        m.gh_override.update(TABLE_217)
+    pl = Player(w, mos, "wrist", refiner=Refiner(w, 0.0, 0.0, seed=7))
+    pl.adjust = True
+    b = chess.Board(fen)
+    pl.reset(b)
+    pl.touch, pl.handled = {}, set()
+    r = pl.play(b, chess.Move.from_uci(uci))
+    assert r.ok, (r.phase, r.why)
+    assert not {k for k, v in r.touches.items() if v > 0}, r.touches
+    assert r.err_rook_mm <= 5.0, f"{label}: rook landed {r.err_rook_mm:.1f} mm off its square"

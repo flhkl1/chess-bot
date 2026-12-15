@@ -28,9 +28,9 @@ import numpy as np
 import mujoco
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import G, RESULTS, STALL_NM                      # noqa: E402
+from common import G, RESULTS, STALL_NM, SPRING_MEASURED                      # noqa: E402
 import loads                                                 # noqa: E402
-from loads import JOINTS, SPRING, build_model, spring_force, spring_for, urdf_for  # noqa: E402
+from loads import JOINTS, SPRING, build_model, spring_force, spring_for, spring_measured, urdf_for  # noqa: E402
 import cases as _cases                                       # noqa: E402
 
 OUT = RESULTS / "stability"
@@ -55,7 +55,7 @@ RMIN = 0.15      # m: contact / hand forces only for TCP at least 150 mm (horizo
 # ------------------------------------------------------------------ robot side
 class Arm:
     def __init__(self, payload, armature=ARMATURE, ext=125.0):
-        self.ext = ext; self.spring_spec = spring_for(ext)
+        self.ext = ext; self.spring_spec = spring_measured() if SPRING_MEASURED else spring_for(ext)
         m = self.m = build_model(self.ext, payload=payload)
         self.d = mujoco.MjData(m)
         self.dof = [int(m.joint(j).dofadr[0]) for j in JOINTS]

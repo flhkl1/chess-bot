@@ -14,6 +14,8 @@ Consequence for the cap: 6 deg / 0.19 = **31.6 % static (0.93 N.m)**; the comman
 
 ## Sustained gravity load over the working set (PLA masses; % of 2.94 N.m; lag at P 16 = 0.19-0.2 deg per %)
 
+> **SUPERSEDED BY A HEAVIER MODEL (#408, 2026-12-03): the table below is the 2026-11-21 run WITHOUT the wrist camera. The cause of today's higher numbers is traced: the 35 g wrist-camera point mass added to every follower model on 2026-11-25 (f11f6c6e, ESTIMATE, not weighed; at the hand-eye centre 49 mm off the roll axis). Re-running today's script with that one mass removed reproduces this table (shoulder 35.5 / 28.9 %, elbow 32.2 %, far static 45.1 / 38.5 % shoulder, 37.7 % elbow; job 9214). With the camera, today's model gives: shoulder board poses 41.9 % (k 0.30) / 35.2 % (k 0.37) / 34.5 % (the user's measured spring), elbow 35.7-36.6 %, far static 52.7 / 46.1 / 45.9 % shoulder and 42.3 % elbow; lag at P16 about 7 deg. Use today's numbers; weigh the real camera (#400 D) to settle the mass.**
+
 | joint, group | spring k 0.30 | spring k 0.37 | lag at P 16 (deg, k 0.37) | inside the 6 deg cap with margin? |
 | --- | --- | --- | --- | --- |
 | elbow, board poses (pan axis 100 / 113 mm) | 32.2 / 32.9 % | 32.2 / 32.9 % | 6.1-6.3 | **NO: at or above the 31.6 % static limit, no acceleration budget** |

@@ -1,0 +1,389 @@
+{
+ "model": "rigid base, two ear clamps, share 0.71, P_clamp 80 kgf, riser 40 mm",
+ "rows": [
+  {
+   "case": "static, full joint grid (envelope, spring on)",
+   "n": 3574,
+   "target_sf": 2.0,
+   "demand_ear_N": 29.2,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 19.1,
+   "sf_tip_at_86kgf": 20.53,
+   "preload_for_target_kgf": 8.4,
+   "sf_slide_mu0.3": 473607601830.0,
+   "sf_slide_mu0.5": 789346003050.0,
+   "worst_wrench": {
+    "F": [
+     -0.0,
+     -0.0,
+     -7.6
+    ],
+    "M": [
+     -0.0,
+     2.9,
+     0.0
+    ]
+   }
+  },
+  {
+   "case": "IK-limit acceleration (servo-torque achievable)",
+   "n": 326256,
+   "target_sf": 2.0,
+   "demand_ear_N": 89.4,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 6.23,
+   "sf_tip_at_86kgf": 6.7,
+   "preload_for_target_kgf": 25.7,
+   "sf_slide_mu0.3": 38.86,
+   "sf_slide_mu0.5": 64.77,
+   "worst_wrench": {
+    "F": [
+     -10.0,
+     -2.3,
+     -2.7
+    ],
+    "M": [
+     2.4,
+     -6.0,
+     -2.2
+    ]
+   }
+  },
+  {
+   "case": "stall-bound acceleration",
+   "n": 19376,
+   "target_sf": 2.0,
+   "demand_ear_N": 105.2,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 5.3,
+   "sf_tip_at_86kgf": 5.69,
+   "preload_for_target_kgf": 30.2,
+   "sf_slide_mu0.3": 37.17,
+   "sf_slide_mu0.5": 61.95,
+   "worst_wrench": {
+    "F": [
+     9.2,
+     1.8,
+     -6.9
+    ],
+    "M": [
+     2.7,
+     8.5,
+     2.9
+    ]
+   }
+  },
+  {
+   "case": "blocked TCP / stall (fault) [envelope: any TCP height]",
+   "n": 545832,
+   "target_sf": 1.5,
+   "demand_ear_N": 420.5,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 1.32,
+   "sf_tip_at_86kgf": 1.42,
+   "preload_for_target_kgf": 90.6,
+   "sf_slide_mu0.3": 9.47,
+   "sf_slide_mu0.5": 15.78,
+   "worst_wrench": {
+    "F": [
+     -39.6,
+     6.4,
+     9.9
+    ],
+    "M": [
+     -5.9,
+     -28.3,
+     -2.9
+    ]
+   }
+  },
+  {
+   "case": "blocked TCP / stall (fault) [working set: TCP <= 0.25 m above the board = <= 0.21 m above the raised base]",
+   "n": 152712,
+   "target_sf": 1.5,
+   "demand_ear_N": 136.9,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 4.07,
+   "sf_tip_at_86kgf": 4.37,
+   "preload_for_target_kgf": 29.5,
+   "sf_slide_mu0.3": 9.47,
+   "sf_slide_mu0.5": 15.78,
+   "worst_wrench": {
+    "F": [
+     -48.5,
+     -2.8,
+     4.4
+    ],
+    "M": [
+     0.2,
+     -5.7,
+     -0.6
+    ]
+   }
+  },
+  {
+   "case": "human 30 N push or pull (servo-limited) [envelope: any TCP height]",
+   "n": 545832,
+   "target_sf": 2.0,
+   "demand_ear_N": 307.3,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 1.81,
+   "sf_tip_at_86kgf": 1.95,
+   "preload_for_target_kgf": 88.2,
+   "sf_slide_mu0.3": 15.78,
+   "sf_slide_mu0.5": 26.31,
+   "worst_wrench": {
+    "F": [
+     -29.9,
+     2.3,
+     -8.2
+    ],
+    "M": [
+     -2.1,
+     -21.8,
+     2.8
+    ]
+   }
+  },
+  {
+   "case": "human 30 N push or pull (servo-limited) [working set: TCP <= 0.25 m above the board = <= 0.21 m above the raised base]",
+   "n": 152712,
+   "target_sf": 2.0,
+   "demand_ear_N": 96.3,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 5.79,
+   "sf_tip_at_86kgf": 6.22,
+   "preload_for_target_kgf": 27.7,
+   "sf_slide_mu0.3": 15.78,
+   "sf_slide_mu0.5": 26.31,
+   "worst_wrench": {
+    "F": [
+     -27.1,
+     4.4,
+     4.4
+    ],
+    "M": [
+     -0.0,
+     -4.6,
+     1.6
+    ]
+   }
+  },
+  {
+   "case": "POWER-OFF fall from far reach, joint friction 0.0 N.m (until a link reaches the table at t = 0.12 s; the impact itself is not modelled)",
+   "n": 61,
+   "target_sf": 1.5,
+   "demand_ear_N": 10.8,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 51.44,
+   "sf_tip_at_86kgf": 55.3,
+   "preload_for_target_kgf": 2.3,
+   "sf_slide_mu0.3": 430.48,
+   "sf_slide_mu0.5": 717.46,
+   "worst_wrench": {
+    "F": [
+     1.1,
+     0.0,
+     -5.5
+    ],
+    "M": [
+     -0.0,
+     1.0,
+     -0.0
+    ]
+   }
+  },
+  {
+   "case": "POWER-OFF fall from far reach, joint friction 0.15 N.m (until a link reaches the table at t = 0.13 s; the impact itself is not modelled)",
+   "n": 65,
+   "target_sf": 1.5,
+   "demand_ear_N": 13.2,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 42.23,
+   "sf_tip_at_86kgf": 45.39,
+   "preload_for_target_kgf": 2.8,
+   "sf_slide_mu0.3": 505.32,
+   "sf_slide_mu0.5": 842.21,
+   "worst_wrench": {
+    "F": [
+     0.9,
+     -0.0,
+     -5.7
+    ],
+    "M": [
+     -0.0,
+     1.3,
+     -0.0
+    ]
+   }
+  },
+  {
+   "case": "OVERLOAD-PROTECTION SAG from far reach: joints held at 20 % of stall = 0.59 N.m (until the table at t = 0.18 s; #141)",
+   "n": 90,
+   "target_sf": 1.5,
+   "demand_ear_N": 20.2,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 27.64,
+   "sf_tip_at_86kgf": 29.71,
+   "preload_for_target_kgf": 4.3,
+   "sf_slide_mu0.3": 827.61,
+   "sf_slide_mu0.5": 1379.35,
+   "worst_wrench": {
+    "F": [
+     0.1,
+     0.0,
+     -6.5
+    ],
+    "M": [
+     -0.0,
+     2.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "case": "POWER-OFF fall from READY (lift -39), joint friction 0.0 N.m (until a link reaches the table at t = 0.44 s; the impact itself is not modelled)",
+   "n": 218,
+   "target_sf": 1.5,
+   "demand_ear_N": 8.2,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 67.65,
+   "sf_tip_at_86kgf": 72.72,
+   "preload_for_target_kgf": 1.8,
+   "sf_slide_mu0.3": 69.81,
+   "sf_slide_mu0.5": 116.34,
+   "worst_wrench": {
+    "F": [
+     6.8,
+     0.2,
+     -10.9
+    ],
+    "M": [
+     -0.1,
+     0.4,
+     -0.0
+    ]
+   }
+  },
+  {
+   "case": "POWER-OFF fall from READY (lift -39), joint friction 0.15 N.m (until a link reaches the table at t = 0.48 s; the impact itself is not modelled)",
+   "n": 238,
+   "target_sf": 1.5,
+   "demand_ear_N": 12.1,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 45.99,
+   "sf_tip_at_86kgf": 49.44,
+   "preload_for_target_kgf": 2.6,
+   "sf_slide_mu0.3": 87.75,
+   "sf_slide_mu0.5": 146.25,
+   "worst_wrench": {
+    "F": [
+     5.0,
+     0.0,
+     -10.9
+    ],
+    "M": [
+     -0.0,
+     0.9,
+     -0.0
+    ]
+   }
+  },
+  {
+   "case": "OVERLOAD-PROTECTION SAG from READY (lift -39): joints held at 20 % of stall = 0.59 N.m (until the table at t = 1.25 s; #141)",
+   "n": 622,
+   "target_sf": 1.5,
+   "demand_ear_N": 92.5,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 6.02,
+   "sf_tip_at_86kgf": 6.48,
+   "preload_for_target_kgf": 19.9,
+   "sf_slide_mu0.3": 24.67,
+   "sf_slide_mu0.5": 41.12,
+   "worst_wrench": {
+    "F": [
+     -20.0,
+     -0.3,
+     -76.6
+    ],
+    "M": [
+     -0.6,
+     12.7,
+     -0.2
+    ]
+   }
+  },
+  {
+   "case": "POWER-OFF fall from rest pose, joint friction 0.0 N.m (until a link reaches the table at t = 0.38 s; the impact itself is not modelled)",
+   "n": 188,
+   "target_sf": 1.5,
+   "demand_ear_N": 4.2,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 133.78,
+   "sf_tip_at_86kgf": 143.81,
+   "preload_for_target_kgf": 0.9,
+   "sf_slide_mu0.3": 540.47,
+   "sf_slide_mu0.5": 900.78,
+   "worst_wrench": {
+    "F": [
+     -0.1,
+     0.3,
+     -7.9
+    ],
+    "M": [
+     -0.8,
+     -0.3,
+     0.0
+    ]
+   }
+  },
+  {
+   "case": "POWER-OFF fall from rest pose, joint friction 0.15 N.m (until a link reaches the table at t = 0.53 s; the impact itself is not modelled)",
+   "n": 262,
+   "target_sf": 1.5,
+   "demand_ear_N": 5.1,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 109.67,
+   "sf_tip_at_86kgf": 117.9,
+   "preload_for_target_kgf": 1.1,
+   "sf_slide_mu0.3": 1000.83,
+   "sf_slide_mu0.5": 1668.05,
+   "worst_wrench": {
+    "F": [
+     -0.0,
+     0.1,
+     -7.9
+    ],
+    "M": [
+     -0.9,
+     -0.4,
+     0.0
+    ]
+   }
+  },
+  {
+   "case": "OVERLOAD-PROTECTION SAG from rest pose: joints held at 20 % of stall = 0.59 N.m (until the table at t = 1.50 s; #141)",
+   "n": 750,
+   "target_sf": 1.5,
+   "demand_ear_N": 5.7,
+   "free_tip_samples": 0,
+   "sf_tip_at_80kgf": 98.09,
+   "sf_tip_at_86kgf": 105.45,
+   "preload_for_target_kgf": 1.2,
+   "sf_slide_mu0.3": 1064.37,
+   "sf_slide_mu0.5": 1773.95,
+   "worst_wrench": {
+    "F": [
+     0.0,
+     -0.2,
+     -7.9
+    ],
+    "M": [
+     -1.0,
+     -0.4,
+     0.0
+    ]
+   }
+  }
+ ]
+}

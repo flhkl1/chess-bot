@@ -1,8 +1,8 @@
-"""MuJoCo scene: SO-101 + parametrised board, 32 Staunton pieces + 2 spare queens, graveyard trays and a
-chess clock with two spring-loaded buttons. Built with MjSpec from the vendored so101.xml.
+"""MuJoCo scene: SO-101 + parametrised board, 32 Staunton pieces + 2 spare queens, graveyard trays.
+Built with MjSpec from the vendored so101.xml.
 
 Contact tuning for grasping follows Kripner's vla-chess twin (Apache-2.0): elliptic cone, high impratio,
-foam-like jaw friction. Everything else (board, pieces, trays, clock) is ours."""
+foam-like jaw friction. Everything else (board, pieces, trays) is ours."""
 from __future__ import annotations
 
 import os
@@ -22,21 +22,31 @@ JOINT_RANGE = {"shoulder_pan": (-1.91986, 1.91986), "shoulder_lift": (-1.74533, 
                "elbow_flex": (-1.69, 1.69), "wrist_flex": (-1.65806, 1.65806),
                "wrist_roll": (-2.74385, 2.84121)}   # the URDF's limits
 TIMESTEP = 0.002
+# MuJoCo's arena + stack. The automatic size overflowed with 398 contacts at jaw mu 0.15 (mj_stackAlloc, nefc 1878; #432, #369); 512 MiB (was 128 MiB, see below) is far above the largest peak measured with the stiff pads
+# (54 MB arena, 501 contacts, dibs 7976/7978). Memory is only touched when used. Same constant and override as #368.
+# 128 MiB was NOT enough for every state: mj_forward at q = 0 of the two-robot wrist-hardware scene (tests/test_wrist_hw.py::test_camera_pose_matches_lens_face, found on GitHub, re-land tip run 47616074851)
+# has ncon 675 / nefc 4062, and mj_makeAR needs a dense nefc x nefc matrix (4062^2 x 8 B = 132 MB > 128 MiB: 'mj_stackAlloc: out of memory ... requested = 389952, available = 36888'). 512 MiB covers nefc up to ~8000 (3.9x that case).
+ARENA_BYTES = 512 * 2**20
 # Board, border lips and graveyard trays: the contact parameters a piece stands on. MuJoCo's default (solref 0.02 s, solimp 0.9/0.95) is so soft that the jaws' squeeze pressed a polyhaven pawn up to 3.9 mm into a FLAT board (#239).
 # solref 0.004 is the stiffest a 0.002 s timestep allows (MuJoCo clamps the time constant to 2 x timestep); solimp 0.99 / 0.999 / 0.0005 m keeps the contact near rigid within 0.5 mm of penetration. One constant, so a warped board's
 # surf_* tiles (board-surface) take the same numbers.
 BOARD_CONTACT = dict(solref=[0.004, 1.0], solimp=[0.99, 0.999, 0.0005, 0.5, 2.0])
-# Jaw (pad) contact parameters. DEFAULT = what main has always used (solref 0.01 s, solimp left at MuJoCo's 0.9/0.95/0.001). IK_JAW_SOLREF="a,b" and IK_JAW_SOLIMP="d0,dw,width,mid,pow" are DIAGNOSTIC overrides for
-# the contact-model study (#364); IK_GRIP_FORCERANGE (N.m) overrides the gripper actuator's squeeze ceiling. Unset = no change.
+# Jaw (pad) contact parameters (#364, user decision 2026-12-01: "realistic stiff pads with the rubber-band friction 0.8, keeping today's grip heights").
+# STIFF_PAD_CONTACT (the DEFAULT): the board's solimp on the jaw pads, solref unchanged. The pads are rubber bands on rigid jaws, so a pad cannot compress by more than the band is thick (about 1 mm, size-33 office band, pending the user's caliper);
+# the old soft jaw sank 5-7 mm into a squeezed pawn and kicked it 2-5 mm when the jaws opened. With this contact at pad friction 0.8 the penetration is 0.3-0.4 mm and the kick under 0.45 mm (seed 5; max 0.75 mm over three seeds).
+# It is only valid WITH a pad friction near 0.8: at 0.3 it loses pawns and pivots kings 8-12 deg in the grip (see JAW_MU_DEFAULT).
+STIFF_PAD_CONTACT = dict(solref=[0.01, 1.0], solimp=list(BOARD_CONTACT["solimp"]))
+# SOFT_JAW_CONTACT: the old jaw (solref 0.01 s, solimp left at MuJoCo's 0.9/0.95/0.001), kept for comparisons only: SimWorld(..., jaw_contact=SOFT_JAW_CONTACT). Nothing selects it by default.
+SOFT_JAW_CONTACT = dict(solref=[0.01, 1.0], solimp=None)
+
+
 def _envf(name, n):
     v = os.environ.get(name)
     return None if not v else [float(x) for x in v.split(",")][:n]
 
 
-JAW_CONTACT = dict(solref=_envf("IK_JAW_SOLREF", 2) or [0.01, 1.0], solimp=_envf("IK_JAW_SOLIMP", 5))
-# CANDIDATE (#364, NOT the default; nothing selects it unless a world is built with jaw_contact=STIFF_PAD_CONTACT): the board's solimp on the jaw pads, solref unchanged. At pad friction 0.8 it keeps the pad compression at 0.3-0.4 mm
-# (the soft default sinks 5-7 mm into a pawn) and cut the release kick from 1-5 mm to under 0.45 mm over eight hops; at friction 0.3 it LOSES pawns, so it belongs with a measured pad friction near 0.8 (user decision, JAW_MU).
-STIFF_PAD_CONTACT = dict(solref=[0.01, 1.0], solimp=BOARD_CONTACT["solimp"])
+# IK_JAW_SOLREF="a,b" and IK_JAW_SOLIMP="d0,dw,width,mid,pow" are DIAGNOSTIC overrides of the default (the contact-model study); IK_GRIP_FORCERANGE (N.m) overrides the gripper actuator's squeeze ceiling. Unset = STIFF_PAD_CONTACT.
+JAW_CONTACT = dict(solref=_envf("IK_JAW_SOLREF", 2) or list(STIFF_PAD_CONTACT["solref"]), solimp=_envf("IK_JAW_SOLIMP", 5) or list(STIFF_PAD_CONTACT["solimp"]))
 ARM_RAISE = 0.0055        # default only: the scene uses Layout.arm_raise
 CACHE = Path(tempfile.gettempdir()) / "ik_chess_meshes"
 # spare queens (index 32,33): white, black
@@ -60,20 +70,47 @@ def piece_body_name(color, typ_letter, k):
 ARMS_DIR = Path(__file__).resolve().parents[2] / "src" / "robot" / "arms"
 
 
-ARM_PRESETS = {"short": "stock", "long": "ext:140,150", "long150": "ext:150,150", "long125": "ext:125,125"}    # short = stock SO-101 (the stable default); extended = +50/+50 mm (#31); long / long_fallback30 = +125/+125 / +112.5 mm (arm-57mm, make_arm.py)
+ARM_PRESETS = {"short": "stock", "long": "ext:140,150", "long150": "ext:150,150", "long125": "ext:125,125"}    # short = stock SO-101 (the stable default); long / long_fallback30 = +125/+125 / +112.5 mm (arm-57mm, make_arm.py)
 MAKE_ARM_PRESETS = ("long_fallback30",)
+REMOVED_EXTENDED_MSG = "the 50 mm extended arm was removed on 2026-12-03; use 'long'"
 
 
 def arm_name(arm) -> str:
-    """Canonical arm id: 'stock' | 'extended' | ... | 'ext:dU,dF' (millimetres of upper-arm / forearm extension)."""
+    """Canonical arm id: 'stock' | 'long' | ... | 'ext:dU,dF' (millimetres of upper-arm / forearm extension)."""
     if isinstance(arm, (tuple, list)):
         return f"ext:{float(arm[0]):g},{float(arm[1]):g}"
+    if isinstance(arm, str) and arm.startswith("extended"):
+        raise ValueError(REMOVED_EXTENDED_MSG)
     return ARM_PRESETS.get(arm, arm)
 
 
 LIFT_PLAN_UPPER_LONG = 1.3090   # rad (+75 deg, #300): the folded corner of the long arm (gripper vs the shoulder bracket's spring-pin hardware) first touches at lift 90 / elbow +95 (head washer), 27 mm clear at lift 75; normal use stays under 60. A SOFT limit: it cannot stop a power-off fall
 LIFT_PLAN_LIMIT_LONG = -0.9599   # rad (-55 deg): the POWERED long arm never plans/runs shoulder_lift below this (the steel spring-pin anchor stack touches the upper-arm plates at lift <= -60 deg with the elbow folded; PR #151). The model range stays at the post (-57) so the rest poses exist; it does not apply to the stock arm
 LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring post limits the lift range below this (arm agent, VERIFICATION.md)
+# #454 row 1 (DEC3, the real long arm; USER DECISION 2026-12-04 00:17: "make sure the simulator uses our current spring setup/problem"): the planner's shoulder-lift floor is a property of the SPRING fitted.
+# The DEFAULT is the CURRENT hardware: the 70 mm spring ('spring70') buckles and pops below servo -20 deg, so its operating floor is servo -17 = planner -7 deg (docs/DEC3.md on jack/long-arm-bringup,
+# spring analysis #441). A fixed spring mount ('post') keeps -55 deg (LIFT_PLAN_LIMIT_LONG). Select with IK_SPRING (a key of SPRING_LIFT_FLOOR_DEG) or set the floor directly with IK_LIFT_FLOOR_DEG
+# (degrees, planner frame). Read at call time (apply_joint_limits), never cached. When the structural redesign (cord link, pin 10 mm back, on-centre spring option) exists, its entry becomes the default.
+SPRING_LIFT_FLOOR_DEG = {"post": -55.0, "spring70": -7.0, "none": -50.0}   # none: 2026-12-06 00:30 Andrew REMOVED the spring; the shoulder
+                                                                         # leans back onto the mount at planner -54.45 deg (servo -78.2)
+DEFAULT_SPRING = "spring70"      # the fitted spring (back on since 12-07, #439; USER 2026-12-04 00:17 "make sure the simulator uses our current spring setup"): its tendon is in the model
+DEFAULT_LIFT_FLOOR_DEG = SPRING_LIFT_FLOOR_DEG["none"]   # USER 2026-12-10 (b8 refused: the near rank needs lift -13..-35 deg): "Please remove any hard limits in the code that would have
+                                 # prevented such planning." With IK_SPRING unset the floor is the shoulder mount (-50; mount -54.45), NOT the spring's -7 deg buckling floor; IK_SPRING=spring70
+                                 # applies that floor. IK_SPRING=none also drops the tendon: the twin of the Dec 10 games (the real-arm launchers set it, scripts/long_arm/real_arm_defaults.sh, PR #610)
+
+
+def lift_plan_limit_long():
+    """The long arm's powered shoulder-lift floor (rad, planner frame): IK_LIFT_FLOOR_DEG if set, else the floor of IK_SPRING when it is set ('spring70': -7 deg; 'post' = LIFT_PLAN_LIMIT_LONG, -55 deg;
+    'none': -50 deg), else DEFAULT_LIFT_FLOOR_DEG (no hard floor: the shoulder mount, USER 2026-12-10)."""
+    v = os.environ.get("IK_LIFT_FLOOR_DEG")
+    if v:
+        return float(np.radians(float(v)))
+    name = os.environ.get("IK_SPRING")
+    if not name:
+        return float(np.radians(DEFAULT_LIFT_FLOOR_DEG))
+    if name not in SPRING_LIFT_FLOOR_DEG:
+        raise ValueError(f"IK_SPRING={name!r}: unknown spring, choose one of {sorted(SPRING_LIFT_FLOOR_DEG)} or set IK_LIFT_FLOOR_DEG")
+    return LIFT_PLAN_LIMIT_LONG if name == "post" else float(np.radians(SPRING_LIFT_FLOOR_DEG[name]))
 
 
 def apply_joint_limits(arm):
@@ -89,12 +126,12 @@ def apply_joint_limits(arm):
     JOINT_RANGE["shoulder_lift"] = (lo, 1.74533)
     if not _arm.HOME_FIXED:
         _arm.HOME_Q[:] = _arm.rest_q(lo == LIFT_LIMIT_LONG)          # every arm rests facing forward, folded on its stops (user rule 2026-11-23)
-    _arm.LO[1] = max(lo, LIFT_PLAN_LIMIT_LONG) if lo == LIFT_LIMIT_LONG else lo          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
+    _arm.LO[1] = max(lo, lift_plan_limit_long()) if lo == LIFT_LIMIT_LONG else lo          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
     _arm.HI[1] = min(1.74533, LIFT_PLAN_UPPER_LONG) if lo == LIFT_LIMIT_LONG else 1.74533          # powered motion on a long arm: no higher than +75 deg (#300); the model range keeps the full physical range          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
 
 
 def _slim_tips(xml: Path, out: Path) -> Path:
-    """Slim, tapered fingertips (hardware/so101_extended_print/FINGERTIPS.md section 6): the stock collision pieces within 62 mm of the jaw tip are replaced
+    """Slim, tapered fingertips (hardware/so101_long_print/FINGERTIPS.md section 6): the stock collision pieces within 62 mm of the jaw tip are replaced
     by three convex slabs per jaw (same pads, TCP, holes). Written next to the generated arm; the meshes are copied into <out>_slim/assets."""
     import re
     import shutil
@@ -103,7 +140,7 @@ def _slim_tips(xml: Path, out: Path) -> Path:
     dst = sd / (Path(xml).stem + "_slim.xml")
     if dst.exists():
         return dst
-    tools = Path(__file__).resolve().parents[2] / "hardware" / "so101_extended_print" / "tools"
+    tools = Path(__file__).resolve().parents[2] / "hardware" / "so101_long_print" / "tools"
     sys.path.insert(0, str(tools))
     import patch_sim_gripper as PG
     src = sd / "src"
@@ -120,7 +157,7 @@ def _slim_tips(xml: Path, out: Path) -> Path:
 
 def _pla_masses(xml, out) -> Path:
     """PLA link masses (issue #136): the printed long follower is PLA on the X1C, so the sim's shoulder / upper_arm / lower_arm masses come from the ONE source of truth
-    hardware/so101_extended_print/masses_pla.json (slicer estimates until the printed parts are weighed; `measured_g` entries there win), via src/robot/arms/pla_masses.py.
+    hardware/so101_long_print/masses_pla.json (slicer estimates until the printed parts are weighed; `measured_g` entries there win), via src/robot/arms/pla_masses.py.
     ON by default for the parametric long arms ("ext:dU,dF"); IK_PLA_MASSES=0 restores the generator's masses. IK_SLIM_TIPS=1 also uses the slim jaws' masses (the slim fingertips are UNUSED, #137)."""
     if os.environ.get("IK_PLA_MASSES", "1") == "0":
         return Path(xml)
@@ -137,8 +174,8 @@ def _pla_masses(xml, out) -> Path:
 
 
 def arm_xml(arm) -> Path:
-    """MJCF of the arm: preset "short"/"stock" (vendored), "extended" (+50/+50, src/robot/arms, #31), "long" (+125/+125, make_arm.py), another variant name
-    ("so6dof", "extended6dof"), a path to an .xml, or (dU, dF) / "ext:dU,dF" = a parametric extension generated by
+    """MJCF of the arm: preset "short"/"stock" (vendored), "long" (+140/+150, make_arm.py), another variant name
+    ("so6dof"), a path to an .xml, or (dU, dF) / "ext:dU,dF" = a parametric extension generated by
     src/robot/arms/make_arm.py (--upper-ext dU --fore-ext dF, millimetres) into the mesh cache."""
     a = arm_name(arm)
     if a in MAKE_ARM_PRESETS:
@@ -153,18 +190,34 @@ def arm_xml(arm) -> Path:
     if a.startswith("ext:"):
         dU, dF = (float(x) for x in a[4:].split(","))
         mk = ARMS_DIR / "make_arm.py"
-        out = CACHE / f"arm_ext_{dU:g}_{dF:g}"
+        import hashlib
+        key = hashlib.sha1(b"".join((ARMS_DIR / f).read_bytes() for f in ("make_arm.py", "build_variants.py", "so101_stock.xml", "so101_stock.urdf") if (ARMS_DIR / f).exists())).hexdigest()[:8]
+        out = CACHE / f"arm_ext_{dU:g}_{dF:g}_{key}"          # keyed by the generator's inputs: another checkout or an edited generator never reuses a stale model
         xml = out / "so101_custom.xml"
+        if not xml.exists():                      # the generator's own naming (make_arm.build: so101_u<dU>_f<dF>.xml)
+            cands = sorted(c for c in out.glob("*.xml") if "_pla" not in c.name and "_slim" not in c.name) if out.is_dir() else []
+            if cands:
+                xml = cands[0]
         if not xml.exists():
             if not mk.exists():
                 raise FileNotFoundError(f"{mk} not found: pull main (arm agent's make_arm.py) to use parametric arms")
-            import subprocess, sys
-            subprocess.run([sys.executable, str(mk), "--upper-ext", f"{dU:g}", "--fore-ext", f"{dF:g}", "--out", str(out)], check=True)
-            if not xml.exists():                      # accept the generator's own naming
-                cands = sorted(out.glob("*.xml"))
-                if not cands:
-                    raise FileNotFoundError(f"make_arm.py produced no .xml in {out}")
-                xml = cands[0]
+            import shutil, subprocess, sys
+            # generate into a private directory and publish it with one atomic rename: concurrent processes (parallel render workers, parallel tests)
+            # never read a half-written model; the loser of a race discards its copy
+            tmp = out.with_name(f"{out.name}.tmp{os.getpid()}")
+            shutil.rmtree(tmp, ignore_errors=True)
+            subprocess.run([sys.executable, str(mk), "--upper-ext", f"{dU:g}", "--fore-ext", f"{dF:g}", "--out", str(tmp)], check=True)
+            if not list(tmp.glob("*.xml")):
+                raise FileNotFoundError(f"make_arm.py produced no .xml in {tmp}")
+            try:
+                os.rename(tmp, out)
+            except OSError:                       # `out` exists: another process published first, or a stale directory holds no base model
+                if not [c for c in out.glob("*.xml") if "_pla" not in c.name and "_slim" not in c.name]:
+                    # stale: e.g. a /tmp cleaner removed the base .xml / .urdf and kept the recently read *_pla.xml (2026-12-11, PR #610: every build failed
+                    # with IndexError until /tmp was cleared). Complete it with this build; _pla_masses rewrites the variant, older than the new base model
+                    shutil.copytree(tmp, out, dirs_exist_ok=True)
+                shutil.rmtree(tmp, ignore_errors=True)
+            xml = sorted(c for c in out.glob("*.xml") if "_pla" not in c.name and "_slim" not in c.name)[0]
         if os.environ.get("IK_SLIM_TIPS") == "1":
             xml = _slim_tips(xml, out)
         return _pla_masses(xml, out)
@@ -208,10 +261,11 @@ def grip_n():
 
 
 GRIP_N_DEFAULT = "6.0"        # ASSUMED until scripts/grip_probe.py has measured the sim (then set to the measured, conservative value)
-JAW_MU_DEFAULT = "0.3"        # bare printed pad (FINGERTIPS.md: mu about 0.3, assumed); the user's decision: cautious, realistic (was 2.2)
+JAW_MU_DEFAULT = "0.8"        # the real pads are rubber bands (about 0.8); the user's decision 2026-12-01 (#364), paired with STIFF_PAD_CONTACT. Was 0.3 (bare printed pad, FINGERTIPS.md, assumed), and 2.2 before that.
+#                               Do not set 0.3 with the stiff pads: they lose pawns and pivot kings 8-12 deg in the grip (the old soft jaw held pawns at 0.3 only by sinking 4 mm per side around them).
 
 
-SPRING_K, SPRING_L0 = 302.0, 0.070        # N/m (0.302 N/mm), hook-to-hook free length (arm agent, README 'Shoulder spring')
+# The spring's rate, initial tension and pull-start length are the user's MEASURED values (spring_law.py, spring_measured.json, 2026-12-02)
 SPRING_BEHIND, SPRING_ABOVE, SPRING_B, SPRING_C = 0.110, 0.040, 0.058, 0.025
 
 
@@ -233,23 +287,17 @@ def _add_spring(spec):
     ua = next(b for b in spec.bodies if b.name == "upper_arm")
     sh.add_site(name="spring_base", pos=list(loc("shoulder", Aw)), size=[0.003, 0, 0], group=3)
     ua.add_site(name="spring_arm", pos=list(loc("upper_arm", Bw)), size=[0.003, 0, 0], group=3)
-    t = spec.add_tendon()
-    t.name = "shoulder_spring"
-    t.stiffness = [SPRING_K, 0.0, 0.0]
-    t.springlength = [0.0, SPRING_L0]
-    t.width = 0.002
-    t.wrap_site("spring_base")
-    t.wrap_site("spring_arm")
-    from . import springviz            # rendering only: hide MuJoCo's tendon tube (a floating arc when slack), add the print kit's post and ear
-    t.group = springviz.HIDE_GROUP
+    from . import spring_law, springviz   # springviz: rendering only, hides MuJoCo's tendon tube (a floating arc when slack), adds the print kit's post and ear
+    for t in spring_law.add_tendons(spec):       # 3 tendons: the rate + the initial-tension step (see spring_law)
+        t.group = springviz.HIDE_GROUP
     springviz.add_print_features(spec, m, d)
 
 
 def _tweak_arm(child, arm="short", mu=None, layout=None, jaw_contact=None):
     spec = child
     a_ = arm_name(arm)
-    if a_.startswith("ext:") and sum(float(x) for x in a_[4:].split(",")) >= 250:
-        _add_spring(spec)
+    if a_.startswith("ext:") and sum(float(x) for x in a_[4:].split(",")) >= 250 and os.environ.get("IK_SPRING", DEFAULT_SPRING) != "none":
+        _add_spring(spec)        # the spring tendon only while one is fitted (IK_SPRING != none)
     for body in ("moving_jaw_so101_v1", "gripper"):
         b = next(bb for bb in spec.bodies if bb.name == body)
         for gm in b.geoms:
@@ -262,6 +310,15 @@ def _tweak_arm(child, arm="short", mu=None, layout=None, jaw_contact=None):
                 if jc["solimp"] is not None:
                     gm.solimp = jc["solimp"]
     next(a for a in spec.actuators if a.name == "gripper").forcerange = [-float(os.environ.get("IK_GRIP_FORCERANGE", "1.0")), float(os.environ.get("IK_GRIP_FORCERANGE", "1.0"))]
+    js = float(getattr(layout, "jaw_shift", 0.0) or 0.0)
+    if js:          # the jaws and the TCP up the gripper axis (local +z; the approach is -z) by Layout.jaw_shift, before the wrist camera's solids are added
+        g_ = next(b for b in spec.bodies if b.name == "gripper")
+        for gm in g_.geoms:
+            gm.pos = [float(gm.pos[0]), float(gm.pos[1]), float(gm.pos[2]) + js]
+        for st in g_.sites:
+            st.pos = [float(st.pos[0]), float(st.pos[1]), float(st.pos[2]) + js]
+        mjb = next(b for b in spec.bodies if b.name == "moving_jaw_so101_v1")
+        mjb.pos = [float(mjb.pos[0]), float(mjb.pos[1]), float(mjb.pos[2]) + js]
     for name in ARM_JOINTS:
         j = next(j for j in spec.joints if j.name == name)
         lo, hi = JOINT_RANGE[name]
@@ -280,8 +337,8 @@ def _tweak_arm(child, arm="short", mu=None, layout=None, jaw_contact=None):
         wristcam.wrist_hw.add(spec)
     grip = next(b for b in spec.bodies if b.name == "gripper")
     wc = grip.add_camera(name="wrist")
-    wc.pos = list(wristcam.W.mount_pose(wristcam.mount())[:3, 3])
-    Rm = wristcam.W.mount_pose(wristcam.mount())[:3, :3] * np.array([1, -1, -1])
+    wc.pos = list(wristcam.mount_pose()[:3, 3])
+    Rm = wristcam.mount_pose()[:3, :3] * np.array([1, -1, -1])
     qq = np.zeros(4)
     mujoco.mju_mat2Quat(qq, Rm.flatten())
     wc.quat = list(qq)
@@ -289,13 +346,26 @@ def _tweak_arm(child, arm="short", mu=None, layout=None, jaw_contact=None):
     # solids that stick out of the gripper (the real wrist camera's housing and bracket), names r<k>_wristmount_<i>: no
     # contacts in the twin's PHYSICS (the box pushed the queen held in the jaws out of place, so every queen move failed
     # verify_target) and no mass; motion.Clearance checks them like gripper geoms (pieces, board, the arm itself)
-    for i, g in enumerate(getattr(layout, "wrist_geoms", ()) or ()):
-        kw = dict(name=f"wristmount_{i}", contype=0, conaffinity=0, density=0, rgba=[0.95, 0.95, 0.92, 1], group=1)
+    official = wristcam.wrist_hw.enabled()       # IK_WRIST_HW=1 swaps Jack's housing for the official hex-nut mount (comparison runs): never both
+    for i, g in enumerate(() if official else (getattr(layout, "wrist_geoms", ()) or ())):
+        _ph = int(os.environ.get("IK_HOUSING_PHYSICS") == "1")      # demo/diagnosis only: the camera box takes part in contacts (it pushes pieces); default 0 = planner-checked solid with no contacts
+        kw = dict(name=f"wristmount_{i}", contype=_ph, conaffinity=_ph, density=0, rgba=[0.95, 0.95, 0.92, 1], group=1)
         if g[0] == "box":
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
         elif g[0] == "capsule":
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=list(g[1]), size=[g[2], 0, 0], **kw)
-    wm = getattr(layout, "wrist_mass", ()) or ()
+    # the REAL camera as physics solids (thin plate + lens barrel, inside the envelope above): they take part in contacts, so a camera hit is visible in the truth world even when the planner's belief
+    # was wrong. Added to the gripper body, so MuJoCo's parent/child filter skips the wrist and the moving jaw; names r<k>_wristcam_<i>.
+    # IK_WRIST_CONTACTS=0 leaves them out: the twin of the Dec 10 games (PR #610), which had no camera solids. The real-arm launchers set it (scripts/long_arm/real_arm_defaults.sh): with a
+    # rig's own housing pose the solids stick out of the envelope (lens 7.3 mm, plate 5.5 mm on the 42 mm rig), and the planner's clearance model sees them (motion.Clearance: every gripper
+    # geom with contacts), so the rig's grasp choices changed
+    for i, g in enumerate(() if official or os.environ.get("IK_WRIST_CONTACTS") == "0" else (getattr(layout, "wrist_contacts", ()) or ())):
+        kw = dict(name=f"wristcam_{i}", contype=1, conaffinity=1, density=0, rgba=[0.12, 0.12, 0.12, 1] if g[0] == "cylinder" else [0.97, 0.97, 0.95, 1], group=1)
+        if g[0] == "box":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
+        elif g[0] == "cylinder":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CYLINDER, pos=list(g[1]), quat=list(g[2]), size=[g[3][0], g[3][1], 0], **kw)
+    wm = () if official else (getattr(layout, "wrist_mass", ()) or ())
     if wm:           # the housing solids above carry no mass and the gripper has an explicit <inertial>: the camera + bracket + housing is a geom-less child body (as wrist_hw does for the official mount)
         c = grip.add_body(name="wristmount_mass", pos=[float(v) for v in wm[1]])
         c.mass, c.inertia = float(wm[0]), [1e-5, 1e-5, 1e-5]
@@ -309,8 +379,8 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     apply_joint_limits(arm)
     spec = mujoco.MjSpec()
     spec.option.timestep = TIMESTEP
-    if os.environ.get("IK_MJ_MEMORY"):
-        spec.memory = int(float(os.environ["IK_MJ_MEMORY"]))      # DIAGNOSTIC (#364): MuJoCo arena/stack bytes; unset = the model default
+    _mem = os.environ.get("IK_MJ_MEMORY", "")
+    spec.memory = (-1 if _mem == "auto" else int(float(_mem))) if _mem else ARENA_BYTES      # MuJoCo arena + stack; IK_MJ_MEMORY overrides ("auto" = MuJoCo's own estimate; diagnostic). Does not change the physics (test_world_arena)
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     spec.option.impratio = float(os.environ.get("IK_IMPRATIO", "10.0"))       # contact-model knobs for the creep study (#111): defaults unchanged
     spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "5"))      # DEFAULT 5 (was 0): with 0 a held piece creeps 0.8-2.9 mm in 7 s (a solver artifact); with 5 it moves < 0.01 mm. IK_NOSLIP=0 opts out (cb-soue)
@@ -345,7 +415,12 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
         fr.attach_body(cb, f"r{k}_", "")
     spec.add_material(name="m_floor", rgba=[0.55, 0.52, 0.47, 1])
-    W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor")
+    fn = L.table_normal() if L.table_top is not None else np.array([0.0, 0.0, 1.0])
+    ax = np.cross([0.0, 0.0, 1.0], fn)
+    ang = float(np.arctan2(np.linalg.norm(ax), fn[2]))
+    fq = [1.0, 0.0, 0.0, 0.0] if ang < 1e-9 else [float(np.cos(ang / 2)), *[float(v) for v in ax / np.linalg.norm(ax) * np.sin(ang / 2)]]
+    W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor", quat=fq,
+               pos=[0, 0, float(L.table_z_at((0.0, 0.0)) if L.table_top is not None else 0.0)])   # the table the off-board pieces stand on (Layout.table_top, level in the real frame with table_level; 0 = the sim's floor)
     # ---- board -----------------------------------------------------------------------------
     st = STYLES[style]
     half = 4 * L.square + L.border
@@ -416,43 +491,19 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     # ---- graveyard trays -----------------------------------------------------------------------
     spec.add_material(name="m_tray", rgba=[0.25, 0.30, 0.34, 1])
     spec.add_material(name="m_slot", rgba=[0.33, 0.39, 0.43, 1])
-    for i, (cx, cy, hx, hy) in enumerate(L.tray_rects()):
+    for i, (cx, cy, hx, hy) in enumerate(L.tray_rects() if L.table_top is None else ()):      # with a table_top the slots are marks on the table: no platform
         W.add_geom(name=f"tray{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx, hy, L.board_thick / 2],
                    pos=[cx, cy, L.board_thick / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)
     for k in range(len(L.robots)):
         for idx, p in enumerate(L.tray_slots(k)):
             W.add_geom(name=f"slot{k}_{idx}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[0.4 * L.tray_pitch, 0.0003, 0],
-                       pos=[p[0], p[1], L.board_thick + 0.0003], material="m_slot", contype=0, conaffinity=0)
+                       pos=[p[0], p[1], p[2] + 0.0003], material="m_slot", contype=0, conaffinity=0)
     # ---- extra fixed obstacles (Layout.extra_statics) ------------------------------------------
     for i, (shape, cx_, cy_, z0_, hx_, hy_, hz_) in enumerate(L.extra_statics):
         if shape == "cyl":
             W.add_geom(name=f"xs{i}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[hx_, hz_ / 2, 0], pos=[cx_, cy_, z0_ + hz_ / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
         else:
             W.add_geom(name=f"xs{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx_, hy_, hz_ / 2], pos=[cx_, cy_, z0_ + hz_ / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
-    # ---- clock ---------------------------------------------------------------------------------
-    cx, cy = L.clock_center
-    sx, sy, sz = L.clock_size
-    cq = _quat_z(np.deg2rad(L.clock_yaw_deg))
-    spec.add_material(name="m_clock", rgba=[0.08, 0.08, 0.09, 1])
-    spec.add_material(name="m_btn_w", rgba=[0.92, 0.92, 0.9, 1])
-    spec.add_material(name="m_btn_b", rgba=[0.15, 0.15, 0.15, 1])
-    ry = np.deg2rad(L.clock_yaw_deg)
-    Rc = np.array([[np.cos(ry), -np.sin(ry)], [np.sin(ry), np.cos(ry)]])
-    ckb = W.add_body(name="clock", pos=[0, 0, 0])
-    ckb.add_geom(name="clock_body", type=mujoco.mjtGeom.mjGEOM_BOX, size=[sx / 2, sy / 2, sz / 2], quat=cq,
-                 pos=[cx, cy, sz / 2], material="m_clock", priority=1)
-    from . import clock as _clock          # slanted display head behind the clock (two seven-segment readouts) + the `clockcam` camera
-    _clock.add_display(spec, L)
-    bh = L.button_half
-    for who, mat in (("w", "m_btn_w"), ("b", "m_btn_b")):
-        bp = L.button_xy(who == "w") - np.array([cx, cy])
-        body = W.add_body(name=f"btn_{who}", pos=[cx + bp[0], cy + bp[1], sz], quat=cq)
-        body.add_joint(name=f"btn_{who}_j", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1],
-                       range=[-L.button_travel, 0], stiffness=250, damping=3.0, ref=0)
-        body.add_geom(name=f"btn_{who}_g", type=mujoco.mjtGeom.mjGEOM_BOX,
-                      size=[bh, bh, L.button_protrude / 2], pos=[0, 0, L.button_protrude / 2], material=mat, mass=0.01,
-                      priority=1, friction=[1.0, 0.005, 0.0001])
-        spec.add_exclude(name=f"ex_{who}", bodyname1="clock", bodyname2=f"btn_{who}")
     # ---- pieces ---------------------------------------------------------------------------------
     start = {}
     if with_pieces:

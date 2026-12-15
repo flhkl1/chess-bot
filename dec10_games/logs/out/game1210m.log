@@ -1,0 +1,108 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261210_090523
+  grasp heights (mm; source): king 48.0 (team override grasp_h_frac 0.6575 x h, profile band says 55.0), queen 42.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 1.1 s
+live game against Stockfish (Elo 1500), 0 plies; from ply 0: r2qk2r/1p1b1p1p/p2p1ppb/n1p5/2P5/2NP1NP1/PPQ1PPBP/R4RK1 b kq - 5 11
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+MIKE: berkeley-mike events on http://127.0.0.1:8765/events (1 connected after 1.8 s)
+ENGINE: Stockfish 19 at Elo 1500, 1 s a move. The person plays White on the board; the overhead camera reads the moves, nobody types. Stop: touch /home/andrew/Desktop/chess/run_logs/STOP_GAME
+SAY: Back to the game. You are white. My move.
+  MIKE status (thinking): My turn: thinking about my move.
+ENGINE plays Rb8 (a8b8)
+SAY: rook b8
+  MIKE status (decided): I'm playing Rb8: my rook from a8 to b8. My arm is making the move now.
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover a8: OK; 87 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 2.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.53
+  jog: OK; 23 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+loop stopped: pick: no piece seen on the square from the hover; lifting straight up
+7 looks, 5 without a board pose; frames and log in /home/andrew/Desktop/chess/yuan-closed-loop/out/game1210m
+  hop a8 -> b8 (r): STOPPED at pick: pick: no piece seen on the square from the hover in 36.7 s
+PLY 0 Rb8: try 1 stopped (RetryAbort: the loop stopped before the grasp (pick: pick: no piece seen on the square from the hover)); home, then again
+SAY: I stopped. Trying rook b8 again.
+  MIKE status (retry): My arm stopped partway through Rb8; it goes back and tries again.
+  go home: OK; 135 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 4.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.31
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover a8: OK; 85 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 2.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.51
+  jog: OK; 22 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+loop stopped: pick: no piece seen on the square from the hover; lifting straight up
+7 looks, 5 without a board pose; frames and log in /home/andrew/Desktop/chess/yuan-closed-loop/out/game1210m
+  hop a8 -> b8 (r): STOPPED at pick: pick: no piece seen on the square from the hover in 37.2 s
+PLY 0 Rb8: try 2 stopped (RetryAbort: the loop stopped before the grasp (pick: pick: no piece seen on the square from the hover)); home, then again
+SAY: I stopped. Trying rook b8 again.
+  MIKE status (retry): My arm stopped partway through Rb8; it goes back and tries again.
+  go home: OK; 135 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 4.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.31
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover a8: OK; 85 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 2.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.51
+  jog: OK; 26 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+loop stopped: pick: no piece seen on the square from the hover; lifting straight up
+7 looks, 5 without a board pose; frames and log in /home/andrew/Desktop/chess/yuan-closed-loop/out/game1210m
+  hop a8 -> b8 (r): STOPPED at pick: pick: no piece seen on the square from the hover in 36.9 s
+PLY 0 Rb8: try 3 stopped (RetryAbort: the loop stopped before the grasp (pick: pick: no piece seen on the square from the hover)); home, then again
+SAY: I stopped. Trying rook b8 again.
+  MIKE status (retry): My arm stopped partway through Rb8; it goes back and tries again.
+  go home: OK; 135 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 4.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.31
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover a8: OK; 86 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 2.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.55
+  jog: OK; 28 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+loop stopped: pick: no piece seen on the square from the hover; lifting straight up
+7 looks, 5 without a board pose; frames and log in /home/andrew/Desktop/chess/yuan-closed-loop/out/game1210m
+  hop a8 -> b8 (r): STOPPED at pick: pick: no piece seen on the square from the hover in 36.9 s
+PLY 0 Rb8: FAILED: RetryAbort: the loop stopped before the grasp (pick: pick: no piece seen on the square from the hover)
+SAY: Something went wrong. If my gripper holds a piece, please take it out.
+  MIKE status (failed): My arm could not finish Rb8: the player has to make it by hand.
+  go home: OK; 136 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 4.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.31
+PAUSE (--engine, no keyboard): make Rb8 (a8b8) by hand
+  MIKE status (help): I'm stuck: waiting for the player to help at the board.
+SAY: Please make my move for me: rook b8.
+GAME: 0 arm moves in 3.6 min: 0 by the loop, 0 partly, 0 by the runner's open loop, 0 by hand, 0 failed; 0 of 0 hops; 0 moves by the person; final r2qk2r/1p1b1p1p/p2p1ppb/n1p5/2P5/2NP1NP1/PPQ1PPBP/R4RK1 b kq - 5 11

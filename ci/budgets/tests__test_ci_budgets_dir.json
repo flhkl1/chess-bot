@@ -1,0 +1,5 @@
+{
+ "file": "tests/test_ci_budgets_dir.py",
+ "mem": "500M",
+ "est": "2m"
+}

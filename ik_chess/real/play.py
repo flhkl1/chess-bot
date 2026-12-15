@@ -26,6 +26,8 @@ from .session import PlanFailed
 STOCKFISH = ("stockfish", "/usr/games/stockfish", str(Path.home() / "Desktop/chess/chess-bot/third_party/stockfish/usr/games/stockfish"))
 ELO_RANGE = (1320, 3190)          # Stockfish 16's UCI_Elo range
 SURE_MARGIN = 2.0                 # two different legal moves differ on >= 2 squares; a clean read fits one of them exactly
+OFFSET_MIN_MM = 0.5               # an offset below this is within what the overhead fit can tell from noise: leave the piece at the centre
+OFFSET_MAX_FRAC = 0.45            # beyond this fraction of a square the read is not an offset (a hand, a bad fit)
 SURE = 0.15                       # read confidence from which a box counts as a piece (board_reader.WEAK: as "maybe a piece")
 
 
@@ -194,6 +196,29 @@ class Game:
         p = {"r": chess.ROOK, "b": chess.BISHOP, "n": chess.KNIGHT}.get(a[:1], chess.QUEEN)
         return chess.Move(mv.from_square, mv.to_square, promotion=p)
 
+    # -- where every piece really stands (cb-rix3) --
+    def piece_offsets(self, seen):
+        """{square: (x, y) m}: the cameras' measured position of every piece of the CURRENT position that stands more than OFFSET_MIN_MM off its square centre, for the twin to plan with.
+        The planner then grasps at the measured centre and checks the neighbours against where they really are (Twin._begin puts every piece at its offset), and still places on the exact
+        target square centre. Skipped: weak boxes, knights (an overhead-only fit of their asymmetric head is unreliable: g1 read 9-14 mm off when it was 3), and reads further than
+        OFFSET_MAX_FRAC of a square from the centre (a bad fit or a hand, never an offset the robot should plan around)."""
+        L = self.s.twin.L
+        out, why = {}, {}
+        for sq, o in seen.items():
+            p = self.board.piece_at(chess.parse_square(sq))
+            if p is None or p.piece_type == chess.KNIGHT or o.get("conf", 1.0) < SURE or "xy_mm" not in o:
+                continue
+            c = L.square_xy(sq) * 1000.0
+            d = float(((o["xy_mm"][0] - c[0]) ** 2 + (o["xy_mm"][1] - c[1]) ** 2) ** 0.5)
+            if d < OFFSET_MIN_MM:
+                continue
+            if d > OFFSET_MAX_FRAC * L.square * 1000.0:
+                why[sq] = round(d, 1)
+                continue
+            out[sq] = (o["xy_mm"][0] / 1000.0, o["xy_mm"][1] / 1000.0)
+        self.event("piece_offsets", n=len(out), squares={sq: round(float(((x * 1000 - L.square_xy(sq)[0] * 1000) ** 2 + (y * 1000 - L.square_xy(sq)[1] * 1000) ** 2) ** 0.5), 1) for sq, (x, y) in out.items()}, ignored_far=why)
+        return out
+
     # -- the robot --
     def captured_by_robot(self):
         mine = not self.robot
@@ -210,9 +235,15 @@ class Game:
         if board.is_capture(mv) and self.captured_by_robot() >= self.tray_cap:
             by_hand = "my graveyard is full"
         plan_mv = chess.Move(mv.from_square, mv.to_square) if mv.promotion else mv     # the pawn moves; you swap it
+        offsets = None
+        if by_hand is None and self.reader is not None:
+            try:                                 # the start of the robot's own turn: a fresh look at every piece (the opponent's hand and move invalidate any earlier scan)
+                offsets = self.piece_offsets(self.reader.read()) or None
+            except Exception as e:               # a perception hiccup must never stop the move: plan from the square centres, say so
+                self.out(f"  (could not measure the pieces' positions: {type(e).__name__}: {e}; planning from the square centres)")
         if by_hand is None:
             try:
-                rep = self.s.robot_move(board, plan_mv, verify=False)
+                rep = self.s.robot_move(board, plan_mv, verify=False, scan_offsets=offsets)
                 if not rep.executed:
                     by_hand = "this is a dry run: the arm did not move"
             except PlanFailed as e:

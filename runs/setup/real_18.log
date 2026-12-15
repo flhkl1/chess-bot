@@ -1,0 +1,62 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261203_230847
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+  opening the jaw in place (-5.7 -> 12 deg) before moving on
+=== setup: L1 (K) from the table (-218, 509) mm -> e1  [1 of 32 placed]
+  the arm is 126 deg from its rest (an earlier run stopped there): going home first
+  no direct path home from here: lifting 50 mm straight up first
+  jog: OK; 165 ticks = 3.3 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 7.27 mm in the move (per kind: move 7.3; target 5 mm)
+  the arm is 152 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 157 ticks = 3.1 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 7.27 mm in the move (per kind: move 7.3; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -1.5062338934573576,
+                      'safe goal_pos': -1.4285714285714288}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -2.167911909643118,
+                      'safe goal_pos': -2.043956043956044}}
+table -> board: K at (-218, 509) mm -> e1 mode=full speed x1
+  leave home: OK; 100 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.2 s
+  clearance: closest approach to a neighbour 7.27 mm in the move (per kind: move 7.3; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  hover table: OK; 93 ticks = 1.9 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 7.27 mm in the move (per kind: move 7.3; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.24
+  hover table: OK; 51 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 7.27 mm in the move (per kind: move 7.3; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.31
+  hover table: OK; 51 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 7.27 mm in the move (per kind: move 7.3; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.27
+  hover table: OK; 62 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 7.27 mm in the move (per kind: move 7.3; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.29
+  wrist look: moved 19.8 mm
+  wrist look: moved 9.3 mm
+  wrist look: moved 5.3 mm
+  wrist camera puts the king 31.6 mm from the fixed cameras' estimate
+  table K -> e1: OK; 276 ticks = 5.5 s planned, 1 grasp checkpoint(s), planned in 2.0 s
+  clearance: closest approach to a neighbour 7.27 mm in the move (per kind: move 7.3, approach 46.0, carry 31.2, retreat 46.7; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+  pre-close look: the piece is 3.0 mm off the plan (-3.0, -0.6): moving the jaws onto it (joints [-0.32, 0.21, -0.38, 0.16, -0.32] deg)
+  jaw stalled on the piece at 16.4 deg: holding it at 14.4 deg (plan: 14.7 and closing; twin hold -3.1)
+  grasp: jaw 14.7 deg, planned squeeze -3.1 deg -> holding a piece
+  go home: OK; 142 ticks = 2.8 s planned, 0 grasp checkpoint(s), planned in 2.6 s
+  clearance: closest approach to a neighbour 7.27 mm in the move (per kind: move 7.3, approach 46.0, carry 31.2, retreat 46.7; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.20
+  L1 on e1 (80 s); camera change at the square {'overhead': {'square': 1.8450244665145874, 'table': 1.324633002281189}, 'diagonal': {'square': 1.9119086265563965, 'table': 0.8289473652839661}}
+  WARNING: neither camera saw a change on e1: the piece may not be there. Stopping for a look.
+setup: 1 of 32 pieces placed; board 8/8/8/8/8/8/8/5B2
+inventory: runs/setup/inventory.json | placed: 1 of 32
+done; torque stays ON (the arm holds its rest pose)
+exit 0

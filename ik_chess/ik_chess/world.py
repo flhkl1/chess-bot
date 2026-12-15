@@ -2,12 +2,14 @@
 clearly-flagged oracle perception mode; the planner reads piece positions through `perception`)."""
 from __future__ import annotations
 
+import os
+
 import chess
 import mujoco
 import numpy as np
 
 from . import scene
-from .arm import HOME_Q, Clock, Kin, Servo
+from .arm import HOME_Q, Clock, Kin, Servo, checked_step
 from .geometry import DEFAULT, Layout, PIECE_NAMES
 from .pieces import radius_at
 
@@ -20,6 +22,19 @@ def quat_to_mat(q):
     return m.reshape(3, 3)
 
 
+def start_jitter(q, k=0):
+    """#556: the sim's START pose with an optional tiny perturbation, for the nightly jitter check (ci/jitter report): a test whose outcome flips under 1e-9 rad has zero margin.
+    IK_JITTER=<seed>[:<amplitude rad>] (default amplitude 1e-9) adds amplitude x N(0,1) to the five arm joints of robot k (never the gripper), from default_rng((seed, k)).
+    Unset or empty: returns `q` itself, so the default path is byte-for-byte what it always was. Only this start pose reads the variable (nothing under ik_chess/real does)."""
+    v = os.environ.get("IK_JITTER", "")
+    if not v:
+        return q
+    seed, _, amp = v.partition(":")
+    out = np.array(q, float)
+    out[:5] += float(amp or 1e-9) * np.random.default_rng((int(seed), int(k))).standard_normal(5)
+    return out
+
+
 class SimWorld:
     def __init__(self, layout: Layout = DEFAULT, seed: int = 0, offset_frac: float = 0.25, cam_w=640, cam_h=360, arm="short",
                  style="walnut", knight_tidy=False, jaw_mu=None, jaw_contact=None):
@@ -28,6 +43,9 @@ class SimWorld:
         self.offset_frac = offset_frac
         self.knight_tidy = knight_tidy            # knights face the opponent (+-15 deg) instead of a random yaw (the other pieces are lathes)
         self.arm = arm
+        self.offset_samples_mm = None             # cb-rix3: set before setup()/scatter() to draw start offsets from measured data instead of the uniform +-frac
+        self.perceived = None                     # cb-rix3: {piece: (x, y, sigma_m)} the PLANNER's view of where pieces stand (None = the planner reads the physics' true poses, as before)
+        self.perceived_k = 2.0                    # clearance margin = perceived_k x sigma on every perceived piece
         self.m, self.meta = scene.build(layout, cam_w, cam_h, arm=arm, style=style, jaw_mu_=jaw_mu, jaw_contact_=jaw_contact)
         self.jaw_contact = self.meta["jaw_contact"]       # this world's pad contact parameters (same rule as jaw_mu)
         self.jaw_mu = self.meta["jaw_mu"]                 # this world's pad friction (never re-read from the environment)
@@ -42,12 +60,10 @@ class SimWorld:
         self.qadr = {n: self.m.joint(self.m.body(n).jntadr[0]).qposadr[0] for n in self.names}
         self.typ = {n: n.split("_")[1] for n in self.names}          # letter K Q R B N P
         self.white = {n: n[0] == "w" for n in self.names}
-        self.btn_q = {w: self.m.joint(f"btn_{w}_j").qposadr[0] for w in "wb"}
         self.where = {}      # name -> ("sq", "e4") | ("tray", side, idx) | ("hand",)
         self.tray_next = [self.L.first_free_slot] * self.nrob
         self.scatter(offset_frac)
         self._ready_q = None
-        self.pressed = {"w": 0, "b": 0}
 
     @property
     def park_q(self):
@@ -108,7 +124,7 @@ class SimWorld:
 
     def reset_arms(self):
         for k, s in enumerate(self.servos):
-            s.set_pose(self.home_q[k])
+            s.set_pose(start_jitter(self.home_q[k], k))
 
     # ---- placement with random offsets ---------------------------------------------------------
     def start_yaw(self, name):
@@ -125,6 +141,16 @@ class SimWorld:
         v = self.m.joint(self.m.body(name).jntadr[0]).dofadr[0]
         self.d.qvel[v:v + 6] = 0
         mujoco.mj_kinematics(self.m, self.d)          # pos() reads the DERIVED xpos: without this it reported the OLD position until the next forward/step, and every plan aimed at it missed (#192)
+
+    def _draw_offset(self, frac):
+        """One piece's start offset from its square centre (m, board frame). Default: uniform +-frac x square per axis. With `offset_samples_mm` (cb-rix3: the EMPIRICAL Nov 21 offsets, Nx2 mm) a
+        bootstrap draw with a uniformly random direction (the offset's size is the measured one; which way it points relative to the board's axes is arbitrary)."""
+        smp = getattr(self, "offset_samples_mm", None)
+        if smp is None:
+            return self.rng.uniform(-1, 1, 2) * frac * self.L.square
+        v = np.asarray(smp, float)[self.rng.integers(len(smp))] * 1e-3
+        a = self.rng.uniform(0, 2 * np.pi)
+        return np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]) @ v
 
     def scatter(self, frac):
         """(Re)place the start position: every piece at its square, offset uniformly within +-frac*square on each
@@ -144,7 +170,7 @@ class SimWorld:
                 R = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
                 xy = None
                 for _ in range(200):          # rejection-sample: bases may not overlap (>= 2 mm gap)
-                    off = self.rng.uniform(-1, 1, 2) * frac * self.L.square
+                    off = self._draw_offset(frac)
                     cand = c + R @ off
                     rad = radius_at(PIECE_NAMES[n.split("_")[1]], 0.002, self.L.piece_scale, self.L.piece_set)
                     if all(np.linalg.norm(cand - q) >= rad + r2 + 0.002 for q, r2 in placed):
@@ -157,7 +183,7 @@ class SimWorld:
                 self.where[n] = ("sq", sq)
         mujoco.mj_forward(self.m, self.d)
         for _ in range(250):
-            mujoco.mj_step(self.m, self.d)
+            checked_step(self.m, self.d)
 
     # ---- truth ---------------------------------------------------------------------------------
     def pos(self, n):
@@ -236,10 +262,6 @@ class SimWorld:
                 bad.append(n)
         return bad
 
-    # ---- clock ---------------------------------------------------------------------------------
-    def button_depth(self, who):
-        return -float(self.d.qpos[self.btn_q[who]])
-
     # ---- helpers -------------------------------------------------------------------------------
     def piece_for_square(self, sq):
         return self.truth_squares().get(sq)
@@ -285,7 +307,7 @@ def _setup(self, board: "chess.Board", frac=None):
         rad = radius_at(PIECE_NAMES[self.typ[n]], 0.002, self.L.piece_scale, self.L.piece_set)
         xy = c
         for _ in range(200):
-            cand = c + R @ (self.rng.uniform(-1, 1, 2) * frac * self.L.square)
+            cand = c + R @ self._draw_offset(frac)
             if all(np.linalg.norm(cand - q) >= rad + r2 + 0.002 for q, r2 in placed):
                 xy = cand
                 break
@@ -299,13 +321,29 @@ def _setup(self, board: "chess.Board", frac=None):
     # fill the tray of the robot that captured them (the opponent of their colour)
     rest = [n for n in self.names if n not in used]
     rest.sort(key=lambda n: (self.typ[n] != "Q" or not n.endswith("_1"), n))
+    # capture_order (set by the caller): [(white, 'P'|'N'|...)] the pieces the robot put in its tray, in the order it put them there (2026-12-04,
+    # replaying a game on the real board: the robot takes every capture, so the tray holds both colours, slot by slot in game order; sorted by
+    # name, the twin had a pawn where a queen stood). Absent bodies not in it are off the table.
+    order = getattr(self, "capture_order", None)
+    ranked = None
+    if order is not None:
+        spares = [n for n in rest if self.typ[n] == "Q" and n.endswith("_1")]
+        pool = [n for n in rest if n not in spares]
+        ranked = []
+        for white, typ in order:
+            n_ = next((x for x in pool if x not in ranked and self.white[x] == white and self.typ[x] == typ), None)
+            if n_ is not None:
+                ranked.append(n_)
+        rest = spares + ranked + [n for n in pool if n not in ranked]
     for n in rest:
         if self.typ[n] == "Q" and n.endswith("_1"):
             rk, idx = self.L.spare_slot(self.white[n])
         else:
             rk = self.L.robot_of_color(not self.white[n])
             idx = self.tray_next[rk]
-            if self.L.human_keeps_captures and self.white[n] in self.L.robot_white:
+            if ranked is not None and n not in ranked:
+                idx = 10 ** 6                               # never captured by the robot (a promoted pawn): not in the tray
+            elif ranked is None and self.L.human_keeps_captures and self.white[n] in self.L.robot_white:
                 idx = 10 ** 6                               # the person took it off the board: not in the robot's tray
             elif idx < len(self.L.tray_slots(rk)) - 2:        # keep 2 free slots for the move about to be played
                 self.tray_next[rk] += 1
@@ -320,7 +358,7 @@ def _setup(self, board: "chess.Board", frac=None):
             self.where[n] = ("off", rk, idx)
     mujoco.mj_forward(self.m, self.d)
     for _ in range(300):
-        mujoco.mj_step(self.m, self.d)
+        checked_step(self.m, self.d)
     return sq2name
 
 
