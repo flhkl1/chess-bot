@@ -28,7 +28,7 @@ ax.plot([-135, -70], [62, 62], color="r", lw=0.8, ls=":")
 ax.text(0, -70, "stringer blocks (2x4 on edge) under the tubes", fontsize=10, ha="center", va="center", bbox=dict(fc="white", ec="none", pad=1), zorder=8)
 ax.text(0, 84, "NO arm base here: in rev 5 the trucks are outside the base footprint (sheet C)", fontsize=10, ha="center", va="center", color=(0.3, 0.3, 0.4))
 ax.text(0, 52.8, "plank", fontsize=10, ha="center", va="center", zorder=9, bbox=dict(fc=(1, 1, 1, 0.7), ec="none", pad=0.5))
-ax.text(0, -118, "SECTION 1 across the table at a truck (x = -72.2 or 236.0, looking along +x). Millimetres. Right rail = guide (round hole), left = support (bolt slot +-1 mm, rev 5f).", fontsize=11, ha="center", va="center")
+ax.text(0, -118, "SECTION 1 across the table at a truck (x = -72.2 or 236.0, looking along +x). Millimeters. Right rail = guide (round hole), left = support (bolt slot +-1 mm, rev 5f).", fontsize=11, ha="center", va="center")
 def numr(n, x, y):
     ax.text(x, y, str(n), fontsize=12, fontweight="bold", ha="center", va="center", color="white", bbox=dict(boxstyle="circle", fc=(0.1, 0.1, 0.5), ec="none"), zorder=20)
 numr(1, 41, 30); numr(2, 41, 8); numr(3, 41 + 23, 15); numr(4, 0, 30); numr(5, -75+8, 52.8) ; numr(7, -41, -30)
@@ -60,7 +60,7 @@ key = fig.add_axes([0.66, 0.06, 0.33, 0.88]); key.axis("off")
 lines = ["1  EMT tube 3/4 in, OD 23.4, axis 30 above the table (D rev 2)",
  "2  saddle: 13 wide web, printed, screwed to the top through the OSB into a stringer block; the tube is bonded to it (D)",
  "3  truck body: 6 skate bearings (608) around the tube, rows 36 mm apart (D, OP)",
- "4  belt on the centre line y = 0, z 35.0 (rev 5f: pulley hub 5.2, idler spacer 3.2, one number); truck inner faces are 7 mm from it",
+ "4  belt on the center line y = 0, z 35.0 (rev 5f: pulley hub 5.2, idler spacer 3.2, one number); truck inner faces are 7 mm from it",
  "5  plank: 23/32 in plywood 18.3 thick; underside 2 mm over the tube top; tower slots 38 wide (both rails, rev 5f), 66 long",
  "7  stringer block: a 2x4 on edge under each tube line (S7 7.1); the trucks stand 2 mm above the OSB",
  "",

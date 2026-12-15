@@ -17,14 +17,14 @@ SISTER = 21.0                         # sister board across the rail joint (10-1
 SEAM = 12.0                           # OSB end strips 12 in; seams at 12 and 108 in
 LEG, BRACE, KERF = 29.5, 15.0, 0.125
 Z_RAIL_TOP = 29.5; Z_RAIL_BOT = Z_RAIL_TOP - H
-# ------------------------------------------------------------------ joists (centres)
+# ------------------------------------------------------------------ joists (centers)
 SEAMS = [SEAM, TOP_IN - SEAM]
 JOISTS_IN = [SEAMS[0] + 16*k for k in range(7)]                      # 12, 28, ..., 108 (the 7 interior joists; pitch 16 in)
 assert abs(JOISTS_IN[-1] - SEAMS[1]) < 1e-9
-END_J = [T/2, TOP_IN - T/2]                                        # end joists, centres
+END_J = [T/2, TOP_IN - T/2]                                        # end joists, centers
 ALL_J = sorted(END_J + JOISTS_IN)
 JOINT = RAIL_BOARD                                                 # rail A's butt joint at 92-1/4 from its factory end; rail B is turned end for end, so its joint is at 120 - 92-1/4 = 27-3/4
-JOINT_J = 92.25; JOINT_B = TOP_IN - RAIL_BOARD                     # the joists at 92 and 28 are moved 1/4 in to centre on the two joints (staggered splices)
+JOINT_J = 92.25; JOINT_B = TOP_IN - RAIL_BOARD                     # the joists at 92 and 28 are moved 1/4 in to center on the two joints (staggered splices)
 J_MOVED = {92.0: JOINT_J, 28.0: JOINT_B}
 JC = [J_MOVED.get(c, c) for c in ALL_J]
 def faces(c): return (c - T/2, c + T/2)
@@ -86,9 +86,9 @@ def nails():
     n["OSB field nails on the 5 interior joists, 12 in o.c. (4 each)"] = 5*4
     return n
 # ------------------------------------------------------------------ knee brace clearance in the x-z plane against a rail's inner face
-def brace_fit(side="left", margin=0.5, min_area=6.0):  # both ends: the neighbouring joists are at 27-3/4 and 92-1/4 (moved), bays 10-3/4 in
-    """Corner leg against the seam joist. The along brace lies FLAT ON THE RAIL'S INNER FACE, beside the leg, its lower corner against the leg's edge. The neighbouring joist's end
-    butts the same face (z 26 to 29.5), so the part of the brace above z = 26 must stop `margin` short of it. side='right' mirrors the leg to the 108 in joist, whose neighbour is the MOVED joist at 92-1/4."""
+def brace_fit(side="left", margin=0.5, min_area=6.0):  # both ends: the neighboring joists are at 27-3/4 and 92-1/4 (moved), bays 10-3/4 in
+    """Corner leg against the seam joist. The along brace lies FLAT ON THE RAIL'S INNER FACE, beside the leg, its lower corner against the leg's edge. The neighboring joist's end
+    butts the same face (z 26 to 29.5), so the part of the brace above z = 26 must stop `margin` short of it. side='right' mirrors the leg to the 108 in joist, whose neighbor is the MOVED joist at 92-1/4."""
     if side == "left":
         leg_edge = faces(JC[1])[1] + H; jx0 = faces(JC[2])[0]; gap = jx0 - leg_edge
     else:
@@ -221,7 +221,7 @@ def yaml_matches(path="docs/simul_table_parts.yaml"):
     return bad
 if __name__ == "__main__":
     print("rail extension", EXT, "in; joint on joist centre", JOINT_J)
-    print("joist centres (in):", JC, "\n (mm):", [round(c*IN, 1) for c in JC])
+    print("joist centers (in):", JC, "\n (mm):", [round(c*IN, 1) for c in JC])
     print("block gaps (in):", block_lengths := [round(b - a, 3) for a, b in BLOCKS])
     ok, rows = check_saddles()
     for r in rows: print(r)

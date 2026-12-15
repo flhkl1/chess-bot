@@ -14,7 +14,7 @@ OV = (TOP_L - FRAME_L) / 2                     # derived: top overhangs the fram
 STUD_T, STUD_H = 1.5 * IN, 3.5 * IN            # a 2x4 on edge: 38.1 x 88.9 mm (nominal, derived)
 SEAM = 12 * IN                                 # S7 7.1: 12 in strips, seams 12 in from each end
 JOIST_C = [OV + 0.75 * IN] + [OV + (10.125 + 16 * k) * IN for k in range(7)] + [TOP_L - OV - 0.75 * IN]
-# S7 7.1: 7 joists at 10-1/8 ... 106-1/8 in from the frame end (16 in pitch) + 2 end joists (centre 3/4 in from the frame end, derived)
+# S7 7.1: 7 joists at 10-1/8 ... 106-1/8 in from the frame end (16 in pitch) + 2 end joists (center 3/4 in from the frame end, derived)
 JOIST_C = sorted(JOIST_C)
 # (now read from the file below) TUBE_Y = 41.0
 BOARD, GAP, NB = 508.0, 130.0, 4                # RS board_centres: 4 x 508 + 3 x 130

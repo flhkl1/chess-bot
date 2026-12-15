@@ -13,7 +13,7 @@ homedepot:
   - {id: H04b, item: "EMT conduit 3/4 in x 10 ft (3rd tube for bench test 5, the user's call)", qty: 1, cut: none, listing: "#203114", purpose: "test tube so a kept tube is not grooved", optional: true}
   - {id: H06, item: "10d vinyl-coated common nails, 1 lb box (CHECK the count on the box)", qty: 6, listing: "#10CTDC1 / 332577", purpose: "328 nails in the frame and top (guide section 2 nail schedule, after audit 1); a 7th box if a box holds under 60"}
   - {id: H07, item: "#8 x 2-1/2 in (63.5 mm) bugle screws, ONE size, 70 or more (one 100 pk or 2 x 50)", qty: 64, listing: "CHECK IN STORE: SKU and price not read", purpose: "32 saddle screws + 8 end-stop + 4 belt-anchor + 20 brace toe screws (audit 1 M2, M3); the 1-1/2 in 50 pk #802682 is REMOVED"}
-  - {id: H08, item: "Titebond Original wood glue, 8 oz", qty: 1, listing: "#5063", purpose: "brace mitre faces (required since audit 1 M3)"}
+  - {id: H08, item: "Titebond Original wood glue, 8 oz", qty: 1, listing: "#5063", purpose: "brace miter faces (required since audit 1 M3)"}
   - {id: H08b, item: "handsaw (borrow from the Berkeley Tool Lending Library or buy)", qty: 1, listing: "CHECK: not priced", purpose: "10 brace mitres at home (the store saw cuts square only)"}
   - {id: H11, item: "Stanley 48 in level (REQUIRED for the flatness check; borrow one and it drops out)", qty: 1, listing: "$14.97 read 12-05, SKU not noted", purpose: "check the two tube lines are flat to 1 mm"}
   - {id: H09, item: "Gorilla 0.85 fl oz epoxy, 5 min", qty: 1, listing: "#42001 / 757442", purpose: "bond each tube to its saddles (after the bench test)"}
