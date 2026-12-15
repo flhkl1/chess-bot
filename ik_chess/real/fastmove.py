@@ -40,7 +40,12 @@ PRE_CONTACT = 0.003      # gripper should close with finesse"); the release star
 HOLD_S = 0.25            # the closed jaw held before the lift (the stall-mode check judges here)
 SQUEEZE = 0.035          # rad: the planned hold, below the twin's pinch
 MIN_CLEAR = 0.001        # m: twin clearance to every piece but the one moved (the slow planner ran at 1 mm)
+FLOOR = 0.0              # m: the planned path's clearance floor to every standing piece (and the carried one) beyond MIN_CLEAR (setup.fast_clearance_floor_mm, 0 = MIN_CLEAR)
+NEAR_ALL = 0.02          # m: nearer than this to anything, every tick is checked
 MIN_CLEAR_BOARD = 0.0002 # m: to the board surface or the floor: no contact
+LIFT_DPS = 0.0           # deg/s: > 0 = also lift the grasped piece straight up the pick column at this speed (setup.fast_lift_dps; 12-08: no help, the arm sticks at the reversal, +2-4 s a move)
+COLUMN_DPS = 0.0         # deg/s: > 0 = stop at the hover and go down the grasp column at this joint speed (#597; setup.fast_column_dps, 0 = off)
+HOVER_HOLD_S = 0.1       # s: the planned hold at the hover before the column (the replayer's hover gate waits there for the measured arm)
 HEADS_DEG = (45, 135, -45, -135, 0, 90, 180, -90)    # jaw headings relative to the board's file axis: diagonals first
 
 
@@ -89,13 +94,17 @@ def set_speeds(cfg):
     """Time every section within the rig's per-joint caps (cfg.joint_speed_dps, the speeds the team measured the joints to follow):
     the replayer's retime() otherwise slows a whole plan to the slowest joint's ratio (2026-12-05: the first tour ran at x0.25)."""
     caps = np.radians(np.asarray(getattr(cfg, "joint_speed_dps", ()) or (), float)) if cfg is not None else np.zeros(0)
+    global COLUMN_DPS, LIFT_DPS, FLOOR
+    FLOOR = float(((getattr(cfg, "setup", None) or {}).get("fast_clearance_floor_mm", 0.0)) if cfg is not None else 0.0) / 1000.0
+    LIFT_DPS = float(((getattr(cfg, "setup", None) or {}).get("fast_lift_dps", 0.0)) if cfg is not None else 0.0)
+    COLUMN_DPS = float(((getattr(cfg, "setup", None) or {}).get("fast_column_dps", 0.0)) if cfg is not None else 0.0)
     VMAX[:] = V_PEAK
     if len(caps) == 5:
         VMAX[:] = np.where(caps > 0, np.minimum(caps * 0.97, V_PEAK), V_PEAK)
     return VMAX.copy()
 
 
-def _section(qs, t_min=0.35, mark=None):
+def _section(qs, t_min=0.35, mark=None, vmax=None):
     """Joint waypoints (k, 5) -> (ticks, 5): a cubic spline through them over the chord-length parameter, timed min-jerk (rest to rest).
     mark: a waypoint index -> also the tick at which the section passes that waypoint."""
     from scipy.interpolate import CubicSpline
@@ -112,7 +121,7 @@ def _section(qs, t_min=0.35, mark=None):
         dq = np.repeat((qs[1] - qs[0])[None], len(dense), 0)
     else:
         dq = sp(dense, 1)
-    T = max(t_min, PEAK_RATIO * float((np.abs(dq) / VMAX).max()))
+    T = max(t_min, PEAK_RATIO * float((np.abs(dq) / (VMAX if vmax is None else vmax)).max()))
     n = max(2, int(np.ceil(T / DT)) + 1)
     s = _profile(n)
     out = sp(s) if sp is not None else qs[0] + s[:, None] * (qs[1] - qs[0])
@@ -482,7 +491,8 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
             if not band.fits(*[q[4] for q in qa + qb + qc]):
                 WHY.append(f"{tag}: roll outside {band}")
                 continue
-            rows_b, kinds_b = _place_rows(qa[-1], qb, qc, g_deep, g_open)
+            n_lift = 1 + max(k for k, p_ in enumerate(b_pts) if np.abs(np.asarray(p_)[:2] - col_s[:2]).max() < 1e-6)
+            rows_b, kinds_b = _place_rows(qa[-1], qb, qc, g_deep, g_open, n_col=nb1, n_lift=n_lift)
             worst = _clear(tw, rows_b, kinds_b, ign, held=name, rel=rel)
             if worst is not None:
                 w4 = worst[3] or ("?", "?", "?", "?")
@@ -581,7 +591,17 @@ def _close_ramp(g_from, g_pre, g_to):
 
 def _pick_rows(q_s, qa, n_hover, n_a, g_open, g_deep, g_hold, name, g_pre=None):
     """Section A timed, the jaw opening on the way, then settle, close, hold: (ticks (n, 6), kinds, checkpoints)."""
-    A, n_move = _section([q_s[:5]] + qa, mark=n_hover)                # the "move" part ends at the hover over the piece
+    if COLUMN_DPS > 0 and n_hover >= 1:
+        # #597: stop at the hover (the replayer's hover gate waits for the arm there), then go down the column at a speed the servos track under
+        # LeRobot's goal clamp, so the executed path IS the planned one. The cost: a stop and ~1 s a pick.
+        wps = [q_s[:5]] + list(qa)
+        A1 = _section(wps[:n_hover + 1])
+        A2 = _section(wps[n_hover:], vmax=np.minimum(VMAX, np.radians(COLUMN_DPS) * 0.97))
+        hold = np.repeat(A1[-1:], max(1, int(HOVER_HOLD_S / DT)), axis=0)
+        A = np.r_[A1, hold, A2[1:]]
+        n_move = len(A1) + len(hold) - 1
+    else:
+        A, n_move = _section([q_s[:5]] + qa, mark=n_hover)                # the "move" part ends at the hover over the piece
     n_move = max(1, n_move)
     gA = np.full(len(A), g_open)
     ramp = min(len(A), max(2, int(0.5 / DT)))
@@ -605,9 +625,24 @@ def _pick_rows(q_s, qa, n_hover, n_a, g_open, g_deep, g_hold, name, g_pre=None):
     return np.array(rows), kinds, ck
 
 
-def _place_rows(qg, qb, qc, g_deep, g_open):
+def _place_rows(qg, qb, qc, g_deep, g_open, n_col=None, n_lift=None):
     """Sections B (lift, carry, down) and C (retreat) timed, with the settle and the release between: (ticks (n, 6), kinds)."""
-    B = _section([qg] + qb)
+    slow = np.minimum(VMAX, np.radians(COLUMN_DPS) * 0.97) if COLUMN_DPS > 0 else None
+    slow_lift = np.minimum(VMAX, np.radians(LIFT_DPS) * 0.97) if LIFT_DPS > 0 else None
+    n_lift = n_lift if slow_lift is not None else None
+    cuts = sorted({c for c, v in ((n_lift, slow_lift), (n_col, slow)) if v is not None and c and 0 < c < len(qb)})
+    if cuts:                       # #597: the lift-off straight up the pick column (n_lift: until the carried piece is above the tallest piece) and the descent
+        wps = [qg] + list(qb)      # onto the place (n_col) run at a joint speed the servos track under LeRobot's goal clamp; the carry between is full speed
+        bounds = [0] + cuts + [len(wps) - 1]
+        parts = []
+        for lo, hi in zip(bounds[:-1], bounds[1:]):
+            seg = _section(wps[lo:hi + 1], vmax=slow_lift if (lo == 0 and n_lift in cuts) else slow if (lo == n_col and n_col in cuts) else None)
+            if parts and lo == n_col:                         # stopped over the target before the column
+                parts.append(np.repeat(parts[-1][-1:], max(1, int(HOVER_HOLD_S / DT)), axis=0))
+            parts.append(seg[1:] if parts else seg)
+        B = np.concatenate(parts, axis=0)
+    else:
+        B = _section([qg] + qb)
     C = _section([qb[-1]] + qc, t_min=0.3)
     n_settle = max(1, int(SETTLE_S / DT))
     n_open = max(2, int(np.ceil(max(g_open - g_deep, 0.05) / OPEN_RATE / DT)))
@@ -647,15 +682,33 @@ def _clear(tw, rows, kinds, ign, held=None, rel=None):
     i, n = 0, len(rows)
     cl = tw.mo.cl
     seen = float(cl.visible_range()) if hasattr(cl, "visible_range") else 0.0      # how far a reading can be trusted (#579); unknown: check every tick
+    thr = max(MIN_CLEAR, FLOOR)                  # #597: the planned path keeps at least this far from every standing piece and the carried one
+    veto0 = getattr(cl, "housing_veto", None)
+    if veto0 is not None:
+        cl.housing_veto = max(veto0, thr)        # ...and the measured wrist camera housing counts like any arm geom inside it (default: only inside 2 mm)
+    try:
+        return _clear_scan(tw, cl, rows, kinds, ign, held, rel, step, seen, thr)
+    finally:
+        if veto0 is not None:
+            cl.housing_veto = veto0
+
+
+def _clear_scan(tw, cl, rows, kinds, ign, held, rel, step, seen, thr):
+    i, n = 0, len(rows)
     while True:
         if held is not None and kinds[i] == "carry":
             d, who = cl.min_dist(rows[i], held=held, rel=rel, ignore=ign, detail=True, held_seen=True)
         else:
             d, who = cl.min_dist(rows[i], ignore=ign, detail=True)
         flat = who is not None and any(k in ("board", "floor") for k in (who[2], who[3]))
-        if d < (MIN_CLEAR_BOARD if flat else MIN_CLEAR):
+        if d < (MIN_CLEAR_BOARD if flat else thr):
             return i, d, kinds[i], who
-        slack = min(d, seen) - MIN_CLEAR     # #579: a reading is the nearest piece only inside the contact margin; past it, d is 1.0 or the floor's 0.05 cap
+        if d < NEAR_ALL:                     # #597: within 2 cm of anything every tick is checked (the planned path of d1e2 held -1.35 mm between skipped checks)
+            i += 1
+            if i >= n:
+                return None
+            continue
+        slack = min(d, seen) - thr           # #579: a reading is the nearest piece only inside the contact margin; past it, d is 1.0 or the floor's 0.05 cap
         k = int(np.searchsorted(step, step[i] + slack, side="left"))     # the first tick the arm may have travelled `slack` by
         i = max(k, i + 1)
         if i >= n:             # the last tick was checked (a slack <= 0 steps one tick at a time)
