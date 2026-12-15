@@ -106,3 +106,43 @@ def _params_dy15():
 def test_end_squares_at_dy_minus_15_are_upright_and_within_5_mm(bi, corner):
     recs = run_corner(bi, corner, dy_mm=-15.0, final=(bi == 0))
     assert len(recs) == 2 and all(clean(r) for r in recs), recs
+
+
+# ---- sag feed-forward (IK_SAG_FF, #617 / #616): at the bottom of a grasp descent the tool tip must stand where the plan puts it.
+def _grasp_tip_error_mm(corner):
+    """Corner pawn, board 0 at dy -15: plan the grasp descent, drive the servo down it, settle 1 s, -> mm between the simulated tool tip and FK of the planned pose."""
+    J = copy.deepcopy(RB.J)
+    RB.apply_final(J)
+    L, bd = RB.rb.build(J, 0)
+    x, y, th = L.robots[0]
+    L = L.with_(robots=((x, y - 0.015, th),))
+    w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)
+    try:
+        b = chess.Board(None)
+        b.set_piece_at(chess.parse_square(corner), chess.Piece(chess.PAWN, chess.WHITE))
+        w.setup(b); w.reset_arms(); w.set_rail(0, DX)
+        mo = Skills(w, 0, log=None)
+        mo.station_dx = DX
+        name = next(n for n, v in w.where.items() if v == ("sq", corner))
+        plan = mo.plan_descent(name, np.asarray(L.square_xy(corner), float), mo.ready_pose()[:5], mo.z_top)
+        assert plan is not None and not plan.get("blocked"), f"no grasp descent for {corner}"
+        for q in (plan["qs"][0], plan["qs"][-1]):
+            mo.srv.move(np.append(q, plan["g_open"]), speed=0.5)
+        mo.srv.wait(1.0)
+        tcp = np.array(w.d.site_xpos[mo.rb["site"]])
+        return float(np.linalg.norm(tcp - np.asarray(mo.kin.fk(np.asarray(mo.srv.q_cmd)[:5])[0])) * 1000)
+    finally:
+        del w
+        gc.collect()
+
+
+@pytest.mark.parametrize("corner", ["a1", "b1", "e4", "a8", "h8"])
+def test_sag_feed_forward_puts_the_tool_tip_on_the_planned_grasp_pose(corner, monkeypatch):
+    """Measured 2026-12-15 (before): the simulated tip stood 2.5-8 mm off the planned grasp pose (a1 4.6, b1 3.8, e4 3.5, a8 8.0, h8 6.5 mm); the pawn then sat lower in the hand and the release flung it (corner hops a1/b1, #617)."""
+    monkeypatch.delenv("IK_SAG_FF", raising=False)
+    assert _grasp_tip_error_mm(corner) < 1.0
+
+
+def test_sag_feed_forward_switch_off_restores_the_old_sag(monkeypatch):
+    monkeypatch.setenv("IK_SAG_FF", "0")
+    assert _grasp_tip_error_mm("a8") > 3.0          # the same pose without the feed-forward: the old, measured sag

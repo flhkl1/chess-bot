@@ -25,11 +25,12 @@ def test_failed_grasp_recovery_knocks_nothing_at_25_percent_scatter():
     b = chess.Board()
     pl.reset(b)
     before = w.snapshot()
+    mover = min((n for n in before if n.startswith("w_N_")), key=lambda n: float(np.linalg.norm(w.pos(n)[:2] - np.asarray(L.square_xy("g1")))))          # the knight that is MEANT to move (g1): piece bodies are numbered by python-chess's piece_map order (descending squares), so g1 is w_N_0 and b1 is w_N_1; a hard-coded name excluded the b1 knight and only passed while the move failed to move anything (#617)
     pl.touch, pl.handled = {}, set()
     r, failed_before = pl.play_with_retries(b, chess.Move.from_uci("g1f3"), retries=3)          # (result of the last attempt, failed attempts before it)
     assert not r.knocked, f"recovery knocked {r.knocked} ({r.phase}: {r.why})"
     moved = {n: round(float(np.linalg.norm(w.pos(n)[:2] - p0[:2]) * 1000), 1) for n, (p0, _t) in before.items()
-             if n not in ("w_N_1",) and np.linalg.norm(w.pos(n)[:2] - p0[:2]) * 1000 > 1.0}
+             if n != mover and np.linalg.norm(w.pos(n)[:2] - p0[:2]) * 1000 > 1.0}
     assert not moved, f"recovery displaced other pieces: {moved}"
-    tilted = [n for n in before if n != "w_N_1" and w.tilt_deg(n) > 15.0]
+    tilted = [n for n in before if n != mover and w.tilt_deg(n) > 15.0]
     assert not tilted, f"toppled: {tilted}"
