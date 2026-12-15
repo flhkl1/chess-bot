@@ -57,6 +57,9 @@ def test_validate_trajectory_refuses_a_231_degree_roll_swing():
     assert not any("wrist roll" in b for b in validate_trajectory(traj, 0.02, lim, lambda q: np.zeros(3), 0.25))
 
 
+PIECE_JAW = -0.115          # rad (-6.6 deg): where a pawn in the pads stops the mock jaw. The replayer's grasp check (real/replay.py, stall mode) calls a jaw that stops wider than the twin's planned pinch + 6 deg a miss, and judges a jaw that reaches the closing command (here -7.7 deg) a miss too; the old 0.15 rad (+8.6 deg) was 20 deg wider than the twin's pawn pinch (-11.4 deg) and the check aborted a correct grasp (#616)
+
+
 def _e2e4_mock(**kw):
     import chess
     from real.driver import MockDriver
@@ -65,7 +68,7 @@ def _e2e4_mock(**kw):
     cfg = Config(arm="ext:140,150", robot_color="white", workspace_xy_m=(-0.35, 0.35, 0.0, 0.70), **kw)
     es = EStop(use_keyboard=False, use_signal=False)
     s0 = Session(cfg, BM, DRY, slow=True, out=lambda *a: None, estop=es)
-    d = MockDriver(np.append(s0.home[:5], s0.ready[5]), lag=1.0, piece_jaw=0.15)
+    d = MockDriver(np.append(s0.home[:5], s0.ready[5]), lag=1.0, piece_jaw=PIECE_JAW)
     s = Session(cfg, BM, FULL, slow=True, driver=d, out=lambda *a: None, sleep=lambda x: None, input_fn=lambda p: "y", estop=es)
     return d, s, chess
 
@@ -74,8 +77,10 @@ def _e2e4_mock(**kw):
 def test_white_e2e4_on_the_long_arm_stays_above_the_powered_floor_and_rolls_the_camera_cable_well_under_180_degrees():
     """Before the lift-limit fix the default long config planned lift -55.9 deg AND a 231 deg wrist roll (-68.8 -> +161.7 -> +11.2) for e2e4 (dibs 9271); with the -55 floor restored the same
     move plans lift >= -52 and a roll range of 80 deg (dibs 9299). Run through the mock arm: the safety layer validates and streams the whole plan."""
-    d, s, chess = _e2e4_mock()
-    s.robot_move(chess.Board(), chess.Move.from_uci("e2e4"))
+    from real.dec10_settings import dec10_env
+    with dec10_env():          # the rig's own twin: main's servo-lag model never ran on the arm (#615)
+        d, s, chess = _e2e4_mock()
+        s.robot_move(chess.Board(), chess.Move.from_uci("e2e4"))
     S = np.degrees(np.asarray(d.sent))
     assert len(S) > 300
     assert S[:, 1].min() >= -55.0 - 1e-6, S[:, 1].min()
