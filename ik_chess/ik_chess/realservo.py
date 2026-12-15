@@ -7,7 +7,7 @@ the tool lands where the real arm lands. The plan keeps q; `Servo._monitor` comp
 Physical parameters (`ServoConfig`): P per joint (the droop is 1/P: the STS3215 P coefficient 16 holds ~16 N.m/rad at the horn, 32 twice that), the 6 deg LeRobot goal clamp, per-joint speed caps.
 Fit (scripts/fit_long_tracking.py on the four Dec 3 runs of Jack's long arm, 23 000 ticks, P 32 on lift + elbow, P 16 on flex, leave-one-run-out): lift / elbow / flex rms error 0.86 / 1.47 / 1.60 deg real vs
 0.72 / 1.38 / 1.58 deg model, correlation 0.6-0.75 / 0.9 / 0.99 on the held-out run. The elbow droop came out at 0.49 x the P16 stock fit, as 1/P predicts (P 32 vs 16).
-NOT validated: wrist flex at P 32 (today's config; Dec 3 had it at P 16), the lift droop sign (the shoulder spring carries most of the holding torque, the fit is weak there), anything faster than the Dec 3 speeds.
+Dec 10 check (#615, 8 runs, 125 000 ticks of the real arm's joints.jsonl): wrist flex was over-predicted 1.7x (it was fitted at P 16; Dec 10 ran P 32), so flex is refitted on those runs (vel_tau 0.049 s, grav -0.021 rad/N.m); the other joints agree with the log. Still NOT validated: wrist flex under load beyond the Dec 10 moves, the lift droop sign (the shoulder spring carries most of the holding torque, the fit is weak there), anything faster than the Dec 3 speeds.
 """
 from __future__ import annotations
 
@@ -25,8 +25,8 @@ class ServoConfig:
 
 
 # Dec 3 fit (long arm, lift + elbow at P 32, flex at P 16): rad per N.m, s, s, rad, rad per N.m
-_FIT_P = (16.0, 32.0, 32.0, 16.0, 16.0)
-_LONG = dict(grav_rad_per_nm=(0.0, -0.03233556, 0.03134256, 0.02253414, 0.0), vel_tau_s=(0.08432082, 0.08862516, 0.06025791, 0.08128966, 0.0884018),
+_FIT_P = (16.0, 32.0, 32.0, 32.0, 16.0)          # flex: refit at P 32 on the Dec 10 runs (#615), was P 16 on Dec 3
+_LONG = dict(grav_rad_per_nm=(0.0, -0.03233556, 0.03134256, -0.021, 0.0), vel_tau_s=(0.08432082, 0.08862516, 0.06025791, 0.049, 0.0884018),
              vel_ema_s=(0.05, 0.1, 0.05, 0.05, 0.05), play0_rad=(0.008, 0.004, 0.012, 0.004, 0.004), play_per_nm=(0.0, 0.0, 0.0, 0.04, 0.0))
 
 

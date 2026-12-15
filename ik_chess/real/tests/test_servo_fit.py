@@ -138,3 +138,22 @@ def test_reversal_feedforward_is_stable_and_cuts_the_modelled_lag():
         e0 = np.degrees(np.abs((plain - q) - (plain - q)[0]).max(0))
         e1 = np.degrees(np.abs((ff - q) - (ff - q)[0]).max(0))
         assert (e1[1:4] < 0.6 * e0[1:4]).all(), (e0.round(2), e1.round(2))
+
+
+def test_long_arm_model_predicts_the_dec_10_lag():
+    """#615: the long arm's servo-lag model (ik_chess.realservo, what IK_REAL_SERVO=1 runs) against the REAL Dec 10 joint log (run 20261210_092230, first 8000 ticks, with the gravity torque at each command pose
+    precomputed). Before the refit the wrist flex lag was over-predicted by 70 % (rms 1.84 deg predicted vs 1.09 measured: the Dec 3 flex fit was at P 16, Dec 10 ran P 32). Per joint: the predicted rms must be within 30 %
+    of the measured one and the model must track it (correlation); the error left after subtracting the prediction is no worse than the lag itself."""
+    from ik_chess.realservo import ServoConfig, tracking_params
+    d = np.load(Path(__file__).parent / "data" / "dec10_long_lag_092230.npz")
+    t, cmd, meas, tau = (d[k].astype(float) for k in ("t", "cmd", "meas", "tau"))
+    lag = tracking_lag_series(t, cmd, tau, tracking_params("ext:140,150", ServoConfig()))
+    real = cmd - meas
+    for j, name in enumerate(("pan", "lift", "elbow", "flex", "roll")):
+        r_rms, p_rms = float(np.sqrt((real[:, j] ** 2).mean())), float(np.sqrt((lag[:, j] ** 2).mean()))
+        corr = float(np.corrcoef(real[:, j], lag[:, j])[0, 1])
+        gap = float(np.sqrt(((real[:, j] - lag[:, j]) ** 2).mean()))
+        print(name, round(np.degrees(r_rms), 2), round(np.degrees(p_rms), 2), round(corr, 2), round(np.degrees(gap), 2))
+        assert 0.7 * r_rms < p_rms < 1.3 * r_rms, (name, np.degrees(r_rms), np.degrees(p_rms))
+        assert corr > 0.7, (name, corr)
+        assert gap < r_rms, (name, np.degrees(gap), np.degrees(r_rms))
