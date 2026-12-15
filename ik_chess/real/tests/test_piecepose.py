@@ -100,6 +100,7 @@ def test_tilted_board_plane():
 def reader(cam):
     r = PP.PiecePoseReader.__new__(PP.PiecePoseReader)
     r.cam, r.F, r.prof, r.flip, r.thr = cam, F, PROF, False, 127.5
+    r.burst, r.grab_mode = None, "burst"
     return r
 
 
@@ -155,7 +156,58 @@ def test_live_read_keeps_what_most_frames_agree_on():
               [dict(q, letter="K", type="king", conf=0.6)]]
     it = iter(range(3))
     r.grab = lambda: next(it)
-    r.scene = lambda i: frames[i]
+    r.scenes = lambda ims: [frames[i] for i in ims]
     seen = r.read()
     assert set(seen) == {"d5"}                                    # h5 was in one frame of three: a hand or a flicker
     assert seen["d5"]["letter"] == "Q" and seen["d5"]["frames"] == 3 and seen["d5"]["conf"] == pytest.approx(0.7)
+
+
+@pytest.mark.parametrize("mode", ["burst", "mean"])
+def test_live_read_takes_a_burst_in_one_pass_or_the_old_means(mode):
+    r = reader(camera())
+    r.save_dir, r.frames, r.grab_mode = None, 3, mode
+    calls = {"grab": 0, "burst": [], "scenes": []}
+
+    def grab():
+        calls["grab"] += 1
+        return calls["grab"] - 1
+
+    def burst(n):
+        calls["burst"].append(n)
+        return list(range(n))
+
+    def scenes(ims):
+        calls["scenes"].append(list(ims))
+        return [[dict(square="d5", type="queen", letter="Q", white=True, pose="standing", conf=0.9)] for _ in ims]
+    r.grab, r.burst, r.scenes = grab, burst, scenes
+    assert set(r.read()) == {"d5"}
+    if mode == "burst":                                           # 3 consecutive raw frames, one model pass, no 6-frame means
+        assert calls == {"grab": 0, "burst": [3], "scenes": [[0, 1, 2]]}
+    else:
+        assert calls == {"grab": 3, "burst": [], "scenes": [[0, 1, 2]]}
+
+
+def test_camera_burst_gives_consecutive_new_frames():
+    import threading
+    import time
+    from real.cameras import CvCamera
+    cam = CvCamera.__new__(CvCamera)
+    cam._lock, cam._frame, cam._t, cam.undistort = threading.Lock(), None, 0.0, None
+    stop = []
+
+    def feed():
+        k = 0
+        while not stop:
+            with cam._lock:
+                cam._frame, cam._t = np.full((2, 2, 3), k % 256, np.uint8), time.time()
+            k += 1
+            time.sleep(0.003)
+    th = threading.Thread(target=feed, daemon=True)
+    th.start()
+    try:
+        fr = cam.burst(4, raw=True)
+    finally:
+        stop.append(1)
+        th.join()
+    ids = [int(f[0, 0, 0]) for f in fr]
+    assert len(ids) == 4 and all(b > a for a, b in zip(ids, ids[1:]))  # each newer than the one before

@@ -1,0 +1,12 @@
+[
+ {
+  "move": "e3d3",
+  "done": false,
+  "tries": 2,
+  "seconds": 12.19,
+  "plan_s": 0.5,
+  "motion_s": 5.58,
+  "why": "grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "seen": []
+ }
+]

@@ -1,0 +1,6 @@
+{
+ "game": "PCAChamp1993#1",
+ "ply": 0,
+ "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+ "status": "ply 0 e4: the cameras do not confirm the move (MISMATCH: unexpected changes ['h7', 'g8', 'h8'], expected-but-unchanged ['e2', 'e4'])"
+}

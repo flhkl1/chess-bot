@@ -25,11 +25,14 @@ RELEASE_SLIDE = 0.003        # m the fixed pad slides away from a released piece
 _ORIG_LO, _ORIG_HI = _arm.PRISTINE_LO, _arm.PRISTINE_HI      # the import-time range (not whatever an earlier build left in LO / HI): narrowing is idempotent (#335)
 
 
-def narrow_planner_limits(lo5, hi5, margin_rad):
+def narrow_planner_limits(lo5, hi5, margin_rad, base=None):
     """The planner's IK clips to ik_chess.arm.LO/HI (shared arrays). Narrow them IN PLACE so planned poses stay inside
-    the arm's real range minus a margin (the safety layer would otherwise reject any plan that touches the stops)."""
-    _arm.LO[:] = np.maximum(_ORIG_LO, lo5) + margin_rad
-    _arm.HI[:] = np.minimum(_ORIG_HI, hi5) - margin_rad
+    the arm's real range minus a margin (the safety layer would otherwise reject any plan that touches the stops).
+    `base` = (lo, hi): the ARM-SPECIFIC planning range that the world build just set (scene.apply_joint_limits: the long arm's powered lift range -55..+75 deg); the default, the import-time
+    range, silently threw that away (#407: planner floor -55.9 instead of -55, ceiling 100 instead of 75 unless the config repeated it)."""
+    blo, bhi = (_ORIG_LO, _ORIG_HI) if base is None else base
+    _arm.LO[:] = np.maximum(blo, lo5) + margin_rad
+    _arm.HI[:] = np.minimum(bhi, hi5) - margin_rad
 
 
 @dataclass
@@ -287,14 +290,23 @@ class Twin:
                 return m.joint(f"r0_{j}")           # the planner's model prefixes joints with the robot index
             except KeyError:
                 return m.joint(j)
+        plan_lo, plan_hi = _arm.LO.copy(), _arm.HI.copy()      # THIS arm's planning range as the world build just set it (long arm: lift -55..+75 deg, scene.apply_joint_limits)
         self.jlo, self.jhi = (np.array(a, float) for a in self.w.srv.strict_range)      # the model's own range, NOT the band widened for the parking pose (the planner and the safety limits must not use the band)
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
+            out = [f"{n} {np.degrees(h):+.1f} (servo range {np.degrees(lo_):+.1f}..{np.degrees(hi_):+.1f})" for n, h, lo_, hi_ in zip(jn, _arm.HOME_Q[:5], hw_limits[0], hw_limits[1])
+                   if h < lo_ - np.radians(1.0) or h > hi_ + np.radians(1.0)]
+            if out:      # the limits are widened to keep the parking pose legal (below): a pose the servos cannot reach would be commanded anyway (2026-12-03, long arm: elbow 85 vs its 78.2 stop, cross-track abort)
+                raise ValueError("home_q_deg is outside the arm's calibrated range, the servos cannot reach it: " + ", ".join(out) + " (planner frame, deg; joint residuals applied)")
         if cfg.wrist_roll_max_deg is not None:     # game 1 (2026-11-21): roll +1.4..+2.1 near rank 8 put the wrist camera
             self.jhi[4] = min(self.jhi[4], np.radians(cfg.wrist_roll_max_deg))     # housing into the shoulder; planner + safety
         if cfg.shoulder_lift_max_deg is not None:   # #300: the long follower's folded corner; planner + safety
             self.jhi[1] = min(self.jhi[1], np.radians(cfg.shoulder_lift_max_deg))
-        narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
+        if cfg.arm != "stock":                      # the powered limits of the long arm (lift -55..+75 deg) bind the safety layer too, not only the planner (#407)
+            self.jlo[1], self.jhi[1] = max(self.jlo[1], plan_lo[1]), min(self.jhi[1], plan_hi[1])
+        if cfg.shoulder_lift_min_deg is not None:   # Jack's long follower: the spring bows below about -20 deg; planner + safety
+            self.jlo[1] = max(self.jlo[1], np.radians(cfg.shoulder_lift_min_deg))
+        narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg), base=(plan_lo, plan_hi))
         wsm = cfg.wrist_stop_margin_deg if cfg.arm == "stock" else 0.0        # the wrist stop margin is for the stock arm (the long arm's wrist limits are its own design)
         wm = np.deg2rad(max(0.0, (wsm + 1.0 - cfg.joint_margin_deg - cfg.planner_margin_deg) if wsm else 0.0))      # wrist_flex: the PLANNER keeps wrist_stop_margin_deg + 1 deg from the stop (the +1 absorbs the smoothing overshoot), the executor refuses anything nearer than wrist_stop_margin_deg (IK clips to these arrays)
         _arm.LO[3] += wm
@@ -662,7 +674,35 @@ def _plan_move_scoped(self, board, mv, q_start, offsets=None):
         return _retry_for_placement(self, plan, board, mv, q_start, offsets)
 
 
-Twin.plan_move = _plan_move_scoped
+def _plan_move_rolled(self, board, mv, q_start, offsets=None):
+    """Board moves keep the wrist roll inside the window as table picks do (2026-12-04: f2f1 swung the roll 280 deg, the safety layer refused it:
+    the wrist camera's short cable; main's Motion.yaw_order pan sign, #458), and a plan that still swings past cfg.max_roll_range_deg is planned
+    again with every candidate jaw heading turned 180 deg; the smaller swing wins (the twin's world ends in the state of the plan returned)."""
+    saved = self.mo.roll_window
+    rw = float(getattr(self.cfg, "table_roll_window_deg", 0.0) or 0.0)
+    if rw > 0:
+        self.mo.roll_window = np.radians(rw)
+    try:
+        plan = _plan_move_scoped(self, board, mv, q_start, offsets)
+        lim = float(getattr(self.cfg, "max_roll_range_deg", 0.0) or 0.0)
+        if plan.ok and lim > 0 and _roll_range_deg(plan) > lim:
+            ck = self.player.checkpoint()
+            y0 = self.mo.yaw_offset
+            try:
+                self.mo.yaw_offset = y0 + np.pi
+                alt = _plan_move_scoped(self, board, mv, q_start, offsets)
+            finally:
+                self.mo.yaw_offset = y0
+            if alt.ok and _roll_range_deg(alt) < _roll_range_deg(plan):
+                alt.why = (alt.why or "") + f" [roll swing {_roll_range_deg(plan):.0f} -> {_roll_range_deg(alt):.0f} deg with the headings turned 180]"
+                return alt
+            self.player.restore(ck)
+        return plan
+    finally:
+        self.mo.roll_window = saved
+
+
+Twin.plan_move = _plan_move_rolled
 
 
 def _plan_recentre_impl(self, board, sq, q_start, offsets=None):
@@ -689,6 +729,160 @@ def _plan_recentre_impl(self, board, sq, q_start, offsets=None):
         return self._finish(f"re-centre {sq}", t0, False, f"{type(ex).__name__}: {ex}")
     rec = (self.player.adjust_log or [{}])[-1]
     return self._finish(f"re-centre {sq}", t0, bool(ok), "" if ok else str(rec.get("failed") or rec.get("note") or "re-centre failed"))
+
+
+def _plan_from_table_impl(self, board, letter, xy, to_sq, q_start, table=(), offsets=None):
+    """2026-12-03 (long arm, setting the board up): pick the piece `letter` (FEN: P white pawn, p black pawn ...) standing on the TABLE beside the board at
+    xy (m, world) and set it down on the centre of the empty square `to_sq`. The board's pieces stand on their squares (or at `offsets`); `table` =
+    [(letter, (x, y)), ...] every other piece on the table: obstacles the jaws and the wrist camera must clear. Needs Layout.table_top (the table's
+    height: setup.table_top in the config)."""
+    from ik_chess.motion import Fail
+    t0 = time.time()
+    label = f"table {letter} -> {to_sq}"
+    if self.L.table_top is None:
+        return self._finish(label, t0, False, "the layout has no table_top (setup.table_top in the config)")
+    if board.piece_at(chess.parse_square(to_sq)) is not None:
+        return self._finish(label, t0, False, f"{to_sq} is occupied")
+    if self.L.on_slab(xy):
+        return self._finish(label, t0, False, f"({xy[0]:.3f}, {xy[1]:.3f}) is on the board, not on the table")
+    offs = {chess.square_name(q): tuple(self.L.square_xy(chess.square_name(q))) for q in board.piece_map()}
+    offs.update(offsets or {})
+    self._offsets = offs
+    self._begin(q_start, board, stash=True)
+    used = set(self.player.sq2name.values())
+
+    def body(lt):
+        for n in self.w.names:
+            if n not in used and self.w.typ[n] == lt.upper() and self.w.white[n] == lt.isupper():
+                used.add(n)
+                return n
+        return None
+
+    name = body(letter)
+    if name is None:
+        return self._finish(label, t0, False, f"no free {letter} body in the twin")
+    self.w.put(name, xy, 0.0)
+    perceived = dict(self.w.perceived or {})
+    perceived[name] = (float(xy[0]), float(xy[1]), 0.0)
+    for lt, oxy in table:
+        n = body(lt)
+        if n is None:
+            return self._finish(label, t0, False, f"no free {lt} body in the twin for a table obstacle")
+        self.w.put(n, oxy, 0.0)
+        perceived[n] = (float(oxy[0]), float(oxy[1]), 0.0)
+    self.w.perceived = perceived
+    import mujoco
+    mujoco.mj_forward(self.w.m, self.w.d)
+    self.player.rk = 0
+    # a table position is known to ~3 mm (fixed cameras + one wrist look), a refined square to ~1-2: the fixed pad stands further off and the jaw opens
+    # wider so the descent clears the crown (run 215327: the open jaw stopped on the queen's crown, closed there and she slipped out)
+    saved = (self.mo.grip_margin, self.mo.open_extra, self.mo.fixed_pad_first, self.mo.roll_window)
+    rw = float(getattr(self.cfg, "table_roll_window_deg", 0.0) or 0.0)
+    self.mo.roll_window = np.radians(rw) if rw > 0 else None
+    self.mo.grip_margin = max(self.mo.grip_margin, float(getattr(self.cfg, "table_grip_margin_m", 0.0)))
+    self.mo.open_extra = max(self.mo.open_extra, float(getattr(self.cfg, "table_open_extra_m", 0.0)))
+    # the long arm's camera chain is good to ~5-9 mm between poses (successive wrist looks at the bishop moved 6-9 mm): no fixed-pad slide (it needs
+    # the piece's position to ~2 mm), the jaw stands wide and the moving jaw pushes the piece onto the fixed pad, a defined in-jaw position anyway
+    self.mo.fixed_pad_first = not bool(getattr(self.cfg, "table_push_grasp", False))
+    try:
+        self.mo.pick(name, np.asarray(xy, float))
+        self.mo.grip_margin, self.mo.open_extra, self.mo.fixed_pad_first = saved[:3]          # the place and everything after it: the normal jaw (the roll window stays)
+        self.mo.place(self.L.square_xy(to_sq), where=("sq", to_sq))
+        self.mo.flush()
+    except Fail as ex:
+        return self._finish(label, t0, False, f"{ex.phase}: {ex.why}")
+    except Exception as ex:
+        return self._finish(label, t0, False, f"{type(ex).__name__}: {ex}")
+    finally:
+        self.mo.grip_margin, self.mo.open_extra, self.mo.fixed_pad_first, self.mo.roll_window = saved
+    return self._finish(label, t0, True, "")
+
+
+Twin._plan_from_table_impl = _plan_from_table_impl
+
+
+def _roll_range_deg(plan):
+    t = np.asarray(plan.traj, float)
+    return float(np.degrees(t[:, 4].max() - t[:, 4].min())) if len(t) else 0.0
+
+
+def _plan_from_table_scoped(self, *a, **k):
+    """A table plan whose wrist roll would swing past cfg.max_roll_range_deg (the wrist camera's short cable: the safety layer refuses it) is
+    planned again with every candidate jaw heading turned 180 deg (a push grasp works from either side); the smaller swing wins."""
+    with self._own_jaw_mu():
+        plan = self._plan_from_table_impl(*a, **k)
+        lim = float(getattr(self.cfg, "max_roll_range_deg", 0.0) or 0.0)
+        if plan.ok and lim > 0 and _roll_range_deg(plan) > lim:
+            y0 = self.mo.yaw_offset
+            try:
+                self.mo.yaw_offset = y0 + np.pi
+                alt = self._plan_from_table_impl(*a, **k)
+            finally:
+                self.mo.yaw_offset = y0
+            if alt.ok and _roll_range_deg(alt) < _roll_range_deg(plan):
+                alt.why = (alt.why or "") + f" [roll swing {_roll_range_deg(plan):.0f} -> {_roll_range_deg(alt):.0f} deg with the headings turned 180]"
+                return alt
+        return plan
+
+
+Twin.plan_from_table = _plan_from_table_scoped
+
+
+def _plan_to_table_impl(self, board, from_sq, xy, q_start, table=(), offsets=None):
+    """2026-12-03 (long arm): the reverse of plan_from_table: pick the piece on `from_sq` (the planner's normal board grasp) and set it down on
+    the TABLE at xy (a capture slot, a staging spot). `table` = the pieces standing on the table (obstacles). Needs Layout.table_top."""
+    from ik_chess.motion import Fail
+    t0 = time.time()
+    label = f"{from_sq} -> table"
+    if self.L.table_top is None:
+        return self._finish(label, t0, False, "the layout has no table_top")
+    if board.piece_at(chess.parse_square(from_sq)) is None:
+        return self._finish(label, t0, False, f"no piece on {from_sq}")
+    if self.L.on_slab(xy):
+        return self._finish(label, t0, False, f"({xy[0]:.3f}, {xy[1]:.3f}) is on the board, not on the table")
+    offs = {chess.square_name(q): tuple(self.L.square_xy(chess.square_name(q))) for q in board.piece_map()}
+    offs.update(offsets or {})
+    self._offsets = offs
+    self._begin(q_start, board, stash=True)
+    name = self.player.sq2name[from_sq]
+    used = set(self.player.sq2name.values())
+    perceived = dict(self.w.perceived or {})
+    for lt, oxy in table:
+        n = next((b for b in self.w.names if b not in used and self.w.typ[b] == lt.upper() and self.w.white[b] == lt.isupper()), None)
+        if n is None:
+            return self._finish(label, t0, False, f"no free {lt} body for a table obstacle")
+        used.add(n)
+        self.w.put(n, oxy, 0.0)
+        perceived[n] = (float(oxy[0]), float(oxy[1]), 0.0)
+    self.w.perceived = perceived
+    import mujoco
+    mujoco.mj_forward(self.w.m, self.w.d)
+    self.player.rk = 0
+    saved = self.mo.roll_window
+    rw = float(getattr(self.cfg, "table_roll_window_deg", 0.0) or 0.0)
+    self.mo.roll_window = np.radians(rw) if rw > 0 else None
+    try:
+        self.mo.pick(name, np.asarray(offs[from_sq], float))
+        self.mo.place(np.asarray(xy, float), where=("table", float(xy[0]), float(xy[1])))
+        self.mo.flush()
+    except Fail as ex:
+        return self._finish(label, t0, False, f"{ex.phase}: {ex.why}")
+    except Exception as ex:
+        return self._finish(label, t0, False, f"{type(ex).__name__}: {ex}")
+    finally:
+        self.mo.roll_window = saved
+    return self._finish(label, t0, True, "")
+
+
+Twin._plan_to_table_impl = _plan_to_table_impl
+
+
+def _plan_to_table_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_to_table_impl(*a, **k)
+
+
+Twin.plan_to_table = _plan_to_table_scoped
 
 
 def plan_adjust_first(self, board, mv, q_start, offsets):
