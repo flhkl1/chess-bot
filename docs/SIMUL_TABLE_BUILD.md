@@ -1,3 +1,5 @@
+> **DRAFT, geometry NOT FROZEN (#593): do not buy or cut lumber, OSB or tubes from this document.** Prices and cut lists here were read on 2026-12-05 and the table dimensions may still change.
+>
 > **Superseded for the build by docs/SIMUL_BUILD_GUIDE.md (#591, tracked in #593); this doc is history.** The header claim "no shoulder change" in section 7 is not verified: executed reach at the real -7 deg shoulder floor is still running (#345, #593).
 
 # The table and the rail (4 x 8 ft). Build plan, DRAFT
