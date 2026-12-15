@@ -78,7 +78,7 @@ LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring po
 SPRING_LIFT_FLOOR_DEG = {"post": -55.0, "spring70": -7.0, "none": -50.0}   # none: 2026-12-06 00:30 Andrew REMOVED the spring; the shoulder
                                                                          # leans back onto the mount at planner -54.45 deg (servo -78.2)
 DEFAULT_SPRING = "spring70"      # the fitted spring (back on since 12-07, #439; USER 2026-12-04 00:17 "make sure the simulator uses our current spring setup"): its tendon is in the model
-DEFAULT_LIFT_FLOOR_DEG = SPRING_LIFT_FLOOR_DEG["none"]   # USER 2026-12-10 (b8 refused: the near rank needs lift -13..-35 deg): "Please remove any hard limits in the code that would have
+DEFAULT_LIFT_FLOOR_DEG = -54.0   # TRIAL #614 (decision 2): the shoulder mount (-54.45), as main's twin planned (LO -55.9) before #407; the real arm keeps -50 via IK_SPRING=none. USER 2026-12-10 (b8 refused: the near rank needs lift -13..-35 deg): "Please remove any hard limits in the code that would have
                                  # prevented such planning." With IK_SPRING unset the floor is the shoulder mount (-50; mount -54.45), NOT the spring's -7 deg buckling floor; IK_SPRING=spring70
                                  # applies that floor. IK_SPRING=none also drops the tendon: the twin of the Dec 10 games (the real-arm launchers set it, scripts/long_arm/real_arm_defaults.sh, PR #610)
 
