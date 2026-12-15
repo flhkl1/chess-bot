@@ -1,0 +1,5 @@
+{"t": 7.113, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 7.213, "event": "session", "mode": "hover", "scale": 0.25, "color": "black"}
+{"t": 12.72, "event": "plan", "name": "go home", "ok": true, "ticks": 89, "why": ""}
+{"t": 12.72, "event": "clearance", "move": "go home", "min_mm": 27.84, "worst_path": "move", "by_path": {"move": 27.84}, "target_mm": 5.0, "searched": []}
+{"t": 15.651, "event": "abort", "why": "cross-track: 10.4 mm off the planned configuration (limit 10 mm, pacing bound 3.0 mm): the arm is off the collision-checked path"}

@@ -27,3 +27,11 @@ runs:
         git clone -q --filter=blob:none https://github.com/Kripner/vla-chess.git "$RUNNER_TEMP/vla-chess"
         git -C "$RUNNER_TEMP/vla-chess" checkout -q 0990d84d4a39952e7e23172f6416cc7e4780626b
         echo "VLA_CHESS=$RUNNER_TEMP/vla-chess" >> "$GITHUB_ENV"
+    - name: Pin the numerics to the portable CPU path (#556)
+      shell: bash
+      run: |
+        # GitHub's ubuntu pool mixes AVX2-only (AMD EPYC 7763) and AVX-512 (EPYC 9V74/9V45, Xeon 8573C) machines. numpy's AVX-512 exp/log/arctan2/pow/arccos and OpenBLAS's SkylakeX kernel
+        # give last-bit-different results, and the sim is chaotic in them: the same SHA passed on one and failed on the other (test_pad_friction, runs 48030836106 vs 48030859448).
+        # Both pins together made the collar-grasp digest identical on 3 AVX2 + 5 AVX-512 runners (ci-run 48048520654); either one alone did not. See ci/README.md "Same SHA, different runner".
+        echo "NPY_DISABLE_CPU_FEATURES=AVX512F,AVX512CD,AVX512_SKX,AVX512_CLX,AVX512_CNL,AVX512_ICL,AVX512_SPR" >> "$GITHUB_ENV"
+        echo "OPENBLAS_CORETYPE=Haswell" >> "$GITHUB_ENV"

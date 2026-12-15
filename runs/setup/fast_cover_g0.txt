@@ -1,0 +1,79 @@
+  0 e4      ok 0.75+3.7 s
+  1 e5      ok 1.96+2.9 s
+  2 Nf3     ok 0.29+3.6 s
+  3 Nc6     ok 1.95+2.8 s
+  4 Bb5     ok 0.29+4.0 s
+  5 a6      ok 0.52+2.7 s
+  6 Ba4     ok 0.15+2.5 s
+  7 Nf6     ok 1.82+3.2 s
+  8 O-O     ok 0.27+5.5 s
+  9 Be7     FAIL no fast plan for f8 -> e7: pick -135/t+0: IK at the grasp; pick -135/t+8: IK at the grasp; pick -135/t-8/14mm:
+ 10 Re1     ok 0.61+2.9 s
+ 11 b5      ok 1.64+3.5 s
+ 12 Bb3     ok 0.20+2.4 s
+ 13 O-O     FAIL over the 10 s cap: planned in 2.6 s, moves for 8.1 s
+ 14 a4      ok 0.22+2.8 s
+ 15 b4      ok 0.70+3.2 s
+ 16 d3      ok 0.25+2.5 s
+ 17 d6      FAIL no fast plan for d7 -> d6: pick -150/t+0/14mm: -4.3 mm at the grasp (r0_gripper / b_P_6); pick -150/t+0/11mm: 
+ 18 a5      ok 0.19+2.5 s
+ 19 Be6     ok 2.35+6.0 s
+ 20 Nbd2    ok 1.43+3.6 s
+ 21 Rb8     ok 1.37+5.0 s
+ 22 Bc4     ok 0.28+3.0 s
+ 23 Qc8     ok 0.26+2.9 s
+ 24 Nf1     FAIL no fast plan for d2 -> f1: pick -15/t+0/14mm: -5.5 mm at the grasp (r0_gripper / w_P_4); pick -15/t+0/11mm: -5
+ 25 Re8     FAIL no fast plan for f8 -> e8: pick -165/t+0: IK at the grasp; pick -165/t+8: IK at the grasp; pick -165/t-8/14mm:
+ 26 Ne3     ok 2.40+3.3 s
+ 27 Nd4     FAIL no fast plan for c6 -> d4: pick -150/t+0/14mm: -7.4 mm at the grasp (r0_gripper / w_B_0); pick -150/t+0/11mm: 
+ 28 Nxd4    ok 1.68+7.4 s
+ 29 exd4    ok 1.15+6.2 s
+ 30 Nd5     ok 0.82+3.0 s
+ 31 Nxd5    ok 0.39+6.0 s
+ 32 exd5    ok 0.38+5.7 s
+ 33 Bd7     ok 0.15+2.5 s
+ 34 Bd2     ok 0.30+3.0 s
+ 35 Bf6     ok 0.18+3.1 s
+ 36 Rxe8+   FAIL no fast plan for e1 -> e8: pick -30/t+0/14mm: -2.2 mm at the grasp (r0_gripper / w_Q_0); pick -30/t+0/11mm: -2
+ 37 Bxe8    FAIL over the 10 s cap: planned in 2.9 s, moves for 9.8 s
+ 38 Qe2     ok 0.39+3.1 s
+ 39 Bb5     ok 1.59+5.4 s
+ 40 Re1     ok 0.64+3.1 s
+ 41 Bxc4    ok 1.60+6.5 s
+ 42 dxc4    ok 0.31+6.0 s
+ 43 h6      ok 0.73+2.9 s
+ 44 b3      ok 1.31+3.4 s
+ 45 c5      ok 0.63+2.9 s
+ 46 Bf4     ok 0.70+3.0 s
+ 47 Qd7     ok 0.32+3.3 s
+ 48 h3      ok 0.18+2.8 s
+ 49 Rd8     ok 0.33+3.4 s
+ 50 Qe4     ok 0.32+3.5 s
+ 51 h5      ok 0.33+2.5 s
+ 52 Re2     ok 1.34+3.0 s
+ 53 g6      ok 0.25+2.8 s
+ 54 Qf3     ok 0.27+2.4 s
+ 55 Bg7     ok 0.31+2.7 s
+ 56 Re4     ok 1.86+5.1 s
+ 57 Bf8     FAIL no fast plan for g7 -> f8: pick -135/t+0/14mm: -0.6 mm at the grasp (r0_gripper / b_P_4); pick -135/t+0/11mm: 
+ 58 Qe2     ok 0.30+3.7 s
+ 59 Qc7     ok 0.41+3.1 s
+ 60 Bg5     ok 0.38+2.6 s
+ 61 Rc8     ok 1.21+4.9 s
+ 62 g4      ok 0.36+3.4 s
+ 63 hxg4    ok 1.38+5.4 s
+ 64 Bf6     ok 0.16+2.4 s
+ 65 gxh3    ok 0.23+6.0 s
+ 66 Qg4     ok 0.21+2.5 s
+ 67 Ra8     ok 1.59+3.6 s
+ 68 Qxh3    ok 1.40+7.0 s
+ 69 Bg7     FAIL no fast plan for f8 -> g7: pick -90/t+0: IK at the grasp; pick -90/t+8: IK at the grasp; pick -90/t-8/14mm: -3
+ 70 Bxg7    ok 0.60+6.5 s
+ 71 Kxg7    ok 0.33+6.4 s
+ 72 Rh4     ok 0.32+2.6 s
+ 73 Rg8     ok 1.16+5.4 s
+ 74 Rh7+    ok 0.95+3.6 s
+ 75 Kf8     ok 0.57+3.4 s
+ 76 Qg4     ok 0.15+3.0 s
+ 77 Ke8     ok 0.28+2.6 s
+fast plans: 68 of 78; total s per move: median 3.9, max 9.1

@@ -1,0 +1,140 @@
+{
+ "title": "moves d5d7,e7e5,e5e7,d7d5,d5d7",
+ "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 6",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "d5d7",
+   "uci": "d5d7",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "d5",
+     "to": "d7",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 69.8,
+     "jaw_deg": -2.95,
+     "seen_err_mm": [
+      -2.33,
+      1.49
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 88.3,
+   "read": []
+  },
+  {
+   "ply": 1,
+   "san": "e5",
+   "uci": "e7e5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "e7",
+     "to": "e5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 59.3,
+     "jaw_deg": -2.95,
+     "seen_err_mm": [
+      -1.42,
+      -7.06
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 74.0,
+   "read": [
+    "e4: a black piece seen (expected empty)",
+    "e5: no piece seen (expected black)"
+   ]
+  },
+  {
+   "ply": 2,
+   "san": "e5e7",
+   "uci": "e5e7",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "e5",
+     "to": "e7",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 53.3,
+     "jaw_deg": -3.03,
+     "seen_err_mm": [
+      -1.38,
+      -4.77
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 67.8,
+   "read": []
+  },
+  {
+   "ply": 3,
+   "san": "d5",
+   "uci": "d7d5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "d7",
+     "to": "d5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 56.5,
+     "jaw_deg": -3.03,
+     "seen_err_mm": [
+      -1.19,
+      2.88
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 70.4,
+   "read": []
+  },
+  {
+   "ply": 4,
+   "san": "d5d7",
+   "uci": "d5d7",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "d5",
+     "to": "d7",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 67.1,
+     "jaw_deg": -2.88,
+     "seen_err_mm": [
+      -2.53,
+      1.74
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 85.6,
+   "read": []
+  }
+ ],
+ "taken": []
+}

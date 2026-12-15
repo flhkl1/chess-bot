@@ -1,0 +1,313 @@
+{
+ "argv": [
+  "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/play_loop.py",
+  "play",
+  "--config",
+  "/home/jack/Desktop/chess/run_logs/configs/ik_real_long.game.json",
+  "--execute",
+  "--i-am-at-the-robot",
+  "--engine",
+  "stockfish",
+  "--elo",
+  "1500",
+  "--think",
+  "1.0",
+  "--human-white",
+  "--fen",
+  "rnbqkbnr/p1p2ppp/1p2p3/3pP3/8/3P4/PPP2PPP/RNBQKBNR w KQkq - 0 4",
+  "--tcp-bias-mm=3.5,2.9,0",
+  "--grasp-bias-mm=0,0,-8.5",
+  "--sag-mm",
+  "0",
+  "--seed-gain",
+  "0",
+  "--prior-corners",
+  "1",
+  "--pose_weights",
+  "/home/jack/Desktop/chess/yuan-closed-loop/weights/pose_v2_set42.pt",
+  "--look-frames",
+  "3",
+  "--grasp-retries",
+  "2",
+  "--recenter-mm",
+  "4",
+  "--nadir-tall",
+  "QKB",
+  "--ignore",
+  "a1,a2,a6,a7,a8,b1,c1,d2,e1,g1",
+  "--max-temp",
+  "70",
+  "--cool-to",
+  "60",
+  "--out",
+  "/home/jack/Desktop/chess/yuan-closed-loop/out/stockfish6"
+ ],
+ "args": {
+  "cmd": "play",
+  "config": "/home/jack/Desktop/chess/run_logs/configs/ik_real_long.game.json",
+  "board_model": null,
+  "robot_color": null,
+  "slow": false,
+  "execute": true,
+  "hover": false,
+  "port": null,
+  "record": null,
+  "no_cameras": false,
+  "cameras_only": false,
+  "no_recogniser": false,
+  "allow_nominal_board": false,
+  "corner_ckpt": "weights/board-corners-v1/board_corners_v1.pt",
+  "pose_weights": "/home/jack/Desktop/chess/yuan-closed-loop/weights/pose_v2_set42.pt",
+  "yolo_base": "weights/yolo11s-pose.pt",
+  "device": "auto",
+  "half": false,
+  "out": "/home/jack/Desktop/chess/yuan-closed-loop/out/stockfish6",
+  "fen": "rnbqkbnr/p1p2ppp/1p2p3/3pP3/8/3P4/PPP2PPP/RNBQKBNR w KQkq - 0 4",
+  "square": "e2",
+  "to": "e4",
+  "xy_mm": null,
+  "open_deg": 18.0,
+  "close_deg": null,
+  "max_step_mm": 45.0,
+  "max_total_mm": 60.0,
+  "frame": null,
+  "ideal": false,
+  "grasp_mm": null,
+  "radius_mm": null,
+  "pad_radius_mm": null,
+  "close_margin_mm": 9.0,
+  "a1": "dark",
+  "jaw_gap_cal": null,
+  "place_upright": 2,
+  "read_gate_mm": 6.0,
+  "close_twice": false,
+  "view_bias_mm": 0.0,
+  "jaw_mesh": null,
+  "prior_corners": 1,
+  "few_corners": 3,
+  "seat_span_mm": 0.0,
+  "no_nadir_look": true,
+  "no_edge_look": false,
+  "go_hover": false,
+  "squares": null,
+  "heights_mm": null,
+  "piece_mm": null,
+  "register": false,
+  "looks": null,
+  "settle_s": 0.6,
+  "look_frames": 3,
+  "look_retries": 2,
+  "grasp_retries": 2,
+  "held_deg": 1.5,
+  "nadir_tall": "QKB",
+  "adjust_mm": 0.0,
+  "adjust_tries": 2,
+  "recenter_mm": 4.0,
+  "decisive": true,
+  "fk_gate_mm": 45.0,
+  "rms_max_px": 3.0,
+  "any_class_sq": 0.5,
+  "sag_mm": 0.0,
+  "seed_gain": 0.0,
+  "seed_retry": true,
+  "tcp_bias_mm": "3.5,2.9,0",
+  "pp_imgsz": 800,
+  "grasp_bias_mm": "0,0,-8.5",
+  "hinge_mm": null,
+  "i_am_at_the_robot": true,
+  "game": null,
+  "moves": null,
+  "from_ply": 0,
+  "max_plies": 400,
+  "human_white": true,
+  "pieces": null,
+  "open_loop": "auto",
+  "no_fallback": false,
+  "nb_min_mm": 2.5,
+  "nb_want_mm": 5.0,
+  "carry_over_mm": 15.0,
+  "ignore": "a1,a2,a6,a7,a8,b1,c1,d2,e1,g1",
+  "engine": "stockfish",
+  "elo": 1500,
+  "think": 1.0,
+  "sim_human": null,
+  "max_temp": 70.0,
+  "cool_to": 60.0,
+  "square_m": 0.042
+ },
+ "time": "2026-12-08 21:35:05",
+ "mode": "real",
+ "K": [
+  [
+   439.2040976467948,
+   0.0,
+   641.1447215315641
+  ],
+  [
+   0.0,
+   479.66363065226165,
+   361.8216773418935
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "square_m": 0.042,
+ "T_RB": [
+  [
+   -0.9959336557565929,
+   -0.09008796204021101,
+   -0.0005589514738814934,
+   0.015323904394424735
+  ],
+  [
+   0.09008399215893069,
+   -0.9959212479353873,
+   0.0050736838225367955,
+   0.4684298135363332
+  ],
+  [
+   -0.0010137494850121227,
+   0.005002699897341825,
+   0.9999869725680023,
+   0.026799998175311413
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "T_cam_tcp_nominal": [
+  [
+   -0.9904453269845492,
+   -0.12536837260125333,
+   0.0574528102514078,
+   -0.0012257080747624105
+  ],
+  [
+   0.06714139376675284,
+   -0.8022704126378672,
+   -0.5931730086989166,
+   0.019618238043644765
+  ],
+  [
+   0.12045782455917402,
+   -0.5836479728031105,
+   0.8030223884458582,
+   0.0576556529396926
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "board_model_path": "calib/board_model_long.json",
+ "board_model": {
+  "version": 1,
+  "frame": "robot_base",
+  "corners_mm": {
+   "a1": [
+    197.77553618428803,
+    620.6104725067779,
+    26.129854506040022
+   ],
+   "h1": [
+    -136.85817214992767,
+    650.8786938721787,
+    25.78923467907595
+   ],
+   "h8": [
+    -167.12772739543854,
+    316.24915456588843,
+    27.47014184458281
+   ],
+   "a8": [
+    167.50598093877713,
+    285.9809332004876,
+    27.810761671546878
+   ]
+  },
+  "corner_sigma_mm": {},
+  "square_mm": 42.0,
+  "square_sigma_mm": 0.0,
+  "playing_area_mm": 336.0,
+  "top_surface_z_mm": 26.799998175311423,
+  "z_sigma_mm": 8.173728353924012,
+  "normal": [
+   -0.0005589514738814962,
+   0.005073683822536835,
+   0.9999869725680024
+  ],
+  "yaw_deg": 174.83155822210327,
+  "yaw_sigma_deg": 0.0,
+  "center_mm": [
+   15.323904394424735,
+   468.42981353633314,
+   26.799998175311423
+  ],
+  "origin_mm": [
+   197.77553618428803,
+   620.6104725067779,
+   26.129854506040022
+  ],
+  "files_dir": [
+   -0.9959336557565933,
+   0.09008399215893081,
+   -0.0010137494850121166
+  ],
+  "ranks_dir": [
+   -0.09008796204021109,
+   -0.9959212479353874,
+   0.005002699897341846
+  ],
+  "border_mm": null,
+  "thickness_mm": 25.0,
+  "views_used": [],
+  "reproj_rms_px": {},
+  "method": "fixed_jaw_touches_main42 (80 points, xy rms 8.7 mm); shifted (-5.0, +0.0) mm (Andrew, by eye); then corrected by Jack's agent 2026-12-07 02:0x from ruler readings under power (closed jaw held over e5, b7, g7, e4): shift (+0.1, -16.6) mm board frame, yaw +0.55 deg, top +23.8 mm",
+  "notes": {
+   "source": "Andrew hand-guided the closed jaw tip to the centres of a1,h1,h8,a8 (run.py fk, 2026-12-05); Kabsch fit, residual max 8.2 mm",
+   "ruler_correction_20261207": {
+    "why": "powered holds: the jaw landed ~16.6 mm toward rank 8 of each square centre and met the board with FK's TCP 30.1+-2.9 mm over the model top (6 readings; probe 26.0)",
+    "fit": {
+     "dx_mm": 0.1,
+     "dy_mm": 16.6,
+     "rot_deg": -0.55,
+     "residual_rms_mm": 4.6,
+     "per_square_mm": {
+      "e5": 3.3,
+      "b7": 4.6,
+      "g7": 7.1,
+      "e4": 1.9
+     }
+    },
+    "tip_below_tcp_mm_assumed": 6.3,
+    "backup": "calib/board_model_long.json.pre_ruler_20261207",
+    "runs": "runs/20261207_0145*"
+   },
+   "fit_overnight_20261207": {
+    "b_dx": 3.56,
+    "b_dy": -21.43,
+    "b_dz": -30.72,
+    "b_yaw": -1.04,
+    "b_tx": 0.0,
+    "b_ty": 0.0
+   }
+  }
+ },
+ "runner_recording": "runs/20261208_213455",
+ "config": "/home/jack/Desktop/chess/run_logs/configs/ik_real_long.game.json",
+ "code_md5": {
+  "run_real.py": "085775aebdcbe5fc1ee71ab08415cc25",
+  "real_world.py": "a0d5ee9b4f5ee10a41b777b946a60a77",
+  "controller.py": "5388bd97367556a2edbd200353be576c",
+  "perceive.py": "41fdb655c6bb37ae6d31a3c82e974eff",
+  "play_loop.py": "c83a6b4bc55fdad44888235759a561a0"
+ }
+}

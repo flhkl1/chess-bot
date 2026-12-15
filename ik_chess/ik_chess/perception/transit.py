@@ -24,7 +24,7 @@ class TransitPlanner:
         L = tw.L
         self.sq_scene = np.array([L.square_xyz(n) for n in SQ])
         from .rig import Rig
-        self.top_z = L.board_top + 0.053 + PIECE_MARGIN
+        self.top_z = L.board_top + L.tallest + PIECE_MARGIN       # the layout's tallest piece (#559: a fixed 53 mm king let a leg graze the 81 mm queen / 73 mm king of the 42 mm rig's wooden set)
         self.n_planned = 0
 
     def _worst_ok(self, pts):
