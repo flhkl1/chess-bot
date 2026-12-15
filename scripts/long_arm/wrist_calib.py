@@ -45,13 +45,15 @@ from real.wrist_board import WristBoard, board_point  # noqa: E402
 # ---- the fixed poses: (square, TCP hover height above the board top in mm, wrist turn in deg from the hover's heading) ----
 # Heights and turns are cal_looks.py's (92 / 130 mm; 0, +90, -90: never 180, the wrist camera cable). Squares are spread over the board.
 FULL_POSES = [(sq, h, t) for sq in ("b2", "g2", "d3", "e4", "d5", "e6", "b7", "g7") for h in (92, 130) for t in (0, 90, -90)]
-# The check: 5 poses over ranks 3-6 (empty in the start position, and kept clear of the 81 mm queen), spread in x and y, all at 170 mm TCP height.
-# Why 170 mm and not 92 / 130: at 42 mm squares the camera sees too few lattice corners from low down. Rendered in the twin (squares c-f x 3-6, turns 0 / +90,
-# renderer offset fixed): 130 mm gave 8-13 corners at c3, c6 and f6 in the first measurement, and the count depends on where the tilted camera looks, not only
-# on the height: 150 mm gave 3-32 and 170 mm gave 3-35 over the 32 poses. The five below found 22-35 corners (the rule needs 12 in 4 of 5 looks).
-# Turn -90 is not used: the twin cannot reach it from the hover's heading, so a pose that needs it would leave only 4 of 5 looks (no margin).
+# The check: 5 poses over ranks 3-6 (empty in the start position, and kept clear of the 81 mm queen), spread in x and y, all at 190 mm TCP height.
+# Why 190 mm and not 92 / 130: at 42 mm squares the camera sees too few lattice corners from low down. Rendered in the twin (renderer offset fixed;
+# the same counts on the GitHub runner and locally): the count depends on where the tilted camera looks as much as on height. Over squares c-f x ranks 3-6,
+# turns 0 / +90, 170 mm gave 3-35 corners and 190 mm gave 7-37. The walk is SEQUENTIAL (each hover starts from the last pose's joints), and a +90 turn
+# can make the next hover unreachable or change its view, so the order matters: the first sequence tried at 170 mm lost one pose and gave 11 corners at
+# another. This one, walked in this order from the ready pose, reaches all five and finds 37, 37, 35, 22 and 25 corners (the rule needs 12 in 4 of 5).
+# Turn -90 is not used: the twin cannot reach it from the hover's heading. A change to the poses, their order or the planner needs this re-measured.
 # The rule (MIN_CORNERS / MIN_LOOKS) is unchanged: the poses were moved, not the threshold (Andrew, 2026-12-14: "higher poses").
-CHECK_POSES = [("c4", 170, 0), ("f3", 170, 90), ("e4", 170, 90), ("d5", 170, 90), ("c6", 170, 0)]
+CHECK_POSES = [("c4", 190, 0), ("d4", 190, 0), ("e4", 190, 90), ("e6", 190, 90), ("f5", 190, 90)]
 START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 EMPTY_FEN = "8/8/8/8/8/8/8/8 w - - 0 1"
 
