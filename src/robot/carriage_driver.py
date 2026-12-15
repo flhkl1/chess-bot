@@ -48,7 +48,7 @@ class CarriageConfig:
     soft_margin_mm: float = 20.0         # the far soft limit sits this far inside the far end: [0, stroke - margin] (the home stop is at x = -home_backoff_mm)
     v_max_mm_s: float = 80.0             # loaded belt speed is 60-70 mm/s (doc 3g); no-load 90
     accel_mm_s2: float = 400.0           # host ramp. The planner's carry hop uses 1 m/s2 (RAIL_A); the servo's own register is set to the same
-    v_min_mm_s: float = 12.0             # creep floor: below this the belt's static friction beats a proportional command (sub-mm closed-loop corrections stalled); never more than the error covers in one tick
+    v_min_mm_s: float = 0.0              # creep floor (0 = off, the driver's default is unchanged; rail_carriage.LOOP_CFG sets 12 mm/s for closed-loop use): below this the belt's static friction beats a proportional command (sub-mm closed-loop corrections stalled); never more than the error covers in one tick
     kp_per_s: float = 4.0                # velocity per mm of error near the target
     deadband_counts: int = 2
     tick_s: float = 0.02
