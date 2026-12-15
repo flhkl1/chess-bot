@@ -8,7 +8,7 @@ a minimum-jerk profile, so the arm only stops where the jaw works:
   C  straight up to the hover height: the next move starts there (no trip home between moves).
 The jaw grips like the table picks: the fixed pad stands PUSH_MARGIN off the piece, opened OPEN_EXTRA wider than it, and the moving jaw
 pushes the piece onto the pad (tolerant of a hand-placed piece a few mm off its square). Jaw headings: the board diagonals first (more room
-between neighbours), within the wrist-roll window. Every third tick is checked against the twin's pieces (Motion.cl.min_dist); the
+between neighbors), within the wrist-roll window. Every third tick is checked against the twin's pieces (Motion.cl.min_dist); the
 peak joint speed stays under the rig's cap, so retime() never stretches the move. The Plan carries the kinds and the grasp checkpoint the
 Replayer's stall-mode grasp check, droop trims and place trim read, so the real run keeps every safety layer of the slow path."""
 from __future__ import annotations
@@ -30,7 +30,7 @@ TALLEST = 0.055          # m: the lowest "tallest piece" a carry clears (the pla
 CARRY_CLEAR = 0.012      # m: the carried piece's bottom over the tallest piece
 COLUMN = 0.03            # m: the last part of a descent (and the first of a lift) is straight along the column
 PUSH_MARGIN = 0.004      # m: the fixed pad's stand-off from the piece before the close
-OPEN_EXTRAS = (0.014, 0.011, 0.008, 0.006, 0.004)   # m: jaw opening beyond the piece, the widest that clears the neighbours (27 mm squares: 14 mm hit
+OPEN_EXTRAS = (0.014, 0.011, 0.008, 0.006, 0.004)   # m: jaw opening beyond the piece, the widest that clears the neighbors (27 mm squares: 14 mm hit
                                                     # them at g1; the slow planner went down to 4 mm on the back rank)
 CLOSE_RATE = 1.2         # rad/s of the jaw command while closing
 OPEN_RATE = 1.5
@@ -160,7 +160,7 @@ def plan(tw, board: chess.Board, mv: chess.Move, q0, cfg=None, tray_idx=None, ca
          cap_s=CAP_S) -> Plan:
     """The fast plan of one board move from joints q0 (6). Plain moves, captures (the taken piece to the robot's tray first), castling (king
     then rook) and en passant; promotions are not handled here (FastPlanError: the caller falls back). -> Plan (ok) or FastPlanError.
-    where: {square: (x, y)} where pieces stand off their square centre (the twin puts them there, the pick aims there); aim: xy -> xy, where
+    where: {square: (x, y)} where pieces stand off their square center (the twin puts them there, the pick aims there); aim: xy -> xy, where
     to send the jaw to put a piece on xy (a calibrated landing correction; None: xy itself); q_end: end the plan there (the match's rest pose,
     by a smooth joint-space section) instead of over the last place. A q0 well above the hover height (the rest pose) is left the same way."""
     t0 = time.time()
@@ -278,7 +278,7 @@ class RollBand:
 
 
 WHY = []                 # per candidate, why the last _plan_job refused it (logged by plan())
-TILTS = (0.0, 8.0, -8.0, 15.0, -15.0, 24.0, -24.0, 32.0)    # deg (the slow planner's list), the approach axis leaning away from (+) / towards (-) the pan axis: vertical first; the
+TILTS = (0.0, 8.0, -8.0, 15.0, -15.0, 24.0, -24.0, 32.0)    # deg (the slow planner's list), the approach axis leaning away from (+) / toward (-) the pan axis: vertical first; the
                                             # rank next to the base cannot be reached with vertical jaws (b8, 2...Nc6)
 PLAN_BUDGET_S = 2.5      # s of search per pick-and-place before the move fails (the 10 s cap)
 
@@ -383,7 +383,7 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
 
     heads = _by_room(tw, c_src, name, r_up, yaw_board, _by_roll(HEADS15, yaw_board, yaw0, tw.kin.pan_xy, p0[:2], c_src))
     for tp in _tilts_for(tw, c_src):                  # every heading at the tilt that suits the square first: near the base only the
-        for hd in heads:                              # tilts towards it reach at all (b8: -8..-24), and each failed IK costs ~20 ms
+        for hd in heads:                              # tilts toward it reach at all (b8: -8..-24), and each failed IK costs ~20 ms
             if late():
                 return None
             grasp_ok(hd, tp)
@@ -542,13 +542,13 @@ def _grasp_ik(tw, g_pt, ap, gh, yaw, tilt, seeds):
     return None
 
 
-FINGER_T, FINGER_HALF_W, NEIGHBOUR_R = 0.006, 0.010, 0.013     # m: the 2-D stand-ins of a jaw finger and a neighbouring piece's foot
+FINGER_T, FINGER_HALF_W, NEIGHBOUR_R = 0.006, 0.010, 0.013     # m: the 2-D stand-ins of a jaw finger and a neighboring piece's foot
 
 
 def _by_room(tw, c, name, r_up, yaw_board, heads):
-    """`heads` (deg) re-ordered by the room the neighbours leave the two fingers (the fixed one PUSH_MARGIN off the piece, the moving one
+    """`heads` (deg) re-ordered by the room the neighbors leave the two fingers (the fixed one PUSH_MARGIN off the piece, the moving one
     open by the widest OPEN_EXTRAS), the most room first; the order given breaks ties (2 mm bins). A crowded back rank needs the
-    diagonals (38.5 mm to a neighbour, 27.25 mm along a file or a rank); trying them first saves the twin's search most of its time."""
+    diagonals (38.5 mm to a neighbor, 27.25 mm along a file or a rank); trying them first saves the twin's search most of its time."""
     moved = getattr(tw, "_moved", {})                                  # the pieces earlier jobs moved stand at their new poses (#581)
     nb = [np.asarray(moved[n][:2] if n in moved else tw._offsets.get(sq, tw.L.square_xy(sq)), float) for sq, n in tw.player.sq2name.items() if n != name]
     nb = [p for p in nb if np.linalg.norm(p - c) < 0.06]

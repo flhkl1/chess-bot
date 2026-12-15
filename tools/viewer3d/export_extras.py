@@ -10,7 +10,7 @@ import numpy as np
 import trimesh
 
 ROOT = Path(__file__).resolve().parents[2]
-KIT = ROOT / "hardware" / "so101_extended_print"
+KIT = ROOT / "hardware" / "so101_long_print"
 PACKED = KIT / "slicer" / "bambu_x1c_projects" / "PLA_packed"
 PART_ID = {"forearm": "forearm", "bracket": "shoulder_bracket", "upper_arm": "upper_arm"}
 LABEL = {"forearm": "Forearm +150", "bracket": "Shoulder bracket + spring post", "upper_arm": "Upper arm +140", "shoe_L": "C-clamp shoe (L)", "shoe_R": "C-clamp shoe (R)",
@@ -69,7 +69,7 @@ def simul():
     c = J["carriage"]
     return dict(
         source="hardware/simul_rail/layout_Bwood_lean.json", variant=J["variant"], status=J.get("status", ""),
-        table=dict(J["table"], frame=J["frame_members_mm"]), beams=J["beams"], boards=J["boards"], clocks=J["clocks"], slot=J["cable_chain"]["slot"],
+        table=dict(J["table"], frame=J["frame_members_mm"]), beams=J["beams"], boards=J["boards"], slot=J["cable_chain"]["slot"],
         carriage=dict(plate_dy=c["plate_dy"], plate_z=c["plate_z"], plate_len_mm=300.0, wheels=c["wheels"], base_height_above_table_mm=c["base_height_above_table_mm"],
                       base_yaw_deg=c["base_yaw_deg"], theta_deg=-92.5, pan_axis_offset_m=0.0388, drive=c["drive"], travel_x_mm=J["carriage_travel_x"],
                       v_max_m_s=0.07, a_max_m_s2=0.4, speed_source="ik_chess/ik_chess/geometry.py rail_v_max / rail_a_max (STS3215 + 60T GT2 loaded speed)"),

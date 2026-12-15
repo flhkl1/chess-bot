@@ -1,5 +1,5 @@
 """#597: the fast mover must grasp on the long arm. Harness = the real Replayer (trim, pre-close settle, guards) on a fast pick-and-place plan built by
-fastmove's own row builders, driven by a servo plant with the rig's behaviour that the 12-07 / 12-08 rig logs show (docs/NIGHT_20261207.md, PR #557):
+fastmove's own row builders, driven by a servo plant with the rig's behavior that the 12-07 / 12-08 rig logs show (docs/NIGHT_20261207.md, PR #557):
   * LeRobot's goal clamp (max_relative_target 6 deg): the goal never leads the present position by more than that;
   * the servo's P-term load (P32: ~10.5 % of max per deg of error) against gravity, and static friction in load units: a joint moves only when the
     servo's torque beats gravity plus the friction, so an arm that arrives behind stays behind (g1: the elbow 4.6 deg off, load 35-44 %);

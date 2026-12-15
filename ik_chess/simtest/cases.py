@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, field
 import chess
 import numpy as np
 
-ARM_SQUARES = {"stock": (0.026, 0.028, 0.030), "extended": (0.0309, 0.035, 0.040), "long": (0.046, 0.050, 0.057)}
+ARM_SQUARES = {"stock": (0.026, 0.028, 0.030), "long": (0.046, 0.050, 0.057)}
 # piece sets that need external assets (OBJ libraries) are excluded unless asked for: the lathe/profile sets work everywhere
 DEFAULT_SETS = ("kripner", "slim", "chunky", "tallking")
 
@@ -15,12 +15,11 @@ DEFAULT_SETS = ("kripner", "slim", "chunky", "tallking")
 @dataclass
 class Case:
     seed: int
-    arm: str = "extended"
-    square: float = 0.040
+    arm: str = "long"
+    square: float = 0.057
     piece_set: str = "kripner"
     style: str = "walnut"
     border: float = 0.015
-    clock: tuple = (0.1, 0.04, 0.035)
     offset_frac: float = 0.25              # start scatter: random off-centre offset of every piece as a fraction of the square
     fen: str = chess.STARTING_FEN
     uci: str = "e2e4"
@@ -34,7 +33,6 @@ class Case:
     @staticmethod
     def from_json(s):
         d = json.loads(s)
-        d["clock"] = tuple(d["clock"])
         return Case(**d)
 
     @property
@@ -83,7 +81,7 @@ def pick_move(b, rng, rare=10.0, kinds=None):
     return mvs[int(rng.choice(len(mvs), p=w / w.sum()))]
 
 
-def gen_case(seed: int, arm: str = "extended", piece_sets=DEFAULT_SETS, kinds=None, rare: float = 10.0, **overrides) -> Case:
+def gen_case(seed: int, arm: str = "long", piece_sets=DEFAULT_SETS, kinds=None, rare: float = 10.0, **overrides) -> Case:
     """One case, fully determined by (seed, arm, piece_sets, kinds, rare, overrides). Any Case field may be overridden (e.g. fen=, uci=, square=)."""
     from ik_chess.scene import STYLES
     rng = np.random.default_rng(seed)
@@ -91,8 +89,9 @@ def gen_case(seed: int, arm: str = "extended", piece_sets=DEFAULT_SETS, kinds=No
     mv = pick_move(b, rng, rare, kinds)
     sq = float(rng.choice(ARM_SQUARES[arm]))
     cfg = dict(seed=seed, arm=arm, square=sq, piece_set=str(rng.choice(list(piece_sets))), style=str(rng.choice(list(STYLES))),
-               border=float(rng.choice([0.010, 0.015, 0.022])),
-               clock=(float(rng.uniform(0.085, 0.11)), float(rng.uniform(0.032, 0.040)), float(rng.uniform(0.03, 0.04))),
-               offset_frac=float(rng.choice([0.10, 0.25])), fen=b.fen(), uci=mv.uci())
+               border=float(rng.choice([0.010, 0.015, 0.022])))
+    for lo, hi in ((0.085, 0.11), (0.032, 0.040), (0.03, 0.04)):
+        rng.uniform(lo, hi)                      # chess clocks were removed 2026-12-05; these three draws are consumed so every seed keeps its case (offset_frac, ...)
+    cfg.update(offset_frac=float(rng.choice([0.10, 0.25])), fen=b.fen(), uci=mv.uci())
     cfg.update(overrides)
     return Case(**cfg)

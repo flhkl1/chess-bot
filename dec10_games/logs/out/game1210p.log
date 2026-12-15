@@ -1,0 +1,115 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+parking pose for this run: where the arm rests now (3.3 deg from the stored one, lift); no snap onto the stored pose
+recording to runs/20261210_094207
+  grasp heights (mm; source): king 44.0 (team override grasp_h_frac 0.6027 x h, steep contact!, profile band says 55.0), queen 40.0 (team override grasp_h_frac 0.4938 x h, steep contact!, profile band says 42.5), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 1.0 s
+live game against Stockfish (Elo 1500), 0 plies; from ply 0: 1r1qr1k1/3b1pbp/p2p1pp1/2nN4/2P1P3/P4NP1/2Q2PBP/3R1RK1 b - - 1 19
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+MIKE: berkeley-mike events on http://127.0.0.1:8765/events (1 connected after 0.6 s)
+ENGINE: Stockfish 19 at Elo 1500, 1 s a move. The person plays White on the board; the overhead camera reads the moves, nobody types. Stop: touch /home/andrew/Desktop/chess/run_logs/STOP_GAME
+SAY: Back to the game. You are white. My move.
+  MIKE status (thinking): My turn: thinking about my move.
+ENGINE plays Ba4 (d7a4)
+SAY: bishop a4
+  MIKE status (decided): I'm playing Ba4: my bishop from d7 to a4. My arm is making the move now.
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover d7: OK; 61 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 1.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.42
+  jog: OK; 25 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 43 ticks = 0.9 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 44 ticks = 0.9 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  among neighbours: tilt +0 deg, -15 deg from the hover's heading, jaw open 18.0 deg: keeps 11.5 mm (15 orientations reach); the place leaves 7.2 mm
+  jog: OK; 97 ticks = 1.9 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  grasp orientation: tilt +0 deg, chosen among the neighbours (1 steps); reached tilt +0.2, jaws 0.1 deg from level; wrist flex 72 deg at the hover, 55 at the grasp
+  jog: OK; 43 ticks = 0.9 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 85 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 38 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+pick: piece at [-20.8, 103.1] mm, v in the jaw -1.2 mm
+jaw closed: commanded -6.0 deg, reads -1.3 deg; the arm joints moved 0.00 deg while it closed
+jaw eased to -3.3 deg (2 deg past the piece), reads -0.7 deg
+  jog: OK; 106 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+grasp check: held: the jaw stopped 3.0 deg above its command
+  MIKE status (hop_held): Got my bishop in my gripper; carrying it to a4.
+  jog: OK; 36 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  carry at 119 mm: lowest over the board 118 mm (the held piece needs 108)
+  hover a4: OK; 64 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 1.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.38
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 8.777397391392627,
+                      'safe goal_pos': 8.945054945054945}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 8.117474314762989,
+                      'safe goal_pos': 8.32967032967033}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 7.461214301182666,
+                      'safe goal_pos': 7.7142857142857135}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 6.805137869908252,
+                      'safe goal_pos': 6.835164835164836}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -2.0112664727431158,
+                      'safe goal_pos': -1.8681318681318677}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -2.608566525385938,
+                      'safe goal_pos': -2.5714285714285716}}
+  place orientation: tilt +0 deg (the grasp's +0), +0 deg from the hover's heading; release at 18.0 deg keeps 7.5 mm to the neighbours
+  jog: OK; 68 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 31 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 62 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 35 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  MIKE status (hop_released): Put my bishop down on a4.
+  jog: OK; 69 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 22 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+post-release look: {'seen_xy': [-0.152799, -0.024347], 'seen_err_mm': [-5.8, -3.35], 'e_g_mm': [5.68, -3.53, -0.32], 'b_g_before_mm': [0.0, 0.0, 0.0], 'n': 3}
+14 looks, 0 without a board pose; frames and log in /home/andrew/Desktop/chess/yuan-closed-loop/out/game1210p
+  hop d7 -> a4 (b): done in 56.4 s; seen [-5.8, -3.35] mm from the centre
+  MIKE status (going_home): Ba4 is on the board; my arm is going back to rest while the board camera checks it.
+  confirming Ba4 with the board-state service from the release (the arm drives home meanwhile)
+  confirm read 36: d7a4 0.27, nothing moved 1.65, best other move 1.65; the wrist saw it; sure
+  board read 37 skipped: 0 of 26 pieces read ({'overhead': 'no grid: no lattice', 'side': 'no grid: no lattice'})
+  go home: OK; 115 ticks = 2.3 s planned, 0 grasp checkpoint(s), planned in 3.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  confirm read 39: d7a4 1.55, nothing moved 2.99, best other move 2.99; the wrist saw it; sure
+  confirm read 40: d7a4 1.55, nothing moved 2.98, best other move 2.98; the wrist saw it; sure
+PLY 0 Ba4: loop in 68.9 s (try 1)
+  Ba4 confirmed 12.5 s after the release
+YOUR MOVE (White, move 20): watching the board
+  MIKE status (waiting): The player's turn: I'm watching the board for their move.
+  board read 41 skipped: 0 of 26 pieces read ({'overhead': 'no grid: no lattice', 'side': 'no grid: no lattice'})
+  board read 54 skipped: 0 of 26 pieces read ({'overhead': 'no grid: no lattice', 'side': 'no grid: no lattice'})
+  board read 67 skipped: 0 of 26 pieces read ({'overhead': 'no grid: no lattice', 'side': 'no grid: no lattice'})
+  watching (service) 79 s: best c2c1 0.14, nothing moved 1.55
+  board read 80 skipped: 0 of 26 pieces read ({'overhead': 'no grid: no lattice', 'side': 'no grid: no lattice'})
+  board read 94 skipped: 15 of 26 pieces read ({'overhead': 'named the grid: rotation 2 (disagreement per rotation [35.3, 33.9, 22.8, 31.4])', 'side': 'no grid: no lattice'})
+  watching (service) 156 s: best c2c1 0.14, nothing moved 1.55
+  board read 107 skipped: 0 of 26 pieces read ({'overhead': 'no grid: no lattice', 'side': 'no grid: no lattice'})
+  board read 119 skipped: 0 of 26 pieces read ({'overhead': 'no grid: no lattice', 'side': 'no grid: no lattice'})
+STOPPED while waiting for the person's move
+GAME: 1 arm moves in 5.0 min: 1 by the loop, 0 partly, 0 by the runner's open loop, 0 by hand, 0 failed; 1 of 1 hops; 0 moves by the person; final 1r1qr1k1/5pbp/p2p1pp1/2nN4/b1P1P3/P4NP1/2Q2PBP/3R1RK1 w - - 2 20

@@ -1,0 +1,22 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261207_165506
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+robot move Nc3 (b1c3) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 1.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.32
+  move b1c3: OK; 534 ticks = 10.7 s planned, 1 grasp checkpoint(s), planned in 9.8 s
+  clearance: closest approach to a neighbour 36.39 mm in the retreat (per kind: approach 50.0, carry 42.1, retreat 36.4; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.33
+  jaw stalled on the piece at -0.4 deg: holding it at -2.4 deg (plan: -4.5 and closing; twin hold -1.9)
+  grasp: jaw -0.6 deg, planned squeeze -1.9 deg -> holding a piece
+Camera verification unavailable. Is the board correct (y/n)? result: operator-confirmed verified: False
+done; torque stays ON (the arm holds its rest pose)

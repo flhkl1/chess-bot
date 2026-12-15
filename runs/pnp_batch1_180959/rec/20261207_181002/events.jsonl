@@ -1,0 +1,50 @@
+{"t": 9.121, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 22.5}
+{"t": 9.465, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 12.564, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 12.564, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 30.199, "event": "plan", "name": "move e7e5", "ok": true, "ticks": 414, "why": ""}
+{"t": 30.199, "event": "clearance", "move": "move e7e5", "min_mm": 39.55, "worst_path": "retreat", "by_path": {"approach": 39.64, "carry": 40.94, "retreat": 39.55}, "target_mm": 5.0, "searched": []}
+{"t": 47.283, "event": "grip_close", "verdict": "holding", "stall": -0.0397, "cmd": -0.081, "lead": 0.0412, "t_close": 1.58}
+{"t": 55.993, "event": "grip_hold_end", "stall": -0.0397, "drift": 0.0, "stable": true, "lost": false, "hold_s": 8.71, "load_mean": 10.1}
+{"t": 74.45, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 74.45, "event": "clearance", "move": "leave home", "min_mm": 39.55, "worst_path": "retreat", "by_path": {"approach": 39.64, "carry": 40.94, "retreat": 39.55, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 84.921, "event": "plan", "name": "hover e7", "ok": true, "ticks": 72, "why": ""}
+{"t": 84.921, "event": "clearance", "move": "hover e7", "min_mm": 39.55, "worst_path": "retreat", "by_path": {"approach": 39.64, "carry": 40.94, "retreat": 39.55, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 88.613, "event": "wrist_look", "square": "e7", "occupied": true}
+{"t": 91.991, "event": "plan", "name": "go home", "ok": true, "ticks": 131, "why": ""}
+{"t": 91.991, "event": "clearance", "move": "go home", "min_mm": 39.55, "worst_path": "retreat", "by_path": {"approach": 39.64, "carry": 40.94, "retreat": 39.55, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 100.586, "event": "verify", "ok": false, "unexpected": [], "missing": ["e7"], "unseen": [], "scores": {"overhead": {"e5": 11.4, "e7": 9.1}, "diagonal": {"e5": 1.0, "e7": 0.7}}, "top": {"overhead": [[11.4, "e5"], [9.1, "e7"], [4.8, "e4"], [3.9, "e6"], [1.3, "e8"], [0.8, "d2"]], "diagonal": [[1.9, "f6"], [1.6, "c6"], [1.6, "b6"], [1.6, "a6"], [1.5, "h6"], [1.5, "d6"]]}}
+{"t": 105.622, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 105.622, "event": "clearance", "move": "leave home", "min_mm": 39.55, "worst_path": "retreat", "by_path": {"approach": 39.64, "carry": 40.94, "retreat": 39.55, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 145.991, "event": "plan", "name": "move e5e7", "ok": true, "ticks": 496, "why": ""}
+{"t": 145.991, "event": "clearance", "move": "move e5e7", "min_mm": 39.14, "worst_path": "approach", "by_path": {"approach": 39.14, "carry": 40.45, "retreat": 39.84}, "target_mm": 5.0, "searched": [{"kind": "place", "piece": "b_P_4", "chosen": "every approach tilt", "nb_mm": 6.22, "evals": 10126, "search_s": 0.8, "tried": [{"name": "default", "nb_mm": 2.56}, {"name": "every approach tilt", "evals": 10126, "nb_mm": 6.22, "tilt": 0, "yaw": 200}]}]}
+{"t": 200.564, "event": "verify", "ok": true, "unexpected": [], "missing": [], "unseen": [], "scores": {"overhead": {"e5": 11.7, "e7": 13.9}, "diagonal": {"e5": 0.9, "e7": 0.8}}, "top": {"overhead": [[13.9, "e7"], [11.7, "e5"], [11.0, "e6"], [5.2, "e4"], [1.4, "f7"], [1.3, "d2"]], "diagonal": [[2.0, "f6"], [2.0, "b6"], [2.0, "a6"], [1.9, "c6"], [1.7, "h6"], [1.7, "g6"]]}}
+{"t": 203.268, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 203.268, "event": "clearance", "move": "leave home", "min_mm": 39.14, "worst_path": "approach", "by_path": {"approach": 39.14, "carry": 40.45, "retreat": 39.81, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 234.766, "event": "plan", "name": "move f6g4", "ok": true, "ticks": 387, "why": ""}
+{"t": 234.766, "event": "clearance", "move": "move f6g4", "min_mm": 35.14, "worst_path": "retreat", "by_path": {"approach": 48.93, "carry": 35.73, "retreat": 35.14}, "target_mm": 5.0, "searched": [{"kind": "place", "piece": "b_N_0", "chosen": "every approach tilt", "nb_mm": 10.53, "evals": 5146, "search_s": 0.4, "tried": [{"name": "default", "nb_mm": 4.13}, {"name": "every approach tilt", "evals": 5146, "nb_mm": 10.53, "tilt": 0, "yaw": 240}]}]}
+{"t": 249.121, "event": "grip_close", "verdict": "holding", "stall": -0.0005, "cmd": -0.0396, "lead": 0.0391, "t_close": 1.21}
+{"t": 258.133, "event": "grip_hold_end", "stall": -0.0005, "drift": 0.0, "stable": true, "lost": false, "hold_s": 9.01, "load_mean": 10.8}
+{"t": 274.506, "event": "verify", "ok": true, "unexpected": [], "missing": [], "unseen": [], "scores": {"overhead": {"g4": 28.5, "f6": 15.0}, "diagonal": {"g4": 0.3, "f6": 1.6}}, "top": {"overhead": [[28.5, "g4"], [15.0, "f6"], [8.6, "g5"], [5.3, "f7"], [4.2, "g3"], [4.1, "f5"]], "diagonal": [[1.6, "f6"], [1.6, "d6"], [1.6, "c6"], [1.6, "b6"], [1.6, "a6"], [1.5, "h6"]]}}
+{"t": 277.243, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 277.243, "event": "clearance", "move": "leave home", "min_mm": 35.19, "worst_path": "retreat", "by_path": {"approach": 48.93, "carry": 35.73, "retreat": 35.19, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 310.803, "event": "plan", "name": "move g4f6", "ok": true, "ticks": 399, "why": ""}
+{"t": 310.803, "event": "clearance", "move": "move g4f6", "min_mm": 34.72, "worst_path": "retreat", "by_path": {"approach": 49.35, "carry": 35.9, "retreat": 34.72}, "target_mm": 5.0, "searched": [{"kind": "grasp", "piece": "b_N_0", "chosen": "every approach tilt", "nb_mm": 27.47, "evals": 6535, "search_s": 0.6, "tried": [{"name": "default", "nb_mm": 4.86}, {"name": "every approach tilt", "evals": 6535, "nb_mm": 27.47, "tilt": 0, "yaw": 290}]}]}
+{"t": 323.813, "event": "grip_close", "verdict": "nothing", "stall": null, "cmd": -0.1535, "lead": 0.017, "t_close": 1.99}
+{"t": 325.25, "event": "abort", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 325.25, "event": "abort", "move": "g4f6"}
+{"t": 334.61, "event": "plan", "name": "jog", "ok": true, "ticks": 73, "why": ""}
+{"t": 334.61, "event": "clearance", "move": "jog", "min_mm": 34.71, "worst_path": "retreat", "by_path": {"approach": 49.41, "carry": 36.22, "retreat": 34.71, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 339.765, "event": "plan", "name": "go home", "ok": true, "ticks": 135, "why": ""}
+{"t": 339.765, "event": "clearance", "move": "go home", "min_mm": 34.71, "worst_path": "retreat", "by_path": {"approach": 49.41, "carry": 36.22, "retreat": 34.71, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 355.187, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 355.187, "event": "clearance", "move": "leave home", "min_mm": 34.71, "worst_path": "retreat", "by_path": {"approach": 49.41, "carry": 36.22, "retreat": 34.71, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 388.597, "event": "plan", "name": "move g4f6", "ok": true, "ticks": 385, "why": ""}
+{"t": 388.597, "event": "clearance", "move": "move g4f6", "min_mm": 34.72, "worst_path": "retreat", "by_path": {"approach": 49.35, "carry": 35.9, "retreat": 34.72}, "target_mm": 5.0, "searched": [{"kind": "grasp", "piece": "b_N_0", "chosen": "every approach tilt", "nb_mm": 27.47, "evals": 6535, "search_s": 0.5, "tried": [{"name": "default", "nb_mm": 4.86}, {"name": "every approach tilt", "evals": 6535, "nb_mm": 27.47, "tilt": 0, "yaw": 290}]}]}
+{"t": 401.089, "event": "grip_close", "verdict": "nothing", "stall": null, "cmd": -0.1536, "lead": 0.0144, "t_close": 1.99}
+{"t": 402.477, "event": "abort", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 402.477, "event": "abort", "move": "g4f6"}
+{"t": 411.306, "event": "plan", "name": "jog", "ok": true, "ticks": 72, "why": ""}
+{"t": 411.306, "event": "clearance", "move": "jog", "min_mm": 34.71, "worst_path": "retreat", "by_path": {"approach": 49.41, "carry": 36.21, "retreat": 34.71, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 416.23, "event": "plan", "name": "go home", "ok": true, "ticks": 115, "why": ""}
+{"t": 416.23, "event": "clearance", "move": "go home", "min_mm": 34.71, "worst_path": "retreat", "by_path": {"approach": 49.41, "carry": 36.21, "retreat": 34.71, "move": 50.0}, "target_mm": 5.0, "searched": []}

@@ -1,0 +1,42 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/game_1963_22_planner_174848/rec/20261207_174851
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+game WorldChamp1963#22 Botvinnik, Mikhail - Petrosian, Tigran V, 20 plies; from ply 5: rnbqkbnr/ppp1pppp/8/8/2pP4/5N2/PP2PPPP/RNBQKB1R b KQkq - 1 3
+robot move Nf6 (g8f6) mode=full speed x1
+  the arm is 185 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 94 ticks = 1.9 s planned, 0 grasp checkpoint(s), planned in 3.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move g8f6: OK; 493 ticks = 9.9 s planned, 1 grasp checkpoint(s), planned in 11.4 s
+  clearance: closest approach to a neighbour 34.88 mm in the retreat (per kind: approach 49.5, carry 36.0, retreat 34.9; target 5 mm)
+  clearance search verified on the executed stream: kept the plain plan (the search made phase retreat worse); searched 4.06 mm, plain 4.01 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  jaw stalled on the piece at 1.5 deg: holding it at -0.5 deg (plan: -0.7 and closing; twin hold -2.1)
+  grasp: jaw 1.3 deg, planned squeeze -2.1 deg -> holding a piece
+  cameras (overhead, diagonal): board matches
+PLY 5 Nf6: DONE in 101.5 s; verified True cameras (overhead, diagonal): board matches
+robot move Qa4+ (d1a4) mode=full speed x1
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 34.88 mm in the retreat (per kind: approach 49.5, carry 36.0, retreat 34.9, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move d1a4: OK; 488 ticks = 9.8 s planned, 1 grasp checkpoint(s), planned in 14.8 s
+  clearance: closest approach to a neighbour 46.05 mm in the retreat (per kind: approach 50.0, carry 50.0, retreat 46.0; target 5 mm)
+  clearance search grasp w_Q_0: default 2.64 mm -> 19.2 mm with 'every approach tilt' (tried: every approach tilt 19.2)
+  clearance search place w_Q_0: default 4.69 mm -> 10.22 mm with 'every approach tilt' (tried: every approach tilt 10.22)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 10.29 mm, plain 2.66 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  grasp: jaw -6.3 deg, planned squeeze -5.8 deg -> CLOSED ON NOTHING
+PLY 6 Qa4+: FAILED (SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.)
+PAUSE: take any piece out of the gripper, then make Qa4+ (d1a4) by hand; hands clear (the arm then goes home). Enter when done.
+EXIT 143
