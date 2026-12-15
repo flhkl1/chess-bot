@@ -3,7 +3,7 @@
 The rail is semi-accurate ON PURPOSE: the servo's encoder says where the SERVO is, not where the platform is. Belt slack (backlash), belt stretch (scale), slip and tooth skips put the platform several mm
 off the encoder. The table's ChArUco boards give the true platform pose (table_localizer.py), so `move_to` closes the loop on the localiser:
 
-    command, settle, localise, correct ... until |error| < tol_mm or max_tries.
+    command, settle, localize, correct ... until |error| < tol_mm or max_tries.
 
 It needs no calibration of the encoder-to-table offset: each correction is `measured error` in the table frame, turned into encoder units by `sign` (+1 when table x grows with the encoder), added to the
 CURRENT encoder reading. A scale error just shows up as a smaller or larger step that the next try fixes.
@@ -41,8 +41,8 @@ class BeltErrorModel:
     """Servo-side position s (mm, what the encoder sees) -> true platform position c (mm along the rail).
       backlash_mm   total play in the belt clamps and pulley: the carriage follows the servo only after the play is taken up (dead-zone model), so a reversal loses backlash_mm.
       scale         belt stretch / effective pulley radius: c is multiplied by (1 + scale).
-      slip_sigma    random-walk slip, mm per sqrt(metre) travelled by the servo.
-      skip_per_m    expected tooth skips per metre travelled; each skips +-tooth_mm (the 2 mm GT2 pitch)."""
+      slip_sigma    random-walk slip, mm per sqrt(meter) travelled by the servo.
+      skip_per_m    expected tooth skips per meter travelled; each skips +-tooth_mm (the 2 mm GT2 pitch)."""
     backlash_mm: float = 0.6
     scale: float = 0.003
     slip_sigma: float = 0.6
@@ -256,8 +256,8 @@ def _fail(res, why, raise_it, car, t0):
 
 # ---- the planner's view of the carriage: closed loop on the localiser ---------------------------------------------------------------------------------------------------------------
 class LoopRailAxis:
-    """Drop-in for carriage_driver.RailAxis (what Skills.rail_driver talks to), but every goto is a closed-loop move on the localiser. Planner rail coordinate x_m (metres) maps to the table frame by
-    `table_mm = origin_mm + 1000 * x_m` (origin_mm = the table x of the layout's rail coordinate 0; set it per board). `x_m` reports the LAST LOCALISED position (the real system has no better truth);
+    """Drop-in for carriage_driver.RailAxis (what Skills.rail_driver talks to), but every goto is a closed-loop move on the localiser. Planner rail coordinate x_m (meters) maps to the table frame by
+    `table_mm = origin_mm + 1000 * x_m` (origin_mm = the table x of the layout's rail coordinate 0; set it per board). `x_m` reports the LAST LOCALIZED position (the real system has no better truth);
     `on_tick(x_m)` is called every control period with the position the twin should follow (the platform's true position in the simulator)."""
 
     def __init__(self, car: SimCarriage, loc: TableLocalizer, origin_mm: float = 0.0, **move_kw):

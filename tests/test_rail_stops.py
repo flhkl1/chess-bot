@@ -22,7 +22,7 @@ def test_board_centres_match_the_charuco_plan():
 def test_only_board_1_station_is_outside_travel_and_it_is_clamped_not_mirrored():
     stops = [station_for(c, -170.0, L) for c in board_centres()]
     assert [s.clamped for s in stops] == [True, False, False, False]
-    assert stops[0].x_mm == pytest.approx(L.lo_mm)                      # at the end stop, NOT at centre + 170 (a mirror puts the squares behind the arm: #345 19/64 vs 45-52/64 reachable at -7)
+    assert stops[0].x_mm == pytest.approx(L.lo_mm)                      # at the end stop, NOT at center + 170 (a mirror puts the squares behind the arm: #345 19/64 vs 45-52/64 reachable at -7)
     assert "clamped" in stops[0].reason and not hasattr(stops[0], "mirrored")
     assert all(L.legal(s.x_mm) for s in stops)
 

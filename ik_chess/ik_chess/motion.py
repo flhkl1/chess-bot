@@ -1851,7 +1851,7 @@ class Skills(Motion):
             return
         if self.held is not None and ch is not None and name is not None:
             self.flush()
-            self._lift_held(x_s)                        # carry slide: the piece clears its neighbours, then the carriage hops with it in the jaws
+            self._lift_held(x_s)                        # carry slide: the piece clears its neighbors, then the carriage hops with it in the jaws
             self._rail_hop(x_s)
             self.slides_carried += 1
             return
