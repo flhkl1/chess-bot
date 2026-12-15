@@ -16,7 +16,7 @@ User request 2026-12-05: markers on the table, so the cameras and the robot alwa
 
 | panel | place | tiles (ids) |
 |---|---|---|
-| N1, N2, N3 | gap 1, 2, 3 of the +y row, centred on the board depth | N1a 0-8, N1b 10-18, N2a 20-28, N2b 30-38, N3a 40-48, N3b 50-58 |
+| N1, N2, N3 | gap 1, 2, 3 of the +y row, centered on the board depth | N1a 0-8, N1b 10-18, N2a 20-28, N2b 30-38, N3a 40-48, N3b 50-58 |
 | S1, S2, S3 | same gaps, -y row | S1a 60-68, S1b 70-78, S2a 80-88, S2b 90-98, S3a 100-108, S3b 110-118 |
 | T1, T2 | side table / graveyard, flanking the slots, 250 mm or more apart | T1a 120-128, T1b 130-138, T2a 140-148, T2b 150-158 |
 
@@ -35,18 +35,18 @@ User request 2026-12-05: markers on the table, so the cameras and the robot alwa
 
 The end stops see one panel per row, and **both pairs count** (the platform is rigid), so every stop has the +y and the -y panels. Ten corners are enough for the three-parameter fit (the platform sits on a rail: x, y, yaw), but the end stops are the weak ones; **#400 should measure the end-stop error**. Fallback if it exceeds 1 mm: tiles on the end faces of the table, or shrink the gaps to 110 mm and put a tile pair in each end margin (38 mm).
 
-**The arm and the platform never cover all of them.** (1) The platform covers only the strip, where there are no markers. (2) The arm works over one board of one row at a time; the **other row's pair looks at the other row's panels, which the arm never reaches**, so one pair always has an unobstructed view. (3) Panels are outside every board's footprint, so the arm shadows them only by line of sight; option C's ray check found 0 of 18 board rays blocked with the arm parked. Capture stills with the arm parked anyway (the mast needs 2 s to settle). **Occlusion study (sim, `tools/simul_charuco/occlusion_study.py`, dibs job 11732):** crude arm silhouette (parked 140 x 350 mm; a 70 mm link reaching 250 to 480 mm toward the row, leaning +-25 degrees, toward the other row, and along the rail) plus the platform plate, projected into all 4 cameras at the 4 stops, exact map. **0 of 28 failed, 0 of 28 degraded above 1 mm, worst error 0.70 mm** (stop 1, link leaning toward the neighbour gap, 40 corners left of 80). Stops 2 and 3 keep 110 to 154 corners, stop 4 keeps 70. **No layout change needed**; the end stops are still the thinnest. The silhouette is boxes, not the real arm meshes, and the arm is placed by my guess (base at platform x +40); the reach agent's real sweeps would be the proper check.
+**The arm and the platform never cover all of them.** (1) The platform covers only the strip, where there are no markers. (2) The arm works over one board of one row at a time; the **other row's pair looks at the other row's panels, which the arm never reaches**, so one pair always has an unobstructed view. (3) Panels are outside every board's footprint, so the arm shadows them only by line of sight; option C's ray check found 0 of 18 board rays blocked with the arm parked. Capture stills with the arm parked anyway (the mast needs 2 s to settle). **Occlusion study (sim, `tools/simul_charuco/occlusion_study.py`, dibs job 11732):** crude arm silhouette (parked 140 x 350 mm; a 70 mm link reaching 250 to 480 mm toward the row, leaning +-25 degrees, toward the other row, and along the rail) plus the platform plate, projected into all 4 cameras at the 4 stops, exact map. **0 of 28 failed, 0 of 28 degraded above 1 mm, worst error 0.70 mm** (stop 1, link leaning toward the neighbor gap, 40 corners left of 80). Stops 2 and 3 keep 110 to 154 corners, stop 4 keeps 70. **No layout change needed**; the end stops are still the thinnest. The silhouette is boxes, not the real arm meshes, and the arm is placed by my guess (base at platform x +40); the reach agent's real sweeps would be the proper check.
 
 **Conflict found in option C:** it plans "table markers up to 100 mm beyond" the far rank. The table has **26.6 mm** beyond a 20 in board, so those markers do not exist; this design uses the gaps instead. Option C's view check should be re-read with that in mind.
 
-**Side table (graveyard).** The docs do not fix its position, so the figure draws it schematically. Rule: two panels (T1, T2) on opposite sides of the slot field, so the wrist camera sees at least one when the arm shadows the other; same print, same ids, mapped like the rest (the mapping step initialises unknown tiles from their first view). **Wrist-camera localisation:** `CharucoTableLocalizer.wrist_pose(frame, cam, prior=None)` returns the camera's 6-DOF `T_table_cam` and a 6x6 covariance from any tiles in view, T1/T2 included (`TileMap.with_side_table(x, y_mid)` gives a starting layout; the real T positions come from `build_map`). Sim (1280x720, 80 degrees, 260 to 320 mm up, over gap N2 and over the slot field, one tilted): under 1 mm and 0.3 degrees, with or without an FK prior; over bare table it raises `LocalizationError`. The Dec 3 real wrist frames got no pose over the side table because nothing was there to see: these tiles are the fix. Not tested on real frames; the wrist camera's own intrinsics and the gripper-frame calibration (carried over from Jack's) are inputs.
+**Side table (graveyard).** The docs do not fix its position, so the figure draws it schematically. Rule: two panels (T1, T2) on opposite sides of the slot field, so the wrist camera sees at least one when the arm shadows the other; same print, same ids, mapped like the rest (the mapping step initializes unknown tiles from their first view). **Wrist-camera localization:** `CharucoTableLocalizer.wrist_pose(frame, cam, prior=None)` returns the camera's 6-DOF `T_table_cam` and a 6x6 covariance from any tiles in view, T1/T2 included (`TileMap.with_side_table(x, y_mid)` gives a starting layout; the real T positions come from `build_map`). Sim (1280x720, 80 degrees, 260 to 320 mm up, over gap N2 and over the slot field, one tilted): under 1 mm and 0.3 degrees, with or without an FK prior; over bare table it raises `LocalizationError`. The Dec 3 real wrist frames got no pose over the side table because nothing was there to see: these tiles are the fix. Not tested on real frames; the wrist camera's own intrinsics and the gripper-frame calibration (carried over from Jack's) are inputs.
 
 ## 2. Printing and mounting
 
 - **Home printer works.** Letter or A4, one tile per page, **100 % / actual size, never fit-to-page**. `python3 tools/simul_charuco/charuco_table.py pdf OUTDIR --paper letter` writes `tile_*.pdf` (16 pages) and `ALL_TILES.pdf`, 25 px/mm so a 30 mm square is exactly 750 px. `--paper a3` or `tabloid` also fit; tiles are always one per page (a print shop could do panels as one piece, the mapping does not need it).
 - **Scale check, every sheet:** each page has a 100 mm ruler bar with 10 mm ticks. Measure it with a steel rule or calipers; it must read 100.0 mm within 0.3 mm. Printers scale pages by 0.1 to 0.5 % even at "100 %". **Write the measured value on the back.** A constant scale error is not fatal (the mapping step takes the tape distances as a scale, section 4) but a different error per tile is, so print all tiles in one job on one printer.
 - **Paper:** matte laser print on plain paper or matte sticker paper. Matte, never glossy: glare destroys detection at these angles. Black fill must be dense (laser toner is best; inkjet pigment on plain paper is fine; photo paper is glossy: no).
-- **Glue flat:** cut on the crop marks, spray adhesive (3M Super 77, thin coat on the paper back, wait 30 s, lay from one edge to avoid bubbles, roll with a card). Or sticker paper (no glue). Press from the centre out; **a bubble is a mapping error**, redo that tile. The OSB is rough: sand the strip and put a coat of flat white paint or a 2 mm hardboard strip under each panel if the texture shows through (not tested).
+- **Glue flat:** cut on the crop marks, spray adhesive (3M Super 77, thin coat on the paper back, wait 30 s, lay from one edge to avoid bubbles, roll with a card). Or sticker paper (no glue). Press from the center out; **a bubble is a mapping error**, redo that tile. The OSB is rough: sand the strip and put a coat of flat white paint or a 2 mm hardboard strip under each panel if the texture shows through (not tested).
 - **Protect:** matte self-adhesive laminate sheet over the tile (never gloss). Not priced here (no listing read). Edge-seal against peeling where the chess boards slide.
 - **Cost (listings read 2026-12-05, search snippets, prices vary):** 3M Super 77 spray, Home Depot: 13.8 oz about $13.01, 7.3 oz about $6.47. Avery 3383 matte white sticker paper, 15 sheets: Staples about $14.89 (Quill $17.99; one listing says inkjet only, check laser use). One 16-tile job is 16 sheets. With plain paper from the printer drawer and a can of spray adhesive the total is **about $6 to $13**; sticker paper adds about $15 and replaces the spray.
 
@@ -80,7 +80,7 @@ The end stops see one panel per row, and **both pairs count** (the platform is r
 
 The reasoning: corners are located to about 0.1 to 0.2 px; at 1 to 1.4 px/mm that is 0.1 to 0.2 mm per corner; a tile's yaw comes from a 90 x 180 mm lever (about 1 to 2 mrad per view), so the long handheld views, which see a 2 m span, are what pin the tile-to-tile orientation. The tape fixes the scale to about 0.05 %.
 
-## 4. How the robot localises at every stop
+## 4. How the robot localizes at every stop
 
 1. The belt gives x only roughly (`Carriage.x_mm`); it is the prior, not the answer.
 2. At the stop: park the arm, wait 2 s, grab a still from each platform camera.
@@ -97,7 +97,7 @@ T_table_board = loc.board_pose("N2")                      # 4x4
 tm, rep = build_map(shots, TileMap.nominal())             # mapping; scale_check(tm, tape_pairs)
 ```
 
-Signatures match the request; additions: optional `plat_z` and `prior` on `platform_pose`, `map_sigma_mm` on the constructor. The table frame has the origin at the table corner (x along the 8 ft side, rail line y = 609.6 mm), platform frame at the platform centre at table height.
+Signatures match the request; additions: optional `plat_z` and `prior` on `platform_pose`, `map_sigma_mm` on the constructor. The table frame has the origin at the table corner (x along the 8 ft side, rail line y = 609.6 mm), platform frame at the platform center at table height.
 
 ## 6. NOT done
 
@@ -106,5 +106,5 @@ Signatures match the request; additions: optional `plat_z` and `prior` on `platf
 - Side-table tiles: wrist pose tested with an exact map, but T1/T2 are not run through `build_map` (their position is not fixed); wrist occlusion by the arm's own links is not rendered.
 - Arm occlusion uses box silhouettes at guessed poses, not the real arm sweeps.
 - `board_pose` returns nominal poses; per-game board detection is #429.
-- Moving-platform localisation (rolling shutter): out of scope, stills only.
+- Moving-platform localization (rolling shutter): out of scope, stills only.
 - Prices are search-snippet prices, not checked live; matte laminate not priced.

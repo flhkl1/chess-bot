@@ -1,7 +1,7 @@
 """Table localiser: where is the rail platform, and where is every marker tile / chess board, in the TABLE frame.
 
 Table frame (mm): x along the 8 ft side, y across, z up from the table top; rail line at y = 609.6.
-Platform frame: origin at the platform centre at table-top height, +x along the rail, +y left, +z up.
+Platform frame: origin at the platform center at table-top height, +x along the rail, +y left, +z up.
 Camera frame: OpenCV (x right, y down, z forward). T_a_b maps b-coordinates to a-coordinates (4x4).
 Tile frame: OpenCV ChArUco board frame (origin top-left corner of the 90 x 180 mm tile, x right, y down, z into the
 paper). Layout and ids come from tools/simul_charuco/charuco_table.py (docs/SIMUL_CHARUCO.md).
@@ -111,7 +111,7 @@ class TileMap:
                                               boards={k: v.tolist() for k, v in self.boards.items()}), indent=1))
 
     def with_side_table(self, x_mm, y_mid_mm, spacing_mm=300.0, z=0.0):
-        """Add T1, T2 (two panels of two tiles, vertical, spacing_mm apart centre to centre, centred on (x_mm, y_mid)).
+        """Add T1, T2 (two panels of two tiles, vertical, spacing_mm apart center to center, centered on (x_mm, y_mid)).
         Use only as the starting layout: the real positions come from build_map once the tiles are seen."""
         tiles = dict(self.tiles)
         for i, nm in enumerate(("T1", "T2")):
