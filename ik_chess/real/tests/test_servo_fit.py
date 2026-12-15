@@ -157,3 +157,42 @@ def test_long_arm_model_predicts_the_dec_10_lag():
         assert 0.7 * r_rms < p_rms < 1.3 * r_rms, (name, np.degrees(r_rms), np.degrees(p_rms))
         assert corr > 0.7, (name, corr)
         assert gap < r_rms, (name, np.degrees(gap), np.degrees(r_rms))
+
+
+def test_sag_ff_off_is_bit_identical_to_the_old_servo_target(monkeypatch):
+    """IK_SAG_FF=0 must restore today's behavior exactly: RealServo.target is then the old arithmetic (lag of the plan, plan minus lag, goal clamp), bit for bit; and the switch is read from the environment (long arm only)."""
+    from ik_chess.realservo import RealServo, ServoConfig, sag_ff_enabled, tracking_params
+    from real.servo_model import TrackingState
+    monkeypatch.setenv("IK_SAG_FF", "0")
+    assert not sag_ff_enabled("ext:140,150")
+    monkeypatch.delenv("IK_SAG_FF")
+    assert sag_ff_enabled("ext:140,150") and not sag_ff_enabled("stock")
+    d = np.load(Path(__file__).parent / "data" / "dec10_long_lag_092230.npz")
+    cmd, tau, t = d["cmd"].astype(float)[:1500], d["tau"].astype(float)[:1500], d["t"].astype(float)[:1500]
+    rs = RealServo("ext:140,150", sag_ff=False)
+    cfg = ServoConfig()
+    ref, pos, lead = TrackingState(tracking_params("ext:140,150", cfg)), cmd[0].copy(), np.deg2rad(cfg.lead_deg)
+    for i in range(len(t)):
+        dt = 0.02
+        got = rs.target(cmd[i], tau[i], dt)
+        lag = ref.lag(cmd[i], tau[i], dt)
+        want = cmd[i] - lag
+        step = want - pos
+        pos = np.clip(pos + step, pos - lead, pos + lead)
+        assert np.array_equal(got, pos) and np.array_equal(rs.lag, lag), i
+
+
+def test_sag_ff_lands_the_modeled_rest_pose_on_the_planned_pose():
+    """With the feed-forward, the pose the model rests at (plan minus its lag) is the plan, after a move in either direction and a hold: within 0.05 deg per joint (the play state is pushed to its target)."""
+    from ik_chess.realservo import RealServo
+    d = np.load(Path(__file__).parent / "data" / "dec10_long_lag_092230.npz")
+    tau = d["tau"].astype(float)
+    q0 = np.zeros(5)
+    for direction in (1.0, -1.0):
+        rs = RealServo("ext:140,150", sag_ff=True)
+        rs.reset(q0)
+        goal = q0 + direction * np.array([0.0, 0.3, -0.4, 0.2, 0.0])
+        for k in range(1, 400):
+            q = q0 + (goal - q0) * min(1.0, k / 150.0)
+            out = rs.target(q, tau[2000], 0.02)
+        assert np.degrees(np.abs((q - rs.lag) - q).max()) < 0.05, np.degrees(rs.lag)
