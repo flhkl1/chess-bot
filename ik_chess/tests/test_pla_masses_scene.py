@@ -1,4 +1,4 @@
-"""The long-arm sim model uses the PLA link masses from hardware/so101_extended_print/masses_pla.json (#136); IK_PLA_MASSES=0 restores the generator's masses."""
+"""The long-arm sim model uses the PLA link masses from hardware/so101_long_print/masses_pla.json (#136); IK_PLA_MASSES=0 restores the generator's masses."""
 import sys
 from pathlib import Path
 import mujoco

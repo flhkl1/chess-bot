@@ -77,9 +77,59 @@
    "MK3S+": true
   }
  },
+ "servo_cradle": {
+  "extent_mm": [
+   60.0,
+   38.0,
+   21.0
+  ],
+  "watertight": true,
+  "volume_cm3": 17.82,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  }
+ },
+ "pulley_hub": {
+  "extent_mm": [
+   22.0,
+   22.0,
+   26.0
+  ],
+  "watertight": true,
+  "volume_cm3": 2.47,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  }
+ },
+ "carriage_plate_wheel": {
+  "extent_mm": [
+   300.0,
+   140.0,
+   6.0
+  ],
+  "watertight": true,
+  "volume_cm3": 248.18,
+  "fits": {
+   "X1C": false,
+   "MK3S+": false
+  }
+ },
  "lug_clearance_mm": {
   "across": 5.4,
   "along_offset48": 4.6,
   "along_offset0": -1.0
+ },
+ "option_A_plate": {
+  "wheel_pitch_min_mm": 26.0,
+  "wheel_hole_to_lug_hole_min_mm": 16.9,
+  "wheel_dia_mm": 24.0,
+  "wheels": 18,
+  "plate_mm": [
+   300,
+   140,
+   6
+  ]
  }
 }

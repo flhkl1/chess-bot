@@ -41,7 +41,7 @@ def test_kin_to_robot_matches_the_runners_own_twin():
     from real.tests.test_boardlayout import make_model
     from real.twin import Twin
     kin = C._kin()
-    cfg = Config(arm="ext:140,150", clock=False, robot_color="white", workspace_xy_m=(-0.35, 0.35, 0.0, 0.70))
+    cfg = Config(arm="ext:140,150", robot_color="white", workspace_xy_m=(-0.35, 0.35, 0.0, 0.70))
     tw = Twin(cfg, make_model("white", cx=0, cy=328, yaw_files=0.0, sq=57.0, z=12.0))
     rng = np.random.default_rng(0)
     for _ in range(5):

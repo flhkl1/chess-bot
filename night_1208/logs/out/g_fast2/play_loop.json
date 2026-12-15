@@ -1,0 +1,82 @@
+{
+ "title": "moves e7e5,e5e7,b8c6,c6b8,h8h6,h6h8,d7d5,d5d7",
+ "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 3",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "e5",
+   "uci": "e7e5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "e7",
+     "to": "e5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 48.8,
+     "jaw_deg": -2.88,
+     "seen_err_mm": [
+      -1.82,
+      -1.42
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 59.5,
+   "read": []
+  },
+  {
+   "ply": 1,
+   "san": "e5e7",
+   "uci": "e5e7",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "e5",
+     "to": "e7",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 39.3,
+     "jaw_deg": -2.95,
+     "seen_err_mm": [
+      -3.39,
+      -2.48
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 50.2,
+   "read": []
+  },
+  {
+   "ply": 2,
+   "san": "Nc6",
+   "uci": "b8c6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "n",
+     "frm": "b8",
+     "to": "c6",
+     "ok": false,
+     "stage": "pick",
+     "why": "pick: no piece seen on the square from the hover",
+     "seconds": 24.7,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "hand",
+   "why": "pick: pick: no piece seen on the square from the hover",
+   "done": true,
+   "seconds": 46.2
+  }
+ ],
+ "taken": []
+}

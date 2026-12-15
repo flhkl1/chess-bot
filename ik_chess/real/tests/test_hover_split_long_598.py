@@ -16,7 +16,7 @@ from real import fastmove as FM
 ROOT = Path(__file__).resolve().parents[3]
 CFG = ROOT / "calib" / "ik_real_long.json"
 pytestmark = pytest.mark.skipif(not (ROOT / "calib" / "piece_profiles_long.json").exists(), reason="needs the long rig's wooden-set profiles")
-SHIFT = (0.004, -0.003)       # m: what the wrist look finds the piece off its square's centre
+SHIFT = (0.004, -0.003)       # m: what the wrist look finds the piece off its square's center
 
 
 @pytest.fixture(scope="module")
@@ -43,7 +43,7 @@ def _rest(tw):
 
 
 @pytest.mark.parametrize("uci", ["e2e4", "g1f3", "d2d4"])
-def test_the_corrected_descent_follows_the_look_and_clears_the_neighbours(long_twin, monkeypatch, uci):
+def test_the_corrected_descent_follows_the_look_and_clears_the_neighbors(long_twin, monkeypatch, uci):
     cfg, tw = long_twin
     monkeypatch.setattr(FM, "PLAN_BUDGET_S", 120.0)
     b, mv = chess.Board(), chess.Move.from_uci(uci)

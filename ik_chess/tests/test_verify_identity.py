@@ -42,7 +42,7 @@ def test_a_different_piece_on_the_target_square_is_not_success():
                 swapped["done"] = (mover, other)
             return r
         m.go_home = go_home
-    r = pl.play(b, chess.Move.from_uci("e2e4"), clock=False)
+    r = pl.play(b, chess.Move.from_uci("e2e4"))
     assert swapped, "the hook never ran: the test did not exercise verify_target"
     assert not r.ok, "verify_target accepted a different piece on e4"
     assert r.phase == "verify_target", (r.phase, r.why)
@@ -50,5 +50,5 @@ def test_a_different_piece_on_the_target_square_is_not_success():
 
 def test_the_normal_move_still_verifies():
     L, w, mos, pl, b = _player()
-    r = pl.play(b, chess.Move.from_uci("e2e4"), clock=False)
+    r = pl.play(b, chess.Move.from_uci("e2e4"))
     assert r.ok, (r.phase, r.why)

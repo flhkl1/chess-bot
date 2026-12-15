@@ -2,12 +2,14 @@
 clearly-flagged oracle perception mode; the planner reads piece positions through `perception`)."""
 from __future__ import annotations
 
+import os
+
 import chess
 import mujoco
 import numpy as np
 
 from . import scene
-from .arm import HOME_Q, Clock, Kin, Servo
+from .arm import HOME_Q, Clock, Kin, Servo, checked_step
 from .geometry import DEFAULT, Layout, PIECE_NAMES
 from .pieces import radius_at
 
@@ -18,6 +20,19 @@ def quat_to_mat(q):
     m = np.zeros(9)
     mujoco.mju_quat2Mat(m, np.asarray(q, float))
     return m.reshape(3, 3)
+
+
+def start_jitter(q, k=0):
+    """#556: the sim's START pose with an optional tiny perturbation, for the nightly jitter check (ci/jitter report): a test whose outcome flips under 1e-9 rad has zero margin.
+    IK_JITTER=<seed>[:<amplitude rad>] (default amplitude 1e-9) adds amplitude x N(0,1) to the five arm joints of robot k (never the gripper), from default_rng((seed, k)).
+    Unset or empty: returns `q` itself, so the default path is byte-for-byte what it always was. Only this start pose reads the variable (nothing under ik_chess/real does)."""
+    v = os.environ.get("IK_JITTER", "")
+    if not v:
+        return q
+    seed, _, amp = v.partition(":")
+    out = np.array(q, float)
+    out[:5] += float(amp or 1e-9) * np.random.default_rng((int(seed), int(k))).standard_normal(5)
+    return out
 
 
 class SimWorld:
@@ -44,12 +59,10 @@ class SimWorld:
         self.qadr = {n: self.m.joint(self.m.body(n).jntadr[0]).qposadr[0] for n in self.names}
         self.typ = {n: n.split("_")[1] for n in self.names}          # letter K Q R B N P
         self.white = {n: n[0] == "w" for n in self.names}
-        self.btn_q = {w: self.m.joint(f"btn_{w}_j").qposadr[0] for w in "wb"}
         self.where = {}      # name -> ("sq", "e4") | ("tray", side, idx) | ("hand",)
         self.tray_next = [self.L.first_free_slot] * self.nrob
         self.scatter(offset_frac)
         self._ready_q = None
-        self.pressed = {"w": 0, "b": 0}
 
     @property
     def park_q(self):
@@ -110,7 +123,7 @@ class SimWorld:
 
     def reset_arms(self):
         for k, s in enumerate(self.servos):
-            s.set_pose(self.home_q[k])
+            s.set_pose(start_jitter(self.home_q[k], k))
 
     # ---- placement with random offsets ---------------------------------------------------------
     def start_yaw(self, name):
@@ -169,7 +182,7 @@ class SimWorld:
                 self.where[n] = ("sq", sq)
         mujoco.mj_forward(self.m, self.d)
         for _ in range(250):
-            mujoco.mj_step(self.m, self.d)
+            checked_step(self.m, self.d)
 
     # ---- truth ---------------------------------------------------------------------------------
     def pos(self, n):
@@ -247,10 +260,6 @@ class SimWorld:
             if self.tilt_deg(n) > 5 or p[2] > top + 0.004 or p[2] < top - 0.004:
                 bad.append(n)
         return bad
-
-    # ---- clock ---------------------------------------------------------------------------------
-    def button_depth(self, who):
-        return -float(self.d.qpos[self.btn_q[who]])
 
     # ---- helpers -------------------------------------------------------------------------------
     def piece_for_square(self, sq):
@@ -348,7 +357,7 @@ def _setup(self, board: "chess.Board", frac=None):
             self.where[n] = ("off", rk, idx)
     mujoco.mj_forward(self.m, self.d)
     for _ in range(300):
-        mujoco.mj_step(self.m, self.d)
+        checked_step(self.m, self.d)
     return sq2name
 
 

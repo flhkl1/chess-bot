@@ -69,7 +69,7 @@ def test_a_checked_jog_refuses_a_descent_onto_the_pieces_and_passes_in_the_open(
     p = _fk(tw, q_h)
     down = np.r_[p[:2], float(tw.L.top_at(p[:2])) + 0.015]
     with pytest.raises(FM.FastPlanError, match="mm from something"):
-        FM.jog(tw, q_h, down, tilt, yaw, 0.15, board=b)                    # straight down among the pieces at e2: the gripper touches a neighbour
+        FM.jog(tw, q_h, down, tilt, yaw, 0.15, board=b)                    # straight down among the pieces at e2: the gripper touches a neighbor
     FM.jog(tw, q_h, p + np.array([0.004, 0.0, 0.01]), tilt, yaw, 0.15, board=b)    # a few mm in the open air above them: clear
 
 

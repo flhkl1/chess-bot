@@ -5,7 +5,7 @@ from ik_chess.world import SimWorld
 from ik_chess.motion import Skills
 from ik_chess.arm import HOME_Q
 from ik_chess.geometry import layout_for
-L=layout_for(0.04,'extended'); w=SimWorld(L,seed=3,arm='extended'); w.setup(chess.Board()); mo=Skills(w)
+L=layout_for(0.057,'long'); w=SimWorld(L,seed=3,arm='long'); w.setup(chess.Board()); mo=Skills(w)
 pan=L.robot_pan_axis(0); sc=1.29
 for z,d in itertools.product((0.17*sc,0.2*sc),(0.11,0.13,0.16)):
     p=np.array([pan[0],pan[1]+d,z])

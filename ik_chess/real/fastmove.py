@@ -8,7 +8,7 @@ a minimum-jerk profile, so the arm only stops where the jaw works:
   C  straight up to the hover height: the next move starts there (no trip home between moves).
 The jaw grips like the table picks: the fixed pad stands PUSH_MARGIN off the piece, opened OPEN_EXTRA wider than it, and the moving jaw
 pushes the piece onto the pad (tolerant of a hand-placed piece a few mm off its square). Jaw headings: the board diagonals first (more room
-between neighbours), within the wrist-roll window. Every third tick is checked against the twin's pieces (Motion.cl.min_dist); the
+between neighbors), within the wrist-roll window. Every third tick is checked against the twin's pieces (Motion.cl.min_dist); the
 peak joint speed stays under the rig's cap, so retime() never stretches the move. The Plan carries the kinds and the grasp checkpoint the
 Replayer's stall-mode grasp check, droop trims and place trim read, so the real run keeps every safety layer of the slow path."""
 from __future__ import annotations
@@ -30,7 +30,7 @@ TALLEST = 0.055          # m: the lowest "tallest piece" a carry clears (the pla
 CARRY_CLEAR = 0.012      # m: the carried piece's bottom over the tallest piece
 COLUMN = 0.03            # m: the last part of a descent (and the first of a lift) is straight along the column
 PUSH_MARGIN = 0.004      # m: the fixed pad's stand-off from the piece before the close
-OPEN_EXTRAS = (0.014, 0.011, 0.008, 0.006, 0.004)   # m: jaw opening beyond the piece, the widest that clears the neighbours (27 mm squares: 14 mm hit
+OPEN_EXTRAS = (0.014, 0.011, 0.008, 0.006, 0.004)   # m: jaw opening beyond the piece, the widest that clears the neighbors (27 mm squares: 14 mm hit
                                                     # them at g1; the slow planner went down to 4 mm on the back rank)
 CLOSE_RATE = 1.2         # rad/s of the jaw command while closing
 OPEN_RATE = 1.5
@@ -40,7 +40,10 @@ PRE_CONTACT = 0.003      # gripper should close with finesse"); the release star
 HOLD_S = 0.25            # the closed jaw held before the lift (the stall-mode check judges here)
 SQUEEZE = 0.035          # rad: the planned hold, below the twin's pinch
 MIN_CLEAR = 0.001        # m: twin clearance to every piece but the one moved (the slow planner ran at 1 mm)
+FLOOR = 0.0              # m: the planned path's clearance floor to every standing piece (and the carried one) beyond MIN_CLEAR (setup.fast_clearance_floor_mm, 0 = MIN_CLEAR)
+NEAR_ALL = 0.02          # m: nearer than this to anything, every tick is checked
 MIN_CLEAR_BOARD = 0.0002 # m: to the board surface or the floor: no contact
+LIFT_DPS = 0.0           # deg/s: > 0 = also lift the grasped piece straight up the pick column at this speed (setup.fast_lift_dps; 12-08: no help, the arm sticks at the reversal, +2-4 s a move)
 COLUMN_DPS = 0.0         # deg/s: > 0 = stop at the hover and go down the grasp column at this joint speed (#597; setup.fast_column_dps, 0 = off)
 HOVER_HOLD_S = 0.1       # s: the planned hold at the hover before the column (the replayer's hover gate waits there for the measured arm)
 HEADS_DEG = (45, 135, -45, -135, 0, 90, 180, -90)    # jaw headings relative to the board's file axis: diagonals first
@@ -91,7 +94,9 @@ def set_speeds(cfg):
     """Time every section within the rig's per-joint caps (cfg.joint_speed_dps, the speeds the team measured the joints to follow):
     the replayer's retime() otherwise slows a whole plan to the slowest joint's ratio (2026-12-05: the first tour ran at x0.25)."""
     caps = np.radians(np.asarray(getattr(cfg, "joint_speed_dps", ()) or (), float)) if cfg is not None else np.zeros(0)
-    global COLUMN_DPS
+    global COLUMN_DPS, LIFT_DPS, FLOOR
+    FLOOR = float(((getattr(cfg, "setup", None) or {}).get("fast_clearance_floor_mm", 0.0)) if cfg is not None else 0.0) / 1000.0
+    LIFT_DPS = float(((getattr(cfg, "setup", None) or {}).get("fast_lift_dps", 0.0)) if cfg is not None else 0.0)
     COLUMN_DPS = float(((getattr(cfg, "setup", None) or {}).get("fast_column_dps", 0.0)) if cfg is not None else 0.0)
     VMAX[:] = V_PEAK
     if len(caps) == 5:
@@ -155,7 +160,7 @@ def plan(tw, board: chess.Board, mv: chess.Move, q0, cfg=None, tray_idx=None, ca
          cap_s=CAP_S) -> Plan:
     """The fast plan of one board move from joints q0 (6). Plain moves, captures (the taken piece to the robot's tray first), castling (king
     then rook) and en passant; promotions are not handled here (FastPlanError: the caller falls back). -> Plan (ok) or FastPlanError.
-    where: {square: (x, y)} where pieces stand off their square centre (the twin puts them there, the pick aims there); aim: xy -> xy, where
+    where: {square: (x, y)} where pieces stand off their square center (the twin puts them there, the pick aims there); aim: xy -> xy, where
     to send the jaw to put a piece on xy (a calibrated landing correction; None: xy itself); q_end: end the plan there (the match's rest pose,
     by a smooth joint-space section) instead of over the last place. A q0 well above the hover height (the rest pose) is left the same way."""
     t0 = time.time()
@@ -274,7 +279,7 @@ class RollBand:
 
 
 WHY = []                 # per candidate, why the last _plan_job refused it (logged by plan())
-TILTS = (0.0, 8.0, -8.0, 15.0, -15.0, 24.0, -24.0, 32.0)    # deg (the slow planner's list), the approach axis leaning away from (+) / towards (-) the pan axis: vertical first; the
+TILTS = (0.0, 8.0, -8.0, 15.0, -15.0, 24.0, -24.0, 32.0)    # deg (the slow planner's list), the approach axis leaning away from (+) / toward (-) the pan axis: vertical first; the
                                             # rank next to the base cannot be reached with vertical jaws (b8, 2...Nc6)
 PLAN_BUDGET_S = 2.5      # s of search per pick-and-place before the move fails (the 10 s cap)
 
@@ -379,7 +384,7 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
 
     heads = _by_room(tw, c_src, name, r_up, yaw_board, _by_roll(HEADS15, yaw_board, yaw0, tw.kin.pan_xy, p0[:2], c_src))
     for tp in _tilts_for(tw, c_src):                  # every heading at the tilt that suits the square first: near the base only the
-        for hd in heads:                              # tilts towards it reach at all (b8: -8..-24), and each failed IK costs ~20 ms
+        for hd in heads:                              # tilts toward it reach at all (b8: -8..-24), and each failed IK costs ~20 ms
             if late():
                 return None
             grasp_ok(hd, tp)
@@ -487,7 +492,8 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
             if not band.fits(*[q[4] for q in qa + qb + qc]):
                 WHY.append(f"{tag}: roll outside {band}")
                 continue
-            rows_b, kinds_b = _place_rows(qa[-1], qb, qc, g_deep, g_open)
+            n_lift = 1 + max(k for k, p_ in enumerate(b_pts) if np.abs(np.asarray(p_)[:2] - col_s[:2]).max() < 1e-6)
+            rows_b, kinds_b = _place_rows(qa[-1], qb, qc, g_deep, g_open, n_col=nb1, n_lift=n_lift)
             worst = _clear(tw, rows_b, kinds_b, ign, held=name, rel=rel)
             if worst is not None:
                 w4 = worst[3] or ("?", "?", "?", "?")
@@ -537,13 +543,13 @@ def _grasp_ik(tw, g_pt, ap, gh, yaw, tilt, seeds):
     return None
 
 
-FINGER_T, FINGER_HALF_W, NEIGHBOUR_R = 0.006, 0.010, 0.013     # m: the 2-D stand-ins of a jaw finger and a neighbouring piece's foot
+FINGER_T, FINGER_HALF_W, NEIGHBOUR_R = 0.006, 0.010, 0.013     # m: the 2-D stand-ins of a jaw finger and a neighboring piece's foot
 
 
 def _by_room(tw, c, name, r_up, yaw_board, heads):
-    """`heads` (deg) re-ordered by the room the neighbours leave the two fingers (the fixed one PUSH_MARGIN off the piece, the moving one
+    """`heads` (deg) re-ordered by the room the neighbors leave the two fingers (the fixed one PUSH_MARGIN off the piece, the moving one
     open by the widest OPEN_EXTRAS), the most room first; the order given breaks ties (2 mm bins). A crowded back rank needs the
-    diagonals (38.5 mm to a neighbour, 27.25 mm along a file or a rank); trying them first saves the twin's search most of its time."""
+    diagonals (38.5 mm to a neighbor, 27.25 mm along a file or a rank); trying them first saves the twin's search most of its time."""
     moved = getattr(tw, "_moved", {})                                  # the pieces earlier jobs moved stand at their new poses (#581)
     nb = [np.asarray(moved[n][:2] if n in moved else tw._offsets.get(sq, tw.L.square_xy(sq)), float) for sq, n in tw.player.sq2name.items() if n != name]
     nb = [p for p in nb if np.linalg.norm(p - c) < 0.06]
@@ -620,9 +626,24 @@ def _pick_rows(q_s, qa, n_hover, n_a, g_open, g_deep, g_hold, name, g_pre=None):
     return np.array(rows), kinds, ck
 
 
-def _place_rows(qg, qb, qc, g_deep, g_open):
+def _place_rows(qg, qb, qc, g_deep, g_open, n_col=None, n_lift=None):
     """Sections B (lift, carry, down) and C (retreat) timed, with the settle and the release between: (ticks (n, 6), kinds)."""
-    B = _section([qg] + qb)
+    slow = np.minimum(VMAX, np.radians(COLUMN_DPS) * 0.97) if COLUMN_DPS > 0 else None
+    slow_lift = np.minimum(VMAX, np.radians(LIFT_DPS) * 0.97) if LIFT_DPS > 0 else None
+    n_lift = n_lift if slow_lift is not None else None
+    cuts = sorted({c for c, v in ((n_lift, slow_lift), (n_col, slow)) if v is not None and c and 0 < c < len(qb)})
+    if cuts:                       # #597: the lift-off straight up the pick column (n_lift: until the carried piece is above the tallest piece) and the descent
+        wps = [qg] + list(qb)      # onto the place (n_col) run at a joint speed the servos track under LeRobot's goal clamp; the carry between is full speed
+        bounds = [0] + cuts + [len(wps) - 1]
+        parts = []
+        for lo, hi in zip(bounds[:-1], bounds[1:]):
+            seg = _section(wps[lo:hi + 1], vmax=slow_lift if (lo == 0 and n_lift in cuts) else slow if (lo == n_col and n_col in cuts) else None)
+            if parts and lo == n_col:                         # stopped over the target before the column
+                parts.append(np.repeat(parts[-1][-1:], max(1, int(HOVER_HOLD_S / DT)), axis=0))
+            parts.append(seg[1:] if parts else seg)
+        B = np.concatenate(parts, axis=0)
+    else:
+        B = _section([qg] + qb)
     C = _section([qb[-1]] + qc, t_min=0.3)
     n_settle = max(1, int(SETTLE_S / DT))
     n_open = max(2, int(np.ceil(max(g_open - g_deep, 0.05) / OPEN_RATE / DT)))
@@ -662,15 +683,33 @@ def _clear(tw, rows, kinds, ign, held=None, rel=None):
     i, n = 0, len(rows)
     cl = tw.mo.cl
     seen = float(cl.visible_range()) if hasattr(cl, "visible_range") else 0.0      # how far a reading can be trusted (#579); unknown: check every tick
+    thr = max(MIN_CLEAR, FLOOR)                  # #597: the planned path keeps at least this far from every standing piece and the carried one
+    veto0 = getattr(cl, "housing_veto", None)
+    if veto0 is not None:
+        cl.housing_veto = max(veto0, thr)        # ...and the measured wrist camera housing counts like any arm geom inside it (default: only inside 2 mm)
+    try:
+        return _clear_scan(tw, cl, rows, kinds, ign, held, rel, step, seen, thr)
+    finally:
+        if veto0 is not None:
+            cl.housing_veto = veto0
+
+
+def _clear_scan(tw, cl, rows, kinds, ign, held, rel, step, seen, thr):
+    i, n = 0, len(rows)
     while True:
         if held is not None and kinds[i] == "carry":
             d, who = cl.min_dist(rows[i], held=held, rel=rel, ignore=ign, detail=True, held_seen=True)
         else:
             d, who = cl.min_dist(rows[i], ignore=ign, detail=True)
         flat = who is not None and any(k in ("board", "floor") for k in (who[2], who[3]))
-        if d < (MIN_CLEAR_BOARD if flat else MIN_CLEAR):
+        if d < (MIN_CLEAR_BOARD if flat else thr):
             return i, d, kinds[i], who
-        slack = min(d, seen) - MIN_CLEAR     # #579: a reading is the nearest piece only inside the contact margin; past it, d is 1.0 or the floor's 0.05 cap
+        if d < NEAR_ALL:                     # #597: within 2 cm of anything every tick is checked (the planned path of d1e2 held -1.35 mm between skipped checks)
+            i += 1
+            if i >= n:
+                return None
+            continue
+        slack = min(d, seen) - thr           # #579: a reading is the nearest piece only inside the contact margin; past it, d is 1.0 or the floor's 0.05 cap
         k = int(np.searchsorted(step, step[i] + slack, side="left"))     # the first tick the arm may have travelled `slack` by
         i = max(k, i + 1)
         if i >= n:             # the last tick was checked (a slack <= 0 steps one tick at a time)
@@ -888,7 +927,7 @@ def plan_to_hover(tw, board: chess.Board, mv: chess.Move, q0, where=None, aim=No
 
 def corrected_where(tw, board: chess.Board, where, sq: str, xy_seen) -> dict:
     """`where` ({square: (x, y)} in the arm's frame) with every piece shifted by what the look found on `sq`: the look measures the arm's own
-    error at the hover, which its neighbours share (match/hands.py, game 1, d2: the pawn alone moved 11.6 mm put the grasp into the king)."""
+    error at the hover, which its neighbors share (match/hands.py, game 1, d2: the pawn alone moved 11.6 mm put the grasp into the king)."""
     where = dict(where or {})
     xy0 = np.asarray(where.get(sq, tw.L.square_xy(sq)), float)
     d = np.asarray(xy_seen, float)[:2] - xy0
