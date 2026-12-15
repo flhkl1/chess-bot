@@ -1,0 +1,7 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+replay PCAChamp1993#1: Kasparov, Gary - Short, Nigel D 1-0 (78 plies), from ply 0
+=== ply 0 (1. e4) e2e4
+robot move e4 (e2e4) mode=dry-run speed x1
+exit 143

@@ -6,6 +6,7 @@ Perception modes for where a piece is: "oracle" (ground truth - FLAGGED, upper b
 the overhead camera), "wrist" (see ik_chess.wrist: eye-in-hand refinement)."""
 from __future__ import annotations
 
+import os
 import time
 import weakref
 from dataclasses import dataclass, field
@@ -38,6 +39,7 @@ class MoveResult:
     grasps: list = field(default_factory=list)
     place: list = field(default_factory=list)          # per release: error in the jaws before it, error after it, in-jaw tilt (deg), height, open shift
     touches: dict = field(default_factory=dict)
+    arm_touched: dict = field(default_factory=dict)      # #568: bystander piece -> deepest arm contact (mm, negative = overlap) any arm geom made with it during the move, whether or not the piece moved
     drag: dict = field(default_factory=dict)
     place_tries: list = field(default_factory=list)          # #373: the put-down re-plan's attempts (heading, error), empty when none was needed
     tray_tilted: list = field(default_factory=list)
@@ -62,6 +64,7 @@ CASTLE_ADJUST = float(__import__("os").environ.get("IK_CASTLE_ADJUST", "0.005"))
 CASTLE_GRASP_HIGH_FIRST = __import__("os").environ.get("IK_CASTLE_HIGH_FIRST", "1") == "1"     # castle rook: try the standard grasp height first (default ON: the low grasp loses the black O-O-O rook at jaw mu 0.3; all four castles pass high-first)
 
 class Player:
+    strict_touch = os.environ.get("IK_STRICT_TOUCH") == "1"        # #568: True (tests): a move during which any arm geom touched a piece it was not handling FAILS (phase 'touch'); the planner only prefers paths without one and never stops the arm
     def __init__(self, world, skills, mode="oracle", refiner=None):
         """skills: one Skills (single robot) or a list, one per robot (index = robot k of the layout)."""
         self.w, self.mode, self.refiner = world, mode, refiner
@@ -221,6 +224,31 @@ class Player:
         return rec["adjusted"]
 
     # ---- one move ------------------------------------------------------------------------------------
+    def _arm_touch_monitor(self, involved):
+        """#568: (dict, hook): the hook, run every servo tick, records into the dict the deepest contact (m, <= 0) between any ARM geom of the working robot and any piece that is not `involved` (the mover, its victim,
+        the castling rook; the live set, which the move fills in as it goes): the knock check only sees a piece that MOVED more than 5 mm, and the twin's go_home touched a spare queen by 2 mm without that."""
+        w, cl = self.w, self.mo.cl
+        arm = set(int(g) for g in cl.arm_g)
+        owner = {int(g): n for n, gs in cl.piece_g.items() for g in gs}
+        out = {}
+
+        def hook(srv):
+            d = w.d
+            for i in range(d.ncon):
+                c = d.contact[i]
+                g1, g2 = int(c.geom1), int(c.geom2)
+                if g1 in arm and g2 in owner:
+                    n = owner[g2]
+                elif g2 in arm and g1 in owner:
+                    n = owner[g1]
+                else:
+                    continue
+                if n in involved or n == self.mo.held or c.dist > 0.0:
+                    continue
+                if c.dist < out.get(n, 1.0):
+                    out[n] = float(c.dist)
+        return out, hook
+
     def play(self, board: chess.Board, mv: chess.Move) -> MoveResult:
         w = self.w
         kind = move_kind(board, mv)
@@ -256,6 +284,8 @@ class Player:
         ctx["mover"] = mover
         involved = {mover} | set(getattr(self, "recentred", ()))      # a j'adoube'd piece is not a knock victim of the move check (the tilt / centring invariants still apply to it)
         phase = "start"
+        touched, touch_hook = self._arm_touch_monitor(involved)
+        w.srv.hooks.append(touch_hook)
         try:
             if ctx.get("committed"):          # a retry after the commit point: only the go_home leg runs again (never pick/place: that would be a second move)
                 phase = "go_home"
@@ -265,7 +295,9 @@ class Player:
                 if mover is None or (f not in w.truth_squares() and self._sq_of(mover) is None):
                     raise Fail("verify_source", f"source square {f} not occupied")
                 if kind in ("capture", "promo_capture"):
-                    victim = ctx.get("victim") or self.sq2name[t]
+                    victim = ctx.get("victim") or self.sq2name.get(t)
+                    if victim is None:              # the record has a piece on t, the board does not (an earlier ply failed and the game went on): fail the ply, never crash (PR #610)
+                        raise Fail("verify_victim", f"nothing to capture: {t} is empty")
                     ctx["victim"] = victim
                     involved.add(victim)
                     phase = "remove_victim"
@@ -274,7 +306,9 @@ class Player:
                     self.sq2name.pop(t, None)
                 elif kind == "en_passant":
                     vsq = chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))
-                    victim = ctx.get("victim") or self.sq2name[vsq]
+                    victim = ctx.get("victim") or self.sq2name.get(vsq)
+                    if victim is None:
+                        raise Fail("verify_victim", f"nothing to capture en passant: {vsq} is empty")
                     ctx["victim"] = victim
                     involved.add(victim)
                     phase = "remove_victim"
@@ -342,10 +376,18 @@ class Player:
             res.phase, res.why = e.phase, e.why
         except SimOverflow as e:                 # #432: a MuJoCo arena / stack overflow outside a trajectory run (a settle step): the same clear failed move
             res.phase, res.why = "sim_overflow", str(e)
+        finally:
+            if touch_hook in w.srv.hooks:
+                w.srv.hooks.remove(touch_hook)
+        res.arm_touched = {n: round(d * 1000, 2) for n, d in touched.items()}
+        if os.environ.get("IK_TOUCH_CENSUS") == "1":          # diagnostic (#568): every move's arm-vs-bystander contacts, whether or not the 5 mm knock check sees the piece
+            print(f"TOUCHCENSUS {mv.uci()} touched={res.arm_touched} ok={res.ok}", flush=True)
         if res.ok:
             occ = w.truth_squares()
             if t not in occ:
                 res.ok, res.phase, res.why = False, "verify_target", f"target {t} not occupied afterwards"
+            elif occ[t] != self._expected_on_target(kind, ctx, white):
+                res.ok, res.phase, res.why = False, "verify_target", f"{t} holds {occ[t]}, not the moved piece {self._expected_on_target(kind, ctx, white)}"
             else:
                 res.err_mm = float(np.linalg.norm(w.pos(occ[t])[:2] - w.L.square_xy(t)) * 1000)
                 if kind == "castle":                      # the rook too: error is the worse of the two pieces
@@ -361,6 +403,8 @@ class Player:
             if viol:
                 res.ok, res.phase, res.why = False, "invariant", "; ".join(viol[:4])
                 self.emit("invariant_violation", self.rk, None, None, res.why)
+        if res.arm_touched and self.strict_touch and res.ok:
+            res.ok, res.phase, res.why = False, "touch", f"the arm touched {sorted(res.arm_touched)} ({res.arm_touched}) without moving them 5 mm"
         res.knocked = w.knocked(before, {n for n in involved if n})
         if res.knocked:
             res.ok = False
@@ -579,12 +623,20 @@ class Player:
         elif flagged:
             self._recentre_flagged(flagged, after, "post_place")
 
+    @staticmethod
+    def _expected_on_target(kind, ctx, white):
+        """The piece that must stand on the target square after the move: the mover; after a promotion the spare queen that was put there (the pawn is in the graveyard)."""
+        return f"{'w' if white else 'b'}_Q_1" if kind.startswith("promo") else ctx.get("mover")
+
     def _pre_press_check(self, board, mv, kind, t, before, involved):
         """Checks that must hold before the move is committed. -> None, or (phase, why)."""
         w = self.w
         occ = w.truth_squares()
         if t not in occ:
             return "verify_target", f"target {t} not occupied afterwards"
+        exp = self._expected_on_target(kind, self.ctx or {}, board.turn)
+        if occ[t] != exp:                       # #334: the occupant must be the moved piece, not any piece
+            return "verify_target", f"{t} holds {occ[t]}, not the moved piece {exp}"
         if kind == "castle":
             rf, rt = self._rook_squares(board, mv)
             if occ.get(rt) != (self.ctx or {}).get("rook"):

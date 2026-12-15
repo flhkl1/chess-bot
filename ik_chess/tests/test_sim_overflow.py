@@ -55,7 +55,7 @@ def test_a_mujoco_fatal_error_during_a_move_is_a_failed_move_not_a_crash(monkeyp
             raise mujoco.FatalError("mj_stackAlloc: out of memory, stack overflow at mju_sqrMatTDSparseNumeric, line 919\n max = 289560, available = 112312, requested = 120192\n nefc = 1878, ncon = 398")
         return real_step(m, d, *a, **k)
     monkeypatch.setattr(mujoco, "mj_step", flaky)
-    res = pl.play(b, chess.Move.from_uci("e2e4"), clock=False)
+    res = pl.play(b, chess.Move.from_uci("e2e4"))
     assert not res.ok
     assert res.phase == "sim_overflow", (res.phase, res.why)
     assert "ncon" in res.why and "arena" in res.why, res.why

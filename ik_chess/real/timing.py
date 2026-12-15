@@ -224,3 +224,57 @@ def retime_plan(plan, twin, prm: TimingParams, log=None):
             mults[si][m_] = np.minimum(mults[si][m_], r_)
     report.append(dict(kind="summary", i0=0, i1=len(traj) - 1, T_old=0.0, T_new=0.0, binding=None, passes=passes))
     return plan2, report
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# #538: reach-aware cap on the replay speed (the stall guard's own metric, predicted before the plan runs).
+# The stall guard (replay.py) is |high-passed joint error| mapped to millimetres at the TCP and every distal geom, so a joint's lag costs (lever arm x lag) millimetres: at the long arm's far squares 5.5 deg of pan lag
+# is 40 mm. The per-joint speed caps are in rad/s and know nothing of the lever arm, so a fast swing to a far square tripped the guard three times in two nights (12-06 23:44 hover a5, 23:56 carry g5-d4, 12-07 02:25 c6-f6).
+# `stall_scale` predicts that metric for the stream the replayer will send (fitted tracking model, the same arithmetic as the replayer) and returns the largest replay scale <= 1 that keeps the predicted peak under
+# `margin` x the limit. The limit itself is never touched.
+# ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+def predicted_stall_peak(traj, dt, gt, points_of, servo, stall_t=1.0):
+    """Predicted peak of the replayer's stall metric (mm) for the stream `traj` ((N, 6) rad) sent one row per `dt` seconds. gt: (N, 5) gravity torques at the rows (independent of dt, so callers compute them once)."""
+    from .servo_model import tracking_lag_series
+    traj = np.asarray(traj, float)
+    n = len(traj)
+    lag = tracking_lag_series(np.arange(n) * dt, traj[:, :5], gt, servo)
+    e = -(lag - lag[0])                                    # measured minus reference: the replayer's reference is the command minus the standing offset at the start
+    ref = traj[:, :5] - lag[0]
+    a = dt / (stall_t + dt)
+    ema = e[0].copy()
+    peak = 0.0
+    for i in range(n):
+        ema = ema + a * (e[i] - ema)
+        if i % 2:
+            continue
+        h = 1000.0 * float(np.linalg.norm(points_of(ref[i] + (e[i] - ema)) - points_of(ref[i]), axis=1).max())
+        peak = max(peak, h)
+    return peak
+
+
+def stall_scale(traj, dt, twin, servo, stall_mm=40.0, margin=0.75, floor=0.25, iters=9):
+    """-> (scale, info). `traj` is sent at one row per `dt` seconds at scale 1 (the replayer sends at dt / scale). scale <= 1 is the largest replay scale (searched over [floor, 1]) whose PREDICTED peak of the
+    stall metric stays under margin * stall_mm; 1.0 if the plan already does. info: peak_1 (mm at scale 1), peak (mm at the returned scale), limit (mm), T_ratio (1 / scale). If even `floor` is not enough the floor is returned and
+    info['ok'] is False (the guard may still trip: the caller logs it)."""
+    traj = np.asarray(traj, float)
+    gt = np.array([twin.sag.gravity_torque(q[:5]) for q in traj])
+    lim = margin * stall_mm
+
+    def peak(s):
+        return predicted_stall_peak(traj, dt / s, gt, twin.points_of, servo)
+    p1 = peak(1.0)
+    info = dict(peak_1=p1, limit=lim, ok=True)
+    if p1 <= lim:
+        return 1.0, dict(info, peak=p1, T_ratio=1.0)
+    lo, hi = floor, 1.0
+    p_lo = peak(lo)
+    if p_lo > lim:
+        return floor, dict(info, peak=p_lo, T_ratio=1.0 / floor, ok=False)
+    for _ in range(iters):                                  # bisection on the log scale: the peak falls with the scale (lag ~ speed)
+        mid = float(np.sqrt(lo * hi))
+        if peak(mid) <= lim:
+            lo = mid
+        else:
+            hi = mid
+    return lo, dict(info, peak=peak(lo), T_ratio=1.0 / lo)

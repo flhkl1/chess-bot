@@ -1,0 +1,16 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/game_kk2000_7_resume_162110/rec/20261208_162114
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+game WorldChamp2000#7 Kasparov,G - Kramnik,V, 21 plies; from ply 14: r1b1kb1r/1pqp1ppp/p1n1pn2/8/2PN4/2NQ2P1/PP2PP1P/R1B1KB1R w KQkq - 3 8
+PAUSE: your move (White): make Nxc6 (d4c6) on the board, hands clear. Enter when made, q = stop.
+STOPPED before pushing ply 14 Nxc6
+GAME: 0 of 0 arm moves done, 1 by hand; final r1b1kb1r/1pqp1ppp/p1n1pn2/8/2PN4/2NQ2P1/PP2PP1P/R1B1KB1R w KQkq - 3 8
+EXIT 0

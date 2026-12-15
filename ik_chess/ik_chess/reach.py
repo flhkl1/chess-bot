@@ -13,12 +13,13 @@ SEEDS = (np.array([0.0, 0.2, 0.6, 1.0, 0.0]), np.array([0.0, -0.5, 0.3, 1.4, 0.0
          np.array([0.0, 0.0, 1.0, 1.0, 0.0]))
 
 
-def check_reach(world, k=0, max_tilt=15.0, tol_mm=1.0):
-    """-> dict(ok, worst_tilt, bad=[(square, needed_tilt)], per_square={sq: min |tilt| that works (deg) or None})."""
+def check_reach(world, k=0, max_tilt=15.0, tol_mm=1.0, heights=None):
+    """-> dict(ok, worst_tilt, bad=[(square, needed_tilt)], per_square={sq: min |tilt| that works (deg) or None}).
+    `heights` (TCP heights in m over each square's surface): replaces the default pawn / king grasp heights, e.g. the grasp heights and the transport height of a taller piece set (#559)."""
     L, kin = world.L, world.kins[k]
     ps = PIECE_SETS[L.piece_set]
     s = L.piece_scale
-    hh = [L.piece_height("pawn"), 0.65 * L.piece_height("king")]        # pawn grasp height ~ its own height; king grasp 65 % up: the real pieces (#146); above the surface under each square
+    hh = list(heights) if heights is not None else [L.piece_height("pawn"), 0.65 * L.piece_height("king")]        # pawn grasp height ~ its own height; king grasp 65 % up: the real pieces (#146); above the surface under each square
     tilts = [0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0] + ([] if max_tilt <= 15 else [20.0, -20.0, 30.0, 40.0])
     per, bad = {}, []
     for f in "abcdefgh":

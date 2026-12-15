@@ -1,0 +1,96 @@
+{
+ "root": "/home/jack/Desktop/chess/chess-bot-long-arm/data/lerobot/local/long_touch_20261203_1932",
+ "fps": 30.0,
+ "follower_calib": "/home/jack/Desktop/chess/chess-bot-long-arm/calib/lerobot/robots/so_follower/so101_long_follower.json",
+ "note": "frames are decoded from the dataset's video (lossy); state is observation.state in follower degrees",
+ "stills": [
+  {
+   "episode": 0,
+   "still": 0,
+   "frame_first": 0,
+   "frame_last": 1345,
+   "seconds": 44.87,
+   "state_deg": [
+    -7.956,
+    -33.143,
+    100.747,
+    -92.396,
+    2.198,
+    17.655
+   ],
+   "images": {},
+   "sharpness": {},
+   "tip_mm": [
+    257.4,
+    3.7,
+    165.4
+   ]
+  },
+  {
+   "episode": 0,
+   "still": 1,
+   "frame_first": 1545,
+   "frame_last": 1609,
+   "seconds": 2.17,
+   "state_deg": [
+    -8.923,
+    -32.967,
+    -32.967,
+    18.989,
+    -5.011,
+    17.655
+   ],
+   "images": {},
+   "sharpness": {},
+   "tip_mm": [
+    259.0,
+    8.5,
+    736.9
+   ]
+  },
+  {
+   "episode": 0,
+   "still": 2,
+   "frame_first": 1900,
+   "frame_last": 3116,
+   "seconds": 40.57,
+   "state_deg": [
+    -8.396,
+    -32.791,
+    98.462,
+    -92.484,
+    -14.681,
+    17.655
+   ],
+   "images": {},
+   "sharpness": {},
+   "tip_mm": [
+    265.3,
+    8.0,
+    173.9
+   ]
+  },
+  {
+   "episode": 0,
+   "still": 3,
+   "frame_first": 3126,
+   "frame_last": 3592,
+   "seconds": 15.57,
+   "state_deg": [
+    -8.396,
+    -32.879,
+    98.462,
+    -92.659,
+    -1.143,
+    17.655
+   ],
+   "images": {},
+   "sharpness": {},
+   "tip_mm": [
+    265.1,
+    6.1,
+    174.7
+   ]
+  }
+ ]
+}
