@@ -168,6 +168,8 @@ class Layout:
                                        # probes put the jaw end ~4.5 mm higher); the gripper body frame, and so the wrist camera's mount, stays where it is. 0 = the model as is
     rail_axis: tuple = ()              # simul rail (#220): (ax, ay, lo, hi): robot 0's base sits on a carriage that slides along the world xy direction (ax, ay) between lo and hi metres from its layout position; () = fixed base
     graveyard_slots: tuple = ()        # simul rail, SLIDING graveyard (user 2026-11-25): ((x, y, carriage_x), ...) world metres, slot 0 = the robot's spare queen, 1 = the other colour's; () = the classic trays beside the board
+    spare_per_colour: int = 1          # spare queens per color (the simul rail's shared row pool holds 2 of each: layout_10ft_D.json rev 12, R{row}POOL)
+    spare_pool: bool = False           # True: the spare slots are the first 2 x spare_per_colour of graveyard_slots, ordered by COLOR (white first), not own/other-colour
     graveyard_pads: tuple = ()         # raised pads (cx, cy, hx, hy) the slots stand on (top flush with the board top), one per slot grid
     station_dx: float = 0.0            # simul rail, station mode: the carriage parks this many metres along the rail from the board's centre line (B-wood: -0.170, docs/SIMUL_RAIL.md "B-wood stations"); 0 = abreast of the centre
     rail_roll_k: float = 7500.0        # carriage roll stiffness about the rail axis, N.m/rad (docs/SIMUL_RAIL.md 3h: the need is 7,500; REPLACE with the bench test's K from ik_chess/scripts/wheel_bench.py, #229). 0 = rigid (no roll joint)
@@ -176,6 +178,7 @@ class Layout:
     rail_a_max: float = 0.4            # m/s2, the servo's acceleration limit (the driver's CarriageConfig.accel_mm_s2)
     rail_force_max: float = 154.0      # N, the servo's peak (2.94 N.m at the 38.2 mm pulley)
     extra_statics: tuple = ()          # extra fixed obstacles (simul rail: neighbour boards' pieces, strut bars): ('box'|'cyl', cx, cy, z0, hx, hy, hz) world metres; cylinders use hx as radius
+    carriage_boxes: tuple = ()         # simul rail: collision boxes that RIDE with the carriage (servo cradle, mast, Pi box, camera head, plank): ('box', cx, cy, z0, hx, hy, hz) in the carriage body's frame, meters (origin = the arm base origin, z0 above the platform top); () = none (hardware/simul_rail/layout_10ft_D.json via ik_chess/scripts/simul_layout_10ft.py)
     table_top: float | None = None     # height (m) of the bare table around the board where pieces stand off it (2026-12-03, long arm at home: no tray platforms, the
                                        # pieces to set up and the captures stand on the table ~18 mm below the board top). None: everything off the board stands at board_top (the sim's trays)
     table_level: bool = False          # the table is level in the REAL (arm) frame, not parallel to the board plane the scene is rotated to (2026-12-04, long arm: the board
@@ -268,15 +271,20 @@ class Layout:
     def robot_of_color(self, white: bool) -> int:
         return self.robot_white.index(white) if white in self.robot_white else 0
 
-    def spare_slot(self, white: bool):
-        """(robot, slot index) holding the spare queen of a colour: slot 0 for the robot's own colour, slot 1 for the
-        opponent's colour when a single robot serves both."""
+    def spare_slot(self, white: bool, n: int = 0):
+        """(robot, slot index) holding spare queen number `n` (0 = the first) of a color. Classic layouts (spare_pool False, one spare per color): slot 0 for the robot's own color,
+        slot 1 for the opponent's color when a single robot serves both. Shared pool (spare_pool True, simul rail rev 12): slots 0..spare_per_colour-1 are the WHITE queens, the next
+        spare_per_colour the BLACK queens."""
+        if not 0 <= n < self.spare_per_colour:
+            raise IndexError(f"spare queen {n} of {self.spare_per_colour}")
         rk = self.robot_of_color(white)
-        return rk, (0 if self.robot_white[rk] == white else 1)
+        if self.spare_pool:
+            return rk, (0 if white else self.spare_per_colour) + n
+        return rk, (0 if self.robot_white[rk] == white else self.spare_per_colour) + n
 
     @property
     def first_free_slot(self) -> int:
-        return 1 if len(self.robots) > 1 else 2
+        return 1 if len(self.robots) > 1 else 2 * self.spare_per_colour
 
     # ---- graveyard ---------------------------------------------------------------------------
     @property

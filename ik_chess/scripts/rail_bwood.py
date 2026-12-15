@@ -48,7 +48,7 @@ def build(J, bi, raise_mm=None, graveyard=False, arm="ext:140,150"):
     bds = sorted(J["boards"], key=lambda b: (b["row"], b["index"]))
     bd = bds[bi]
     ps, cx, cy, byaw = board_layout(J, bd)
-    theta = -92.5
+    theta = -90.0 + J["carriage"].get("base_yaw_deg", -2.5)            # the file's platform.base_yaw_deg (-2.5: the harness default; sign of the real mount unknown)
     fwd = np.array([-np.sin(np.deg2rad(theta)), np.cos(np.deg2rad(theta))])
     seam = J["table"]["y1"] / 2 * mm
     sx = bd["centre_x"] * mm

@@ -1,0 +1,2925 @@
+{
+ "variant": "10ft-D",
+ "rev": 13,
+ "rev_label": "rev 13",
+ "result_record_rule": "Every result, sheet and guide caption takes its rev from THIS field (rev_label) and records the layout file's sha256 too: a change after any run has used the file bumps the rev, text-only changes included (main, audit 3 N10).",
+ "changelog": [
+  "rev 13 (2026-12-09, geom10; audit 3 + main): S2 the lens is at its true z 676 (the bottom of the camera bodies, not 700 inside the head plate; the post is 632 mm so the head bottom is at 697, carriage N3): minimum horizontal FOV recomputed (88.7 deg bare at the 112 mm king) and camera_assumption.lens_height_table lists the lens height needed for 70.4 (C920), 78 and 81 deg. S4 the servo cradle is OPEN to the plank (carriage option a: servo top 39.6 above the plank, inside the 40 mm box; carry base stays 60; no change for reach10). S5 slot `executed_proven` is gone: `radius_inside_executed_window` is the geometry flag and `executed_status` is read from hardware/simul_rail/executed_slots.json (named run; every slot 'pending' until reach10's rev 11 run 12480 is posted). S10 the cable loop and bungee post get positions (carriage's placeholder envelope behind the Pi box) and 2 collision boxes (22 carriage boxes). S2 also: the requirement survives +-2 deg camera yaw and pitch mounting error (required_hfov_deg, whole degrees, beside the bare 88.7). S12 the 18 slots 5.0 mm from a board edge are listed (captured_slots.slots_near_a_board_edge) with the finger clearance they need pending reach10. N8 graveyard_for requires pool=. N10 rev_label and result_record_rule. NO slot, board, station or travel number moved since rev 12.",
+  "rev 12 (2026-12-08, geom10; main's decisions after rev 11; tolerance confirmed by main and reference roles stated, text only, before any run used the file): GEOMETRY UNCHANGED since rev 11 (same boards, stations, slots, travel). (1) T2a/T2b stay LOOSE (main): the far-limit localization is now a NAMED physical test in camera_assumption.far_limit_localization_test with a sim check (tools/check_far_limit_localization_10ft_D.py); fallback = mount T2a/T2b and take a capacity option. (2) The spare-queen pool colour convention is written down: R{row}POOL n 0, 1 = WHITE queens, n 2, 3 = BLACK queens (software: Layout.spare_pool / spare_per_colour in #596). Relabel sheets to rev 12.",
+  "rev 11 (2026-12-08, geom10; audit 2 + reach10 + carriage rev 5f; DRAFT, slot field NOT final): driver soft range in the file (travel.driver, commandable_*), stations/slots inside it; platform.base_yaw_deg (-2.5, worst-case sign) read by the sim; NEAR 78 (truck wall bottom z 22 cannot lift; trade in board_near_edge_note); pad 45 / pitch 57, slots clear of the OSB seam, explicit slot z 0, carry constants (60 mm, 0.20..0.35 m); T2a/T2b loose spares; real king heights and min FOV per set (87.8 overall); boxes: cradle 48 wide, mast foot, camera bodies, truck outer walls, belt posts (top 41, static); idler z, tower slots, plank thickness range from carriage rev 5f; radius window PENDING.",
+  "rev 10 (2026-12-08, geom10; carriage rev 5d via main): 5 V converter on the post's rear face as COLLISION boxes (mast.dc_converter): DDR-60G-5 envelope (plate + rail + converter, x -268.1..-202.7, y +-46, z 195..285) and the RSD-60G-5 (Pi 5) alternative (x -234.7..-202.7, y +-64, z 210..270); both are in carriage_boxes so reach10's executed runs check the arm's clearance to them; the Pi box was already there. No other change.",
+  "rev 9 (2026-12-08, geom10; main): `camera_assumption.reading_rule` written down (the board is READ only at its reading station with the arm at the stock rest; slide stations are for reaching, not reading; cameras unchanged; re-run if the real FOV is narrower than 81 deg) and `travel.driver_stroke_mm` 2605.8 with its reason (travel stroke 2615.8 minus the driver's 10 mm home backoff; the travel itself did NOT change since rev 5). No geometry change.",
+  "rev 8 (2026-12-08, geom10): plank width 152.4 (6 in rip, matches the cut list; y +-76.2, was 150; nothing in the platform used the 150, reach numbers unchanged); saddle_note corrected (saddles are 124 + 400k, 160.8 mm from the nearest seam); camera optics named in `camera_assumption` (81 deg horizontal over 1920 px, UNCONFIRMED until the user names the camera models, #400 H); parked-arm occlusion results are in the PR comments (arm at the stock rest). No reach, station or slot number changes.",
+  "rev 7 (2026-12-08, geom10): option R block corrected by carriage (belt z 12, range 10.5..13.7; anchor post z follows; three failed part checks recorded; still adopted = false). No other change.",
+  "rev 6 (2026-12-08, geom10): FREEZE CANDIDATE content: ALL 8 BOARDS SLIDE +19 mm in x (centres 586/1224/1862/2500; end margins 332 left, 294 right) so the +-105 deg slot wedge still holds 34 slots per left end side; pan limit +-105 deg in ONE constant (platform.pan_limit_deg; slot wedge tan 15 deg, left-end slots re-laid), table_top_z_world 760.4 (table agent: 29-1/2 in legs + 7/16 in OSB), idler spacers (one M5 insert each), servo cradle holes (3 x M4), rear truck towers (carriage rev 5).",
+  "rev 5 (2026-12-08, geom10): carriage item H: bigger printed Pi box (x -258.7..-202.7, y +-63, z 75..181), servo 45.4 x 24.8 x 39.6, front truck towers (9 mm above the plank, x 204..268, |y| 24..58), belt anchor posts on the end joist (x 15 and 3033, 26 x 30 footprint, z 0..44), and the recessed-servo OPTION R recorded (not adopted; reach10 compares).",
+  "rev 4 (2026-12-08, geom10): left-end slots re-laid inside the wedge the +-110 deg pan range can serve from the pan minimum (reach10 executed smoke: a slot may lie at most 0.364 x its lateral offset behind the pan axis); left spare tiles T1a, T1b moved into the void beside the rail strip (x 55, y +-175, portrait).",
+  "rev 3 (2026-12-08, geom10): FRONT-DRIVE platform (carriage rev 5; main: working design): servo cradle, pulley and idlers ahead of the base, plank 525 x 150 (x -227..298), trucks at -72.2 and +236.0, belt anchors at table x 15 and 3033; travel platform centre 134.2..2750.0, pan axis 182.2..2798.0 (board 0 corner reachable kinematically; board 3 needs only 2371). Slot stations follow the new travel.",
+  "rev 2 (2026-12-08, geom10): carriage rev 4 numbers: the arm faces +x with the pan axis at platform x +48, so the front truck moves 166.2 -> 127.8 (travel: platform centre 202..2858.2, pan axis 250..2906.2), base footprint x -13.2..73.8; saddles 124 + 400k (table agent, symmetric, 160 mm off both seams); slot pitch 54.8 (widest base 42.8 + 12, as graveyard_slots_Bwood); 17 slots per board = 2 spare queens (n = 0 the robot's colour, 1 the other colour: the rig tray convention, Layout.spare_slot, first_free_slot = 2) + 15 captures; 5 x 7 slots per end side; spare ChArUco tiles turned 90 degrees (180 along x) above the slot field.",
+  "rev 1 (2026-12-08, geom10, v0 from the build guide + carriage rev 3 numbers): first canonical file. NOT FROZEN; main declares the freeze."
+ ],
+ "status": "DRAFT, NOT FROZEN (main declares the freeze)",
+ "units": "mm",
+ "frame": "x along the rail from the table's left end (0..3048); y across, 0 = the rail line (table centre line); row 2 at y > 0 (the +y row, panels N), row 1 at y < 0 (panels S); platform-frame points (platform_*) are relative to the plank centre. World y of the sim = y + world_y_offset_mm (layout_Bwood puts the rail at 609.6).",
+ "world_y_offset_mm": 609.6,
+ "table_top_z_world": 760.4,
+ "table": {
+  "x0": 0.0,
+  "x1": 3048.0,
+  "y0": -609.6,
+  "y1": 609.6,
+  "width": 1219.2,
+  "note": "4 x 8 OSB sheet plus two 12 in end strips (seams at x = 305 and 2743); top dimensions are parameters of the table agent until the freeze"
+ },
+ "rail": {
+  "tubes_y": [
+   -41.0,
+   41.0
+  ],
+  "tube_x0": 0.0,
+  "tube_x1": 3048.0,
+  "tube_od": 23.4,
+  "tube_axis_z_above_table": 30.0,
+  "saddle_x": [
+   124.0,
+   524.0,
+   924.0,
+   1324.0,
+   1724.0,
+   2124.0,
+   2524.0,
+   2924.0
+  ],
+  "saddle_len": 40.0,
+  "saddle_seam_clearance_min": 25.0,
+  "seams_x": [
+   305.0,
+   2743.0
+  ],
+  "saddle_note": "PROVISIONAL: 8 per tube at 400 mm pitch from x = 124 (sheet A), so saddles sit at 124 + 400k: no saddle across a seam (nearest seam 160.8 mm away); the table agent owns the final positions",
+  "end_stop_len": 30.0,
+  "end_stop_x": [
+   30.0,
+   3018.0
+  ],
+  "saddle_half_width": 6.5,
+  "saddle_height": 20.0,
+  "end_stop_half_width": 25.0,
+  "end_stop_height": 32.0
+ },
+ "platform": {
+  "plank": {
+   "x0": -227.0,
+   "x1": 298.0,
+   "y0": -76.2,
+   "y1": 76.2,
+   "thickness": 18.3,
+   "thickness_range": [
+    17.5,
+    18.5
+   ],
+   "thickness_note": "design range (carriage); the underside is 62 - thickness, 43.5..44.5"
+  },
+  "top_above_table": 62.0,
+  "truck_x": [
+   -72.2,
+   236.0
+  ],
+  "truck_len": 64.0,
+  "truck_half_width_y": 34.0,
+  "arm_base_x": [
+   -13.2,
+   73.8
+  ],
+  "arm_base_y": [
+   -55.3,
+   55.3
+  ],
+  "arm_base_frame": {
+   "x": [
+    -18.5,
+    79.1
+   ],
+   "y": [
+    -60.6,
+    60.6
+   ]
+  },
+  "arm_facing": "+x (pan 0 points along +x; carriage rev 4, from so101_long.xml)",
+  "lugs": {
+   "front": {
+    "x": 78.8,
+    "y": [
+     -40.0,
+     40.0
+    ]
+   },
+   "rear": {
+    "x": -23.2,
+    "y": [
+     -35.0,
+     35.0
+    ]
+   },
+   "boss_radius": 9.0
+  },
+  "pan_axis_offset": 48.0,
+  "pan_axis_offset_range_feasible": [
+   -32.0,
+   49.0
+  ],
+  "base_yaw_deg": -2.5,
+  "base_yaw_note": "tolerance of the arm's pan-0 direction about the rail-perpendicular: the sim harness has used -2.5 since Nov 23 (rail_bwood theta -92.5); the real mount sign is UNKNOWN, so the pan wedge is sized for |yaw| (platform.pan_limit_deg - |yaw|). Install check: pan 0 perpendicular to the rail within +-2.5 deg",
+  "pan_axis_offset_note": "from carriage rev 3 (free in [-32, +49] by plank length); 48 is what every reach scan used; NOT measured",
+  "keepout_radius_about_pan_axis": 79.6,
+  "pan_limit_deg": 105.0,
+  "rear_truck_towers": {
+   "x": [
+    -104.2,
+    -40.2
+   ],
+   "abs_y": [
+    24.0,
+    58.0
+   ],
+   "height_above_plank": 9.0,
+   "slot_x": [
+    -105.2,
+    -39.2
+   ],
+   "source": "carriage rev 5: truck centre -72.2 +- 32, tower y +-17 about the tube axis"
+  },
+  "idler_hangers": {
+   "inserts": [
+    [
+     126.0,
+     8.0
+    ],
+    [
+     190.0,
+     8.0
+    ]
+   ],
+   "bolt": "M5 x 30 up into a flanged M5 insert in the plank underside, one per idler (no fork)",
+   "idler": "20T GT2 smooth, OD 16, flange 18, 11 high",
+   "idler_z_below_plank_underside": [
+    -14.2,
+    -3.2
+   ],
+   "spacer": {
+    "od": 7.6,
+    "id": 5.4,
+    "length": 3.2,
+    "flange_od": 12.0,
+    "qty": 4
+   },
+   "source": "hardware/simul_rail/manual/rev3_parts.py (PR #591)"
+  },
+  "tower_slots": {
+   "width_y": [
+    38.0,
+    38.0
+   ],
+   "y": [
+    [
+     22.0,
+     60.0
+    ],
+    [
+     -60.0,
+     -22.0
+    ]
+   ],
+   "truck_bolt_holes": "round 5.8 at y +14, +68; slots 5.8 x 7.8 (+-1 mm in y) at y -14, -68, at the truck centres",
+   "source": "carriage rev 5f"
+  },
+  "mast": {
+   "post_x": -190.0,
+   "post_y": 0.0,
+   "post_size": 25.4,
+   "z0": 62.0,
+   "z1": 697.0,
+   "camera_head": {
+    "x0": -380.0,
+    "x1": -170.0,
+    "y0": -90.0,
+    "y1": 90.0,
+    "z0": 697.0,
+    "z1": 703.0
+   },
+   "mast_foot": {
+    "x0": -222.0,
+    "x1": -118.0,
+    "y0": -55.0,
+    "y1": 55.0,
+    "z0": 62.0,
+    "z1": 98.0,
+    "source": "rev3_parts.mast_foot bounds (carriage); z = plank top to plank top + 36"
+   },
+   "cable_loop_and_bungee_post": {
+    "in_collision_boxes": true,
+    "design_position": "carriage's placeholder envelope behind the Pi box (the design position until carriage places them: D step 10 gives only the loop radius, 100 mm; nothing of the arm gets behind platform x -134, pan limit 105 deg)",
+    "envelope": {
+     "x0": -360.0,
+     "x1": -259.0,
+     "y0": -100.0,
+     "y1": 100.0,
+     "z0": 0.0,
+     "z1": 200.0,
+     "frame": "platform x, y; z above the TABLE"
+    },
+    "box_z_from": 62.0,
+    "box_note": "the sim boxes cover the envelope above the plank top (z 62..200): below it the plank and the table side are not touched by the arm",
+    "bungee_post_box": "the same envelope until carriage gives the post's own size (the post stands inside the loop)",
+    "note": "Real parts, so they have positions (main). If the arm's sweep hits them the final re-run finds out; the envelope moves with the platform and is 125 mm or more behind anything the arm reaches (carriage)."
+   },
+   "camera_bodies": {
+    "size": [
+     30.0,
+     30.0,
+     21.0
+    ],
+    "z0": 676.0,
+    "z1": 697.0,
+    "note": "one 30 x 30 x 21 body under the head plate at each camera position (placeholder until the camera models are known, #400 H)"
+   },
+   "pi_box": {
+    "x0": -258.7,
+    "x1": -202.7,
+    "y0": -63.0,
+    "y1": 63.0,
+    "z0": 75.0,
+    "z1": 181.0
+   },
+   "dc_converter": {
+    "source": "carriage rev 5d (hardware/simul_rail/manual/rev3_parts.py, #591 6eacf0dd): printed plate 92 x 60 x 7 on the post rear face at z 210..270, printed DIN rail on it, converter on the rail; envelope = plate + rail + converter, widest case; z 195..285 for the DDR",
+    "ddr_60g_5": {
+     "x0": -268.1,
+     "x1": -202.7,
+     "y0": -46.0,
+     "y1": 46.0,
+     "z0": 195.0,
+     "z1": 285.0,
+     "used_with": "Pi 4"
+    },
+    "rsd_60g_5": {
+     "x0": -234.7,
+     "x1": -202.7,
+     "y0": -64.0,
+     "y1": 64.0,
+     "z0": 210.0,
+     "z1": 270.0,
+     "used_with": "Pi 5 (128 x 60 x 25 on the plate: 128 across y, 60 high, 25 + 7 deep)"
+    }
+   }
+  },
+  "front_truck_towers": {
+   "x": [
+    204.0,
+    268.0
+   ],
+   "abs_y": [
+    24.0,
+    58.0
+   ],
+   "height_above_plank": 9.0
+  },
+  "belt_anchor_posts": {
+   "x_centres": [
+    15.0,
+    3033.0
+   ],
+   "y": 0.0,
+   "footprint": [
+    26.0,
+    30.0
+   ],
+   "y_half": 15.0,
+   "z": [
+    0.0,
+    41.0
+   ],
+   "on": "end joist between the tubes",
+   "note": "static box; the plank underside is at 43.7 (audit 2 B2: top must stay below it, carriage chooses the value)"
+  },
+  "truck_outer_walls": {
+   "x_centres": [
+    -72.2,
+    236.0
+   ],
+   "len": 64.0,
+   "abs_y": [
+    65.0,
+    75.0
+   ],
+   "z": [
+    22.0,
+    42.0
+   ],
+   "note": "carriage rev 5f safe box: x +-32 of each truck centre, |y_tube| <= 34 (table y up to 75), z 22..42 (wall bottom z 22 for table y 73..75, lowest outer nut 28); the tube-bore side is left out so the boxes do not overlap the static tubes. A board top is 20: with NEAR 78 the margin is 3 mm in y and 2 mm in z"
+  },
+  "option_R_recessed_servo": {
+   "adopted": false,
+   "plank_pocket": {
+    "x": [
+     122.8,
+     168.2
+    ],
+    "y": [
+     -17.5,
+     7.3
+    ]
+   },
+   "no_box_above_plank": true,
+   "pulley_axis": [
+    158.0,
+    -5.1
+   ],
+   "belt_z_above_table": 12.0,
+   "belt_z_range": [
+    10.5,
+    13.7
+   ],
+   "idlers_hung_lower": true,
+   "anchor_post_z": 12.0,
+   "fails_part_checks": [
+    "anchor post: no room for a screw row under the belt on the 8 mm base",
+    "idler hangers: 24 mm sleeves, single M5 overstressed",
+    "idler A: insert 0.7 mm from the pocket, must move to x 106.8 or less"
+   ],
+   "belt_clearances_mm": {
+    "table_top": 9.0,
+    "saddles": 33.8,
+    "tubes": 28.6,
+    "end_stops": 15.3,
+    "trucks": 8.2
+   },
+   "source": "carriage item H, 2026-12-08"
+  },
+  "servo_cradle": {
+   "x0": 128.0,
+   "x1": 188.0,
+   "y0": -29.1,
+   "y1": 18.9,
+   "height_above_plank_max": 40.0,
+   "servo_size": [
+    45.4,
+    24.8,
+    39.6
+   ],
+   "holes": {
+    "m4_clearance_mm": 4.5,
+    "counterbore": [
+     8.5,
+     3.0
+    ],
+    "positions": [
+     [
+      134.0,
+      -24.6
+     ],
+     [
+      182.0,
+      -24.6
+     ],
+     [
+      158.0,
+      14.4
+     ]
+    ],
+    "into": "owned M4 x 10 inserts in the plank",
+    "pocket": "OPEN TO THE PLANK (carriage, audit 3 S4 option a): no pocket floor, the servo rests on the bare plank and its output boss enters the 16 mm plank bore; walls 16 high. The 39.6 mm servo height is the repo STL, NOT a measurement (#400): if the real servo is taller than 40, re-box then",
+    "servo_top_above_plank_mm": 39.6,
+    "pocket_floor_mm": 0.0,
+    "box_margin_mm": 0.4
+   },
+   "servo_axis": [
+    158.0,
+    -5.1
+   ],
+   "note": "IN FRONT of the base, outside the keep-out by 0.4 mm: reach10 to collision-check the arm sweeping over x 128..188, y -24..14, z 62..102"
+  },
+  "pulley": {
+   "axis": [
+    158.0,
+    -5.1
+   ],
+   "flange_radius": 21.0
+  },
+  "idlers": [
+   {
+    "x": 126.0,
+    "y": 8.0,
+    "r": 8.0
+   },
+   {
+    "x": 190.0,
+    "y": 8.0,
+    "r": 8.0
+   }
+  ],
+  "belt_anchor_x": [
+   15.0,
+   3033.0
+  ],
+  "belt_y": 0.0,
+  "belt_z_above_table": 35.0,
+  "source": "carriage rev 3 message to geom10, 2026-12-08 (PR #591 hardware/simul_rail/tools/carriage_layout.py)"
+ },
+ "travel": {
+  "platform_centre_x": [
+   134.2,
+   2750.0
+  ],
+  "pan_axis_x": [
+   182.2,
+   2798.0
+  ],
+  "stroke_mm": 2615.8,
+  "driver_stroke_mm": 2605.8,
+  "driver": {
+   "home_backoff_mm": 10.0,
+   "far_soft_margin_mm": 20.0,
+   "near_soft_margin_mm": 0.0,
+   "note": "CarriageConfig.for_layout reads these (audit 2 B1)"
+  },
+  "commandable_platform_centre_x": [
+   144.2,
+   2730.0
+  ],
+  "commandable_pan_axis_x": [
+   192.2,
+   2778.0
+  ],
+  "commandable_note": "what the driver will actually accept (x = 0 is home_backoff past the stall, far soft limit is stroke - soft margin); the planner and every station / slot station must lie inside it",
+  "driver_stroke_note": "src/robot/carriage_driver.py CarriageConfig.for_layout: homing stalls at the c_lo stop, backs off home_backoff_mm (10) and defines x = 0 there, so the far stop is at x = stroke_mm = 2615.8 - 10 = 2605.8. This is the home backoff, NOT the soft margins (soft_margin_mm 20 only shortens the far soft limit to 2585.8). The platform-centre travel 134.2..2750.0 (stroke 2615.8) is unchanged since rev 5.",
+  "rule": "platform centre: tube end + 30 mm stop + truck extent (rear truck -104.2, front +268.0); pan axis = platform centre + pan_axis_offset"
+ },
+ "boards": [
+  {
+   "id": "R1B0",
+   "row": 1,
+   "index": 0,
+   "centre_x": 586.0,
+   "x_left": 332.0,
+   "x_right": 840.0,
+   "y_near": -78.0,
+   "y_far": -586.0,
+   "centre_y": -332.0,
+   "square_mm": 57.0,
+   "border_mm": 26.0,
+   "thickness_mm": 20.0,
+   "yaw_deg": -90.0,
+   "top_z_above_table": 20.0,
+   "station_pan_x": 416.0,
+   "station_platform_x": 368.0
+  },
+  {
+   "id": "R1B1",
+   "row": 1,
+   "index": 1,
+   "centre_x": 1224.0,
+   "x_left": 970.0,
+   "x_right": 1478.0,
+   "y_near": -78.0,
+   "y_far": -586.0,
+   "centre_y": -332.0,
+   "square_mm": 57.0,
+   "border_mm": 26.0,
+   "thickness_mm": 20.0,
+   "yaw_deg": -90.0,
+   "top_z_above_table": 20.0,
+   "station_pan_x": 1054.0,
+   "station_platform_x": 1006.0
+  },
+  {
+   "id": "R1B2",
+   "row": 1,
+   "index": 2,
+   "centre_x": 1862.0,
+   "x_left": 1608.0,
+   "x_right": 2116.0,
+   "y_near": -78.0,
+   "y_far": -586.0,
+   "centre_y": -332.0,
+   "square_mm": 57.0,
+   "border_mm": 26.0,
+   "thickness_mm": 20.0,
+   "yaw_deg": -90.0,
+   "top_z_above_table": 20.0,
+   "station_pan_x": 1692.0,
+   "station_platform_x": 1644.0
+  },
+  {
+   "id": "R1B3",
+   "row": 1,
+   "index": 3,
+   "centre_x": 2500.0,
+   "x_left": 2246.0,
+   "x_right": 2754.0,
+   "y_near": -78.0,
+   "y_far": -586.0,
+   "centre_y": -332.0,
+   "square_mm": 57.0,
+   "border_mm": 26.0,
+   "thickness_mm": 20.0,
+   "yaw_deg": -90.0,
+   "top_z_above_table": 20.0,
+   "station_pan_x": 2330.0,
+   "station_platform_x": 2282.0
+  },
+  {
+   "id": "R2B0",
+   "row": 2,
+   "index": 0,
+   "centre_x": 586.0,
+   "x_left": 332.0,
+   "x_right": 840.0,
+   "y_near": 78.0,
+   "y_far": 586.0,
+   "centre_y": 332.0,
+   "square_mm": 57.0,
+   "border_mm": 26.0,
+   "thickness_mm": 20.0,
+   "yaw_deg": 90.0,
+   "top_z_above_table": 20.0,
+   "station_pan_x": 416.0,
+   "station_platform_x": 368.0
+  },
+  {
+   "id": "R2B1",
+   "row": 2,
+   "index": 1,
+   "centre_x": 1224.0,
+   "x_left": 970.0,
+   "x_right": 1478.0,
+   "y_near": 78.0,
+   "y_far": 586.0,
+   "centre_y": 332.0,
+   "square_mm": 57.0,
+   "border_mm": 26.0,
+   "thickness_mm": 20.0,
+   "yaw_deg": 90.0,
+   "top_z_above_table": 20.0,
+   "station_pan_x": 1054.0,
+   "station_platform_x": 1006.0
+  },
+  {
+   "id": "R2B2",
+   "row": 2,
+   "index": 2,
+   "centre_x": 1862.0,
+   "x_left": 1608.0,
+   "x_right": 2116.0,
+   "y_near": 78.0,
+   "y_far": 586.0,
+   "centre_y": 332.0,
+   "square_mm": 57.0,
+   "border_mm": 26.0,
+   "thickness_mm": 20.0,
+   "yaw_deg": 90.0,
+   "top_z_above_table": 20.0,
+   "station_pan_x": 1692.0,
+   "station_platform_x": 1644.0
+  },
+  {
+   "id": "R2B3",
+   "row": 2,
+   "index": 3,
+   "centre_x": 2500.0,
+   "x_left": 2246.0,
+   "x_right": 2754.0,
+   "y_near": 78.0,
+   "y_far": 586.0,
+   "centre_y": 332.0,
+   "square_mm": 57.0,
+   "border_mm": 26.0,
+   "thickness_mm": 20.0,
+   "yaw_deg": 90.0,
+   "top_z_above_table": 20.0,
+   "station_pan_x": 2330.0,
+   "station_platform_x": 2282.0
+  }
+ ],
+ "board_near_edge_note": "NEAR 78 (was 75 to rev 10): carriage rev 5f cannot lift the truck wall bottom above z 22 at table y 73..75 (nut pocket wall), so the board edge moves to 78. TRADE: +3 mm in y and +2 mm in z of truck-to-board clearance (board top 20, wall bottom 22) against 3 mm MORE REACH to the far row. Rev 11 executed runs must report far-row error, tilt and lean at 78 next to rev 10's at 75 (board 0 passed all 64 squares at 75; a7->c5 place was 7.0 mm); any square that passed at 75 and fails at 78 goes back to main. Board edge mark at 78, tape at 80.",
+ "board_station_dx": -170.0,
+ "board_shift_x": 19.0,
+ "board_base_centres_x": [
+  567.0,
+  1205.0,
+  1843.0,
+  2481.0
+ ],
+ "charuco": {
+  "dictionary": "DICT_4X4_250",
+  "tile_w_x": 90.0,
+  "tile_l_y": 180.0,
+  "panels": [
+   {
+    "name": "N1",
+    "x": 905.0,
+    "y": 332.0,
+    "w_x": 90.0,
+    "l_y": 365.0
+   },
+   {
+    "name": "N2",
+    "x": 1543.0,
+    "y": 332.0,
+    "w_x": 90.0,
+    "l_y": 365.0
+   },
+   {
+    "name": "N3",
+    "x": 2181.0,
+    "y": 332.0,
+    "w_x": 90.0,
+    "l_y": 365.0
+   },
+   {
+    "name": "S1",
+    "x": 905.0,
+    "y": -332.0,
+    "w_x": 90.0,
+    "l_y": 365.0
+   },
+   {
+    "name": "S2",
+    "x": 1543.0,
+    "y": -332.0,
+    "w_x": 90.0,
+    "l_y": 365.0
+   },
+   {
+    "name": "S3",
+    "x": 2181.0,
+    "y": -332.0,
+    "w_x": 90.0,
+    "l_y": 365.0
+   }
+  ],
+  "loose_spares": [
+   {
+    "tile": 14,
+    "name": "T2a",
+    "kind": "spare_loose",
+    "ids": [
+     140,
+     148
+    ],
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 15,
+    "name": "T2b",
+    "kind": "spare_loose",
+    "ids": [
+     150,
+     158
+    ],
+    "w_x": 90.0,
+    "l_y": 180.0
+   }
+  ],
+  "tiles": [
+   {
+    "tile": 0,
+    "name": "N1a",
+    "kind": "gap",
+    "ids": [
+     0,
+     8
+    ],
+    "x": 905.0,
+    "y": 239.5,
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 1,
+    "name": "N1b",
+    "kind": "gap",
+    "ids": [
+     10,
+     18
+    ],
+    "x": 905.0,
+    "y": 424.5,
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 2,
+    "name": "N2a",
+    "kind": "gap",
+    "ids": [
+     20,
+     28
+    ],
+    "x": 1543.0,
+    "y": 239.5,
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 3,
+    "name": "N2b",
+    "kind": "gap",
+    "ids": [
+     30,
+     38
+    ],
+    "x": 1543.0,
+    "y": 424.5,
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 4,
+    "name": "N3a",
+    "kind": "gap",
+    "ids": [
+     40,
+     48
+    ],
+    "x": 2181.0,
+    "y": 239.5,
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 5,
+    "name": "N3b",
+    "kind": "gap",
+    "ids": [
+     50,
+     58
+    ],
+    "x": 2181.0,
+    "y": 424.5,
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 6,
+    "name": "S1a",
+    "kind": "gap",
+    "ids": [
+     60,
+     68
+    ],
+    "x": 905.0,
+    "y": -424.5,
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 7,
+    "name": "S1b",
+    "kind": "gap",
+    "ids": [
+     70,
+     78
+    ],
+    "x": 905.0,
+    "y": -239.5,
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 8,
+    "name": "S2a",
+    "kind": "gap",
+    "ids": [
+     80,
+     88
+    ],
+    "x": 1543.0,
+    "y": -424.5,
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 9,
+    "name": "S2b",
+    "kind": "gap",
+    "ids": [
+     90,
+     98
+    ],
+    "x": 1543.0,
+    "y": -239.5,
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 10,
+    "name": "S3a",
+    "kind": "gap",
+    "ids": [
+     100,
+     108
+    ],
+    "x": 2181.0,
+    "y": -424.5,
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 11,
+    "name": "S3b",
+    "kind": "gap",
+    "ids": [
+     110,
+     118
+    ],
+    "x": 2181.0,
+    "y": -239.5,
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 12,
+    "name": "T1a",
+    "kind": "spare",
+    "ids": [
+     120,
+     128
+    ],
+    "x": 55.0,
+    "y": 175.0,
+    "w_x": 90.0,
+    "l_y": 180.0
+   },
+   {
+    "tile": 13,
+    "name": "T1b",
+    "kind": "spare",
+    "ids": [
+     130,
+     138
+    ],
+    "x": 55.0,
+    "y": -175.0,
+    "w_x": 90.0,
+    "l_y": 180.0
+   }
+  ]
+ },
+ "captured_slots": {
+  "pitch": 57.0,
+  "per_board": 17,
+  "captures_per_board": 15,
+  "spare_pool_per_row": 4,
+  "pad_mm": 45.0,
+  "order": "SHARED SPARE-QUEEN POOL (rev 11): each board has captures n = 2..16 (15, the robot takes only the opponent's non-king pieces); each ROW has one pool of 4 spare queens, board id R{row}POOL n = 0..3 (2 of each colour: n 0, 1 = the two WHITE queens, n 2, 3 = the two BLACK queens), shared by the row's 4 boards. SIM INTERFACE: simul_layout_10ft.graveyard_for gives a board its 17-slot list = pool n 0, 1 (the sim's slots 0, 1 = Layout.spare_slot) + its captures n 2..16. SOFTWARE (#596, done): Layout.spare_slot(white, n) maps to the row pool by colour (white n 0, 1, black n 2, 3), first_free_slot is 4, and the pool state is ROW-level: one spare_pool.SparePool owned by whoever runs the row's four games, shared by the four boards' worlds (a promotion on one board consumes a slot the others then cannot use; an empty pool emits spare_queen_pool_empty, 'ask the human for a queen'). NOT done: the orchestrator does not create the shared pool yet.",
+  "capacity": {
+   "need_per_row": 64,
+   "supply_per_row": [
+    67,
+    67
+   ],
+   "margin_per_row": [
+    3,
+    3
+   ],
+   "left_right_supply": [
+    [
+     23,
+     44
+    ],
+    [
+     23,
+     44
+    ]
+   ],
+   "supply_if_only_inside_executed_radius_window": [
+    59,
+    59
+   ],
+   "executed_provenance": {
+    "status": "pending",
+    "run": "12480",
+    "run_on_layout_rev": 11,
+    "run_on_layout_sha256": "574ce0469def7ae3347c2eaa131017ad109d01aaea0131b4102d2dfbe56d867c"
+   },
+   "executed_counts": {
+    "pending": 128,
+    "passed": 0,
+    "failed": 0,
+    "not_run": 0
+   },
+   "note": "supply = pad positions on the end fields that some commandable station serves inside the radius window and the pan-angle limit (97.5 deg = 100 less the base-yaw tolerance). The margin is the slack over 64. Slots with radius_inside_executed_window false lie between 561 and 600 mm from their station, and NO slot is 'passed' until a named run lists it in hardware/simul_rail/executed_slots.json (executed_status): they COUNT ONLY after reach10's rev 11 run of all slots passes them; if any fail, re-run the capacity assert without them and, below 64, bring options A-D (gaps between boards, a magazine on the carriage, a chute, smaller pads) to main."
+  },
+  "arm_radius_window_mm": [
+   170.0,
+   600.0
+  ],
+  "radius_margin_mm": 0.0,
+  "executed_max_radius_mm": 561.0,
+  "slot_angle_limit_deg": 100.0,
+  "radius_window_sources": "kinematic scan 12425 (rev 10, z 0, floor -7, pan +-105, tilt <= 15): 140 (150 at 45 deg) .. 610 mm at 0, 45, 86, -86, 100 deg, sweep to 720 so 610 is a real limit; executed legs 12398 (rev 10, slot z 0, raised pads removed, spares off the pads, hover 60 mm, IK_SERVO=ff, pan +-105; boards 0, 4, 1, 51 legs, 48 pass): radius 159..561 mm and angles -102..+101 pass; board 0 n=2 at r 159 FAILS (5.65 mm) -> minimum 170; n=0 (112 mm) and n=1 (126 mm) are unreachable from the station. Max 600 is kinematic only above 561.",
+  "slots_near_a_board_edge": {
+   "gap_mm_min_any_slot": 5.0,
+   "listed_if_gap_below_mm": 10.0,
+   "ids": [
+    "R1B1#10",
+    "R1B1#15",
+    "R1B2#12",
+    "R1B2#2",
+    "R1B2#7",
+    "R1B3#12",
+    "R1B3#2",
+    "R1B3#7",
+    "R1POOL#3",
+    "R2B1#10",
+    "R2B1#15",
+    "R2B2#12",
+    "R2B2#2",
+    "R2B2#7",
+    "R2B3#12",
+    "R2B3#2",
+    "R2B3#7",
+    "R2POOL#3"
+   ],
+   "count": 18,
+   "needed_clearance_mm": "finger half-thickness + 3 mm (the planner's own collision check uses 2 mm)",
+   "needed_clearance_status": "PENDING reach10: the sim's jaw dimensions and the measured minimum distance between open/closed jaws and the board edge on these legs (run 12480 does not log it); the real gripper must be measured at the robot (#400)",
+   "rule": "if the measured finger clearance is short, move these slots (widen the gap to the board) and re-run the capacity assert; do not move them before reach10 reports"
+  },
+  "overflow_to_far_end": {
+   "board_index": 1,
+   "from_n": 10,
+   "count": 7,
+   "carriage_trip_mm": 1800.0
+  },
+  "slot_note": "Board 1's captures that do not fit on the left end are laid at the RIGHT end of the table (overflow_to_far_end: from n, count): a carriage trip of about 1.8 m per such capture (about 26 s at 70 mm/s plus acceleration), only on the late captures of board 1. The guide and the planner must say so. Near-base slots under 170 mm (rev 10's n0 to n2) are gone from the field: no commandable station serves them inside the pan-angle limit (a station at least 127 mm away along the rail lies to their right, putting them behind the arm at 138 deg); reach10's shifted-carriage legs may bring some back.",
+  "slot_surface": {
+   "z_above_table": 0.0,
+   "board_top_above_table": 20.0,
+   "note": "the real slots sit on the TABLE TOP, 20 mm below the board surface; the sim must put slot pads at z_above_table, not at board height"
+  },
+  "carry_base_above_plank_mm": 60.0,
+  "carry_ahead_m": [
+   0.2,
+   0.25,
+   0.3,
+   0.35
+  ],
+  "carry_note": "software constants (reach10 derivation): a held piece is carried with its base 60 mm above the plank top (servo cradle top 40 + 20) and hovered 0.20..0.35 m ahead of the pan axis, past the cradle front edge",
+  "slots": [
+   {
+    "board": "R1B0",
+    "n": 2,
+    "x": 222.5,
+    "y": -170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 173.2,
+    "angle_deg": 79.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 3,
+    "x": 279.5,
+    "y": -170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 191.6,
+    "angle_deg": 62.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 4,
+    "x": 165.5,
+    "y": -227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 229.1,
+    "angle_deg": 96.7,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 5,
+    "x": 222.5,
+    "y": -227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 229.5,
+    "angle_deg": 82.4,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 6,
+    "x": 279.5,
+    "y": -227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 243.7,
+    "angle_deg": 69.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 7,
+    "x": 165.5,
+    "y": -284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 285.8,
+    "angle_deg": 95.4,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 8,
+    "x": 222.5,
+    "y": -284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 286.1,
+    "angle_deg": 83.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 9,
+    "x": 279.5,
+    "y": -284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 297.6,
+    "angle_deg": 72.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 10,
+    "x": 165.5,
+    "y": -341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 342.5,
+    "angle_deg": 94.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 11,
+    "x": 222.5,
+    "y": -341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 342.8,
+    "angle_deg": 84.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 12,
+    "x": 279.5,
+    "y": -341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 352.5,
+    "angle_deg": 75.7,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 13,
+    "x": 165.5,
+    "y": -398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 399.4,
+    "angle_deg": 93.8,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 14,
+    "x": 222.5,
+    "y": -398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 399.7,
+    "angle_deg": 85.7,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 15,
+    "x": 279.5,
+    "y": -398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 408.0,
+    "angle_deg": 77.6,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B0",
+    "n": 16,
+    "x": 165.5,
+    "y": -455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 456.3,
+    "angle_deg": 93.4,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B1",
+    "n": 2,
+    "x": 222.5,
+    "y": -455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 456.5,
+    "angle_deg": 86.2,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B1",
+    "n": 3,
+    "x": 279.5,
+    "y": -455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 463.8,
+    "angle_deg": 79.2,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B1",
+    "n": 4,
+    "x": 165.5,
+    "y": -512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 513.2,
+    "angle_deg": 93.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B1",
+    "n": 5,
+    "x": 222.5,
+    "y": -512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 513.4,
+    "angle_deg": 86.6,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B1",
+    "n": 6,
+    "x": 279.5,
+    "y": -512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 519.9,
+    "angle_deg": 80.3,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B1",
+    "n": 7,
+    "x": 165.5,
+    "y": -569.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 570.1,
+    "angle_deg": 92.7,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B1",
+    "n": 8,
+    "x": 222.5,
+    "y": -569.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 570.3,
+    "angle_deg": 87.0,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B1",
+    "n": 9,
+    "x": 279.5,
+    "y": -569.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 576.2,
+    "angle_deg": 81.3,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R1B3",
+    "n": 2,
+    "x": 2781.5,
+    "y": -113.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 204.7,
+    "angle_deg": 33.7,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R1B3",
+    "n": 3,
+    "x": 2838.5,
+    "y": -113.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 204.7,
+    "angle_deg": 33.7,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R1B3",
+    "n": 4,
+    "x": 2895.5,
+    "y": -113.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 204.7,
+    "angle_deg": 33.7,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R1B3",
+    "n": 5,
+    "x": 2952.5,
+    "y": -113.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 208.8,
+    "angle_deg": 32.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B3",
+    "n": 6,
+    "x": 3009.5,
+    "y": -113.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 258.5,
+    "angle_deg": 26.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B3",
+    "n": 7,
+    "x": 2781.5,
+    "y": -170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 241.0,
+    "angle_deg": 45.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R1B3",
+    "n": 8,
+    "x": 2838.5,
+    "y": -170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 241.0,
+    "angle_deg": 45.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R1B3",
+    "n": 9,
+    "x": 2895.5,
+    "y": -170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 241.0,
+    "angle_deg": 45.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R1B3",
+    "n": 10,
+    "x": 2952.5,
+    "y": -170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 244.5,
+    "angle_deg": 44.2,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B3",
+    "n": 11,
+    "x": 3009.5,
+    "y": -170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 288.2,
+    "angle_deg": 36.3,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B3",
+    "n": 12,
+    "x": 2781.5,
+    "y": -227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 284.2,
+    "angle_deg": 53.2,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R1B3",
+    "n": 13,
+    "x": 2838.5,
+    "y": -227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 284.2,
+    "angle_deg": 53.2,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R1B3",
+    "n": 14,
+    "x": 2895.5,
+    "y": -227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 284.2,
+    "angle_deg": 53.2,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R1B3",
+    "n": 15,
+    "x": 2952.5,
+    "y": -227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 287.2,
+    "angle_deg": 52.4,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B3",
+    "n": 16,
+    "x": 3009.5,
+    "y": -227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 325.1,
+    "angle_deg": 44.4,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B2",
+    "n": 2,
+    "x": 2781.5,
+    "y": -284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 331.6,
+    "angle_deg": 59.1,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R1B2",
+    "n": 3,
+    "x": 2838.5,
+    "y": -284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 331.6,
+    "angle_deg": 59.1,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R1B2",
+    "n": 4,
+    "x": 2895.5,
+    "y": -284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 331.6,
+    "angle_deg": 59.1,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R1B2",
+    "n": 5,
+    "x": 2952.5,
+    "y": -284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 334.2,
+    "angle_deg": 58.4,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B2",
+    "n": 6,
+    "x": 3009.5,
+    "y": -284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 367.3,
+    "angle_deg": 50.8,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B2",
+    "n": 7,
+    "x": 2781.5,
+    "y": -341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 381.6,
+    "angle_deg": 63.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R1B2",
+    "n": 8,
+    "x": 2838.5,
+    "y": -341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 381.6,
+    "angle_deg": 63.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R1B2",
+    "n": 9,
+    "x": 2895.5,
+    "y": -341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 381.6,
+    "angle_deg": 63.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R1B2",
+    "n": 10,
+    "x": 2952.5,
+    "y": -341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 383.9,
+    "angle_deg": 62.8,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B2",
+    "n": 11,
+    "x": 3009.5,
+    "y": -341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 413.0,
+    "angle_deg": 55.8,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B2",
+    "n": 12,
+    "x": 2781.5,
+    "y": -398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 433.4,
+    "angle_deg": 66.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R1B2",
+    "n": 13,
+    "x": 2838.5,
+    "y": -398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 433.4,
+    "angle_deg": 66.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R1B2",
+    "n": 14,
+    "x": 2895.5,
+    "y": -398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 433.4,
+    "angle_deg": 66.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R1B2",
+    "n": 15,
+    "x": 2952.5,
+    "y": -398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 435.4,
+    "angle_deg": 66.3,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B2",
+    "n": 16,
+    "x": 3009.5,
+    "y": -398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 461.3,
+    "angle_deg": 59.8,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B1",
+    "n": 10,
+    "x": 2781.5,
+    "y": -455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 486.3,
+    "angle_deg": 69.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R1B1",
+    "n": 11,
+    "x": 2838.5,
+    "y": -455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 486.3,
+    "angle_deg": 69.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R1B1",
+    "n": 12,
+    "x": 2895.5,
+    "y": -455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 486.3,
+    "angle_deg": 69.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R1B1",
+    "n": 13,
+    "x": 2952.5,
+    "y": -455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 488.1,
+    "angle_deg": 69.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B1",
+    "n": 14,
+    "x": 3009.5,
+    "y": -455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 511.3,
+    "angle_deg": 63.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1B1",
+    "n": 15,
+    "x": 2781.5,
+    "y": -512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 540.1,
+    "angle_deg": 71.6,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R1B1",
+    "n": 16,
+    "x": 2838.5,
+    "y": -512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 540.1,
+    "angle_deg": 71.6,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R1POOL",
+    "n": 0,
+    "x": 2895.5,
+    "y": -512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 540.1,
+    "angle_deg": 71.6,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R1POOL",
+    "n": 1,
+    "x": 2952.5,
+    "y": -512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 541.7,
+    "angle_deg": 71.1,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1POOL",
+    "n": 2,
+    "x": 3009.5,
+    "y": -512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 562.7,
+    "angle_deg": 65.6,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R1POOL",
+    "n": 3,
+    "x": 2781.5,
+    "y": -569.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 594.4,
+    "angle_deg": 73.4,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R2B0",
+    "n": 2,
+    "x": 222.5,
+    "y": 170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 173.2,
+    "angle_deg": 79.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 3,
+    "x": 279.5,
+    "y": 170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 191.6,
+    "angle_deg": 62.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 4,
+    "x": 165.5,
+    "y": 227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 229.1,
+    "angle_deg": 96.7,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 5,
+    "x": 222.5,
+    "y": 227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 229.5,
+    "angle_deg": 82.4,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 6,
+    "x": 279.5,
+    "y": 227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 243.7,
+    "angle_deg": 69.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 7,
+    "x": 165.5,
+    "y": 284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 285.8,
+    "angle_deg": 95.4,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 8,
+    "x": 222.5,
+    "y": 284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 286.1,
+    "angle_deg": 83.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 9,
+    "x": 279.5,
+    "y": 284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 297.6,
+    "angle_deg": 72.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 10,
+    "x": 165.5,
+    "y": 341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 342.5,
+    "angle_deg": 94.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 11,
+    "x": 222.5,
+    "y": 341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 342.8,
+    "angle_deg": 84.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 12,
+    "x": 279.5,
+    "y": 341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 352.5,
+    "angle_deg": 75.7,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 13,
+    "x": 165.5,
+    "y": 398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 399.4,
+    "angle_deg": 93.8,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 14,
+    "x": 222.5,
+    "y": 398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 399.7,
+    "angle_deg": 85.7,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 15,
+    "x": 279.5,
+    "y": 398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 408.0,
+    "angle_deg": 77.6,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B0",
+    "n": 16,
+    "x": 165.5,
+    "y": 455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 456.3,
+    "angle_deg": 93.4,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B1",
+    "n": 2,
+    "x": 222.5,
+    "y": 455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 456.5,
+    "angle_deg": 86.2,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B1",
+    "n": 3,
+    "x": 279.5,
+    "y": 455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 463.8,
+    "angle_deg": 79.2,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B1",
+    "n": 4,
+    "x": 165.5,
+    "y": 512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 513.2,
+    "angle_deg": 93.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B1",
+    "n": 5,
+    "x": 222.5,
+    "y": 512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 513.4,
+    "angle_deg": 86.6,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B1",
+    "n": 6,
+    "x": 279.5,
+    "y": 512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 519.9,
+    "angle_deg": 80.3,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B1",
+    "n": 7,
+    "x": 165.5,
+    "y": 569.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 570.1,
+    "angle_deg": 92.7,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B1",
+    "n": 8,
+    "x": 222.5,
+    "y": 569.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 570.3,
+    "angle_deg": 87.0,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B1",
+    "n": 9,
+    "x": 279.5,
+    "y": 569.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 576.2,
+    "angle_deg": 81.3,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 192.2
+   },
+   {
+    "board": "R2B3",
+    "n": 2,
+    "x": 2781.5,
+    "y": 113.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 204.7,
+    "angle_deg": 33.7,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R2B3",
+    "n": 3,
+    "x": 2838.5,
+    "y": 113.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 204.7,
+    "angle_deg": 33.7,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R2B3",
+    "n": 4,
+    "x": 2895.5,
+    "y": 113.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 204.7,
+    "angle_deg": 33.7,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R2B3",
+    "n": 5,
+    "x": 2952.5,
+    "y": 113.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 208.8,
+    "angle_deg": 32.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B3",
+    "n": 6,
+    "x": 3009.5,
+    "y": 113.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 258.5,
+    "angle_deg": 26.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B3",
+    "n": 7,
+    "x": 2781.5,
+    "y": 170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 241.0,
+    "angle_deg": 45.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R2B3",
+    "n": 8,
+    "x": 2838.5,
+    "y": 170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 241.0,
+    "angle_deg": 45.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R2B3",
+    "n": 9,
+    "x": 2895.5,
+    "y": 170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 241.0,
+    "angle_deg": 45.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R2B3",
+    "n": 10,
+    "x": 2952.5,
+    "y": 170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 244.5,
+    "angle_deg": 44.2,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B3",
+    "n": 11,
+    "x": 3009.5,
+    "y": 170.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 288.2,
+    "angle_deg": 36.3,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B3",
+    "n": 12,
+    "x": 2781.5,
+    "y": 227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 284.2,
+    "angle_deg": 53.2,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R2B3",
+    "n": 13,
+    "x": 2838.5,
+    "y": 227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 284.2,
+    "angle_deg": 53.2,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R2B3",
+    "n": 14,
+    "x": 2895.5,
+    "y": 227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 284.2,
+    "angle_deg": 53.2,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R2B3",
+    "n": 15,
+    "x": 2952.5,
+    "y": 227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 287.2,
+    "angle_deg": 52.4,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B3",
+    "n": 16,
+    "x": 3009.5,
+    "y": 227.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 325.1,
+    "angle_deg": 44.4,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B2",
+    "n": 2,
+    "x": 2781.5,
+    "y": 284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 331.6,
+    "angle_deg": 59.1,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R2B2",
+    "n": 3,
+    "x": 2838.5,
+    "y": 284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 331.6,
+    "angle_deg": 59.1,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R2B2",
+    "n": 4,
+    "x": 2895.5,
+    "y": 284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 331.6,
+    "angle_deg": 59.1,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R2B2",
+    "n": 5,
+    "x": 2952.5,
+    "y": 284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 334.2,
+    "angle_deg": 58.4,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B2",
+    "n": 6,
+    "x": 3009.5,
+    "y": 284.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 367.3,
+    "angle_deg": 50.8,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B2",
+    "n": 7,
+    "x": 2781.5,
+    "y": 341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 381.6,
+    "angle_deg": 63.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R2B2",
+    "n": 8,
+    "x": 2838.5,
+    "y": 341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 381.6,
+    "angle_deg": 63.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R2B2",
+    "n": 9,
+    "x": 2895.5,
+    "y": 341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 381.6,
+    "angle_deg": 63.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R2B2",
+    "n": 10,
+    "x": 2952.5,
+    "y": 341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 383.9,
+    "angle_deg": 62.8,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B2",
+    "n": 11,
+    "x": 3009.5,
+    "y": 341.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 413.0,
+    "angle_deg": 55.8,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B2",
+    "n": 12,
+    "x": 2781.5,
+    "y": 398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 433.4,
+    "angle_deg": 66.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R2B2",
+    "n": 13,
+    "x": 2838.5,
+    "y": 398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 433.4,
+    "angle_deg": 66.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R2B2",
+    "n": 14,
+    "x": 2895.5,
+    "y": 398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 433.4,
+    "angle_deg": 66.9,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R2B2",
+    "n": 15,
+    "x": 2952.5,
+    "y": 398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 435.4,
+    "angle_deg": 66.3,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B2",
+    "n": 16,
+    "x": 3009.5,
+    "y": 398.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 461.3,
+    "angle_deg": 59.8,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B1",
+    "n": 10,
+    "x": 2781.5,
+    "y": 455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 486.3,
+    "angle_deg": 69.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R2B1",
+    "n": 11,
+    "x": 2838.5,
+    "y": 455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 486.3,
+    "angle_deg": 69.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R2B1",
+    "n": 12,
+    "x": 2895.5,
+    "y": 455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 486.3,
+    "angle_deg": 69.5,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R2B1",
+    "n": 13,
+    "x": 2952.5,
+    "y": 455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 488.1,
+    "angle_deg": 69.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B1",
+    "n": 14,
+    "x": 3009.5,
+    "y": 455.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 511.3,
+    "angle_deg": 63.0,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2B1",
+    "n": 15,
+    "x": 2781.5,
+    "y": 512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 540.1,
+    "angle_deg": 71.6,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   },
+   {
+    "board": "R2B1",
+    "n": 16,
+    "x": 2838.5,
+    "y": 512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 540.1,
+    "angle_deg": 71.6,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2668.2
+   },
+   {
+    "board": "R2POOL",
+    "n": 0,
+    "x": 2895.5,
+    "y": 512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 540.1,
+    "angle_deg": 71.6,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2725.2
+   },
+   {
+    "board": "R2POOL",
+    "n": 1,
+    "x": 2952.5,
+    "y": 512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 541.7,
+    "angle_deg": 71.1,
+    "radius_inside_executed_window": true,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2POOL",
+    "n": 2,
+    "x": 3009.5,
+    "y": 512.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 562.7,
+    "angle_deg": 65.6,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2777.2
+   },
+   {
+    "board": "R2POOL",
+    "n": 3,
+    "x": 2781.5,
+    "y": 569.5,
+    "z0_above_table": 0.0,
+    "radius_from_station_mm": 594.4,
+    "angle_deg": 73.4,
+    "radius_inside_executed_window": false,
+    "executed_status": "pending",
+    "pad_mm": 45.0,
+    "station_pan_x": 2611.2
+   }
+  ],
+  "note": "15 captures + 2 spare queens per board (the robot takes only the opponent's non-king pieces; main 12-08: 15 is right). 30 captures per board do NOT fit: see PR #594. Candidate: reach NOT yet checked (reach10)."
+ },
+ "camera_assumption": {
+  "hfov_deg": 81.0,
+  "image_px": [
+   1920,
+   1080
+  ],
+  "reading_rule": "The board is READ (all 64 squares and piece tops) only at its reading station (platform x = station_platform_x) with the arm parked at the stock SO-101 rest; slide stations are for reaching, not for reading. Camera positions stay as listed. WHAT THE CAMERAS MUST BE: at each set's real king height the row's pair sees every square and piece top only if the horizontal FOV is at least min_hfov_deg_overall (numbers per piece set in min_hfov_deg_by_set; recommended_hfov_deg adds the margin; the 81 deg of option C is NOT enough for any king above about 52 mm: the guide must say so). A wider lens OR a taller mast works: lens_height_table lists the lens height each FOV needs. Re-run the coverage and parked-arm checks when the real FOV is known (#400 H)",
+  "status": "UNCONFIRMED: option C's assumption (81 deg horizontal over 1920 px); the user has not named the camera models (#400 H). Every coverage and occlusion number depends on it.",
+  "min_hfov_deg_by_set": {
+   "fide_c02": {
+    "king_mm": 95.0,
+    "boards": [
+     "R1B0",
+     "R2B0"
+    ],
+    "min_hfov_deg": 86.7,
+    "min_hfov_deg_with_mount_error": 92.0
+   },
+   "dgt_plastic_95": {
+    "king_mm": 95.0,
+    "boards": [
+     "R1B1",
+     "R2B2"
+    ],
+    "min_hfov_deg": 86.7,
+    "min_hfov_deg_with_mount_error": 92.0
+   },
+   "wood_war_admiral_44": {
+    "king_mm": 112.0,
+    "boards": [
+     "R1B2"
+    ],
+    "min_hfov_deg": 88.7,
+    "min_hfov_deg_with_mount_error": 94.0
+   },
+   "polyhaven_staunton": {
+    "king_mm": 63.0,
+    "boards": [
+     "R1B3",
+     "R2B1"
+    ],
+    "min_hfov_deg": 82.8,
+    "min_hfov_deg_with_mount_error": 88.4
+   },
+   "kripner": {
+    "king_mm": 63.0,
+    "boards": [
+     "R2B3"
+    ],
+    "min_hfov_deg": 82.8,
+    "min_hfov_deg_with_mount_error": 88.4
+   }
+  },
+  "min_hfov_deg_overall": 88.7,
+  "lens_z_above_table": 676.0,
+  "min_hfov_deg_overall_with_mount_error": 94.0,
+  "required_hfov_deg": 94,
+  "mount_error_deg": 2.0,
+  "required_hfov_note": "REQUIREMENT: horizontal FOV of at least required_hfov_deg (the worst-case minimum with every camera yawed AND pitched by +-mount_error_deg, rounded UP to a whole degree). The bare minimum without mounting error (min_hfov_deg_overall) is stated beside it for reference only.",
+  "lens_height_table": {
+   "hfov_deg": {
+    "70.4": {
+     "fide_c02": {
+      "king_mm": 95.0,
+      "min_lens_z_above_table_mm": 1250.0,
+      "min_lens_z_no_mount_error_mm": 1075.0
+     },
+     "dgt_plastic_95": {
+      "king_mm": 95.0,
+      "min_lens_z_above_table_mm": 1250.0,
+      "min_lens_z_no_mount_error_mm": 1075.0
+     },
+     "wood_war_admiral_44": {
+      "king_mm": 112.0,
+      "min_lens_z_above_table_mm": 1291.0,
+      "min_lens_z_no_mount_error_mm": 1111.0
+     },
+     "polyhaven_staunton": {
+      "king_mm": 63.0,
+      "min_lens_z_above_table_mm": 1183.0,
+      "min_lens_z_no_mount_error_mm": 1006.0
+     },
+     "kripner": {
+      "king_mm": 63.0,
+      "min_lens_z_above_table_mm": 1183.0,
+      "min_lens_z_no_mount_error_mm": 1006.0
+     },
+     "all_sets_min_lens_z_above_table_mm": 1291.0,
+     "all_sets_min_lens_z_no_mount_error_mm": 1111.0
+    },
+    "78": {
+     "fide_c02": {
+      "king_mm": 95.0,
+      "min_lens_z_above_table_mm": 1037.0,
+      "min_lens_z_no_mount_error_mm": 889.0
+     },
+     "dgt_plastic_95": {
+      "king_mm": 95.0,
+      "min_lens_z_above_table_mm": 1037.0,
+      "min_lens_z_no_mount_error_mm": 889.0
+     },
+     "wood_war_admiral_44": {
+      "king_mm": 112.0,
+      "min_lens_z_above_table_mm": 1073.0,
+      "min_lens_z_no_mount_error_mm": 928.0
+     },
+     "polyhaven_staunton": {
+      "king_mm": 63.0,
+      "min_lens_z_above_table_mm": 966.0,
+      "min_lens_z_no_mount_error_mm": 808.0
+     },
+     "kripner": {
+      "king_mm": 63.0,
+      "min_lens_z_above_table_mm": 966.0,
+      "min_lens_z_no_mount_error_mm": 808.0
+     },
+     "all_sets_min_lens_z_above_table_mm": 1073.0,
+     "all_sets_min_lens_z_no_mount_error_mm": 928.0
+    },
+    "81": {
+     "fide_c02": {
+      "king_mm": 95.0,
+      "min_lens_z_above_table_mm": 960.0,
+      "min_lens_z_no_mount_error_mm": 817.0
+     },
+     "dgt_plastic_95": {
+      "king_mm": 95.0,
+      "min_lens_z_above_table_mm": 960.0,
+      "min_lens_z_no_mount_error_mm": 817.0
+     },
+     "wood_war_admiral_44": {
+      "king_mm": 112.0,
+      "min_lens_z_above_table_mm": 997.0,
+      "min_lens_z_no_mount_error_mm": 859.0
+     },
+     "polyhaven_staunton": {
+      "king_mm": 63.0,
+      "min_lens_z_above_table_mm": 884.0,
+      "min_lens_z_no_mount_error_mm": 728.0
+     },
+     "kripner": {
+      "king_mm": 63.0,
+      "min_lens_z_above_table_mm": 884.0,
+      "min_lens_z_no_mount_error_mm": 728.0
+     },
+     "all_sets_min_lens_z_above_table_mm": 997.0,
+     "all_sets_min_lens_z_no_mount_error_mm": 859.0
+    }
+   },
+   "note": "Lowest lens height (mm above the table, cameras at the file's x and y, aimed at their row's board centre, 20 px frame margin, 1 mm resolution) at which BOTH cameras of each row see all 64 squares and all 64 piece tops (king top) of every board of that piece set from the reading station with every camera yawed and pitched by +-mount_error_deg (min_lens_z_no_mount_error_mm: without), for a camera of that horizontal FOV. 70.4 deg is a Logitech C920 (1920 x 1080, 16:9). The lens now sits at 676 (the bottom of the camera bodies); the post would have to rise by (table value - 676) mm. Purely optical: a taller mast also needs a stiffer post (the 37 Hz sway figure was for 635 mm), a taller foot and a re-run of the parked-arm occlusion, which are NOT done.",
+   "lens_z_now": 676.0
+  },
+  "min_hfov_note": "smallest horizontal FOV (1920 px wide, cameras where they are, 20 px frame margin) at which BOTH cameras of the row see all 64 squares and all 64 piece tops (king top, set's real king height) from the board's reading station; the camera choice must reach the overall value. The sets are the 10 ft executed boards (rail_bwood.BW_SETS).",
+  "boards_sets": {
+   "R1B0": {
+    "piece_set": "fide_c02",
+    "king_mm": 95.0
+   },
+   "R1B1": {
+    "piece_set": "dgt_plastic_95",
+    "king_mm": 95.0
+   },
+   "R1B2": {
+    "piece_set": "wood_war_admiral_44",
+    "king_mm": 112.0
+   },
+   "R1B3": {
+    "piece_set": "polyhaven_staunton",
+    "king_mm": 63.0
+   },
+   "R2B0": {
+    "piece_set": "fide_c02",
+    "king_mm": 95.0
+   },
+   "R2B1": {
+    "piece_set": "polyhaven_staunton",
+    "king_mm": 63.0
+   },
+   "R2B2": {
+    "piece_set": "dgt_plastic_95",
+    "king_mm": 95.0
+   },
+   "R2B3": {
+    "piece_set": "kripner",
+    "king_mm": 63.0
+   }
+  },
+  "tiles_at_travel_limits": {
+   "limit_lo": 2,
+   "limit_hi": 0,
+   "note": "REV 11 TRADE (audit 2 slot capacity): T2a and T2b are loose spares, so at the FAR travel limit (platform x 2750) the camera pairs see NO ChArUco tile (50 of 64 squares and 56 of 64 piece tops of board 3 are in view); at the near limit T1a and T1b give 2 tiles. Mounting the two right-end tiles costs 7 to 8 slots (supply 59 to 60 < 64). The carriage then localizes at the far end on the board squares and its last tile fix. Main decides: keep, or mount the tiles and take options A-D."
+  },
+  "far_limit_localization_test": {
+   "name": "FAR-LIMIT LOCALIZATION (physical test, named)",
+   "procedure": "Drive the carriage to the far soft limit (platform x 2750, pan axis 2778). With the arm parked at the stock rest, take one frame from each camera of a row and localize the platform from board 3's visible inner corners (the board is a planar corner target; no ChArUco tile is in view there). Repeat on both rows, five times each, moving off and homing between repeats.",
+   "pass": "Recovered platform position within 3 mm in x and y and yaw within 0.3 deg of the independent reference (the homed rail x from the driver and the ruler-measured y), at 95 percent over the repeats, with at least 30 of the 49 inner corners matched (the rig matched 42 of 49 at 0.58 px).",
+   "tolerance_status": "confirmed by main 12-08 (proposed by geom10: 3 mm is the grasp budget the planner can absorb, reach10's executed legs pass within about 3 to 7 mm; reading itself needs only well under half a square, 28.5 mm).",
+   "reference_roles": "The homed carriage is the PRIMARY x reference (main, 12-08); the board-3 corner fit is the CHECK on it.",
+   "fallback": "If it fails: mount T2a and T2b at the right table end (x 2993, y +-(100 + 90)) and take a slot-capacity option A-D (costs 7 to 8 slots, supply 59 to 60 < 64).",
+   "sim_check": "tools/check_far_limit_localization_10ft_D.py (pinhole, ideal corners, 0.58 px Gaussian noise, cv2.solvePnP per camera, pair averaged): see sim_result. Not a render: no lens distortion, blur or mis-detections.",
+   "sim_result": {
+    "platform_x": 2750.0,
+    "sigma_px": 0.58,
+    "trials": 200,
+    "result_rounded_up_to": "0.5 mm, 0.1 deg",
+    "rows": {
+     "R1B3": {
+      "corners_in_view_per_camera": [
+       43,
+       44
+      ],
+      "platform_x_error_mm_p95": 1.5,
+      "platform_y_error_mm_p95": 1.5,
+      "rotation_error_deg_p95": 0.1
+     },
+     "R2B3": {
+      "corners_in_view_per_camera": [
+       43,
+       44
+      ],
+      "platform_x_error_mm_p95": 1.5,
+      "platform_y_error_mm_p95": 1.5,
+      "rotation_error_deg_p95": 0.1
+     }
+    }
+   }
+  }
+ },
+ "cameras": [
+  {
+   "name": "C_row2_x-365",
+   "row": 2,
+   "platform_x": -365.0,
+   "platform_y": 75.0,
+   "z_above_table": 676.0,
+   "hfov_deg": 81.0,
+   "image_px": [
+    1920,
+    1080
+   ],
+   "aim": null,
+   "model": "UNKNOWN (user to say; 81 deg along 1920 px is option C's assumption)"
+  },
+  {
+   "name": "C_row2_x-215",
+   "row": 2,
+   "platform_x": -215.0,
+   "platform_y": 75.0,
+   "z_above_table": 676.0,
+   "hfov_deg": 81.0,
+   "image_px": [
+    1920,
+    1080
+   ],
+   "aim": null,
+   "model": "UNKNOWN (user to say; 81 deg along 1920 px is option C's assumption)"
+  },
+  {
+   "name": "C_row1_x-365",
+   "row": 1,
+   "platform_x": -365.0,
+   "platform_y": -75.0,
+   "z_above_table": 676.0,
+   "hfov_deg": 81.0,
+   "image_px": [
+    1920,
+    1080
+   ],
+   "aim": null,
+   "model": "UNKNOWN (user to say; 81 deg along 1920 px is option C's assumption)"
+  },
+  {
+   "name": "C_row1_x-215",
+   "row": 1,
+   "platform_x": -215.0,
+   "platform_y": -75.0,
+   "z_above_table": 676.0,
+   "hfov_deg": 81.0,
+   "image_px": [
+    1920,
+    1080
+   ],
+   "aim": null,
+   "model": "UNKNOWN (user to say; 81 deg along 1920 px is option C's assumption)"
+  }
+ ]
+}
