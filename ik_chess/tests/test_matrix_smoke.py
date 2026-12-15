@@ -35,7 +35,7 @@ MOVES = {
     "capture_exd5": ("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2", "e4d5"),
     "castle_O-O": ("r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 6 5", "e1g1"),
 }
-R616 = "#616: still fails at the shoulder-mount floor (-54 deg, PR #610 follow-up), so the old -7 deg spring floor (#466) was not its cause; root cause being traced"
+R616 = "#616: still fails at the shoulder-mount floor (-54 deg, PR #610 follow-up), so the old -7 deg spring floor (#466) was not its cause; traced 2026-12-14: the move now plans and executes, but the TCP dips 1.4-2.4 mm after the release (no_release_dip) because the sim arm sags under its load and relaxes when the jaw opens; with IK_SERVO=ff the warAdmiral castle has 0 violations"
 KNOWN = {      # (cell, move) -> "#issue: reason"  (strict xfail)
     ("long-b45-club3in", "pawn_e4"): R616 + " [at -7: no_release_dip 1.69 mm, no_tunnelling]",
     # #616 only: the cells #466 marked that still fail after the floor removal; NOT permission to xfail other failures. The release, clearance and dip failures stay RED (#261).
