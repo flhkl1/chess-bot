@@ -1,0 +1,34 @@
+{
+ "game": "WorldChamp1963#22",
+ "next_ply": 2,
+ "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
+ "tray": [],
+ "plies": [
+  {
+   "ply": 0,
+   "san": "d4",
+   "uci": "d2d4",
+   "done": true,
+   "tries": 1,
+   "move_s": 10.38,
+   "plan_s": 0.31,
+   "motion_s": 10.07,
+   "why": "",
+   "read_s": 0.38,
+   "board_ok": true
+  },
+  {
+   "ply": 1,
+   "san": "d5",
+   "uci": "d7d5",
+   "done": true,
+   "tries": 1,
+   "move_s": 10.42,
+   "plan_s": 1.06,
+   "motion_s": 9.36,
+   "why": "",
+   "read_s": 0.36,
+   "board_ok": true
+  }
+ ]
+}

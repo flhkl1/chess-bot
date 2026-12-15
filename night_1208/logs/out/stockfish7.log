@@ -1,0 +1,26 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261208_214313
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 1.0 s
+live game against Stockfish (Elo 1500), 0 plies; from ply 0: rn1qkbnr/pbp2ppp/1p2p3/3pP3/2P5/3P1Q2/PP3PPP/RNB1KBNR b KQkq - 0 5
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+ENGINE: Stockfish 16 at Elo 1500, 1 s a move. The person plays White on the board; the overhead camera reads the moves, nobody types. Stop: touch /home/jack/Desktop/chess/run_logs/STOP_GAME
+SAY: Let's play. You are white. I move first.
+ENGINE plays Nc6 (b8c6)
+SAY: knight c6
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+PLY 0 Nc6: try 1 stopped (SafetyAbort: E-STOP); home, then again
+SAY: I stopped. Trying knight c6 again.
+  go home: OK; 108 ticks = 2.2 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+PLY 0 Nc6: FAILED: SafetyAbort: E-STOP
+SAY: Something went wrong. If my gripper holds a piece, please take it out.

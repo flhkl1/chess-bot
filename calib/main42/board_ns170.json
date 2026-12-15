@@ -1,0 +1,67 @@
+{
+ "version": 1,
+ "frame": "robot_base",
+ "corners_mm": {
+  "a1": [
+   168.0,
+   544.8,
+   33.79945505612237
+  ],
+  "h1": [
+   -168.0,
+   544.8,
+   33.79945505612237
+  ],
+  "h8": [
+   -168.0,
+   208.8,
+   33.79945505612237
+  ],
+  "a8": [
+   168.0,
+   208.8,
+   33.79945505612237
+  ]
+ },
+ "corner_sigma_mm": {},
+ "square_mm": 42.0,
+ "square_sigma_mm": 0.0,
+ "playing_area_mm": 336.0,
+ "top_surface_z_mm": 33.79945505612237,
+ "z_sigma_mm": 8.173728353924012,
+ "normal": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "yaw_deg": 180.0,
+ "yaw_sigma_deg": 0.0,
+ "center_mm": [
+  0.0,
+  376.8,
+  33.79945505612237
+ ],
+ "origin_mm": [
+  168.0,
+  544.8,
+  33.79945505612237
+ ],
+ "files_dir": [
+  -1.0,
+  0.0,
+  0.0
+ ],
+ "ranks_dir": [
+  0.0,
+  -1.0,
+  0.0
+ ],
+ "border_mm": null,
+ "thickness_mm": 25.0,
+ "views_used": [],
+ "reproj_rms_px": {},
+ "method": "nominal_nospring_g170",
+ "notes": {
+  "source": "Andrew hand-guided the closed jaw tip to the centres of a1,h1,h8,a8 (run.py fk, 2026-12-05); Kabsch fit, residual max 8.2 mm"
+ }
+}

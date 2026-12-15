@@ -1,0 +1,28 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261203_225006
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+=== setup: L1 (K) from the table (-213, 503) mm -> e1  [0 of 32 placed]
+table -> board: K at (-213, 503) mm -> e1 mode=full speed x1
+  leave home: OK; 100 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+  hover table: OK; 86 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.23
+  wrist look: moved 0.5 mm
+  wrist camera puts the king 0.5 mm from the fixed cameras' estimate
+  table K -> e1: OK; 275 ticks = 5.5 s planned, 1 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 6.08 mm in the carry (per kind: move 50.0, approach 46.0, carry 6.1, retreat 45.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.29
+  pre-close look: the piece is 5.6 mm off the plan (+1.6, -5.3): moving the jaws onto it (joints [-0.09, -1.44, 2.47, -1.03, -0.09] deg)
+  grasp: jaw -3.6 deg, planned squeeze -3.0 deg -> CLOSED ON NOTHING
+ABORTED: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.  (the arm was told to hold its present pose; torque is still ON)
+exit 1

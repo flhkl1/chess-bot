@@ -18,7 +18,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 TYPES = "KQRBNP"
-ARMS = {"stock": "stock", "extended": "ext:50,50", "long": "ext:140,150"}
+ARMS = {"stock": "stock", "long": "ext:140,150"}
 
 
 def bands_cmd(arm, pset, riser_mm, out):

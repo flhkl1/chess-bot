@@ -1,0 +1,21 @@
+{"t": 9.235, "event": "grasp_heights", "king": 55.0, "queen": 52.5, "rook": 21.0, "bishop": 22.5, "knight": 17.5, "pawn": 22.5}
+{"t": 9.861, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 13.025, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 13.025, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 114.36, "event": "plan", "name": "move d8d6", "ok": true, "ticks": 442, "why": ""}
+{"t": 114.36, "event": "clearance", "move": "move d8d6", "min_mm": 50.0, "worst_path": "approach", "by_path": {"approach": 50.0, "carry": 50.0, "retreat": 50.0}, "target_mm": 5.0, "searched": [{"kind": "grasp", "piece": "b_Q_0", "chosen": "every approach tilt", "nb_mm": 22.29, "evals": 151454, "search_s": 3.9, "tried": [{"name": "default", "nb_mm": 4.86}, {"name": "every approach tilt", "evals": 151454, "nb_mm": 22.29, "tilt": -8, "yaw": 210}]}]}
+{"t": 127.227, "event": "grip_close", "verdict": "holding", "stall": 0.01, "cmd": -0.0342, "lead": 0.0441, "t_close": 1.61}
+{"t": 140.815, "event": "grip_hold_end", "stall": 0.01, "drift": 0.0, "stable": true, "lost": false, "hold_s": 13.59, "load_mean": 10.9}
+{"t": 155.765, "event": "verify", "ok": true, "unexpected": [], "missing": [], "unseen": [], "scores": {"overhead": {"d6": 27.1, "d8": 32.7}, "diagonal": {"d6": 1.8, "d8": 0.3}}, "top": {"overhead": [[36.9, "d5"], [32.7, "d8"], [27.1, "d6"], [13.6, "d7"], [5.3, "c7"], [2.8, "e6"]], "diagonal": [[2.1, "b6"], [2.0, "c6"], [2.0, "a6"], [1.8, "e6"], [1.8, "d6"], [1.7, "h7"]]}}
+{"t": 158.71, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 158.71, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "approach", "by_path": {"approach": 50.0, "carry": 50.0, "retreat": 50.0, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 377.847, "event": "plan", "name": "move e8d7", "ok": true, "ticks": 443, "why": ""}
+{"t": 377.847, "event": "clearance", "move": "move e8d7", "min_mm": 50.0, "worst_path": "approach", "by_path": {"approach": 50.0, "carry": 50.0, "retreat": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 387.443, "event": "grip_close", "verdict": "holding", "stall": -0.0005, "cmd": -0.0521, "lead": 0.0516, "t_close": 1.45}
+{"t": 395.657, "event": "grip_hold_end", "stall": -0.0005, "drift": 0.0, "stable": true, "lost": false, "hold_s": 8.21, "load_mean": 11.1}
+{"t": 409.59, "event": "verify", "ok": true, "unexpected": [], "missing": [], "unseen": [], "scores": {"overhead": {"d7": 43.9, "e8": 42.4}, "diagonal": {"d7": 1.8, "e8": 0.4}}, "top": {"overhead": [[43.9, "d7"], [42.4, "e8"], [14.8, "d8"], [9.7, "c6"], [7.7, "e7"], [3.1, "c7"]], "diagonal": [[4.1, "a6"], [4.0, "b6"], [3.9, "c6"], [3.7, "d6"], [3.5, "e6"], [3.3, "h7"]]}}
+{"t": 412.544, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 412.544, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "approach", "by_path": {"approach": 50.0, "carry": 50.0, "retreat": 50.0, "move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 471.547, "event": "plan", "name": "move b8c6", "ok": true, "ticks": 514, "why": ""}
+{"t": 471.547, "event": "clearance", "move": "move b8c6", "min_mm": 6.32, "worst_path": "retreat", "by_path": {"approach": 39.49, "carry": 8.96, "retreat": 6.32}, "target_mm": 5.0, "searched": [{"kind": "place", "piece": "b_N_1", "chosen": "every approach tilt", "nb_mm": 5.68, "evals": 23641, "search_s": 2.3, "tried": [{"name": "default", "nb_mm": 4.98}, {"name": "every approach tilt", "evals": 23641, "nb_mm": 5.68, "tilt": 8, "yaw": 200}]}]}
+{"t": 527.857, "event": "verify", "ok": true, "unexpected": [], "missing": [], "unseen": [], "scores": {"overhead": {"c6": 27.8, "b8": 15.9}, "diagonal": {"c6": 1.7, "b8": 0.4}}, "top": {"overhead": [[27.8, "c6"], [15.9, "b8"], [4.0, "c5"], [2.9, "c7"], [2.9, "a8"], [1.6, "b7"]], "diagonal": [[1.8, "b6"], [1.7, "d6"], [1.7, "c6"], [1.7, "a6"], [1.6, "e6"], [1.5, "h7"]]}}

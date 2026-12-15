@@ -4,7 +4,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess.world import SimWorld
 from ik_chess.arm import HOME_Q
 from ik_chess.geometry import layout_for
-w=SimWorld(layout_for(0.04,'extended'),seed=3,arm='extended'); rb=w.meta['robots'][0]
+w=SimWorld(layout_for(0.057,'long'),seed=3,arm='long'); rb=w.meta['robots'][0]
 m=w.m
 tot=sum(m.body_mass[b] for b in range(m.nbody) if m.body_rootid[b]==m.body(rb['prefix']+'base').id)
 print('arm mass kg',tot)

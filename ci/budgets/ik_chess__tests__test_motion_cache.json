@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/tests/test_motion_cache.py",
+ "mem": "1G",
+ "est": "3m"
+}
