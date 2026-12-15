@@ -31,7 +31,7 @@ The robot (follower) arm is the long SO-101 (upper arm +140 mm, forearm +150 mm)
 - `python -m lerobot...teleoperate` or `...record`;
 - the stock path of `src/policy/record_demos.py` (it now routes the long follower id through `record_long.py` itself, and needs a stage flag).
 
-LeRobot centres each joint on the middle of its calibrated range. The spring post cuts the long arm's shoulder range, so the stock chain drives the shoulder about 21° off. In simulation that made pickups miss by about 110 mm and knocked pieces over.
+LeRobot centers each joint on the middle of its calibrated range. The spring post cuts the long arm's shoulder range, so the stock chain drives the shoulder about 21° off. In simulation that made pickups miss by about 110 mm and knocked pieces over.
 
 **Always** use `src/robot/arms/leader_stock/teleop_long.py`, in three stages:
 1. `--dry-run`: the follower is never connected.
