@@ -1,0 +1,109 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+parking pose for this run: where the arm rests now (4.0 deg from the stored one, lift); no snap onto the stored pose
+recording to runs/20261210_094737
+  grasp heights (mm; source): king 44.0 (team override grasp_h_frac 0.6027 x h, steep contact!, profile band says 55.0), queen 40.0 (team override grasp_h_frac 0.4938 x h, steep contact!, profile band says 42.5), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 1.2 s
+live game against Stockfish (Elo 1500), 0 plies; from ply 0: 1r1qr1k1/5pbp/p2p1pp1/2nN4/b1P1P3/P4NP1/5PBP/2QR1RK1 b - - 3 20
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+MIKE: berkeley-mike events on http://127.0.0.1:8765/events (1 connected after 1.0 s)
+ENGINE: Stockfish 19 at Elo 1500, 1 s a move. The person plays White on the board; the overhead camera reads the moves, nobody types. Stop: touch /home/andrew/Desktop/chess/run_logs/STOP_GAME
+SAY: Back to the game. You are white. My move.
+  MIKE status (thinking): My turn: thinking about my move.
+ENGINE plays Bxd1 (a4d1)
+SAY: bishop  takes d1
+  MIKE status (decided): I'm playing Bxd1: my bishop from a4 to d1, taking your rook on d1. My arm is making the move now.
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+Corrupt JPEG data: premature end of data segment
+  hover d1: OK; 254 ticks = 5.1 s planned, 0 grasp checkpoint(s), planned in 4.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+PLY 0 Bxd1: try 1 stopped (SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 119 mm below the floor 119 mm at tick 213); home, then again
+SAY: I stopped. Trying bishop  takes d1 again.
+  MIKE status (retry): My arm stopped partway through Bxd1; it goes back and tries again.
+  go home: OK; 125 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 3.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.31
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+Corrupt JPEG data: premature end of data segment
+  hover d1: OK; 264 ticks = 5.3 s planned, 0 grasp checkpoint(s), planned in 3.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+PLY 0 Bxd1: try 2 stopped (SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 119 mm below the floor 119 mm at tick 227); home, then again
+SAY: I stopped. Trying bishop  takes d1 again.
+  MIKE status (retry): My arm stopped partway through Bxd1; it goes back and tries again.
+Corrupt JPEG data: premature end of data segment
+  go home: OK; 125 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 3.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.31
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover d1: OK; 204 ticks = 4.1 s planned, 0 grasp checkpoint(s), planned in 3.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.94
+PLY 0 Bxd1: try 3 stopped (SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 119 mm below the floor 119 mm at tick 172); home, then again
+SAY: I stopped. Trying bishop  takes d1 again.
+  MIKE status (retry): My arm stopped partway through Bxd1; it goes back and tries again.
+  go home: OK; 125 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 3.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.31
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover d1: OK; 229 ticks = 4.6 s planned, 0 grasp checkpoint(s), planned in 3.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+PLY 0 Bxd1: try 4 stopped (SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 119 mm below the floor 119 mm at tick 193); home, then again
+SAY: I stopped. Trying bishop  takes d1 again.
+  MIKE status (retry): My arm stopped partway through Bxd1; it goes back and tries again.
+  go home: OK; 125 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 3.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.31
+  onto the parking pose: OK; 20 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover d1: OK; 231 ticks = 4.6 s planned, 0 grasp checkpoint(s), planned in 3.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+PLY 0 Bxd1: try 5 stopped (SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 119 mm below the floor 119 mm at tick 194); home, then again
+SAY: I stopped. Trying bishop  takes d1 again.
+  MIKE status (retry): My arm stopped partway through Bxd1; it goes back and tries again.
+  go home: OK; 125 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 3.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.31
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover d1: OK; 202 ticks = 4.0 s planned, 0 grasp checkpoint(s), planned in 3.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.97
+PLY 0 Bxd1: try 6 stopped (SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 119 mm below the floor 119 mm at tick 170); home, then again
+SAY: I stopped. Trying bishop  takes d1 again.
+  MIKE status (retry): My arm stopped partway through Bxd1; it goes back and tries again.
+  go home: OK; 124 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 3.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.31
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover d1: OK; 347 ticks = 6.9 s planned, 0 grasp checkpoint(s), planned in 4.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+PLY 0 Bxd1: FAILED: SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 119 mm below the floor 119 mm at tick 294
+SAY: Something went wrong. If my gripper holds a piece, please take it out.
+  MIKE status (failed): My arm could not finish Bxd1: the player has to make it by hand.
+  go home: OK; 125 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 3.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.31
+PAUSE (--engine, no keyboard): make Bxd1 (a4d1) by hand
+  MIKE status (help): I'm stuck: waiting for the player to help at the board.
+SAY: Please make my move for me: bishop  takes d1.
+GAME: 0 arm moves in 3.4 min: 0 by the loop, 0 partly, 0 by the runner's open loop, 0 by hand, 0 failed; 0 of 0 hops; 0 moves by the person; final 1r1qr1k1/5pbp/p2p1pp1/2nN4/b1P1P3/P4NP1/5PBP/2QR1RK1 b - - 3 20
