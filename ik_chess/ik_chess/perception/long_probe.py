@@ -351,6 +351,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("stills"); s.add_argument("dataset_root"); s.add_argument("--out", required=True); s.add_argument("--follower-calib", required=True)
+    s.add_argument("--cams", default="overhead,wrist", help="comma-separated camera keys recorded in the dataset ('' = joint states only, e.g. no wrist camera plugged in)")
     t = sub.add_parser("touch"); t.add_argument("stills_json"); t.add_argument("--episode", type=int, default=0); t.add_argument("--out", required=True)
     b = sub.add_parser("build")
     b.add_argument("stills_json"); b.add_argument("--board-base", required=True); b.add_argument("--overhead-corners", required=True, help='raw-frame px "x,y;x,y;x,y;x,y" for a1;h1;h8;a8')
@@ -359,7 +360,7 @@ def main(argv=None):
     c = sub.add_parser("score"); c.add_argument("sess"); c.add_argument("--out", required=True); c.add_argument("--ckpt"); c.add_argument("--calib")
     a = ap.parse_args(argv)
     if a.cmd == "stills":
-        stills_from_dataset(a.dataset_root, a.out, follower_calib=a.follower_calib)
+        stills_from_dataset(a.dataset_root, a.out, cams=tuple(c for c in a.cams.split(",") if c), follower_calib=a.follower_calib)
     elif a.cmd == "touch":
         touch(a.stills_json, a.episode, a.out)
     elif a.cmd == "build":

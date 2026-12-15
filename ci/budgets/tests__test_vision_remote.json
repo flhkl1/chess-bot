@@ -1,0 +1,5 @@
+{
+ "file": "tests/test_vision_remote.py",
+ "mem": "200M",
+ "est": "1m"
+}

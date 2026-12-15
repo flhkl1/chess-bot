@@ -24,18 +24,17 @@ def test_clip_window_offsets_events():
 
 
 def test_cues_kinds():
-    evs = [ev("grasp", 10), ev("release", 20), ev("release", 30, sq="tray:0:1"), ev("press", 40, piece=None, sq="button:w"), ev("announce", 50), ev("gesture_start", 60)]
+    evs = [ev("grasp", 10), ev("release", 20), ev("release", 30, sq="tray:0:1"), ev("announce", 50), ev("gesture_start", 60)]
     k = [c[1] for c in sfx.build_cues(evs, np.arange(100), 2, 25)]
-    assert k == ["lift", "clack", "tray", "press", "chime", "no"]
+    assert k == ["lift", "clack", "tray", "chime", "no"]
 
 
 def test_sfx_levels_and_size_variation():
     z = np.zeros((100, 12), np.float32)
-    out = sfx.render_sfx([ev("release", 10), ev("press", 40)], z, np.arange(100), 2, 25, 8.0)
+    out = sfx.render_sfx([ev("release", 10), ev("announce", 40)], z, np.arange(100), 2, 25, 8.0)
     assert out.shape == (8 * 48000, 2) and abs(20 * np.log10(np.abs(out).max()) - sfx.SFX_PEAK_DB) < 0.5
     p, k = sfx.clack(0), sfx.clack(3)
     assert np.abs(k).max() > np.abs(p).max() * 0.9            # king is not quieter than a pawn
-    assert np.abs(sfx.clock_press()).max() > 0.3
 
 
 def test_midi_and_ks_tuning():

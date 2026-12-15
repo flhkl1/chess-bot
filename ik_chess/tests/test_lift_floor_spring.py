@@ -1,5 +1,6 @@
-"""#454 row 1: the long arm's powered shoulder-lift floor is a per-spring setting. The DEFAULT is the current hardware (user decision 2026-12-04): the real 70 mm spring buckles below servo -20 deg, so its floor
-is servo -17 = planner -7 deg (DEC3, #441); a fixed spring mount (IK_SPRING=post) keeps -55; IK_LIFT_FLOOR_DEG sets any floor. The stock arm is never affected."""
+"""#454 row 1: the long arm's powered shoulder-lift floor is a per-spring setting. The real 70 mm spring buckles below servo -20 deg, so its floor is servo -17 = planner -7 deg (DEC3, #441); a fixed spring
+mount (IK_SPRING=post) keeps -55; IK_LIFT_FLOOR_DEG sets any floor. The DEFAULT (IK_SPRING unset) models the fitted spring's tendon (user decision 2026-12-04) with NO hard floor, only the shoulder
+mount at -50 deg (user decision 2026-12-10: "Please remove any hard limits in the code that would have prevented such planning."). The stock arm is never affected."""
 import sys
 from pathlib import Path
 
@@ -27,8 +28,14 @@ def _floor_deg(arm="ext:140,150"):
     return float(np.degrees(A.LO[1]))
 
 
-def test_the_default_is_the_current_hardware_floor_of_minus_7():
-    assert abs(_floor_deg() + 7.0) < 0.01          # USER DECISION 2026-12-04: the simulator uses the current spring setup
+def test_the_default_has_no_hard_floor_only_the_shoulder_mount():
+    assert abs(_floor_deg() + 50.0) < 0.01         # USER DECISION 2026-12-10: no hard limit refuses the near rank (b8 needs -13..-35 deg)
+
+
+def test_the_default_models_the_fitted_spring_and_none_drops_it(monkeypatch):
+    assert S.DEFAULT_SPRING == "spring70"          # USER DECISION 2026-12-04: the simulator uses the current spring setup (its tendon; test_spring_law checks the force law)
+    monkeypatch.setenv("IK_SPRING", "none")        # the Dec 10 games' twin (scripts/long_arm/real_arm_defaults.sh): no tendon, the same -50 deg floor
+    assert abs(_floor_deg() + 50.0) < 0.01
 
 
 def test_a_fixed_spring_mount_keeps_minus_55(monkeypatch):
@@ -37,7 +44,7 @@ def test_a_fixed_spring_mount_keeps_minus_55(monkeypatch):
 
 
 def test_the_70_mm_spring_floor_is_planner_minus_7(monkeypatch):
-    monkeypatch.setenv("IK_SPRING", "spring70")      # explicit, same as the default
+    monkeypatch.setenv("IK_SPRING", "spring70")      # explicit: the spring's own buckling floor (the default has none)
     assert abs(_floor_deg() + 7.0) < 0.01
     assert S.JOINT_RANGE["shoulder_lift"][0] == S.LIFT_LIMIT_LONG          # the model range keeps the post: the rest poses still exist
 

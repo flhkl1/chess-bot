@@ -1,0 +1,85 @@
+{
+ "title": "moves d7d5,f8d6,d6f4,f4f8,h8h6,h6h8,d8d6,d6g5,g5d6,d6d8,d5d7,c4f6,f6g8",
+ "fen": "rnbqk2r/ppp1pppp/3b4/3p4/2n5/8/PPPPPPPP/RNBQKBNR b KQkq - 1 3",
+ "rows": [
+  {
+   "ply": 0,
+   "san": "d5",
+   "uci": "d7d5",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "p",
+     "frm": "d7",
+     "to": "d5",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 57.2,
+     "jaw_deg": -2.88,
+     "seen_err_mm": [
+      -2.17,
+      0.64
+     ]
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 72.0,
+   "read": []
+  },
+  {
+   "ply": 1,
+   "san": "f8d6",
+   "uci": "f8d6",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "b",
+     "frm": "f8",
+     "to": "d6",
+     "ok": false,
+     "stage": "pick",
+     "why": "no orientation with level jaws reaches the grasp height here",
+     "seconds": 26.4,
+     "jaw_deg": null,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "runner",
+   "why": "pick: no orientation with level jaws reaches the grasp height here",
+   "verified": false,
+   "note": "MISMATCH: unexpected changes [], expected-but-unchanged ['d6', 'f8']; wrist camera: {'d6': True, 'f8': True} -> does not confirm ['f8'] (expected occupied: {'d6': True, 'f8': False})",
+   "done": true,
+   "seconds": 242.0,
+   "read": []
+  },
+  {
+   "ply": 2,
+   "san": "Bf4",
+   "uci": "d6f4",
+   "tries": 1,
+   "hops": [
+    {
+     "piece": "b",
+     "frm": "d6",
+     "to": "f4",
+     "ok": true,
+     "stage": "done",
+     "why": null,
+     "seconds": 53.4,
+     "jaw_deg": -5.35,
+     "seen_err_mm": null
+    }
+   ],
+   "by": "loop",
+   "done": true,
+   "seconds": 66.8,
+   "read": [
+    "d6: a black piece seen (expected empty)",
+    "f4: no piece seen (expected black)"
+   ]
+  }
+ ],
+ "taken": []
+}

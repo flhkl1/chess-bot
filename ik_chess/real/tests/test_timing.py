@@ -17,7 +17,7 @@ CAPS = np.array([0.8, 0.8, np.radians(20.0), 0.8, 0.8])       # the stock arm's 
 
 @pytest.fixture(scope="module")
 def twin():
-    cfg = Config(arm="extended")
+    cfg = Config(arm="long")
     bm = make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000)
     return Twin(cfg, bm)
 

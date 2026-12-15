@@ -20,8 +20,8 @@ FENS = ["8/8/8/8/8/8/8/8 w - - 0 1",
 def test_empty_and_sparse_setups():
     for fen in FENS:
         b = chess.Board(fen)
-        L = layout_for(0.04, "extended", two_robots=True)
-        w = SimWorld(L, seed=1, arm="extended")
+        L = layout_for(0.057, "long", two_robots=True)
+        w = SimWorld(L, seed=1, arm="long")
         sq2name = w.setup(b)
         assert w.sanity() == [], fen
         assert len(sq2name) == len(b.piece_map())

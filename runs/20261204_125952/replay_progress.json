@@ -1,0 +1,6 @@
+{
+ "game": "PCAChamp1993#1",
+ "ply": 0,
+ "fen_before": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+ "status": "ply 0 e4: SafetyAbort: tracking error 14.3 deg for 0.6s (blocked, collision or lost torque?)"
+}
