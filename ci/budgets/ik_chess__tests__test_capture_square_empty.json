@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/tests/test_capture_square_empty.py",
+ "mem": "1.5G",
+ "est": "2m"
+}

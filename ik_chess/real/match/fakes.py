@@ -92,17 +92,19 @@ class WorldHands:
         self.inner.rest(board)
 
     def recover(self, board, move):
-        self.inner.recover(board, move)
+        return self.inner.recover(board, move)
 
     def __getattr__(self, k):                  # everything else (the rest pose, where the arm is) is the inner hands'
         return getattr(self.inner, k)
 
 
 class PerfectHands:
-    """Every move done instantly; `miss` / `fail`: plies (0-based, the robot's) whose first pick misses / that cannot be planned."""
+    """Every move done instantly; `miss` / `fail` / `stuck`: plies (0-based, the robot's) whose first pick misses / that cannot be planned /
+    that stop mid-move; `no_way_back`: how many recovers find no way back to rest before one does."""
 
-    def __init__(self, miss=(), fail=()):
-        self.miss, self.fail, self.n, self.calls = set(miss), set(fail), 0, []
+    def __init__(self, miss=(), fail=(), stuck=(), no_way_back=0):
+        self.miss, self.fail, self.stuck, self.n, self.calls = set(miss), set(fail), set(stuck), 0, []
+        self.no_way_back, self.recovers = no_way_back, 0
 
     def play(self, board, move, read=None, tray=()):
         self.calls.append((move.uci(), tuple(tray)))
@@ -113,10 +115,15 @@ class PerfectHands:
         self.n += 1
         if k in self.fail:
             return Played(False, why="no plan")
+        if k in self.stuck:
+            return Played(False, stuck=True, why="stall: the arm is 41 mm off its expected pose")
         return Played(True, plan_s=0.1, motion_s=3.0)
 
     def rest(self, board):
         pass
 
     def recover(self, board, move):
-        pass
+        self.recovers += 1
+        if self.recovers <= self.no_way_back:
+            return "no way back to rest: no clear way back to rest: up 0 cm: -1.0 mm (arm / w_P_2)"
+        return ""

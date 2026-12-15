@@ -1,0 +1,15 @@
+{
+ "game": "WorldChamp1963#22",
+ "rows": [
+  {
+   "ply": 5,
+   "san": "Nf6",
+   "uci": "g8f6",
+   "done": true,
+   "verified": true,
+   "note": "cameras (overhead, diagonal): board matches",
+   "seconds": 101.5
+  }
+ ],
+ "fen": "rnbqkbnr/ppp1pppp/8/8/2pP4/5N2/PP2PPPP/RNBQKB1R b KQkq - 1 3"
+}

@@ -1,0 +1,183 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/game_1963_22_173456/rec/20261207_173459
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+selfplay: WorldChamp1963#22 Botvinnik, Mikhail - Petrosian, Tigran V 1/2-1/2, 20 plies; aim: none
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 17.45096759303756,
+                   'safe goal_pos': 17.11111111111111}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 18.63663831482763,
+                   'safe goal_pos': 17.724608043626446}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 19.585173123556636,
+                   'safe goal_pos': 18.678936605316974}}
+  fast mover: joint speeds up to [58, 48, 48, 58, 48] deg/s
+  fast mover: 221128 grasp IK solutions loaded
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.32
+  fast d2d4: OK; 307 ticks = 6.1 s planned, 1 grasp checkpoint(s), planned in 0.3 s
+  jaw stalled on the piece at -3.4 deg: holding it at -5.4 deg (plan: -9.0 and closing; twin hold -4.1)
+  grasp w_P_4: jaw -3.3 deg, planned squeeze -4.1 deg -> holding a piece
+PLY 0 d4: OK in 10.4 s (plan 0.3, motion 10.1, tries 1); read 0.4 s; board OK
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 18.9561316939134,
+                      'safe goal_pos': 19.23076923076923}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 18.15505289752668,
+                      'safe goal_pos': 18.703296703296704}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 17.371893641545235,
+                      'safe goal_pos': 17.912087912087912}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 15.35011839587873,
+                      'safe goal_pos': 15.362637362637361}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 15.147794912690701,
+                   'safe goal_pos': 14.7252897068848}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 16.333465634480763,
+                   'safe goal_pos': 15.406952965235174}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 17.51913340843242,
+                   'safe goal_pos': 16.224948875255624}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 18.704804130222485,
+                   'safe goal_pos': 18.406271301976822}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 19.653338938951492,
+                   'safe goal_pos': 18.678936605316974}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 19.653338938951492,
+                   'safe goal_pos': 19.0879345603272}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 12.092480418278633,
+                      'safe goal_pos': 12.10989010989011}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 9.64328932483379,
+                      'safe goal_pos': 9.912087912087912}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 8.824407813145557,
+                      'safe goal_pos': 9.384615384615385}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 8.004985091282764,
+                      'safe goal_pos': 8.857142857142858}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 7.185057875706592,
+                      'safe goal_pos': 7.978021978021978}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 5.543826338841358,
+                      'safe goal_pos': 5.692307692307692}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 4.72258186061565,
+                      'safe goal_pos': 5.428571428571429}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 3.900954720570483,
+                      'safe goal_pos': 4.813186813186814}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 3.0789694758195063,
+                      'safe goal_pos': 4.197802197802197}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 2.256648776127734,
+                      'safe goal_pos': 3.406593406593407}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': 0.6110836835641049,
+                      'safe goal_pos': 0.7692307692307692}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -0.2121229199629642,
+                      'safe goal_pos': 0.2417582417582418}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -1.0355892209273196,
+                      'safe goal_pos': -0.197802197802198}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -1.859299185679517,
+                      'safe goal_pos': -0.9010989010989015}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -2.683238270686231,
+                      'safe goal_pos': -1.7802197802197801}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -4.331746819422802,
+                      'safe goal_pos': -4.065934065934066}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -5.156290772364697,
+                      'safe goal_pos': -4.329670329670329}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -5.981012108729443,
+                      'safe goal_pos': -4.945054945054945}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -6.80585789959248,
+                      'safe goal_pos': -5.472527472527473}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -7.6271479157667965,
+                      'safe goal_pos': -6.087912087912088}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -8.437260868952832,
+                      'safe goal_pos': -8.021978021978022}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -9.225995304987968,
+                      'safe goal_pos': -8.285714285714285}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -9.981928112910332,
+                      'safe goal_pos': -8.637362637362637}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -10.679835560725273,
+                      'safe goal_pos': -9.252747252747252}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -11.320038083003105,
+                      'safe goal_pos': -9.780219780219781}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -11.896195652888359,
+                      'safe goal_pos': -10.483516483516484}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -12.839278462336601,
+                      'safe goal_pos': -12.76923076923077}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'elbow_flex': {   'original goal_pos': -13.201975109980644,
+                      'safe goal_pos': -13.032967032967033}}
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  fast d7d5: OK; 355 ticks = 7.1 s planned, 1 grasp checkpoint(s), planned in 0.4 s
+  jaw stalled on the piece at -3.3 deg: holding it at -5.3 deg (plan: -9.0 and closing; twin hold -4.1)
+  grasp b_P_4: jaw -3.3 deg, planned squeeze -4.1 deg -> holding a piece
+PLY 1 d5: OK in 10.4 s (plan 1.1, motion 9.4, tries 1); read 0.4 s; board OK
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 15.215960728085559,
+                   'safe goal_pos': 14.92978868438991}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 16.401631449875623,
+                   'safe goal_pos': 15.679618268575323}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 17.58730217166569,
+                   'safe goal_pos': 16.3612815269257}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 18.772969945617344,
+                   'safe goal_pos': 17.315610088616225}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 19.72150475434635,
+                   'safe goal_pos': 19.496932515337424}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 19.72150475434635,
+                   'safe goal_pos': 19.701431492842538}}
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  fast c2c4: OK; 302 ticks = 6.0 s planned, 1 grasp checkpoint(s), planned in 0.4 s
+  jaw stalled on the piece at -3.3 deg: holding it at -5.3 deg (plan: -9.0 and closing; twin hold -4.1)
+  grasp w_P_5: jaw -3.3 deg, planned squeeze -4.1 deg -> holding a piece
+PLY 2 c4: FAILED (stall: the arm is 41 mm off its expected pose beyond the slow droop (limit 40 mm): a joint is not following (blocked, protection, overload))
+PAUSE: the arm stopped mid-move: take any piece out of the gripper, hands clear (the arm then goes back to rest). Enter when done.
+Traceback (most recent call last):
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/scripts/long_arm/selfplay.py", line 106, in <module>
+    hands.recover(board, mv)
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/match/hands.py", line 203, in recover
+    self.s.execute(FM.escape(self.tw, board, self.q_now(), self.rest_q, ignore=sq))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/fastmove.py", line 657, in escape
+    raise FastPlanError("no straight way up out of the grasp: " + IK_FAIL[0])
+real.fastmove.FastPlanError: no straight way up out of the grasp: point 6/7: pos 0.4 mm, tilt 1.8 deg, yaw -0.00, jump 0.01 rad
+EXIT 1

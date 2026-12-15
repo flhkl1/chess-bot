@@ -1,0 +1,742 @@
+[
+ {
+  "tag": "jaw_plan",
+  "roll": null,
+  "margin": 0.009,
+  "extra": 0.026,
+  "clear": null
+ },
+ {
+  "tag": "hover0",
+  "board": false,
+  "why": "lattice 0 of 1 corners; phase 1 corners",
+  "n": 0,
+  "mode": "lattice",
+  "trusted": false,
+  "T_cam_pred": [
+   [
+    -0.502821,
+    -0.70737,
+    -0.496787,
+    -0.078682
+   ],
+   [
+    -0.847273,
+    0.289524,
+    0.445313,
+    0.133099
+   ],
+   [
+    -0.171169,
+    0.644828,
+    -0.744915,
+    0.097369
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "seed_tried": [
+   0.0,
+   0.35,
+   0.7,
+   1.0,
+   1.4,
+   1.8,
+   2.3
+  ],
+  "T_cam_fk": [
+   [
+    -0.563411,
+    -0.681007,
+    -0.467758,
+    -0.097283
+   ],
+   [
+    -0.824996,
+    0.433488,
+    0.362589,
+    0.131858
+   ],
+   [
+    -0.044158,
+    0.590185,
+    -0.80606,
+    0.127329
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "frames": 5,
+  "frames_ok": 0,
+  "frames_all": [
+   "loop_064_hover0.jpg",
+   "loop_065_hover0_f1.jpg",
+   "loop_066_hover0_f2.jpg",
+   "loop_067_hover0_f3.jpg",
+   "loop_068_hover0_f4.jpg"
+  ],
+  "frames_why": [
+   "lattice 0 of 1 corners; phase 1 corners",
+   "lattice 0 of 1 corners; phase 1 corners",
+   "lattice 0 of 1 corners; phase 1 corners",
+   "lattice 0 of 1 corners; phase 1 corners",
+   "lattice 0 of 1 corners; phase 1 corners"
+  ],
+  "q": [
+   0.58445,
+   -0.16663,
+   0.52583,
+   1.20183,
+   0.11832,
+   0.30445
+  ],
+  "frame": "loop_068_hover0_f4.jpg",
+  "t": 1796922044.042,
+  "cmd_mm": [
+   -147.0,
+   147.0,
+   92.0
+  ],
+  "grasp_point_fk_mm": [
+   -143.99,
+   148.48,
+   92.7
+  ],
+  "tcp_fk_mm": [
+   -136.92,
+   162.28,
+   92.49
+  ],
+  "g_off_mm": 15.5,
+  "cmd_xy_mm": [
+   -147.0,
+   147.0
+  ],
+  "cmd_dz_mm": 0.0,
+  "piece_est_mm": [
+   -147.0,
+   147.0
+  ],
+  "corners_det": [
+   [
+    369.6,
+    37.82,
+    0.87
+   ]
+  ],
+  "settle_s": 0.16,
+  "settle_drift_mm": 0.0,
+  "q_cmd": [
+   0.59067,
+   -0.1524,
+   0.5149,
+   1.20157,
+   0.12454,
+   0.30445
+  ]
+ },
+ {
+  "tag": "hover1",
+  "board": false,
+  "why": "lattice 0 of 1 corners; phase 1 corners",
+  "n": 0,
+  "mode": "lattice",
+  "trusted": false,
+  "T_cam_pred": [
+   [
+    -0.502821,
+    -0.70737,
+    -0.496787,
+    -0.078682
+   ],
+   [
+    -0.847273,
+    0.289524,
+    0.445313,
+    0.133099
+   ],
+   [
+    -0.171169,
+    0.644828,
+    -0.744915,
+    0.097369
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "seed_tried": [
+   0.0,
+   0.35,
+   0.7,
+   1.0,
+   1.4,
+   1.8,
+   2.3
+  ],
+  "T_cam_fk": [
+   [
+    -0.563411,
+    -0.681007,
+    -0.467758,
+    -0.097283
+   ],
+   [
+    -0.824996,
+    0.433488,
+    0.362589,
+    0.131858
+   ],
+   [
+    -0.044158,
+    0.590185,
+    -0.80606,
+    0.127329
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "frames": 5,
+  "frames_ok": 0,
+  "frames_all": [
+   "loop_069_hover1.jpg",
+   "loop_070_hover1_f1.jpg",
+   "loop_071_hover1_f2.jpg",
+   "loop_072_hover1_f3.jpg",
+   "loop_073_hover1_f4.jpg"
+  ],
+  "frames_why": [
+   "lattice 0 of 1 corners; phase 1 corners",
+   "lattice 0 of 1 corners; phase 1 corners",
+   "lattice 0 of 1 corners; phase 1 corners",
+   "lattice 0 of 1 corners; phase 1 corners",
+   "lattice 0 of 1 corners; phase 1 corners"
+  ],
+  "q": [
+   0.58445,
+   -0.16663,
+   0.52583,
+   1.20183,
+   0.11832,
+   0.30445
+  ],
+  "frame": "loop_073_hover1_f4.jpg",
+  "t": 1796922046.902,
+  "cmd_mm": [
+   -147.0,
+   147.0,
+   92.0
+  ],
+  "grasp_point_fk_mm": [
+   -143.99,
+   148.48,
+   92.7
+  ],
+  "tcp_fk_mm": [
+   -136.92,
+   162.28,
+   92.49
+  ],
+  "g_off_mm": 15.5,
+  "cmd_xy_mm": [
+   -147.0,
+   147.0
+  ],
+  "cmd_dz_mm": 0.0,
+  "piece_est_mm": [
+   -147.0,
+   147.0
+  ],
+  "corners_det": [
+   [
+    369.68,
+    37.32,
+    0.84
+   ]
+  ],
+  "settle_s": 0.16,
+  "settle_drift_mm": 0.0,
+  "q_cmd": [
+   0.59067,
+   -0.1524,
+   0.5149,
+   1.20157,
+   0.12454,
+   0.30445
+  ]
+ },
+ {
+  "tag": "hover2",
+  "board": false,
+  "why": "lattice 0 of 1 corners; phase 1 corners",
+  "n": 0,
+  "mode": "lattice",
+  "trusted": false,
+  "T_cam_pred": [
+   [
+    -0.502821,
+    -0.70737,
+    -0.496787,
+    -0.078682
+   ],
+   [
+    -0.847273,
+    0.289524,
+    0.445313,
+    0.133099
+   ],
+   [
+    -0.171169,
+    0.644828,
+    -0.744915,
+    0.097369
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "seed_tried": [
+   0.0,
+   0.35,
+   0.7,
+   1.0,
+   1.4,
+   1.8,
+   2.3
+  ],
+  "T_cam_fk": [
+   [
+    -0.563411,
+    -0.681007,
+    -0.467758,
+    -0.097283
+   ],
+   [
+    -0.824996,
+    0.433488,
+    0.362589,
+    0.131858
+   ],
+   [
+    -0.044158,
+    0.590185,
+    -0.80606,
+    0.127329
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "frames": 5,
+  "frames_ok": 0,
+  "frames_all": [
+   "loop_074_hover2.jpg",
+   "loop_075_hover2_f1.jpg",
+   "loop_076_hover2_f2.jpg",
+   "loop_077_hover2_f3.jpg",
+   "loop_078_hover2_f4.jpg"
+  ],
+  "frames_why": [
+   "lattice 0 of 1 corners; phase 1 corners",
+   "lattice 0 of 1 corners; phase 1 corners",
+   "lattice 0 of 1 corners; phase 1 corners",
+   "lattice 0 of 1 corners; phase 1 corners",
+   "lattice 0 of 1 corners; phase 1 corners"
+  ],
+  "q": [
+   0.58445,
+   -0.16663,
+   0.52583,
+   1.20183,
+   0.11832,
+   0.30445
+  ],
+  "frame": "loop_078_hover2_f4.jpg",
+  "t": 1796922049.837,
+  "cmd_mm": [
+   -147.0,
+   147.0,
+   92.0
+  ],
+  "grasp_point_fk_mm": [
+   -143.99,
+   148.48,
+   92.7
+  ],
+  "tcp_fk_mm": [
+   -136.92,
+   162.28,
+   92.49
+  ],
+  "g_off_mm": 15.5,
+  "cmd_xy_mm": [
+   -147.0,
+   147.0
+  ],
+  "cmd_dz_mm": 0.0,
+  "piece_est_mm": [
+   -147.0,
+   147.0
+  ],
+  "corners_det": [
+   [
+    369.56,
+    37.5,
+    0.86
+   ]
+  ],
+  "settle_s": 0.16,
+  "settle_drift_mm": 0.0,
+  "q_cmd": [
+   0.59067,
+   -0.1524,
+   0.5149,
+   1.20157,
+   0.12454,
+   0.30445
+  ]
+ },
+ {
+  "tag": "hoverin0",
+  "board": false,
+  "why": "lattice 0 of 5 corners; phase 5 corners",
+  "n": 0,
+  "mode": "lattice",
+  "trusted": false,
+  "T_cam_pred": [
+   [
+    -0.4976,
+    -0.704825,
+    -0.505584,
+    -0.049677
+   ],
+   [
+    -0.848357,
+    0.273972,
+    0.453022,
+    0.116469
+   ],
+   [
+    -0.180786,
+    0.65434,
+    -0.734272,
+    0.092213
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "seed_tried": [
+   0.0,
+   0.35,
+   0.7,
+   1.0,
+   1.4,
+   1.8,
+   2.3
+  ],
+  "T_cam_fk": [
+   [
+    -0.556694,
+    -0.688233,
+    -0.465217,
+    -0.068575
+   ],
+   [
+    -0.828701,
+    0.421094,
+    0.368693,
+    0.113506
+   ],
+   [
+    -0.057847,
+    0.590775,
+    -0.80476,
+    0.124025
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "frames": 5,
+  "frames_ok": 0,
+  "frames_all": [
+   "loop_079_hoverin0.jpg",
+   "loop_080_hoverin0_f1.jpg",
+   "loop_081_hoverin0_f2.jpg",
+   "loop_082_hoverin0_f3.jpg",
+   "loop_083_hoverin0_f4.jpg"
+  ],
+  "frames_why": [
+   "lattice 0 of 5 corners; phase 5 corners",
+   "lattice 0 of 5 corners; phase 5 corners",
+   "lattice 0 of 5 corners; phase 5 corners",
+   "lattice 0 of 5 corners; phase 5 corners",
+   "lattice 0 of 5 corners; phase 5 corners"
+  ],
+  "q": [
+   0.46633,
+   -0.14209,
+   0.51509,
+   1.20183,
+   0.00787,
+   0.30445
+  ],
+  "frame": "loop_083_hoverin0_f4.jpg",
+  "t": 1796922054.333,
+  "cmd_mm": [
+   -118.72,
+   118.72,
+   92.0
+  ],
+  "grasp_point_fk_mm": [
+   -115.18,
+   130.19,
+   89.29
+  ],
+  "tcp_fk_mm": [
+   -108.22,
+   144.04,
+   89.29
+  ],
+  "g_off_mm": 15.5,
+  "cmd_xy_mm": [
+   -118.72,
+   118.72
+  ],
+  "cmd_dz_mm": 0.0,
+  "piece_est_mm": [
+   -147.0,
+   147.0
+  ],
+  "corners_det": [
+   [
+    536.92,
+    6.37,
+    0.76
+   ],
+   [
+    329.48,
+    40.78,
+    0.88
+   ],
+   [
+    439.38,
+    68.5,
+    0.83
+   ],
+   [
+    367.54,
+    114.19,
+    0.88
+   ],
+   [
+    375.23,
+    343.24,
+    0.56
+   ]
+  ],
+  "settle_s": 0.16,
+  "settle_drift_mm": 0.0,
+  "q_cmd": [
+   0.46086,
+   -0.1053,
+   0.46921,
+   1.20057,
+   -0.00526,
+   0.30445
+  ]
+ },
+ {
+  "tag": "hoverin1",
+  "board": false,
+  "why": "lattice 0 of 5 corners; phase 5 corners",
+  "n": 0,
+  "mode": "lattice",
+  "trusted": false,
+  "T_cam_pred": [
+   [
+    -0.4976,
+    -0.704825,
+    -0.505584,
+    -0.049677
+   ],
+   [
+    -0.848357,
+    0.273972,
+    0.453022,
+    0.116469
+   ],
+   [
+    -0.180786,
+    0.65434,
+    -0.734272,
+    0.092213
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "seed_tried": [
+   0.0,
+   0.35,
+   0.7,
+   1.0,
+   1.4,
+   1.8,
+   2.3
+  ],
+  "T_cam_fk": [
+   [
+    -0.556694,
+    -0.688233,
+    -0.465217,
+    -0.068575
+   ],
+   [
+    -0.828701,
+    0.421094,
+    0.368693,
+    0.113506
+   ],
+   [
+    -0.057847,
+    0.590775,
+    -0.80476,
+    0.124025
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "frames": 5,
+  "frames_ok": 0,
+  "frames_all": [
+   "loop_084_hoverin1.jpg",
+   "loop_085_hoverin1_f1.jpg",
+   "loop_086_hoverin1_f2.jpg",
+   "loop_087_hoverin1_f3.jpg",
+   "loop_088_hoverin1_f4.jpg"
+  ],
+  "frames_why": [
+   "lattice 0 of 5 corners; phase 5 corners",
+   "lattice 0 of 5 corners; phase 5 corners",
+   "lattice 0 of 5 corners; phase 5 corners",
+   "lattice 0 of 5 corners; phase 5 corners",
+   "lattice 0 of 5 corners; phase 5 corners"
+  ],
+  "q": [
+   0.4648,
+   -0.14209,
+   0.51509,
+   1.20183,
+   0.00787,
+   0.30445
+  ],
+  "frame": "loop_088_hoverin1_f4.jpg",
+  "t": 1796922057.214,
+  "cmd_mm": [
+   -118.72,
+   118.72,
+   92.0
+  ],
+  "grasp_point_fk_mm": [
+   -114.76,
+   130.0,
+   89.29
+  ],
+  "tcp_fk_mm": [
+   -107.82,
+   143.86,
+   89.29
+  ],
+  "g_off_mm": 15.5,
+  "cmd_xy_mm": [
+   -118.72,
+   118.72
+  ],
+  "cmd_dz_mm": 0.0,
+  "piece_est_mm": [
+   -147.0,
+   147.0
+  ],
+  "corners_det": [
+   [
+    535.24,
+    6.7,
+    0.75
+   ],
+   [
+    329.24,
+    40.58,
+    0.85
+   ],
+   [
+    439.2,
+    68.4,
+    0.86
+   ],
+   [
+    367.4,
+    113.98,
+    0.87
+   ],
+   [
+    375.15,
+    343.14,
+    0.55
+   ]
+  ],
+  "settle_s": 0.16,
+  "settle_drift_mm": 0.0,
+  "q_cmd": [
+   0.46086,
+   -0.1053,
+   0.46921,
+   1.20057,
+   -0.00526,
+   0.30445
+  ]
+ },
+ {
+  "tag": "hoverin_back",
+  "ok": false,
+  "corr_mm": [
+   0.0,
+   0.0
+  ]
+ }
+]

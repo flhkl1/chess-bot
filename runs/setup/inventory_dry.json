@@ -1,0 +1,562 @@
+{
+ "L1": {
+  "letter": "K",
+  "xy_mm": [
+   -203.6,
+   502.8
+  ],
+  "square": "e1",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "placed_at": "21:48:32",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "L2": {
+  "letter": "q",
+  "xy_mm": [
+   -245.8,
+   493.9
+  ],
+  "square": "d8",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": false
+ },
+ "L3": {
+  "letter": "r",
+  "xy_mm": [
+   -154.0,
+   498.6
+  ],
+  "square": "a8",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": false,
+  "placed_at": "21:49:50",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "L4": {
+  "letter": "n",
+  "xy_mm": [
+   -187.0,
+   467.9
+  ],
+  "square": "g8",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "placed_at": "21:50:19",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "L5": {
+  "letter": "b",
+  "xy_mm": [
+   -153.2,
+   461.0
+  ],
+  "square": "c8",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": false,
+  "placed_at": "21:52:06",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "L6": {
+  "letter": "P",
+  "xy_mm": [
+   -272.9,
+   481.7
+  ],
+  "square": "h2",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": true
+ },
+ "L7": {
+  "letter": "P",
+  "xy_mm": [
+   -226.7,
+   466.2
+  ],
+  "square": "g2",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "placed_at": "21:51:52",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "L8": {
+  "letter": "P",
+  "xy_mm": [
+   -163.7,
+   429.7
+  ],
+  "square": "e2",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": true
+ },
+ "L9": {
+  "letter": "P",
+  "xy_mm": [
+   -132.7,
+   406.8
+  ],
+  "square": "d2",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "placed_at": "21:49:21",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "L10": {
+  "letter": "P",
+  "xy_mm": [
+   -283.3,
+   449.2
+  ],
+  "square": "f2",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "placed_at": "21:50:39",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "L11": {
+  "letter": "p",
+  "xy_mm": [
+   -257.5,
+   424.6
+  ],
+  "square": "g7",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "placed_at": "21:50:54",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "L12": {
+  "letter": "p",
+  "xy_mm": [
+   -221.8,
+   431.0
+  ],
+  "square": "f7",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "placed_at": "21:50:06",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "L13": {
+  "letter": "k",
+  "xy_mm": [
+   -230.5,
+   394.0
+  ],
+  "square": "e8",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": false,
+  "placed_at": "21:49:33",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "L14": {
+  "letter": "b",
+  "xy_mm": [
+   -180.5,
+   404.3
+  ],
+  "square": "f8",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": false
+ },
+ "L15": {
+  "letter": "p",
+  "xy_mm": [
+   -289.9,
+   414.0
+  ],
+  "square": "h7",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "placed_at": "21:51:15",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "L16": {
+  "letter": "B",
+  "xy_mm": [
+   -273.2,
+   379.2
+  ],
+  "square": "f1",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": false,
+  "placed_at": "21:48:56",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "L17": {
+  "letter": "Q",
+  "xy_mm": [
+   -173.3,
+   360.1
+  ],
+  "square": "d1",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "placed_at": "21:45:06",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "L18": {
+  "letter": "N",
+  "xy_mm": [
+   -231.9,
+   341.3
+  ],
+  "square": "g1",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": true
+ },
+ "L19": {
+  "letter": "r",
+  "xy_mm": [
+   -230.3,
+   313.4
+  ],
+  "square": "h8",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": false
+ },
+ "R1": {
+  "letter": "n",
+  "xy_mm": [
+   221.2,
+   449.4
+  ],
+  "square": "b8",
+  "done": false,
+  "fails": 1,
+  "note": "PlanFailed: carry: no clear transport path",
+  "type_sure": true
+ },
+ "R2": {
+  "letter": "P",
+  "xy_mm": [
+   207.1,
+   422.3
+  ],
+  "square": "a2",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": true
+ },
+ "R3": {
+  "letter": "R",
+  "xy_mm": [
+   180.5,
+   416.0
+  ],
+  "square": "a1",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": false
+ },
+ "R4": {
+  "letter": "p",
+  "xy_mm": [
+   248.0,
+   413.8
+  ],
+  "square": "e7",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": true
+ },
+ "R5": {
+  "letter": "N",
+  "xy_mm": [
+   262.7,
+   391.5
+  ],
+  "square": "b1",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": true
+ },
+ "R6": {
+  "letter": "R",
+  "xy_mm": [
+   220.2,
+   385.9
+  ],
+  "square": "h1",
+  "done": false,
+  "fails": 1,
+  "note": "PlanFailed: plan_grasp: blocked at the square centre and the wrist look gave no usable refinement",
+  "type_sure": false
+ },
+ "R7": {
+  "letter": "p",
+  "xy_mm": [
+   180.2,
+   373.6
+  ],
+  "square": "d7",
+  "done": false,
+  "fails": 1,
+  "note": "PlanFailed: carry: no clear transport path",
+  "type_sure": true
+ },
+ "R8": {
+  "letter": "p",
+  "xy_mm": [
+   204.2,
+   350.0
+  ],
+  "square": "c7",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": true
+ },
+ "R9": {
+  "letter": "p",
+  "xy_mm": [
+   169.0,
+   335.4
+  ],
+  "square": "b7",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "placed_at": "21:52:27",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "R10": {
+  "letter": "p",
+  "xy_mm": [
+   209.4,
+   321.8
+  ],
+  "square": "a7",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": true
+ },
+ "R11": {
+  "letter": "P",
+  "xy_mm": [
+   238.3,
+   313.0
+  ],
+  "square": "b2",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": true
+ },
+ "R12": {
+  "letter": "P",
+  "xy_mm": [
+   162.0,
+   303.7
+  ],
+  "square": "c2",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "placed_at": "21:52:47",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ },
+ "R13": {
+  "letter": "B",
+  "xy_mm": [
+   247.5,
+   273.4
+  ],
+  "square": "c1",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": false,
+  "placed_at": "21:45:31",
+  "check": {
+   "overhead": {
+    "square": null,
+    "table": null
+   },
+   "diagonal": {
+    "square": null,
+    "table": null
+   }
+  }
+ }
+}

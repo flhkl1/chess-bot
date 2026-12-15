@@ -55,7 +55,8 @@ class Hands(Protocol):
     def play(self, board: chess.Board, move: chess.Move, read: Read | None = None, tray: tuple = ()) -> Played: ...
     # board: before the move; read: where the pieces stand (None: the square centres); tray: the robot's captures so far, in order
     def rest(self, board: chess.Board) -> None: ...             # to the rest pose (board: what stands on it now)
-    def recover(self, board: chess.Board, move: chess.Move) -> None: ...   # after a stuck move, once the human has cleared the gripper
+    def recover(self, board: chess.Board, move: chess.Move) -> str: ...    # after a stuck move, once the human has cleared the gripper:
+    # back to rest; '' when there, else why not (the arm holds where it is: report and pause, never raise)
 
 
 @dataclass

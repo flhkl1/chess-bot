@@ -1,5 +1,5 @@
 {
- "overhead": {
+ "_locked_overhead_20261205": {
   "wb_temperature": 4300,
   "gains_bgr": [
    0.9838,
@@ -15,7 +15,7 @@
   ],
   "measured": "2026-12-05 14:08"
  },
- "diagonal": {
+ "_locked_diagonal_20261205": {
   "wb_temperature": 3300,
   "gains_bgr": [
    0.8867,
@@ -30,5 +30,6 @@
    119.7
   ],
   "measured": "2026-12-05 14:08"
- }
+ },
+ "_note_20261210": "2026-12-10 sunrise: the 12-05 locks (fixed exposure + gain + software colour gains) blew out the overhead every time a game opened the cameras, and neither camera found the board. Unlocked: the board cameras run auto exposure + auto white balance; the old locks are kept under _locked_*_20261205 (rename back to re-lock)."
 }

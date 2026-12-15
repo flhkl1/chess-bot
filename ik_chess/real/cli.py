@@ -16,7 +16,7 @@ Commands (default is ALWAYS a dry run: plan only, no hardware is opened):
                   the overhead camera reads your move            [--execute] [--elo 1500] [--fen F]
   touch           touch-verify and refine board_model.json               [--execute]
   fk              hand-guide the arm, record tip positions to a CSV (extrinsics)
-  teach           teach clock buttons / graveyard tray positions         [--execute]
+  teach           teach graveyard tray positions         [--execute]
   handeye-capture hand-guide the arm and record wrist views              (torque OFF: you hold the arm)
   handeye-solve   solve and verify the wrist hand-eye
 Safety flags: --slow (time x4), --execute (real arm; asks you to type a confirmation), --hover (move above the squares,
@@ -509,6 +509,31 @@ def cmd_hover(args):
         s.close()
 
 
+
+def cmd_calibrate(args):
+    """The standard calibration procedure (ik_chess/real/calibrate.py, docs/CALIBRATION.md)."""
+    from .calibrate import Journal, run as calib_run
+    args.hover = False
+    try:
+        s = build(args)
+    except Exception as e:                       # noqa: BLE001  (say why in the session, where an agent watches)
+        msg = str(e)
+        hint = ""
+        if "Missing motor IDs" in msg:
+            hint = " The arm's servos do not answer: switch on the arm's 12 V power (and check the servo cable at the adapter board)."
+        elif "serial" in msg and ("No such file" in msg or "could not open" in msg.lower()):
+            hint = " The arm's USB adapter is not plugged in."
+        j = Journal(args.session)
+        j.say(f"CANNOT START: {type(e).__name__}: {msg.splitlines()[0][:300] if msg else ''}.{hint}", kind="error")
+        j.set(state="finished", exit_code=1, stage="connect")
+        print(f"\nCANNOT START.{hint}")
+        sys.exit(1)
+    try:
+        code = calib_run(s, args)
+    finally:
+        s.close()
+    sys.exit(code)
+
 def cmd_wrist_board(args):
     """Hover over squares (EMPTY board) and measure with the wrist camera where the board lattice really is (wrist_board.py)."""
     import chess
@@ -725,7 +750,7 @@ def cmd_tour(args):
     try:
         log_dir = s.rec.dir if s.rec else Path("runs") / f"tour_{time.strftime('%Y%m%d_%H%M%S')}"
         log_dir.mkdir(parents=True, exist_ok=True)
-        hands = FastHands(s, landing=Landing.load(landing_path(s.cfg), s.twin.L) if args.check else None)
+        hands = FastHands(s, landing=Landing.load(landing_path(s.cfg), s.twin.L) if args.check else None, wrist_look=False)
         eyes = CameraEyes.overhead(s, log_dir / "reads")
         if args.teach:
             from .match.tour import teach
@@ -735,7 +760,8 @@ def cmd_tour(args):
             hands.rest(chess.Board(None))
         from .match.tour import serpentine
         run_tour(s, hands, eyes, check=args.check, log_dir=log_dir, taught=args.start,
-                 squares=serpentine(args.start)[:args.hops] if (args.start and args.hops) else None)
+                 squares=serpentine(args.start)[:args.hops] if (args.start and args.hops) else None,
+                 first_aim=None if args.check else Landing.load(landing_path(s.cfg), s.twin.L))
     finally:
         s.close()
 
@@ -764,8 +790,7 @@ def cmd_teach(args):
     from .touch import goto
     s = build(args)
     pts = {}
-    names = {"clock_white": "centre of the WHITE clock button", "clock_black": "centre of the BLACK clock button",
-             "tray_r0": "RIGHT (+X) tray, first slot centre", "tray_r1": "RIGHT tray, second slot centre (next one along x)",
+    names = {"tray_r0": "RIGHT (+X) tray, first slot centre", "tray_r1": "RIGHT tray, second slot centre (next one along x)",
              "tray_l0": "LEFT (-X) tray, first slot centre"}
     try:
         s.go_ready()
@@ -801,7 +826,7 @@ def cmd_teach(args):
 
 
 def cmd_fk(args):
-    """Free-drive: move the arm by hand, Enter appends the tip position (mm, robot frame, the EXTENDED twin's FK) to a CSV.
+    """Free-drive: move the arm by hand, Enter appends the tip position (mm, robot frame, the long-arm twin's FK) to a CSV.
     Needs no board model: used for the extrinsics touches (REAL_ROBOT 4.3)."""
     from .driver import LeRobotDriver, Units
     from .twin import Twin
@@ -1088,6 +1113,20 @@ def main(argv=None):
     p.add_argument("--height", type=float, default=None, help="TCP height above the board, m (default the hover height)")
     p.add_argument("--heights", default=None, help="several hover heights (m, comma-separated): each square at each (a sweep for fit_kinematics.py)")
     p.add_argument("--write", action="store_true", help="apply the fitted rigid correction to the board model (keeps a .bak)"); p.set_defaults(f=cmd_wrist_board)
+    p = sub.add_parser("calibrate"); common(p)          # the standard procedure: docs/CALIBRATION.md, scripts/long_arm/calibrate.sh
+    p.add_argument("--stages", default="preflight,cameras", help="comma-separated: preflight,cameras,teach,fit,wristchain,checkup")
+    p.add_argument("--fen", default=None, help="the position on the board now (default: the start)")
+    p.add_argument("--session", default=None, help="the session folder (default: a new one under ~/Desktop/chess/run_logs/calib)")
+    p.add_argument("--anchors", default=None, help="squares to teach (default: 4 spread EMPTY squares, e.g. a3,h3,h6,a6)")
+    p.add_argument("--low-mm", type=float, default=15.0, help="teach: jaw tip height above the model's top for the fine centring (mm)")
+    p.add_argument("--prompt-timeout", type=float, default=600.0, help="s; an unanswered question parks the arm")
+    p.add_argument("--max-temp", type=float, default=65.0, help="deg C; a servo this hot while waiting parks the arm")
+    p.add_argument("--keep-going", action="store_true", help="do not stop at a FAIL (the report still says FAIL)")
+    p.add_argument("--checkup-squares", default=None); p.add_argument("--checkup-height", type=float, default=0.12)
+    p.add_argument("--chain-heights", default="0.10,0.15"); p.add_argument("--settle-s", type=float, default=0.8)
+    p.add_argument("--touch-below-mm", type=float, default=10.0, help="the touch-down stops this far below the board model's top")
+    p.add_argument("--touch-load-pct", type=float, default=8.0)
+    p.set_defaults(f=cmd_calibrate)
     p = sub.add_parser("game"); common(p); p.add_argument("--fen", default=None)
     p.add_argument("--engine", default="keyboard", help="'keyboard' or a UCI engine (stockfish)"); p.set_defaults(f=cmd_game)
     p = sub.add_parser("read-board"); common(p); p.add_argument("--fen", default="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", help="the position the board should be in (default: the start)")
