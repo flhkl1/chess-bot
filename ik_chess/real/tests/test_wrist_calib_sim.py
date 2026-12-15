@@ -5,7 +5,7 @@
   RED      the nominal calib file  -> `check` FAILS on the residual (not on too few corners);
   GREEN    `fit` from the nominal  -> recovers the mount within 0.5 mm / 0.2 deg, and `check` on poses the fit never saw PASSES.
 
-Builds the long rig's twin (calib/ik_real_long.json, hardware/so101_extended_print) and renders on CPU (MUJOCO_GL=osmesa on the runners)."""
+Builds the long rig's twin (calib/ik_real_long.json, hardware/so101_long_print) and renders on CPU (MUJOCO_GL=osmesa on the runners)."""
 import os
 import sys
 from pathlib import Path
@@ -51,7 +51,7 @@ def _square_boxes(spec, bm, mujoco):
 class Renderer:
     """A pinhole camera with newK's intrinsics at an OpenCV-convention pose T (4x4, robot frame, m), looking at the board's squares."""
 
-    def __init__(self, bm, K, size, pp_add=0.5):
+    def __init__(self, bm, K, size, pp_add=-0.5):
         import mujoco
         self.mujoco, self.size = mujoco, size
         spec = mujoco.MjSpec()
@@ -64,8 +64,10 @@ class Renderer:
         cam = body.add_camera(name="wrist")
         cam.resolution = list(size)
         cam.focal_pixel = [float(K[0, 0]), float(K[1, 1])]
-        # MuJoCo's principal_pixel is the offset of the image centre FROM the principal point (sign opposite to K's), and its pixel centres sit
-        # at +0.5 where OpenCV's sit at integers (measured against the projected lattice, 2026-12-09: -1/-1 gave 0.72 px with a -0.5/-0.5 mean)
+        # MuJoCo's principal_pixel is the offset of the image center FROM the principal point (sign opposite to K's). Its pixel centers sit at +0.5
+        # where OpenCV's sit at integers, and the corner finder reads OpenCV pixel coordinates. The constant pp_add was measured against the
+        # projected lattice on 20 poses, 2026-12-14: +0.5 left every corner at exactly (-1.0, -1.0) px (median 1.4 px, the "1.4 px bias"), +1.5 at
+        # (-2, -2), and -0.5 at (0.0, 0.0), median 0.05 px.
         cam.principal_pixel = [float(size[0] / 2 - K[0, 2]) + pp_add, float(size[1] / 2 - K[1, 2]) + pp_add]
         cam.sensor_size = [1.0, 1.0 * size[1] / size[0]]
         self.model = spec.compile()

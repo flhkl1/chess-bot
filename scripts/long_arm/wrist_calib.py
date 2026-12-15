@@ -7,7 +7,7 @@ camera sees them, or every wrist look (the closed loop's reads, the grasp aim) i
   collect   the arm visits FIXED poses over the board (squares x TCP heights x wrist turns, the runner's own collision-checked hover and
             TCP jog; the same walk as scripts/long_arm/overnight/cal_looks.py) and keeps one wrist frame + the measured joints at each.
             Frames and looks.json stay on the robot PC (default ~/wrist_calib_runs/<time>/, refused inside the repo): NEVER commit them.
-  fit       finds the lattice corners in the frames (real/wrist_board.WristBoard.look: coarse colour match, then sub-pixel X-corners)
+  fit       finds the lattice corners in the frames (real/wrist_board.WristBoard.look: coarse color match, then sub-pixel X-corners)
             and fits the camera's rotation + translation in its own frame (6 numbers: mount := mount @ [R | t]) to the corner pixels.
             Joint offsets and the board model are NOT fitted (every hover is vertical, so the board height and the mount's translation along
             the gripper axis are indistinguishable). Writes the calib file complete, with date, git SHA, n_frames and the median / max
@@ -46,16 +46,17 @@ from real.wrist_board import WristBoard, board_point  # noqa: E402
 # Heights and turns are cal_looks.py's (92 / 130 mm; 0, +90, -90: never 180, the wrist camera cable). Squares are spread over the board.
 FULL_POSES = [(sq, h, t) for sq in ("b2", "g2", "d3", "e4", "d5", "e6", "b7", "g7") for h in (92, 130) for t in (0, 90, -90)]
 # The check: 5 poses over ranks 3-6 (empty in the start position, and kept clear of the 81 mm queen), spread in x and y, all at 170 mm TCP height.
-# Why 170 mm and not 92 / 130: at 42 mm squares the camera sees too few lattice corners from low down. Rendered in the twin (all of c-f x 3-6, turns 0 / +90),
-# 130 mm gave 8-13 corners at c3 (both turns), c6 (both) and f6 (turn 0), under or near the 12 the rule needs; 150 mm gave 2-33; 170 mm gave 6-36 and 31-36 at the five squares below.
+# Why 170 mm and not 92 / 130: at 42 mm squares the camera sees too few lattice corners from low down. Rendered in the twin (squares c-f x 3-6, turns 0 / +90,
+# renderer offset fixed): 130 mm gave 8-13 corners at c3, c6 and f6 in the first measurement, and the count depends on where the tilted camera looks, not only
+# on the height: 150 mm gave 3-32 and 170 mm gave 3-35 over the 32 poses. The five below found 22-35 corners (the rule needs 12 in 4 of 5 looks).
 # Turn -90 is not used: the twin cannot reach it from the hover's heading, so a pose that needs it would leave only 4 of 5 looks (no margin).
 # The rule (MIN_CORNERS / MIN_LOOKS) is unchanged: the poses were moved, not the threshold (Andrew, 2026-12-14: "higher poses").
-CHECK_POSES = [("c4", 170, 0), ("f3", 170, 0), ("e5", 170, 90), ("e6", 170, 90), ("f5", 170, 90)]
+CHECK_POSES = [("c4", 170, 0), ("f3", 170, 90), ("e4", 170, 90), ("d5", 170, 90), ("c6", 170, 0)]
 START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 EMPTY_FEN = "8/8/8/8/8/8/8/8 w - - 0 1"
 
 # ---- the PASS rule (fixed BEFORE any measurement; never tuned afterwards) ----
-# A grasp must land within 2 mm of the piece centre (docs/REAL_CHECK_WRIST_LOOK.md; the jaws centre a pawn +-2 mm). The wrist read is one
+# A grasp must land within 2 mm of the piece center (docs/REAL_CHECK_WRIST_LOOK.md; the jaws center a pawn +-2 mm). The wrist read is one
 # term of that budget, and the arm's own control the rest, so the camera chain may use at most HALF of it in the typical corner and the
 # whole tolerance in the worst look. Tonight's by-hand fit (12-08) read 0.9 mm median against forward kinematics: it passes.
 MEDIAN_MM_MAX = 1.0         # median over every corner of every look: |corner seen through the calib - model lattice point|, on the board plane
@@ -277,7 +278,7 @@ def write_calib(path: Path, wb, M, st, arm="long", extra=None) -> Path:
              median_px=st["median_px"], max_px=st["max_px"], rms_px=st["median_px"], rms_mm=st["median_mm"],
              n=st["n_looks"], per_look=st["per_look"],
              method="wrist_calib.py fit: camera rotation + translation on the lattice corners of fixed-pose wrist frames (#602)",
-             note="T_gripper_link<-camera, OpenCV axes, metres; rms_px / rms_mm are the MEDIAN residuals (see median_*, max_*)")
+             note="T_gripper_link<-camera, OpenCV axes, meters; rms_px / rms_mm are the MEDIAN residuals (see median_*, max_*)")
     d.update(extra or {})
     path.write_text(json.dumps(d, indent=1) + "\n")
     return path
