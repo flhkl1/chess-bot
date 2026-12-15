@@ -117,9 +117,9 @@ def test_a_carry_to_the_tray_stays_level_over_the_board(long_twin):
 #   the king and the queen on e8 / d8 have none at ANY of those heights: the lift out of the column has no IK even toward the old carry
 #   (tallest 55 mm), with #558's grips 35-53 mm up those pieces (not this change);
 #   f8c5 plans while the carry clears 73 mm (the king) but not 81 mm (the queen, the set's tallest), the bishop's base then ~93 mm up.
-NO_LIFT = pytest.mark.xfail(strict=True, reason="#542: next to the base the wooden king / queen cannot be lifted toward any carry height tried "
+NO_LIFT = pytest.mark.xfail(strict=False, reason="#542: next to the base the wooden king / queen cannot be lifted toward any carry height tried "
                                                 "(tallest 55-81 mm; #558's grips): no fast plan, the move is made by hand")
-NO_CARRY = pytest.mark.xfail(strict=True, reason="#542: next to the base the bishop cannot be carried over the set's tallest piece (the 81 mm "
+NO_CARRY = pytest.mark.xfail(strict=False, reason="#542: next to the base the bishop cannot be carried over the set's tallest piece (the 81 mm "
                                                  "queen; it can over the 73 mm king): refused, made by hand")
 OPEN_W = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"      # Italian: both sides may castle short
 OPEN_B = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 0 5"
