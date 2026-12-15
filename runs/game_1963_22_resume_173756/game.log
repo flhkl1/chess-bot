@@ -1,0 +1,51 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/game_1963_22_resume_173756/rec/20261207_173759
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+selfplay: WorldChamp1963#22 Botvinnik, Mikhail - Petrosian, Tigran V 1/2-1/2, 20 plies; aim: none
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 14.471607946831247,
+                   'safe goal_pos': 13.157464212678937}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 16.56977910062541,
+                   'safe goal_pos': 13.90729379686435}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 18.579712607290432,
+                   'safe goal_pos': 14.657123381049761}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 20.416410494109858,
+                   'safe goal_pos': 15.475119291070211}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 21.91918903718824,
+                   'safe goal_pos': 17.792774369461487}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 23.093310128087584,
+                   'safe goal_pos': 19.01976823449216}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 23.92662867255833,
+                   'safe goal_pos': 19.156100886162235}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 24.436141906873036,
+                   'safe goal_pos': 19.769597818677575}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 24.67123791575432,
+                   'safe goal_pos': 20.587593728698025}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 24.716905828403387,
+                   'safe goal_pos': 21.54192229038855}}
+  fast mover: joint speeds up to [47, 39, 39, 47, 39] deg/s
+  fast mover: no grasp IK file for this calibration (calib/fast_ik_memo_long.pkl): first visits to a square plan slower (scripts/long_arm/fast_warm.py)
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  fast transit: OK; 16 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+PAUSE: the board does not show the position before ply 3 (b1 the piece looks black (expected white); c4 the piece looks black (expected white)): put it right. Enter when done.
+PAUSE: the board does not show the position before ply 3 (b1 the piece looks black (expected white); c4 the piece looks black (expected white)): put it right. Enter when done.
+EXIT 143

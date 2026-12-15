@@ -1,0 +1,143 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+  servo gains shoulder_lift: P 32 D 64 (wanted 32 / 64)
+  servo gains elbow_flex: P 32 D 64 (wanted 32 / 64)
+  servo gains wrist_flex: P 32 D 64 (wanted 32 / 64)
+recording to runs/20261208_221856
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 1.2 s
+live game against Stockfish (Elo 1500), 0 plies; from ply 0: rn1qkbnr/pbp2ppp/1p2p3/3pP3/2PP4/5N2/PP3PPP/RNBQKB1R b KQkq - 0 5
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+ENGINE: Stockfish 16 at Elo 1500, 1 s a move. The person plays White on the board; the overhead camera reads the moves, nobody types. Stop: touch /home/jack/Desktop/chess/run_logs/STOP_GAME
+SAY: Let's play. You are white. I move first.
+ENGINE plays Bb4+ (f8b4)
+SAY: bishop b4 check
+  joints [3] stand outside the model's range ([-101.5] deg): moving them [8.2] deg inside first
+  the arm is 18 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 34 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 1.2 s
+  clearance: closest approach to a neighbour 22.48 mm in the move (per kind: move 22.5; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.77
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 22.48 mm in the move (per kind: move 22.5; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover f8: OK; 85 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 4.9 s
+  clearance: closest approach to a neighbour 22.48 mm in the move (per kind: move 22.5; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.52
+  jog: OK; 41 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 22.48 mm in the move (per kind: move 22.5; target 5 mm)
+Traceback (most recent call last):
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/run_real.py", line 631, in hop
+    pk = ctrl.pick(prior, letter, h, z_g, mode="loop", r_g=P["r_g"], r_pad=P.get("r_pad"))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 983, in pick
+    return self.descend(mode, z_g, z_hover)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 992, in descend
+    T_last = self.servo(lambda: self.piece_est, z_hover, "hover", tries=(3 if dec else 2) if mode == "loop" else 1, piece=True, move=not dec)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 669, in servo
+    T_tcp, pc = self.look(f"{tag}{i}", piece=piece)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 290, in look
+    img = self.w.frame(tag)
+          ^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/real_world.py", line 688, in frame
+    self.cam.latest()
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/cameras.py", line 239, in latest
+    raise RuntimeError("camera frame missing or stale")
+RuntimeError: camera frame missing or stale
+loop failed (RuntimeError); lifting straight up
+  jog: OK; 33 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 22.48 mm in the move (per kind: move 22.5; target 5 mm)
+1 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/stockfish9
+  hop f8 -> b4 (b): STOPPED at pick: RuntimeError: camera frame missing or stale in 32.5 s
+  the runner's open-loop planner makes f8b4 (pick: RuntimeError: camera frame missing or stale)
+robot move Bb4+ (f8b4) mode=full speed x1
+  the arm is 175 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 170 ticks = 3.4 s planned, 0 grasp checkpoint(s), planned in 4.5 s
+  clearance: closest approach to a neighbour 22.48 mm in the move (per kind: move 22.5; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.36
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 22.48 mm in the move (per kind: move 22.5; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move f8b4: OK; 464 ticks = 9.3 s planned, 1 grasp checkpoint(s), planned in 42.7 s
+  clearance: closest approach to a neighbour 12.92 mm in the approach (per kind: approach 12.9, carry 12.9, retreat 40.3; target 5 mm)
+  clearance search grasp b_B_0: default 2.79 mm -> 12.86 mm with 'every approach tilt' (tried: every approach tilt 12.86)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 10.44 mm, plain 2.83 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.25
+  jaw stalled on the piece at -0.3 deg: holding it at -2.3 deg (plan: -2.1 and closing; twin hold -5.1)
+  grasp: jaw -0.5 deg, planned squeeze -5.1 deg -> holding a piece
+PLY 0 Bb4+: runner in 195.2 s (try 1); pick: RuntimeError: camera frame missing or stale
+  confirming Bb4+ with the board-state service
+YOUR MOVE (White, move 6): watching the board
+PLY 1 Nc3: yours, seen on the board after 10 s
+SAY: You played knight c3.
+ENGINE plays Ne7 (g8e7)
+SAY: knight e7
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 40.10 mm in the approach (per kind: approach 40.1, carry 42.0, retreat 40.3, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover g8: OK; 80 ticks = 1.6 s planned, 0 grasp checkpoint(s), planned in 5.3 s
+  clearance: closest approach to a neighbour 40.10 mm in the approach (per kind: approach 40.1, carry 42.0, retreat 40.3, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.45
+  jog: OK; 27 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 40.10 mm in the approach (per kind: approach 40.1, carry 42.0, retreat 40.3, move 50.0; target 5 mm)
+Traceback (most recent call last):
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/run_real.py", line 631, in hop
+    pk = ctrl.pick(prior, letter, h, z_g, mode="loop", r_g=P["r_g"], r_pad=P.get("r_pad"))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 983, in pick
+    return self.descend(mode, z_g, z_hover)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 992, in descend
+    T_last = self.servo(lambda: self.piece_est, z_hover, "hover", tries=(3 if dec else 2) if mode == "loop" else 1, piece=True, move=not dec)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 669, in servo
+    T_tcp, pc = self.look(f"{tag}{i}", piece=piece)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/controller.py", line 290, in look
+    img = self.w.frame(tag)
+          ^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/yuan-closed-loop/src/closed_loop/real_world.py", line 688, in frame
+    self.cam.latest()
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/cameras.py", line 239, in latest
+    raise RuntimeError("camera frame missing or stale")
+RuntimeError: camera frame missing or stale
+loop failed (RuntimeError); lifting straight up
+  jog: OK; 34 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 40.10 mm in the approach (per kind: approach 40.1, carry 42.0, retreat 40.3, move 50.0; target 5 mm)
+1 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/stockfish9
+  hop g8 -> e7 (n): STOPPED at pick: RuntimeError: camera frame missing or stale in 28.0 s
+  the runner's open-loop planner makes g8e7 (pick: RuntimeError: camera frame missing or stale)
+robot move Ne7 (g8e7) mode=full speed x1
+  the arm is 168 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 179 ticks = 3.6 s planned, 0 grasp checkpoint(s), planned in 4.4 s
+  clearance: closest approach to a neighbour 40.10 mm in the approach (per kind: approach 40.1, carry 42.0, retreat 40.3, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.37
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 40.10 mm in the approach (per kind: approach 40.1, carry 42.0, retreat 40.3, move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move g8e7: OK; 453 ticks = 9.1 s planned, 1 grasp checkpoint(s), planned in 19.6 s
+  clearance: closest approach to a neighbour 9.78 mm in the retreat (per kind: approach 42.4, carry 36.2, retreat 9.8; target 5 mm)
+  clearance search grasp b_N_0: default 4.05 mm -> 25.09 mm with 'every approach tilt' (tried: every approach tilt 25.09)
+  clearance search place b_N_0: default 4.45 mm -> 9.85 mm with 'every approach tilt' (tried: every approach tilt 9.85)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 7.15 mm, plain 4.01 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.22
+  grasp: jaw -2.6 deg, planned squeeze -2.0 deg -> CLOSED ON NOTHING
+PLY 2 Ne7: FAILED: SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.
+SAY: Something went wrong. If my gripper holds a piece, please take it out.
+  go home: FAILED (torque: the path starts -5.3 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 5.9 s
+  clearance: closest approach to a neighbour 5.44 mm in the move (per kind: approach 42.5, carry 9.1, retreat 9.1, move 5.4; target 5 mm)
+  the arm did not go home (PlanFailed: torque: the path starts -5.3 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused)
+PAUSE (--engine, no keyboard): make Ne7 (g8e7) by hand
+SAY: Please make my move for me: knight e7.
+GAME: 1 arm moves in 6.3 min: 0 by the loop, 0 partly, 1 by the runner's open loop, 0 by hand, 0 failed; 0 of 1 hops; 1 moves by the person; final rn1qk1nr/pbp2ppp/1p2p3/3pP3/1bPP4/2N2N2/PP3PPP/R1BQKB1R b KQkq - 2 6
+  go home: FAILED (torque: the path starts -6.4 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 6.6 s
+  clearance: closest approach to a neighbour 5.44 mm in the move (per kind: approach 42.5, carry 9.1, retreat 9.1, move 5.4; target 5 mm)
+go home failed: torque: the path starts -6.4 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused

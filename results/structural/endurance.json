@@ -1,0 +1,156 @@
+{
+ "n_poses": 128,
+ "board_pose_torque_frac_of_stall": {
+  "pan": {
+   "mean": 3.617337974258177e-16,
+   "rms": 4.2791072915402473e-16,
+   "p90": 6.770243901947872e-16,
+   "max": 9.272997871456697e-16
+  },
+  "shoulder_lift": {
+   "mean": 0.20543176749491987,
+   "rms": 0.21608021408383782,
+   "p90": 0.2737741941728071,
+   "max": 0.3171515339889156
+  },
+  "elbow_flex": {
+   "mean": 0.33697288767409606,
+   "rms": 0.337237012503025,
+   "p90": 0.3486217972315982,
+   "max": 0.35769091971709066
+  },
+  "wrist_flex": {
+   "mean": 0.0008022579641574592,
+   "rms": 0.002876149146617365,
+   "p90": 0.00011336636030342659,
+   "max": 0.014939670573509352
+  }
+ },
+ "park_torque_frac_of_stall": {
+  "LONG_REST_Q (lift -52, elbow 83, wrist -90)": {
+   "pan": 0.0,
+   "shoulder_lift": 0.002,
+   "elbow_flex": 0.347,
+   "wrist_flex": 0.045
+  },
+  "Jack's runner park (-90, -4, 72, -75)": {
+   "pan": 0.0,
+   "shoulder_lift": 0.111,
+   "elbow_flex": 0.223,
+   "wrist_flex": 0.086
+  },
+  "stock-like fold (lift -30, elbow 90, wrist -70)": {
+   "pan": 0.0,
+   "shoulder_lift": 0.069,
+   "elbow_flex": 0.265,
+   "wrist_flex": 0.085
+  },
+  "READY (lift -39)": {
+   "pan": 0.0,
+   "shoulder_lift": 0.072,
+   "elbow_flex": 0.334,
+   "wrist_flex": 0.067
+  }
+ },
+ "spring_force_N_over_board_poses": {
+  "mean": 9.319898077430476,
+  "median": 7.845973629792382,
+  "p90": 22.75235691659111,
+  "max": 27.214503658202073
+ },
+ "ear_boss_allowable_sustained_N_for_SF3": {
+  "23 C": 15.0,
+  "38 C": 10.3,
+  "45 C": 8.6
+ },
+ "horn_screw_tension_N": {
+  "rc 8 mm": {
+   "2 front screws": {
+    "mean": 219.35321531203317,
+    "p90": 373.55520859568924,
+    "max": 407.38682048454325
+   },
+   "4 screws": {
+    "mean": 48.06053593915333,
+    "p90": 81.84636592826898,
+    "max": 89.25891010616395
+   }
+  },
+  "rc 10 mm": {
+   "2 front screws": {
+    "mean": 130.1058480175324,
+    "p90": 222.60313793741352,
+    "max": 242.9021050707259
+   },
+   "4 screws": {
+    "mean": 39.03175440525972,
+    "p90": 66.78094138122405,
+    "max": 72.87063152121776
+   }
+  },
+  "rc 12 mm": {
+   "2 front screws": {
+    "mean": 91.85697631988921,
+    "p90": 157.90939336958107,
+    "max": 172.40865560766133
+   },
+   "4 screws": {
+    "mean": 32.34017805345212,
+    "p90": 55.59531896739689,
+    "max": 60.7000888086145
+   }
+  }
+ },
+ "Mh_Nm_over_board_poses": {
+  "mean": 1.377074207298635,
+  "p90": 2.3025307403741353,
+  "max": 2.505520411707259
+ },
+ "thermal_steady_state_at_25C_ambient": {
+  "R_th 15 K/W": {
+   "elbow: steady T at the board-pose rms torque (C)": 41.9,
+   "elbow: steady T at the worst board pose (C)": 43.7,
+   "shoulder: steady T at the board-pose rms torque (C)": 33.1,
+   "shoulder: steady T at the worst board pose (C)": 40.2,
+   "LONG_REST_Q (lift -52, elbow 83, wrist -90) | elbow held: steady T (C)": 42.7,
+   "LONG_REST_Q (lift -52, elbow 83, wrist -90) | shoulder held: steady T (C)": 25.4,
+   "Jack's runner park (-90, -4, 72, -75) | elbow held: steady T (C)": 33.5,
+   "Jack's runner park (-90, -4, 72, -75) | shoulder held: steady T (C)": 28.0,
+   "stock-like fold (lift -30, elbow 90, wrist -70) | elbow held: steady T (C)": 36.2,
+   "stock-like fold (lift -30, elbow 90, wrist -70) | shoulder held: steady T (C)": 26.7,
+   "READY (lift -39) | elbow held: steady T (C)": 41.6,
+   "READY (lift -39) | shoulder held: steady T (C)": 26.8,
+   "tau_th_min": 4.8
+  },
+  "R_th 25 K/W": {
+   "elbow: steady T at the board-pose rms torque (C)": 53.2,
+   "elbow: steady T at the worst board pose (C)": 56.2,
+   "shoulder: steady T at the board-pose rms torque (C)": 38.5,
+   "shoulder: steady T at the worst board pose (C)": 50.3,
+   "LONG_REST_Q (lift -52, elbow 83, wrist -90) | elbow held: steady T (C)": 54.6,
+   "LONG_REST_Q (lift -52, elbow 83, wrist -90) | shoulder held: steady T (C)": 25.6,
+   "Jack's runner park (-90, -4, 72, -75) | elbow held: steady T (C)": 39.2,
+   "Jack's runner park (-90, -4, 72, -75) | shoulder held: steady T (C)": 30.1,
+   "stock-like fold (lift -30, elbow 90, wrist -70) | elbow held: steady T (C)": 43.7,
+   "stock-like fold (lift -30, elbow 90, wrist -70) | shoulder held: steady T (C)": 27.8,
+   "READY (lift -39) | elbow held: steady T (C)": 52.7,
+   "READY (lift -39) | shoulder held: steady T (C)": 28.0,
+   "tau_th_min": 7.9
+  },
+  "R_th 40 K/W": {
+   "elbow: steady T at the board-pose rms torque (C)": 70.0,
+   "elbow: steady T at the worst board pose (C)": 74.9,
+   "shoulder: steady T at the board-pose rms torque (C)": 46.5,
+   "shoulder: steady T at the worst board pose (C)": 65.6,
+   "LONG_REST_Q (lift -52, elbow 83, wrist -90) | elbow held: steady T (C)": 72.3,
+   "LONG_REST_Q (lift -52, elbow 83, wrist -90) | shoulder held: steady T (C)": 26.0,
+   "Jack's runner park (-90, -4, 72, -75) | elbow held: steady T (C)": 47.7,
+   "Jack's runner park (-90, -4, 72, -75) | shoulder held: steady T (C)": 33.1,
+   "stock-like fold (lift -30, elbow 90, wrist -70) | elbow held: steady T (C)": 55.0,
+   "stock-like fold (lift -30, elbow 90, wrist -70) | shoulder held: steady T (C)": 29.5,
+   "READY (lift -39) | elbow held: steady T (C)": 69.3,
+   "READY (lift -39) | shoulder held: steady T (C)": 29.7,
+   "tau_th_min": 12.7
+  }
+ }
+}

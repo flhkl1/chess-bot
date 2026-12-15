@@ -17,7 +17,7 @@ BM = make_model("white", cx=0.0, cy=100 + 38.835 + 4 * 57.0, yaw_files=0.0, sq=5
 
 
 def _long_twin(**kw):
-    cfg = Config(arm="ext:140,150", robot_color="white", clock=False, workspace_xy_m=(-0.35, 0.35, 0.0, 0.70), **kw)
+    cfg = Config(arm="ext:140,150", robot_color="white", workspace_xy_m=(-0.35, 0.35, 0.0, 0.70), **kw)
     return Twin(cfg, BM)
 
 
@@ -36,7 +36,7 @@ def test_long_arm_safety_layer_clamps_lift_at_the_powered_limits_too():
 
 
 def test_stock_arm_limits_are_unchanged_by_the_long_arm_rule():
-    cfg = Config(arm="stock", robot_color="white", clock=False)
+    cfg = Config(arm="stock", robot_color="white")
     Twin(cfg, make_model("white", cx=0, cy=240, yaw_files=0.0, sq=30.9, z=12.0))
     assert np.degrees(A.LO[1]) < -90 and np.degrees(A.HI[1]) > 90       # the model's own +-100 deg range (minus the margins), no long-arm limit
 
@@ -44,7 +44,7 @@ def test_stock_arm_limits_are_unchanged_by_the_long_arm_rule():
 # ---------------------------------------------------------------------------------------------- wrist roll (the camera's cable)
 def test_validate_trajectory_refuses_a_231_degree_roll_swing():
     from real.safety import Limits, validate_trajectory
-    cfg = Config(arm="ext:140,150", clock=False)
+    cfg = Config(arm="ext:140,150")
     assert cfg.max_roll_range_deg == 180.0                      # a long arm defaults to a 180 deg roll range per plan
     assert Config(arm="stock").max_roll_range_deg == 0.0         # the stock rig is unchanged
     lim = Limits.from_config(cfg, np.full(5, -3.0), np.full(5, 3.0))
@@ -62,7 +62,7 @@ def _e2e4_mock(**kw):
     from real.driver import MockDriver
     from real.safety import EStop
     from real.session import DRY, FULL, Session
-    cfg = Config(arm="ext:140,150", robot_color="white", clock=False, workspace_xy_m=(-0.35, 0.35, 0.0, 0.70), **kw)
+    cfg = Config(arm="ext:140,150", robot_color="white", workspace_xy_m=(-0.35, 0.35, 0.0, 0.70), **kw)
     es = EStop(use_keyboard=False, use_signal=False)
     s0 = Session(cfg, BM, DRY, slow=True, out=lambda *a: None, estop=es)
     d = MockDriver(np.append(s0.home[:5], s0.ready[5]), lag=1.0, piece_jaw=0.15)

@@ -97,7 +97,7 @@ def test_a_queen_carried_over_a_standing_king_keeps_its_base_above_the_king(long
 
 def test_a_carry_to_the_tray_stays_level_over_the_board(long_twin):
     """A capture's victim rides to the robot's tray on the table, ~25 mm under the board top: its carry stays at the board's height
-    until it is over the tray (it used to slope down towards the table across the board's edge)."""
+    until it is over the tray (it used to slope down toward the table across the board's edge)."""
     cfg, tw = long_twin
     p = _plan(cfg, tw, "4k3/8/8/8/3Q4/4q3/8/7K b - - 0 1", "e3d4")      # the white queen on d4 goes to the tray first
     victim = tw.player.sq2name["d4"]
@@ -108,7 +108,7 @@ def test_a_carry_to_the_tray_stays_level_over_the_board(long_twin):
     assert on_board.any() and high.any()
     i0 = int(np.argmax(high))                                               # up at the carry height over d4
     off = np.flatnonzero(~on_board[i0:])
-    i1 = i0 + (int(off[0]) if len(off) else len(base))                      # off the squares, towards the tray
+    i1 = i0 + (int(off[0]) if len(off) else len(base))                      # off the squares, toward the tray
     assert i1 > i0 and high[i0:i1].all(), (f"the carried queen dips to {1000 * (base[i0:i1, 2].min() - top):.0f} mm over the board top before it "
                                            f"leaves the squares (the tallest piece: {1000 * FM.tallest_m(tw):.0f} mm)")
 
@@ -173,7 +173,7 @@ def _moved_bodies(tw, board, mv):
 
 
 def _carried_gap(tw, p, name, ign, seen=False):
-    """The carried piece (in the jaw as the executor holds it: its centre one grip radius from the TCP, against the fixed pad) against the
+    """The carried piece (in the jaw as the executor holds it: its center one grip radius from the TCP, against the fixed pad) against the
     standing ones, tick by tick over the mover's carry ticks (lift, carry, down, release): (smallest gap m, tick, who). A gap below 0 is an overlap (without
     `seen` the piece geoms carry no contact margin: a near miss reads 1.0)."""
     import mujoco

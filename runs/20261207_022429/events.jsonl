@@ -1,0 +1,33 @@
+{"t": 7.297, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 22.5}
+{"t": 7.691, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 9.092, "event": "plan", "name": "leave home", "ok": true, "ticks": 102, "why": ""}
+{"t": 9.092, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 16.447, "event": "plan", "name": "hover probe", "ok": true, "ticks": 56, "why": ""}
+{"t": 16.447, "event": "clearance", "move": "hover probe", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 19.687, "event": "plan", "name": "jog", "ok": true, "ticks": 527, "why": ""}
+{"t": 19.687, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 33.236, "event": "plan", "name": "jog", "ok": true, "ticks": 1046, "why": ""}
+{"t": 33.236, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 57.156, "event": "plan", "name": "hover probe", "ok": true, "ticks": 56, "why": ""}
+{"t": 57.156, "event": "clearance", "move": "hover probe", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 60.757, "event": "plan", "name": "jog", "ok": true, "ticks": 529, "why": ""}
+{"t": 60.757, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 73.437, "event": "plan", "name": "hover probe", "ok": true, "ticks": 56, "why": ""}
+{"t": 73.437, "event": "clearance", "move": "hover probe", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 77.147, "event": "plan", "name": "jog", "ok": true, "ticks": 528, "why": ""}
+{"t": 77.147, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 90.643, "event": "plan", "name": "jog", "ok": true, "ticks": 1049, "why": ""}
+{"t": 90.643, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 114.81, "event": "plan", "name": "hover probe", "ok": true, "ticks": 57, "why": ""}
+{"t": 114.81, "event": "clearance", "move": "hover probe", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 118.583, "event": "plan", "name": "jog", "ok": true, "ticks": 529, "why": ""}
+{"t": 118.583, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 131.139, "event": "plan", "name": "hover probe", "ok": true, "ticks": 61, "why": ""}
+{"t": 131.139, "event": "clearance", "move": "hover probe", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 134.722, "event": "plan", "name": "jog", "ok": true, "ticks": 527, "why": ""}
+{"t": 134.722, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 148.237, "event": "plan", "name": "jog", "ok": true, "ticks": 1047, "why": ""}
+{"t": 148.237, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 172.425, "event": "plan", "name": "hover probe", "ok": true, "ticks": 56, "why": ""}
+{"t": 172.425, "event": "clearance", "move": "hover probe", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 172.853, "event": "abort", "why": "stall: the arm is 41 mm off its expected pose beyond the slow droop (limit 40 mm): a joint is not following (blocked, protection, overload)"}

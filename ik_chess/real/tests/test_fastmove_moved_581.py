@@ -100,7 +100,7 @@ def true_world_clearance(tw, board, mv, p, jobs):
 
 
 def _rel_in_jaw(tw, p, c, name):
-    """The piece's pose in the gripper body's frame at grasp tick c, as the executor holds it: its centre one grip radius from the TCP, pressed
+    """The piece's pose in the gripper body's frame at grasp tick c, as the executor holds it: its center one grip radius from the TCP, pressed
     against the fixed pad (the piece stands where the twin has it now)."""
     import mujoco
     cl = tw.mo.cl
@@ -127,7 +127,7 @@ def _held_gap(tw, q, name, rel):
 def true_world_carried(tw, board, mv, p, jobs):
     """The piece in the jaw (as the executor holds it: see _rel_in_jaw) against every piece standing during that job, tick by tick over the job's
     carry ticks: [(label, smallest gap m, tick, who)] per job. The pieces of the earlier jobs stand at their destinations, as in
-    true_world_clearance. 1000 mm = nothing within the contact margin. This guards the CARRIED PIECE against its neighbours; the arm's own
+    true_world_clearance. 1000 mm = nothing within the contact margin. This guards the CARRIED PIECE against its neighbors; the arm's own
     collisions (the #581 gripper in the king) are true_world_clearance's."""
     assert len(p.checkpoints) == len(jobs), f"{len(p.checkpoints)} grasps for {len(jobs)} jobs"
     bounds = [0] + _job_ends(p.kinds) + [len(p.traj)]
@@ -188,7 +188,7 @@ def test_captures_and_the_return_to_rest_keep_clear_of_the_pieces_just_put_down(
 
 
 def test_planning_leaves_the_twin_as_it_was(long_twin):
-    """The moved pieces are modelled in the clearance object's own data: nothing is left behind (no override, no moved piece in the twin's world)."""
+    """The moved pieces are modeled in the clearance object's own data: nothing is left behind (no override, no moved piece in the twin's world)."""
     cfg, tw = long_twin
     _check(long_twin, OPEN_W, "e1g1")
     assert getattr(tw, "_moved", {}) == {}
@@ -203,7 +203,7 @@ def test_e8g8_next_to_the_base_keeps_the_arm_and_each_carried_piece_clear_within
     What is validated, and what is not:
       - the ARM replay (true_world_clearance) is RED-validated on the #581 collision: on the pre-#582 planner it reads -12.3 mm at tick 725
         (r0_gripper / w_K_0, the e1g1 rook leg; ci-run 48221069298), and +15.2 mm with the fix.
-      - the CARRIED check guards the carried piece against its neighbours (the d8f6 / f8c5 bar). It was blind to the #581 collision (the rook
+      - the CARRIED check guards the carried piece against its neighbors (the d8f6 / f8c5 bar). It was blind to the #581 collision (the rook
         itself stayed clear; the gripper was in the king), so that collision says nothing about it; its own RED is the synthetic overlap test below.
     Measured margins at 6417bf84 (diag run 48221072978): the arm on the rook leg is 7.1 mm from the king on g8 (tick 1150); the carried rook is
     6.8 mm from b_P_2 (tick 1126); the carried king is more than 20 mm from everything."""

@@ -1,0 +1,52 @@
+# Parts spec for the 4 x 8 ft table + option D rail. DRAFT. No prices of mine (user rule); the "listing" fields are the shopper's real Emeryville listings of 12-05 (shopper/shopping_list.md).
+# source: homedepot = Home Depot Emeryville in store; online = not sold at Home Depot; owned = the user has it; print = printed.
+# cut: done on the store saw (plywood rips and crosscuts, 2x4 crosscuts only, tolerance +-1/8 in is fine).
+design: {table: "the user's nailed 4 x 8 plan (92-1/4 x 47-3/4 in 2x4 frame, 7/16 OSB, top 29-15/16 in) merged with the rail: whole sheet (10 ft flatbed), 2 stringer lines, 4 legs, 4 knee braces", rail: "option D (docs/SIMUL_RAIL_OPTION_D.md revision 2): 2 x 3/4 in EMT cut to 92 in, 7 printed saddles per rail at x = 70, 420, 768, 1170, 1575, 1950, 2272 mm from the tube end", drawing: docs/simul_table_merged.png, status: DRAFT}
+homedepot:
+  - {id: H01, item: "OSB sheet 7/16 in, 4 x 8 ft, flat (cull cart is fine if flat)", qty: 1, cut: none, listing: "#386081", purpose: "table top, one piece"}
+  - {id: H02, item: "2x4 x 92-1/4 in #2 fir (the 8 ft #441317 is the alternative), hand-picked straight", qty: 8, cut: "see cuts_homedepot (18 crosscuts)", listing: "#00418", purpose: "2 rails, 4 joists (2 boards), 6 stringer pieces (2 boards), 4 corner legs + 4 knee braces (2 boards); +1 board (4 more braces) if the racking test fails"}
+  - {id: H03, item: "plywood project panel 23/32 in (3/4 in) sanded, 2 x 2 ft (or 2 x 4 ft)", qty: 1, cut: "1 piece 17-3/4 x 6 in (450 x 150 mm); keep the rest", purpose: "platform plank under the arm"}
+  - {id: H04, item: "EMT conduit 3/4 in x 10 ft, steel, NO couplings", qty: 2, cut: "no store cut: cut to 92 in at home with H05 (ask the electrical desk first)", purpose: "the two rails"}
+  - {id: H05, item: "tubing/conduit cutter for 3/4 in EMT (rolling cutter, 1/8 to 1-1/8 in)", qty: 1, cut: none, purpose: "cut the 2 tubes to 96 in each"}
+  - {id: H06, item: "10d (3 in) vinyl-coated common nails, 1 lb box (about 60 nails)", qty: 2, listing: "#10CTDC1", purpose: "frame and top: 88 nails (8 + 12 joists, 16 legs, 24 stringers, 16 braces, 12 top)"}
+  - {id: H07, item: "wood screw #8 x 1-1/2 in, star drive, flat head, exterior", qty: 32, listing: "#117334 (203 pc box)", purpose: "saddles to the table (14 x 2 = 28) + 4 spare"}
+  - {id: H08, item: "wood glue (PVA), 8 oz", qty: 1, listing: "#5063 Titebond Original", purpose: "OPTIONAL: a bead on frame and stringer joints"}
+  - {id: H09, item: "2-part epoxy, syringe type, 25 mL, 5 to 30 min", qty: 1, purpose: "bond each tube to its 7 saddles"}
+  - {id: H10, item: "spade bit 1-1/2 in (38 mm)", qty: 1, purpose: "drill the 4 tower slots in the plank (3 overlapping holes each)"}
+  - {id: H11, item: "level or aluminium straightedge, at least 4 ft", qty: 1, purpose: "check the two rail strips are flat to 1 mm and the tubes straight"}
+  - {id: H12, item: "hex bolt M8 x 25 mm, zinc, coarse (1.25)", qty: 26, purpose: "bearing axles (24 in the trucks + 2 idlers)"}
+  - {id: H13, item: "nylon-insert lock nut M8 (1.25)", qty: 26, purpose: "bearing axles"}
+  - {id: H14, item: "hex or pan bolt M5 x 40 mm + flat washer M5", qty: 8, purpose: "trucks to the plank (into the owned M5 inserts)"}
+  - {id: H15, item: "grub (set) screw M3 x 8 mm", qty: 16, purpose: "bearing preload in the trucks"}
+  - {id: H16, item: "machine screw M3 x 10 mm + nut", qty: 4, purpose: "pulley to the servo horn (hole pattern is a placeholder, #400)"}
+  - {id: H17, item: "rubber bumper, about 8 mm thick, self-adhesive or screw-on", qty: 2, purpose: "end stops (8 mm slot)"}
+  - {id: H18, item: "bungee cord 24 in", qty: 1, purpose: "cable service loop"}
+  - {id: H19, item: "sandpaper 80 grit sheet", qty: 2, purpose: "flatten the rail strips, ease the plank slots"}
+online:
+  - {id: O01, item: "608-2RS bearings, 8 x 22 x 7 mm", qty: 30, purpose: "24 truck bearings + 2 idlers + 4 spare"}
+  - {id: O02, item: "STS3215 servo, 12 V, same listing as the arm's servos", qty: 1, purpose: "belt drive, ID 7 on the arm's bus"}
+  - {id: O03, item: "GT2 timing belt, 6 mm wide, open ended, 3 m", qty: 1, purpose: "drive (clamped at both end stops)"}
+  - {id: O04, item: "3-pin servo cable (the arm's connector), 3 m", qty: 1, purpose: "servo to the bus"}
+  - {id: O05, item: "ALTERNATIVE drive only: 24 V DC worm-gear motor (Uxcell 95 RPM) + driver + 24 V supply", qty: 0, purpose: "self-locking, but needs a driver and its own supply and has no position sensing: not chosen"}
+owned:
+  - {item: "3D printer + PLA (about 650 g)", purpose: "4 trucks, 14 saddles, 2 end stops, 1 pulley, 4 shims, servo cradle"}
+  - {item: "drill/driver + bits", purpose: "all assembly"}
+  - {item: "screw-in inserts M4 to M10", purpose: "8 x M5 in the truck flanges (print hole 6.8 mm: check the insert's outer diameter)"}
+print:
+  - {file: "hardware/simul_rail/stl_d/truck.stl", qty: 4}
+  - {file: "hardware/simul_rail/stl_d/tube_saddle.stl", qty: 14}
+  - {file: "hardware/simul_rail/stl_d/end_stop.stl", qty: 2}
+  - {file: "hardware/simul_rail/stl_d/pulley60_hub.stl", qty: 1}
+  - {file: "shim, 1 to 2.5 mm, ring 20 x 5 mm (print to fit)", qty: 8}
+cuts_homedepot:                      # all straight crosscuts; measure from a factory end; kerf 1/8 in allowed for
+  sheet_H01: "none"
+  plywood_H03: "17-3/4 in off the 24 in side, then the 6 in rip (under many stores' 12 in minimum: ask or cut that one at home)"
+  boards_H02:
+    - {boards: "1, 2", cut: "none: rails 92-1/4 in"}
+    - {boards: "3, 4", cut: "44-3/4 in, then 44-3/4 in again (2 cuts each): 4 joists"}
+    - {boards: "5, 6", cut: "28 in, 30-1/4 in, 28 in (3 cuts each): stringer pieces"}
+    - {board: 7, cut: "29-1/2 in x 3 (3 cuts): legs"}
+    - {board: 8, cut: "29-1/2 in x 1 and 15 in x 4 (5 cuts): 1 leg + 4 knee braces"}
+    - {board: "9 (only if the racking test fails)", cut: "15 in x 4 (4 cuts): the along-the-rail braces"}
+  cut_count: {studs: 18, plywood: "1 to 2", osb: 0}
+item_count: {homedepot_lines: 19, online_lines: 4, online_alternative_lines: 1, owned_lines: 3, printed_files: 5, boards: 8, store_cuts: 18}
