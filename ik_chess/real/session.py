@@ -36,7 +36,7 @@ class MoveReport:
 
 class Session:
     def __init__(self, cfg, board_model, mode=DRY, slow=False, driver=None, rig=None, recorder=None, estop=None,
-                 input_fn=input, out=print, sleep=time.sleep, overhead_cam_model=None, wrist_mount=None, hw_limits=None, wrist_K=None, recognizer=None, board_corners_px=None):
+                 input_fn=input, out=print, sleep=time.sleep, overhead_cam_model=None, wrist_mount=None, hw_limits=None, wrist_K=None, recogniser=None, board_corners_px=None):
         if mode != DRY and driver is None:
             raise ValueError("a real mode needs a driver; dry-run needs none")
         if mode == DRY and driver is not None:
@@ -86,7 +86,7 @@ class Session:
         self._move_deadline = None
         self._sim_move_s = 0.0
         self.wrist_K = wrist_K
-        self.recognizer = recognizer
+        self.recogniser = recogniser
         self.corners_px = board_corners_px if board_corners_px is not None else (
             P.board_corners_px(overhead_cam_model, board_model) if overhead_cam_model is not None else None)
         self.event("session", mode=mode, scale=self.scale, color=cfg.robot_color)
@@ -276,8 +276,8 @@ class Session:
         floor = self.twin.L.top_max + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
         self.execute(plan, floor=floor, lock=q[5])
 
-    def hover_piece(self, board, sq, xy, piece_type, height=None, wrist=True, max_looks=2, settle_mm=1.0, plane_z=None, color=None):
-        """Hover the closed jaw over a piece standing at `xy` (m, robot frame; e.g. from yolo_pieces), then re-center on
+    def hover_piece(self, board, sq, xy, piece_type, height=None, wrist=True, max_looks=2, settle_mm=1.0, plane_z=None, colour=None):
+        """Hover the closed jaw over a piece standing at `xy` (m, robot frame; e.g. from yolo_pieces), then re-centre on
         it with the wrist camera (refine.locate_piece, up to `max_looks` looks, stopping once a look moves < settle_mm).
         The arm is left HOLDING over the piece: the start pose of the learned grasp (src/policy/act_grasp).
         plane_z: the height (m) the piece stands on, when it is not the board (a piece on the table: Session.table_z).
@@ -296,13 +296,13 @@ class Session:
                 time.sleep(0.4)                                # still arm: the frame must show where the arm IS
                 q = self.q_now()
                 img = cam.latest()
-                if color is not None:                         # a piece on the table: its own color against wood / mat / tape (refine.locate_piece_color)
+                if colour is not None:                         # a piece on the table: its own colour against wood / mat / tape (refine.locate_piece_colour)
                     try:
                         pr = max(self._profile(piece_type)["r"]) / 1000.0      # the widest slice of the measured profile (mm): the blob-size check
                     except Exception:                                       # noqa: BLE001  (no profile: no size check)
                         pr = None
-                    new, li = R.locate_piece_color(img, self.cam_pose(q[:5]), K, xy,
-                                                    self.twin.L.board_top if plane_z is None else plane_z, self._piece_h(piece_type), color == "white", piece_r=pr)
+                    new, li = R.locate_piece_colour(img, self.cam_pose(q[:5]), K, xy,
+                                                    self.twin.L.board_top if plane_z is None else plane_z, self._piece_h(piece_type), colour == "white", piece_r=pr)
                 else:
                     new, li = R.locate_piece(img, self.cam_pose(q[:5]), K, xy,
                                              self.twin.L.square, self.twin.L.board_top if plane_z is None else plane_z, self._piece_h(piece_type))
@@ -362,8 +362,8 @@ class Session:
     def robot_move(self, board: chess.Board, mv: chess.Move, offsets=None, from_here=False, verify=True, scan_offsets=None) -> MoveReport:
         """Plan + (dry | hover | full) one robot move. `board` is BEFORE the move and is not modified.
         from_here: the arm is deliberately away from its rest (a wrist look): plan from where it is, no trip home.
-        scan_offsets: {square: (x, y) m}, the fixed cameras' measured position of every off-center piece (play.py reads them at the start of its own turn): the twin plans with them (grasp at the
-        measured center, neighbors where they really are); a wrist look at the pick square overrides that square's entry. `offsets` (explicit) replaces both, as before.
+        scan_offsets: {square: (x, y) m}, the fixed cameras' measured position of every off-centre piece (play.py reads them at the start of its own turn): the twin plans with them (grasp at the
+        measured centre, neighbours where they really are); a wrist look at the pick square overrides that square's entry. `offsets` (explicit) replaces both, as before.
         verify=False: the caller checks the board itself (play.py reads it with YOLO; the image-difference check here
         flagged the parked arm's squares e8 / f8 at 18:17)."""
         self._start_move_deadline(f"move {mv.uci()}")
@@ -489,7 +489,7 @@ class Session:
             from .refine import project_points
             for tag, (img, T) in zip(("hi", "lo"), shots):
                 cv2.imwrite(str(self.rec.dir / f"board_look_{sq}_{self._look_n:03d}_{tag}.jpg"), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
-                # where the twin puts this square (its outline and center on the board, and the center 20 mm up) in the same frame: the reach
+                # where the twin puts this square (its outline and centre on the board, and the centre 20 mm up) in the same frame: the reach
                 # error at this square, seen through the arm's own kinematics (2026-12-04: the g1 knight missed at every probe within 9 mm)
                 ov = cv2.cvtColor(img, cv2.COLOR_RGB2BGR).copy()
                 hs = 0.5 * L.square
@@ -705,8 +705,8 @@ class Session:
 
     def place_from_table(self, board: chess.Board, letter: str, xy, to_sq: str, table=(), offsets=None, wrist=True):
         """2026-12-03 (long arm, setting the board up): pick `letter` (FEN: P = white pawn, p = black pawn) standing on the table at xy (m) and put it
-        on the center of the empty square `to_sq`; `table` = [(letter, (x, y))] every other piece on the table (obstacles). With the wrist camera
-        (real runs) the arm first hovers over xy and re-centers on the piece (hover_piece on the table plane), then plans the pick from there.
+        on the centre of the empty square `to_sq`; `table` = [(letter, (x, y))] every other piece on the table (obstacles). With the wrist camera
+        (real runs) the arm first hovers over xy and re-centres on the piece (hover_piece on the table plane), then plans the pick from there.
         Plan first, move only if the whole plan is valid; the plan ends parked. -> the Plan."""
         self.out(f"table -> board: {letter} at ({xy[0] * 1000:.0f}, {xy[1] * 1000:.0f}) mm -> {to_sq} mode={self.mode} speed x{self.scale:g}")
         typ = {"p": "pawn", "n": "knight", "b": "bishop", "r": "rook", "q": "queen", "k": "king"}[letter.lower()]
@@ -721,7 +721,7 @@ class Session:
             look_h = self.table_z(xy0) + tall + self.cfg.table_look_clear_m - self.twin.L.board_top
             look_h = float(np.clip(look_h, 0.02, self.cfg.wrist_look_height_m))
             xy, info = self.hover_piece(board, "table", xy0, typ, height=look_h, plane_z=self.table_z(xy0), max_looks=3,
-                                        color="white" if letter.isupper() else "black")
+                                        colour="white" if letter.isupper() else "black")
             xy = np.asarray(xy, float)
             acc = [np.asarray(lk["xy"], float) for lk in info["looks"] if lk.get("xy") is not None]
             if len(acc) >= 2:                                  # successive looks scatter ~2.5 mm (run 215327): the mean of the last two
@@ -731,7 +731,7 @@ class Session:
             shift = xy - xy0
             self.out(f"  wrist camera puts the {typ} {np.linalg.norm(shift) * 1000:.1f} mm from the fixed cameras' estimate")
             # the fixed cameras' error is shared by a whole group of pieces (2026-12-03: one shift of (-2.5, +8.7) mm put every piece of the group on its
-            # wrist image; the jaw met an unshifted neighbor 8 mm closer than planned): carry the shift to the neighbors within `group_m`
+            # wrist image; the jaw met an unshifted neighbour 8 mm closer than planned): carry the shift to the neighbours within `group_m`
             if len(info["looks"]) and np.linalg.norm(shift) < 0.02:
                 table = [(lt, tuple(np.asarray(oxy, float) + shift) if np.linalg.norm(np.asarray(oxy, float) - xy0) < self.cfg.table_group_m else oxy)
                          for lt, oxy in table]
@@ -772,7 +772,7 @@ class Session:
             pc = board.piece_at(chess.parse_square(from_sq))
             if self.rig.get("wrist") is not None and self.mount is not None and pc is not None:
                 # where the piece really stands on its square (2026-12-03: the bishop placed on f1 earlier was not between the pads of a
-                # square-center grasp); from 25 mm over its top, near the grasp pose, after the lattice-sweep calibration (~1 mm over the board)
+                # square-centre grasp); from 25 mm over its top, near the grasp pose, after the lattice-sweep calibration (~1 mm over the board)
                 typ = chess.piece_name(pc.piece_type)
                 c = np.asarray(self.twin.L.square_xy(from_sq), float)
                 look_h = float(np.clip(self._piece_h(typ) + self.cfg.table_look_clear_m, 0.02, self.cfg.wrist_look_height_m))
@@ -780,7 +780,7 @@ class Session:
                 acc = [np.asarray(lk["xy"], float) for lk in info["looks"] if lk.get("xy") is not None]
                 if acc:
                     xy_m = np.mean(acc[-2:], axis=0)
-                    self.out(f"  wrist look: the {typ} stands {np.linalg.norm(xy_m - c) * 1000:.1f} mm from the {from_sq} center")
+                    self.out(f"  wrist look: the {typ} stands {np.linalg.norm(xy_m - c) * 1000:.1f} mm from the {from_sq} centre")
                     offsets = {**(offsets or {}), from_sq: tuple(float(v) for v in xy_m)}
                 q0 = self.q_now()
         plan = self.twin.plan_to_table(board, from_sq, np.asarray(xy, float), q0, table, offsets)
@@ -838,21 +838,21 @@ class Session:
         return ok, note
 
     def read_human_move(self, board: chess.Board, before_img=None, confirm=True):
-        """After the human moved: wait until the board is still, read the move with the piece recognizer + rules layer
+        """After the human moved: wait until the board is still, read the move with the piece recogniser + rules layer
         (fallback: image differencing), look at uncertain squares with the wrist camera, confirm at the keyboard."""
         kb = P.KeyboardMoves(self.input, self.out)
         guess = None
         cam = self.rig.get("overhead")
-        if cam is not None and (self.recognizer is not None and self.corners_px is not None
+        if cam is not None and (self.recogniser is not None and self.corners_px is not None
                                 or (self.view is not None and before_img is not None)):
             self.input("Make your move, take your hand away, then press Enter... ")
             frame = P.wait_still(lambda: cam.latest(raw=True))
             ok = False
-            if self.recognizer is not None and self.corners_px is not None:
-                rd = P.RecogniserMoveReader(self.recognizer, self.corners_px, thr=self.cfg.uncertain_thr,
+            if self.recogniser is not None and self.corners_px is not None:
+                rd = P.RecogniserMoveReader(self.recogniser, self.corners_px, thr=self.cfg.uncertain_thr,
                                             limit=self.cfg.max_wrist_looks)
                 r = rd.read(board, frame)
-                self.out(f"  recognizer ({getattr(self.recognizer, 'last_seconds', 0):.1f} s) reads: "
+                self.out(f"  recogniser ({getattr(self.recogniser, 'last_seconds', 0):.1f} s) reads: "
                          f"{board.san(r['move']) if r['move'] else '?'} (margin {r['margin']:.1f}); "
                          f"uncertain squares {r['uncertain']}")
                 self.event("read_move", move=r["move"].uci() if r["move"] else None, margin=float(r["margin"]),
@@ -945,7 +945,7 @@ class Session:
 
     def wrist_offsets(self, board, mv):
         """Hover over every square we will pick from, look with the wrist camera and locate the piece. Returns
-        {square: (x, y)} for the squares where the locator was confident; others fall back to the model center.
+        {square: (x, y)} for the squares where the locator was confident; others fall back to the model centre.
         Placement is NOT refined (it relies on the board model)."""
         from . import refine as R
         from .twin import PROFILES

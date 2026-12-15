@@ -59,7 +59,7 @@ class Replayer:
         # arm command gets an integral term (gain per tick, at most `hold_correction` rad per joint) so the MEASURED pose
         # reaches the planned, validated one; when the plan moves again the term fades out (x0.9 per tick).
         self.hold_correction, self.hold_gain = hold_correction, hold_gain
-        # gentle grip: the plan closes the jaw toward fully shut (-9.7 deg) and then carries at the TWIN's stall angle.
+        # gentle grip: the plan closes the jaw towards fully shut (-9.7 deg) and then carries at the TWIN's stall angle.
         # On the real gripper that squeezed 6.4 deg past contact (15:32: the queen squirted out after 0.5 s) and then
         # carried 0.7 deg looser than the real contact. Once the closing jaw meets the piece (it falls behind the
         # command), the jaw command is held at contact - grip_squeeze for the whole carry, until the plan opens it.
@@ -376,7 +376,7 @@ class Replayer:
                     nxt = [k_ for k_ in sorted(ck) if k_ >= i]
                     hold_plan = float(ck[nxt[0]][1]) if nxt else None
                     if moved > -np.radians(0.3) and pushed and hold_plan is not None and float(qm[5]) > hold_plan + np.radians(6.0):
-                        # 2026-12-03: stalls 17-23 deg wider than the twin's pinch were a jaw resting on a base flange, a crown or a neighbor (the
+                        # 2026-12-03: stalls 17-23 deg wider than the twin's pinch were a jaw resting on a base flange, a crown or a neighbour (the
                         # real pinches read 1.5-4 deg wider): not contact; the jaw keeps closing, and if it stays blocked the check calls a miss
                         if not rejected:
                             self.log(f"  jaw stopped at {np.degrees(qm[5]):.1f} deg, {np.degrees(qm[5] - hold_plan):.1f} wider than the twin's pinch: not the piece")
@@ -417,7 +417,7 @@ class Replayer:
                     if all(c < -np.radians(0.05) and m > 0.4 * c for c, m in zip(dc, dm)) and q[5] < qm[5] - gap_min \
                             and self.grip_contact_max is not None and hold_plan is not None and jaw_hist[0][1] > hold_plan + self.grip_contact_max:
                         # 2026-12-03 (long arm, 60 Hz): every 'contact' of the first four table picks was 9-15 deg wider than the planned hold (the jaw
-                        # lagging 0.7 deg and a repeated reading for 2 ticks, a neighbor's head); capped there it never closed on the piece and the
+                        # lagging 0.7 deg and a repeated reading for 2 ticks, a neighbour's head); capped there it never closed on the piece and the
                         # check called it holding. Far from the planned hold: not the piece; the jaw keeps closing (onto the piece, or to a miss).
                         if not rejected:
                             self.log(f"  jaw slowed at {np.degrees(jaw_hist[0][1]):.1f} deg, {np.degrees(jaw_hist[0][1] - hold_plan):.1f} deg wider than the planned "
@@ -479,7 +479,7 @@ class Replayer:
                 ok = bool(jaw > thr and (close_from is None or close_from - jaw >= np.radians(2.0)))
                 if self.grip_stall_ticks > 0:
                     # stall mode: the jaw stopped well short of the plan's deepest close command (an empty jaw follows it to ~1 deg) and not far wider
-                    # than the twin's pinch (a jaw resting on a flange or a neighbor). Whether the stall detector fired is not required: on run
+                    # than the twin's pinch (a jaw resting on a flange or a neighbour). Whether the stall detector fired is not required: on run
                     # 2343xx the rook stopped the jaw at -4.9 (twin -4.4) while the plan was already relaxing its command, so no 'stall' was seen
                     # judged at the jaw's TIGHTEST point of this close: after the plan relaxes to its hold an empty jaw follows it back up and looks
                     # like a pinch there; at the deepest command it had followed the plan down, a piece had stopped it
