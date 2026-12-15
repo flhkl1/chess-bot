@@ -51,7 +51,7 @@ def _square_boxes(spec, bm, mujoco):
 class Renderer:
     """A pinhole camera with newK's intrinsics at an OpenCV-convention pose T (4x4, robot frame, m), looking at the board's squares."""
 
-    def __init__(self, bm, K, size):
+    def __init__(self, bm, K, size, pp_add=0.5):
         import mujoco
         self.mujoco, self.size = mujoco, size
         spec = mujoco.MjSpec()
@@ -66,7 +66,7 @@ class Renderer:
         cam.focal_pixel = [float(K[0, 0]), float(K[1, 1])]
         # MuJoCo's principal_pixel is the offset of the image centre FROM the principal point (sign opposite to K's), and its pixel centres sit
         # at +0.5 where OpenCV's sit at integers (measured against the projected lattice, 2026-12-09: -1/-1 gave 0.72 px with a -0.5/-0.5 mean)
-        cam.principal_pixel = [float(size[0] / 2 - K[0, 2]) + 0.5, float(size[1] / 2 - K[1, 2]) + 0.5]
+        cam.principal_pixel = [float(size[0] / 2 - K[0, 2]) + pp_add, float(size[1] / 2 - K[1, 2]) + pp_add]
         cam.sensor_size = [1.0, 1.0 * size[1] / size[0]]
         self.model = spec.compile()
         self.data = mujoco.MjData(self.model)

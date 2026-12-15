@@ -21,7 +21,7 @@ All commands from the rig's checkout, `scripts/long_arm/ik_py.sh scripts/long_ar
    translation along the gripper axis cannot be told apart). Add `--write` to write `cfg.hand_eye` (default `calib/wrist_hand_eye_long.json`) with
    `date`, `git_sha`, `n_frames`, `n_corners`, `median_mm`, `max_mm`, `median_px`, `max_px` and the per-look medians; the old file is kept as
    `<file>.before_<YYYYmmdd_HHMM>`. Commit the calib file (numbers only), not the frames. The loop reads the same `T_gripper_cam` key as before.
-4. **Check** (`check --execute`, about 3 min, start position or the real board): 5 fixed poses over ranks 3-6 (c3, f3, d4, c6, f6; heights 92 / 130, turns 0 / +90 / -90),
+4. **Check** (`check --execute`, about 3 min, start position or the real board): 5 fixed poses over ranks 3-6 (c4, f3, e5, e6, f5; all at 170 mm TCP height, turns 0 / +90; higher than the collect's 92 / 130 mm so the camera sees at least 12 lattice corners at 42 mm squares),
    no fitting. Prints `PASS` or `FAIL` and exits 0 / 1. `check --frames <folder>` re-judges saved frames without moving.
 5. **At the start of every session**: add `--wrist-check warn` to `play` or `match` (`strict` aborts on FAIL). `warn` prints the verdict and goes on.
 

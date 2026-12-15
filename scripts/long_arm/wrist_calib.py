@@ -45,8 +45,12 @@ from real.wrist_board import WristBoard, board_point  # noqa: E402
 # ---- the fixed poses: (square, TCP hover height above the board top in mm, wrist turn in deg from the hover's heading) ----
 # Heights and turns are cal_looks.py's (92 / 130 mm; 0, +90, -90: never 180, the wrist camera cable). Squares are spread over the board.
 FULL_POSES = [(sq, h, t) for sq in ("b2", "g2", "d3", "e4", "d5", "e6", "b7", "g7") for h in (92, 130) for t in (0, 90, -90)]
-# The check: 5 poses over ranks 3-6 (empty in the start position, and kept clear of the 81 mm queen), spread in x, y, height and roll.
-CHECK_POSES = [("c3", 130, 0), ("f3", 92, 90), ("d4", 130, -90), ("c6", 92, 0), ("f6", 130, 0)]
+# The check: 5 poses over ranks 3-6 (empty in the start position, and kept clear of the 81 mm queen), spread in x and y, all at 170 mm TCP height.
+# Why 170 mm and not 92 / 130: at 42 mm squares the camera sees too few lattice corners from low down. Rendered in the twin (all of c-f x 3-6, turns 0 / +90),
+# 130 mm gave 8-13 corners at c3 (both turns), c6 (both) and f6 (turn 0), under or near the 12 the rule needs; 150 mm gave 2-33; 170 mm gave 6-36 and 31-36 at the five squares below.
+# Turn -90 is not used: the twin cannot reach it from the hover's heading, so a pose that needs it would leave only 4 of 5 looks (no margin).
+# The rule (MIN_CORNERS / MIN_LOOKS) is unchanged: the poses were moved, not the threshold (Andrew, 2026-12-14: "higher poses").
+CHECK_POSES = [("c4", 170, 0), ("f3", 170, 0), ("e5", 170, 90), ("e6", 170, 90), ("f5", 170, 90)]
 START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 EMPTY_FEN = "8/8/8/8/8/8/8/8 w - - 0 1"
 
