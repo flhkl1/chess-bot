@@ -173,7 +173,7 @@ def _moved_bodies(tw, board, mv):
 
 
 def _carried_gap(tw, p, name, ign, seen=False):
-    """The carried piece (in the jaw as the executor holds it: its centre one grip radius from the TCP, against the fixed pad) against the
+    """The carried piece (in the jaw as the executor holds it: its center one grip radius from the TCP, against the fixed pad) against the
     standing ones, tick by tick over the mover's carry ticks (lift, carry, down, release): (smallest gap m, tick, who). A gap below 0 is an overlap (without
     `seen` the piece geoms carry no contact margin: a near miss reads 1.0)."""
     import mujoco

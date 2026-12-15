@@ -306,7 +306,7 @@ class Clearance:
         return max(self.contact_margin - infl, 0.0)
 
     def grip_rel(self, q6, name, xy=None):
-        """The pose of piece `name` (upright, as the planner believes it stands; its centre moved to `xy` when given: pressed against the fixed pad) in the gripper frame with the arm at q6: the `rel` a held-piece check takes (#579)."""
+        """The pose of piece `name` (upright, as the planner believes it stands; its center moved to `xy` when given: pressed against the fixed pad) in the gripper frame with the arm at q6: the `rel` a held-piece check takes (#579)."""
         w, pd = self.w, self.pd
         self._sync(pd)
         for a, v in zip(self.rb["qadr"], q6):
