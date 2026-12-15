@@ -139,7 +139,7 @@ def test_captures_and_the_return_to_rest_keep_clear_of_the_pieces_just_put_down(
 
 
 def test_planning_leaves_the_twin_as_it_was(long_twin):
-    """The moved pieces are modelled in the clearance object's own data: nothing is left behind (no override, no moved piece in the twin's world)."""
+    """The moved pieces are modeled in the clearance object's own data: nothing is left behind (no override, no moved piece in the twin's world)."""
     cfg, tw = long_twin
     _check(long_twin, OPEN_W, "e1g1")
     assert getattr(tw, "_moved", {}) == {}

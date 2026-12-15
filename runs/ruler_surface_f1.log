@@ -1,0 +1,23 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261207_164714
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+  opening the jaw in place (-5.2 -> 12 deg) before moving on
+  the arm is 181 deg from its rest (an earlier run stopped there): going home first
+  go home: FAILED (torque: the path starts -1.9 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 6.2 s
+  clearance: closest approach to a neighbour 44.95 mm in the move (per kind: move 45.0; target 5 mm)
+Traceback (most recent call last):
+  File "/home/jack/Desktop/chess/chess-bot-overnight-1207/scripts/long_arm/overnight/hold_at.py", line 34, in <module>
+    s.snap_home(board)
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 213, in snap_home
+    self.execute(rest, lock=q[5] if self.mode == HOVER else None)
+  File "/home/jack/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 127, in execute
+    raise PlanFailed(plan.why)
+real.session.PlanFailed: torque: the path starts -1.9 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused

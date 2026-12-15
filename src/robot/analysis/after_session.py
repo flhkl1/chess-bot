@@ -69,13 +69,13 @@ def pin(a):
         out.append(f"WROTE {p} (do not commit it as data without main's OK)")
         out += ["re-run (dibs): pytest ik_chess/tests/test_spring_law.py ik_chess/tests/test_springviz.py ik_chess/tests/test_rest_pose.py",
                 "                 python src/robot/analysis/structural/spring_measured_loads.py   (STRUCT_PLA_MASSES=1; new peak torque, rest load, force at the stops)",
-                "                 python hardware/so101_extended_print/tools/spring_pin_check.py   (boss SF; its lengths are fixed, the law follows the JSON)",
+                "                 python hardware/so101_long_print/tools/spring_pin_check.py   (boss SF; its lengths are fixed, the law follows the JSON)",
                 "                 the long-arm scorecard of PR #399 (ik_chess/scripts/scorecard.py --arm long --board b57 --riser-mm 60 --set fide_c02 --game tour_k --seed 1 --max-plies 8)"]
     return out
 
 
 def camera(a):
-    p = Path(a.root) / "hardware/so101_extended_print/masses_pla.json"
+    p = Path(a.root) / "hardware/so101_long_print/masses_pla.json"
     d = _load(p)
     c = d["wrist_camera"]
     old = c["measured_g"] if c.get("measured_g") is not None else c["total_g"]
