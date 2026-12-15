@@ -30,7 +30,7 @@ ap.add_argument("--watch", action="store_true", help="with --human-white: no Ent
 ap.add_argument("--ignore", default="", help="squares the read check skips (12-08: the far queenside corner a1-c2, where the overhead reader assigns the small far pieces to the wrong squares)")
 ap.add_argument("--fast", action="store_true", help="try the fast mover first (Session.move_fast_first, #598) and fall back to the slow physics planner; default OFF until #597 passes on the arm (e7e5 + the 6-pawn tour) and the executed-path clearance check is clear")
 ap.add_argument("--fast-budget", type=float, default=2.5, help="s of grasp search the fast mover gets per pick-and-place before the slow planner takes over")
-ap.add_argument("--ignore-color", action="store_true", help="the read check ignores color-only disagreements (12-08: a white pawn on g3 read black in the afternoon light); occupancy still counts")
+ap.add_argument("--ignore-colour", action="store_true", help="the read check ignores colour-only disagreements (12-08: a white pawn on g3 read black in the afternoon light); occupancy still counts")
 a = ap.parse_args()
 g = next(x for x in map(json.loads, open("ik_chess/games/world_championships.jsonl")) if x["id"] == a.game)
 moves = g.get("moves") or g.get("uci")
@@ -61,7 +61,7 @@ def read_check(expect):
     seen = reader.more(reader.read())
     reader.calibrate(expect, seen)
     problems, _ = describe_read(expect, seen, reader)
-    if a.ignore_color:
+    if a.ignore_colour:
         problems = [p for p in problems if "looks" not in p]
     skip = tuple(f"{q.strip()}:" for q in a.ignore.split(",") if q.strip())
     if skip:
