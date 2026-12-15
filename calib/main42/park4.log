@@ -1,0 +1,21 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x0.25
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261206_004534
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+  opening the jaw in place (-5.3 -> 12 deg) before moving on
+  the arm is 165 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 226 ticks = 4.5 s planned, 0 grasp checkpoint(s), planned in 5.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  go home: OK; 139 ticks = 2.8 s planned, 0 grasp checkpoint(s), planned in 4.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+done; torque stays ON (the arm holds its rest pose)
+EXIT 0

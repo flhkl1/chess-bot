@@ -18,7 +18,7 @@ def _arm_gain_and_ff(w):
 
 
 def _world():
-    return SimWorld(layout_for(0.040, "extended", two_robots=True), seed=1, arm="extended")
+    return SimWorld(layout_for(0.057, "long", two_robots=True), seed=1, arm="long")
 
 
 def test_the_feed_forward_follows_the_environment_at_world_build_time(monkeypatch):

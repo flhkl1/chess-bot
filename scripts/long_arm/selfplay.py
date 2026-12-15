@@ -34,6 +34,7 @@ ap.add_argument("--from-ply", type=int, default=0)
 ap.add_argument("--max-plies", type=int, default=400)
 ap.add_argument("--cap", type=float, default=25.0, help="refuse a plan longer than this (s); moves over 10 s are flagged")
 ap.add_argument("--no-check", action="store_true", help="no board read after a move (dry runs read nothing anyway)")
+ap.add_argument("--no-look", action="store_true", help="the wrist aim off (open loop): 12-07, its look bias predates the flat_top hand-eye refit")
 a = ap.parse_args()
 
 
@@ -58,7 +59,7 @@ try:
     landing = Landing.load(landing_path(s.cfg), s.twin.L)
     print(f"selfplay: {g['id']} {g['white']} - {g['black']} {g['result']}, {len(g['uci'])} plies; aim: "
           f"{'landing map ' + landing_path(s.cfg) if landing else 'none'}", flush=True)
-    hands = FastHands(s, landing=landing)
+    hands = FastHands(s, landing=landing, wrist_look=not a.no_look)
     hands.cap_s = a.cap
     board, tray = chess.Board(), []
     for u in g["uci"][:a.from_ply]:
@@ -102,7 +103,15 @@ try:
             print(f"PLY {ply} {san}: FAILED ({played.why})", flush=True)
             if played.stuck:
                 pause("the arm stopped mid-move: take any piece out of the gripper, hands clear (the arm then goes back to rest).")
-                hands.recover(board, mv)
+                lost = hands.recover(board, mv)
+                if lost:                    # 12-07, 2. c4: no way back used to kill the game; the arm holds where it is: report, wait, retry once
+                    s.event("selfplay_recover", ply=ply, ok=False, why=lost[:2000])
+                    print(f"PLY {ply} {san}: the arm could not go back to rest ({lost[:300]})", flush=True)
+                    pause("the arm holds where it stopped: clear its way (it then tries once more).")
+                    lost = hands.recover(board, mv)
+                    if lost:
+                        s.event("selfplay_recover", ply=ply, ok=False, why=lost[:2000])
+                        print(f"PLY {ply} {san}: still not at rest ({lost[:300]}): the next move starts from there", flush=True)
             pause(f"make {san} ({mv.uci()}) by hand.")
         v = victim(board, mv)
         if v:

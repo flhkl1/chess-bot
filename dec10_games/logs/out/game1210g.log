@@ -1,0 +1,409 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261210_075721
+  grasp heights (mm; source): king 48.0 (team override grasp_h_frac 0.6575 x h, profile band says 55.0), queen 42.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 1.1 s
+live game against Stockfish (Elo 1500), 0 plies; from ply 0: r1b1kb1r/pp2ppp1/2n4p/q1Pp2N1/8/3BP3/PPPN1PPP/R2QK2R w KQkq - 0 9
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+ENGINE: Stockfish 19 at Elo 1500, 1 s a move. The person plays White on the board; the overhead camera reads the moves, nobody types. Stop: touch /home/andrew/Desktop/chess/run_logs/STOP_GAME
+SAY: Let's play. You are white. Your move.
+YOUR MOVE (White, move 9): watching the board
+PLY 0 O-O: yours, seen on the board after 4 s
+SAY: You played castles.
+ENGINE plays hxg5 (h6g5)
+SAY: pawn h takes g5
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover g5: OK; 71 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 1.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.49
+  jog: OK; 27 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  among neighbours: tilt +0 deg, +0 deg from the hover's heading, jaw open 18.0 deg: keeps 20.3 mm (14 orientations reach)
+  jog: OK; 78 ticks = 1.6 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 30 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+pick: piece at [107.2, 21.7] mm, v in the jaw -1.7 mm
+jaw closed: commanded -2.0 deg, reads 0.6 deg; the arm joints moved 0.00 deg while it closed
+jaw eased to -1.4 deg (2 deg past the piece), reads 0.9 deg
+  jog: OK; 92 ticks = 1.8 s planned, 0 grasp checkpoint(s), planned in 0.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+grasp check: held: the jaw stopped 2.5 deg above its command
+  jog: OK; 35 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  carry at 114 mm: lowest over the board 135 mm (the held piece needs 103)
+  hover table: OK; 57 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 1.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.64
+  jog: OK; 147 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 1.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 142 ticks = 2.8 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  the plan from the last command was refused (trajectory rejected, nothing was moved: hover mode: TCP z 24 mm below the floor 31 mm at tick 0): once more from the measured joints
+  jog: OK; 140 ticks = 2.8 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+set down on the table at [-202.0, 339.0] mm (the planner's frame), TCP -3 mm over the board top
+4 looks, 0 without a board pose; frames and log in /home/andrew/Desktop/chess/yuan-closed-loop/out/game1210g
+  hop g5 -> table (N): done in 43.2 s
+  hover h6: OK; 54 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.78
+  jog: OK; 23 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 24 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 28 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  among neighbours: tilt +0 deg, +0 deg from the hover's heading, jaw open 18.0 deg: keeps 41.9 mm (14 orientations reach)
+  jog: OK; 90 ticks = 1.8 s planned, 0 grasp checkpoint(s), planned in 0.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 35 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+pick: piece at [144.0, 58.4] mm, v in the jaw +0.5 mm
+jaw closed: commanded -7.0 deg, reads -3.0 deg; the arm joints moved 0.00 deg while it closed
+jaw eased to -5.0 deg (2 deg past the piece), reads -2.6 deg
+  jog: OK; 96 ticks = 1.9 s planned, 0 grasp checkpoint(s), planned in 1.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+grasp check: held: the jaw stopped 2.7 deg above its command
+  jog: OK; 34 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 56 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  place orientation: tilt +0 deg (the grasp's +0), +0 deg from the hover's heading; release at 18.0 deg keeps 48.5 mm to the neighbours
+  jog: OK; 34 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 22 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 1.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 35 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 62 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 1.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 41 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+post-release look: {'seen_xy': [0.101083, 0.020755], 'seen_err_mm': [-3.92, -0.24], 'e_g_mm': [2.0, -3.38, 0.03], 'b_g_before_mm': [0.0, 0.0, 0.0], 'n': 6}
+12 looks, 0 without a board pose; frames and log in /home/andrew/Desktop/chess/yuan-closed-loop/out/game1210g
+  hop h6 -> g5 (p): done in 38.9 s; seen [-3.92, -0.24] mm from the centre
+  confirming hxg5 with the board-state service from the release (the arm drives home meanwhile)
+  go home: OK; 166 ticks = 3.3 s planned, 0 grasp checkpoint(s), planned in 5.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.34
+PLY 1 hxg5: loop in 96.9 s (try 1)
+  hxg5 confirmed 14.8 s after the release
+YOUR MOVE (White, move 10): watching the board
+PLY 2 Nb3: yours, seen on the board after 12 s
+SAY: You played knight b3.
+ENGINE plays Qc7 (a5c7)
+SAY: queen c7
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover a5: OK; 77 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 1.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.75
+  jog: OK; 40 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 43 ticks = 0.9 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 40 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  among neighbours: tilt +0 deg, +0 deg from the hover's heading, jaw open 18.0 deg: keeps 27.8 mm (17 orientations reach); the place leaves 16.7 mm
+  jog: OK; 76 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 32 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 15 ticks = 0.3 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+pick: piece at [-147.0, 19.6] mm, v in the jaw -0.1 mm
+jaw closed: commanded -3.0 deg, reads -0.0 deg; the arm joints moved 0.00 deg while it closed
+jaw eased to -2.0 deg (2 deg past the piece), reads 0.3 deg
+  jog: OK; 79 ticks = 1.6 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+grasp check: held: the jaw stopped 2.7 deg above its command
+  jog: OK; 52 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  carry at 149 mm: lowest over the board 149 mm (the held piece needs 138)
+  hover c7: OK; 56 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 1.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.54
+  place orientation: tilt +0 deg (the grasp's +0), +0 deg from the hover's heading; release at 18.0 deg keeps 17.4 mm to the neighbours
+  jog: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 25 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 74 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 41 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 20 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 37 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+post-release look: {'seen_xy': [-0.071863, 0.104858], 'seen_err_mm': [-8.86, -0.14], 'e_g_mm': [4.26, -7.77, -0.04], 'b_g_before_mm': [0.0, 0.0, 0.0], 'n': 3}
+14 looks, 0 without a board pose; frames and log in /home/andrew/Desktop/chess/yuan-closed-loop/out/game1210g
+  hop a5 -> c7 (q): done in 53.0 s; seen [-8.86, -0.14] mm from the centre
+  confirming Qc7 with the board-state service from the release (the arm drives home meanwhile)
+  go home: OK; 113 ticks = 2.3 s planned, 0 grasp checkpoint(s), planned in 4.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.30
+PLY 3 Qc7: loop in 64.5 s (try 1)
+  Qc7 confirmed 11.5 s after the release
+YOUR MOVE (White, move 11): watching the board
+PLY 4 Nd4: yours, seen on the board after 34 s
+SAY: You played knight d4.
+ENGINE plays Qxh2# (c7h2)
+SAY: queen  takes h2 mate
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover h2: OK; 194 ticks = 3.9 s planned, 0 grasp checkpoint(s), planned in 3.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 36 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  among neighbours: tilt +4 deg, +133 deg from the hover's heading, jaw open 18.0 deg: keeps 8.0 mm (4 orientations reach)
+  jog: OK; 121 ticks = 2.4 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 132 ticks = 2.6 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 137 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 137 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 138 ticks = 2.8 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 141 ticks = 2.8 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 147 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  grasp orientation: tilt +4 deg, chosen among the neighbours (7 steps); reached tilt +6.2, jaws 0.1 deg from level; wrist flex 86 deg at the hover, 72 at the grasp
+  jog: OK; 71 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 68 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 47 ticks = 0.9 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  the plan from the last command was refused (trajectory rejected, nothing was moved: hover mode: TCP z 34 mm below the floor 34 mm at tick 30): once more from the measured joints
+  jog: OK; 70 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+Traceback (most recent call last):
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/real_world.py", line 195, in _jog
+    ses.execute(plan, floor=min(floor_real, p_real[2] - 0.001), lock=q[5])
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 145, in execute
+    return self.replayer.run(plan)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/replay.py", line 81, in run
+    raise SafetyAbort("trajectory rejected, nothing was moved: " + "; ".join(bad))
+real.safety.SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 34 mm below the floor 34 mm at tick 30
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/run_real.py", line 824, in guarded
+    part()
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/run_real.py", line 692, in grasp_part
+    pk = ctrl.pick(prior, letter, h, z_g, mode="loop", r_g=P["r_g"], r_pad=P.get("r_pad"))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/controller.py", line 983, in pick
+    return self.descend(mode, z_g, z_hover)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/controller.py", line 1050, in descend
+    self.go(z_g)
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/controller.py", line 284, in go
+    self.w.move_tcp(self.cmd_xy, z + self.cmd_dz)
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/real_world.py", line 670, in move_tcp
+    self._jog(p, True)
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/real_world.py", line 201, in _jog
+    return self._jog(p_in, heading_from_q)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/real_world.py", line 195, in _jog
+    ses.execute(plan, floor=min(floor_real, p_real[2] - 0.001), lock=q[5])
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 145, in execute
+    return self.replayer.run(plan)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/replay.py", line 81, in run
+    raise SafetyAbort("trajectory rejected, nothing was moved: " + "; ".join(bad))
+real.safety.SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 34 mm below the floor 34 mm at tick 53
+4 looks, 0 without a board pose; frames and log in /home/andrew/Desktop/chess/yuan-closed-loop/out/game1210g
+PLY 5 Qxh2#: try 1 stopped (SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 34 mm below the floor 34 mm at tick 53); home, then again
+SAY: I stopped. Trying queen  takes h2 mate again.
+  go home: OK; 155 ticks = 3.1 s planned, 0 grasp checkpoint(s), planned in 5.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.35
+Corrupt JPEG data: premature end of data segment
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover h2: OK; 190 ticks = 3.8 s planned, 0 grasp checkpoint(s), planned in 3.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 33 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  among neighbours: tilt +4 deg, +133 deg from the hover's heading, jaw open 18.0 deg: keeps 8.6 mm (4 orientations reach)
+  jog: OK; 121 ticks = 2.4 s planned, 0 grasp checkpoint(s), planned in 0.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 132 ticks = 2.6 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 135 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 138 ticks = 2.8 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 134 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 144 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 144 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  grasp orientation: tilt +4 deg, chosen among the neighbours (7 steps); reached tilt +6.3, jaws 0.2 deg from level; wrist flex 86 deg at the hover, 72 at the grasp
+  jog: OK; 73 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 71 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 42 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  the plan from the last command was refused (trajectory rejected, nothing was moved: hover mode: TCP z 34 mm below the floor 34 mm at tick 25): once more from the measured joints
+  jog: OK; 67 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 0.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+Traceback (most recent call last):
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/real_world.py", line 195, in _jog
+    ses.execute(plan, floor=min(floor_real, p_real[2] - 0.001), lock=q[5])
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 145, in execute
+    return self.replayer.run(plan)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/replay.py", line 81, in run
+    raise SafetyAbort("trajectory rejected, nothing was moved: " + "; ".join(bad))
+real.safety.SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 34 mm below the floor 34 mm at tick 25
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/run_real.py", line 824, in guarded
+    part()
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/run_real.py", line 692, in grasp_part
+    pk = ctrl.pick(prior, letter, h, z_g, mode="loop", r_g=P["r_g"], r_pad=P.get("r_pad"))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/controller.py", line 983, in pick
+    return self.descend(mode, z_g, z_hover)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/controller.py", line 1050, in descend
+    self.go(z_g)
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/controller.py", line 284, in go
+    self.w.move_tcp(self.cmd_xy, z + self.cmd_dz)
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/real_world.py", line 670, in move_tcp
+    self._jog(p, True)
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/real_world.py", line 201, in _jog
+    return self._jog(p_in, heading_from_q)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/real_world.py", line 195, in _jog
+    ses.execute(plan, floor=min(floor_real, p_real[2] - 0.001), lock=q[5])
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 145, in execute
+    return self.replayer.run(plan)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/replay.py", line 81, in run
+    raise SafetyAbort("trajectory rejected, nothing was moved: " + "; ".join(bad))
+real.safety.SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 34 mm below the floor 34 mm at tick 50
+4 looks, 0 without a board pose; frames and log in /home/andrew/Desktop/chess/yuan-closed-loop/out/game1210g
+PLY 5 Qxh2#: try 2 stopped (SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 34 mm below the floor 34 mm at tick 50); home, then again
+SAY: I stopped. Trying queen  takes h2 mate again.
+  go home: OK; 152 ticks = 3.0 s planned, 0 grasp checkpoint(s), planned in 5.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.35
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover h2: OK; 170 ticks = 3.4 s planned, 0 grasp checkpoint(s), planned in 3.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.79
+  jog: OK; 39 ticks = 0.8 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  among neighbours: tilt +4 deg, +133 deg from the hover's heading, jaw open 18.0 deg: keeps 9.2 mm (4 orientations reach)
+  jog: OK; 121 ticks = 2.4 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 136 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 142 ticks = 2.8 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 145 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 144 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 142 ticks = 2.8 s planned, 0 grasp checkpoint(s), planned in 1.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 144 ticks = 2.9 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  grasp orientation: tilt +4 deg, chosen among the neighbours (7 steps); reached tilt +3.7, jaws 0.1 deg from level; wrist flex 86 deg at the hover, 72 at the grasp
+  jog: OK; 96 ticks = 1.9 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 72 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 49 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  the plan from the last command was refused (trajectory rejected, nothing was moved: hover mode: TCP z 34 mm below the floor 34 mm at tick 32): once more from the measured joints
+  jog: OK; 69 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+Traceback (most recent call last):
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/real_world.py", line 195, in _jog
+    ses.execute(plan, floor=min(floor_real, p_real[2] - 0.001), lock=q[5])
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 145, in execute
+    return self.replayer.run(plan)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/replay.py", line 81, in run
+    raise SafetyAbort("trajectory rejected, nothing was moved: " + "; ".join(bad))
+real.safety.SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 34 mm below the floor 34 mm at tick 32
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/run_real.py", line 824, in guarded
+    part()
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/run_real.py", line 692, in grasp_part
+    pk = ctrl.pick(prior, letter, h, z_g, mode="loop", r_g=P["r_g"], r_pad=P.get("r_pad"))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/controller.py", line 983, in pick
+    return self.descend(mode, z_g, z_hover)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/controller.py", line 1050, in descend
+    self.go(z_g)
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/controller.py", line 284, in go
+    self.w.move_tcp(self.cmd_xy, z + self.cmd_dz)
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/real_world.py", line 670, in move_tcp
+    self._jog(p, True)
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/real_world.py", line 201, in _jog
+    return self._jog(p_in, heading_from_q)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-jack1208/src/closed_loop/real_world.py", line 195, in _jog
+    ses.execute(plan, floor=min(floor_real, p_real[2] - 0.001), lock=q[5])
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/session.py", line 145, in execute
+    return self.replayer.run(plan)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/Desktop/chess/chess-bot-long-arm/ik_chess/real/replay.py", line 81, in run
+    raise SafetyAbort("trajectory rejected, nothing was moved: " + "; ".join(bad))
+real.safety.SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 34 mm below the floor 34 mm at tick 51
+4 looks, 0 without a board pose; frames and log in /home/andrew/Desktop/chess/yuan-closed-loop/out/game1210g
+PLY 5 Qxh2#: FAILED: SafetyAbort: trajectory rejected, nothing was moved: hover mode: TCP z 34 mm below the floor 34 mm at tick 51
+SAY: Something went wrong. If my gripper holds a piece, please take it out.
+  go home: OK; 215 ticks = 4.3 s planned, 0 grasp checkpoint(s), planned in 6.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.31
+PAUSE (--engine, no keyboard): make Qxh2# (c7h2) by hand
+SAY: Please make my move for me: queen  takes h2 mate.
+SAY: I am still waiting to see queen  takes h2 mate on the board.
+  watching (service) 77 s: best c7h2 2.41, nothing moved 0.51
+SAY: I am still waiting to see queen  takes h2 mate on the board.
+  watching (service) 152 s: best c7h2 2.10, nothing moved 0.20
+SAY: I am still waiting to see queen  takes h2 mate on the board.
+  watching (service) 230 s: best c7h2 2.30, nothing moved 0.51
+SAY: I am still waiting to see queen  takes h2 mate on the board.
+  watching (service) 305 s: best c7h2 2.38, nothing moved 0.48
+SAY: I am still waiting to see queen  takes h2 mate on the board.
+  watching (service) 380 s: best c7h2 2.53, nothing moved 0.63
+GAME: 2 arm moves in 14.0 min: 2 by the loop, 0 partly, 0 by the runner's open loop, 0 by hand, 0 failed; 3 of 3 hops; 3 moves by the person; final r1b1kb1r/ppq1ppp1/2n5/2Pp2p1/3N4/3BP3/PPP2PPP/R2Q1RK1 b kq - 3 11

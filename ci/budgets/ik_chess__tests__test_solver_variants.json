@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/tests/test_solver_variants.py",
+ "mem": "1G",
+ "est": "1m"
+}

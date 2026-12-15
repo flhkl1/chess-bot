@@ -1,0 +1,25 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+  leave home: OK; 100 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  hover probe: OK; 68 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 36 ticks = 0.7 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  probe (-7, 372) mm: dry run: the hover and the start of the descent are planned, nothing touched
+  hover probe: OK; 58 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 30.41 mm in the move (per kind: move 30.4; target 5 mm)
+  jog: OK; 32 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.0 s
+  clearance: closest approach to a neighbour 30.41 mm in the move (per kind: move 30.4; target 5 mm)
+  probe (26, 425) mm: dry run: the hover and the start of the descent are planned, nothing touched
+  hover: FAILED (hover: no clear hover path to probe); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 283.8 s
+  clearance: closest approach to a neighbour 30.41 mm in the move (per kind: move 30.4; target 5 mm)
+  probe -100:250: PlanFailed: hover: no clear hover path to probe
+  hover: FAILED (hover: no clear hover path to probe); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 269.5 s
+  clearance: closest approach to a neighbour 30.41 mm in the move (per kind: move 30.4; target 5 mm)
+  probe 0:250: PlanFailed: hover: no clear hover path to probe
+  hover: FAILED (hover: no clear hover path to probe); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 157.3 s
+  clearance: closest approach to a neighbour 30.41 mm in the move (per kind: move 30.4; target 5 mm)
+  probe -100:600: PlanFailed: hover: no clear hover path to probe
+exit 143
