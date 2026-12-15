@@ -1,0 +1,162 @@
+{
+ "fen0": "rnbqkb1r/ppp1pppp/8/8/2pPPnp1/5N2/PP1P1PPP/RN1Q1B1R b - - 0 1",
+ "fen": "rnbqkb1r/ppp1pppp/8/8/2pPPnp1/5N2/PP1P1PPP/RN1Q1B1R w - - 0 1",
+ "rows": [
+  {
+   "move": "a7a5",
+   "piece": "p",
+   "try_": 1,
+   "capture": false,
+   "seconds": 0.0,
+   "why": "RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)",
+   "result": "refused (nothing moved)"
+  },
+  {
+   "move": "a5a7",
+   "result": "skipped: no piece"
+  },
+  {
+   "move": "c7c5",
+   "piece": "p",
+   "try_": 1,
+   "capture": false,
+   "seconds": 0.0,
+   "why": "RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)",
+   "result": "refused (nothing moved)"
+  },
+  {
+   "move": "c5c7",
+   "result": "skipped: no piece"
+  },
+  {
+   "move": "h8g8",
+   "piece": "r",
+   "try_": 1,
+   "capture": false,
+   "seconds": 0.0,
+   "why": "RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)",
+   "result": "refused (nothing moved)"
+  },
+  {
+   "move": "g8h8",
+   "result": "skipped: no piece"
+  },
+  {
+   "move": "f8d6",
+   "piece": "b",
+   "try_": 1,
+   "capture": false,
+   "seconds": 0.0,
+   "why": "RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)",
+   "result": "refused (nothing moved)"
+  },
+  {
+   "move": "d6f8",
+   "result": "skipped: no piece"
+  },
+  {
+   "move": "e8e6",
+   "piece": "k",
+   "try_": 1,
+   "capture": false,
+   "seconds": 0.0,
+   "why": "RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)",
+   "result": "refused (nothing moved)"
+  },
+  {
+   "move": "e6e8",
+   "result": "skipped: no piece"
+  },
+  {
+   "move": "c8d7",
+   "piece": "b",
+   "try_": 1,
+   "capture": false,
+   "seconds": 0.0,
+   "why": "RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)",
+   "result": "refused (nothing moved)"
+  },
+  {
+   "move": "d7c8",
+   "result": "skipped: no piece"
+  },
+  {
+   "move": "e7e5",
+   "piece": "p",
+   "try_": 1,
+   "capture": false,
+   "seconds": 0.0,
+   "why": "RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)",
+   "result": "refused (nothing moved)"
+  },
+  {
+   "move": "e5e7",
+   "result": "skipped: no piece"
+  },
+  {
+   "move": "b8c6",
+   "piece": "n",
+   "try_": 1,
+   "capture": false,
+   "seconds": 0.0,
+   "why": "RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)",
+   "result": "refused (nothing moved)"
+  },
+  {
+   "move": "c6b8",
+   "result": "skipped: no piece"
+  },
+  {
+   "move": "h7h5",
+   "piece": "p",
+   "try_": 1,
+   "capture": false,
+   "seconds": 0.0,
+   "why": "RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)",
+   "result": "refused (nothing moved)"
+  },
+  {
+   "move": "h5h7",
+   "result": "skipped: no piece"
+  },
+  {
+   "move": "b1a3",
+   "piece": "N",
+   "try_": 1,
+   "capture": false,
+   "seconds": 0.0,
+   "why": "RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)",
+   "result": "refused (nothing moved)"
+  },
+  {
+   "move": "a3b1",
+   "result": "skipped: no piece"
+  },
+  {
+   "move": "a2a4",
+   "piece": "P",
+   "try_": 1,
+   "capture": false,
+   "seconds": 0.0,
+   "why": "RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)",
+   "result": "refused (nothing moved)"
+  },
+  {
+   "move": "a4a2",
+   "result": "skipped: no piece"
+  },
+  {
+   "move": "b2b3",
+   "piece": "P",
+   "try_": 1,
+   "capture": false,
+   "seconds": 0.0,
+   "why": "RuntimeError: no spare (False, 'P') body (more than 2 queens of a colour)",
+   "result": "refused (nothing moved)"
+  },
+  {
+   "move": "b3b2",
+   "result": "skipped: no piece"
+  }
+ ]
+}

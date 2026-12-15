@@ -881,6 +881,7 @@ def main():
     ap.add_argument("--gain", type=float, default=0.8)
     ap.add_argument("--deadband", type=float, default=0.5, help="mm")
     ap.add_argument("--pp_rot180", type=int, default=1, help="run PiecePose on the wrist frame turned 180 degrees (heads up, as in its training views)")
+    ap.add_argument("--pp_imgsz", type=int, default=1280, help="PiecePose input size (the rig runs 800: set42/README.md)")
     ap.add_argument("--fuse", default="fit_free", choices=["fit_free", "fit_h", "median", "mean"],
                     help="how the piece reads are combined: fit_h = vertical-axis fit over all frames with the type's height")
     ap.add_argument("--bench", type=int, default=0, help="benchmark scenes: target type cycles PNBRQK by episode, any square")
@@ -934,6 +935,8 @@ def main():
                     "of the piece's height (FRAC, the waist); low = --zg_frac of the height, at least --zg_min_mm; trust (loop) = low "
                     "if the pick's jaw-outline fit is verified on the way down, else the waist (controller.pick, alt)")
     ap.add_argument("--jaw_cal_starts", type=int, default=1, help="jaw_cal.fit(starts=)")
+    ap.add_argument("--prior_corners", type=int, default=0, help="1: a trusted look with 3-5 corners fits the pose with the prediction as "
+                    "a prior (perceive.prior_pose) before --few_corners' slide; 2: also a first look, after the lattice failed")
     ap.add_argument("--few_min", type=int, default=3, help="--few_corners: the fewest corners a few-corner pose is made from (2 or 3)")
     ap.add_argument("--few_fit", type=int, default=0, help="--few_corners: fit the camera's height too (kept when near the slide)")
     ap.add_argument("--seat_span_mm", type=float, default=0.0, help="loop: half the jaw's reading is taken as the piece's place across "
@@ -968,6 +971,7 @@ def main():
     arm = LongArm(hand_eye=a.hand_eye)
     per = Perception(a.corner_ckpt, a.pose_weights, K, s, yolo_base=a.yolo_base)
     per.few, per.few_min, per.few_fit = bool(a.few_corners), max(2, int(a.few_min)), bool(a.few_fit)
+    per.prior = int(a.prior_corners)
     jaws = [cv2.imread(os.path.join(a.jaws, f), cv2.IMREAD_UNCHANGED) for f in sorted(os.listdir(a.jaws)) if f.startswith("jaw_")]
     shape = JawShape(a.so101_xml) if a.physics else None
     fens = [l.strip() for l in open(a.fens) if l.strip()]

@@ -1,0 +1,99 @@
+{"t": 9.001, "event": "grasp_heights", "king": 55.0, "queen": 52.5, "rook": 21.0, "bishop": 22.5, "knight": 17.5, "pawn": 22.5}
+{"t": 9.371, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 13.972, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 13.973, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 20.67, "event": "plan", "name": "hover e7", "ok": true, "ticks": 61, "why": ""}
+{"t": 20.67, "event": "clearance", "move": "hover e7", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 24.377, "event": "jaw_here", "from_deg": 17.4, "to_deg": 18.0}
+{"t": 24.509, "event": "plan", "name": "jog", "ok": true, "ticks": 21, "why": ""}
+{"t": 24.509, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 25.889, "event": "plan", "name": "jog", "ok": true, "ticks": 21, "why": ""}
+{"t": 25.889, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 27.231, "event": "plan", "name": "jog", "ok": true, "ticks": 27, "why": ""}
+{"t": 27.231, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 28.954, "event": "plan", "name": "jog", "ok": true, "ticks": 97, "why": ""}
+{"t": 28.954, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 30.821, "event": "plan", "name": "jog", "ok": true, "ticks": 108, "why": ""}
+{"t": 30.821, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 32.725, "event": "plan", "name": "jog", "ok": true, "ticks": 63, "why": ""}
+{"t": 32.725, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 34.773, "event": "plan", "name": "jog", "ok": true, "ticks": 87, "why": ""}
+{"t": 34.773, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 36.462, "event": "plan", "name": "jog", "ok": true, "ticks": 40, "why": ""}
+{"t": 36.462, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 39.158, "event": "jaw_here", "from_deg": 17.4, "to_deg": -7.0}
+{"t": 40.095, "event": "plan", "name": "jog", "ok": true, "ticks": 103, "why": ""}
+{"t": 40.095, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 41.735, "event": "plan", "name": "jog", "ok": true, "ticks": 35, "why": ""}
+{"t": 41.735, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 43.701, "event": "plan", "name": "jog", "ok": true, "ticks": 153, "why": ""}
+{"t": 43.701, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 46.007, "event": "plan", "name": "jog", "ok": true, "ticks": 30, "why": ""}
+{"t": 46.007, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 47.613, "event": "plan", "name": "jog", "ok": true, "ticks": 51, "why": ""}
+{"t": 47.613, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 49.117, "event": "plan", "name": "jog", "ok": true, "ticks": 20, "why": ""}
+{"t": 49.117, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 50.893, "event": "plan", "name": "jog", "ok": true, "ticks": 56, "why": ""}
+{"t": 50.893, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 52.574, "event": "plan", "name": "jog", "ok": true, "ticks": 30, "why": ""}
+{"t": 52.574, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 54.027, "event": "plan", "name": "jog", "ok": true, "ticks": 26, "why": ""}
+{"t": 54.027, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 56.406, "event": "jaw_here", "from_deg": -2.1, "to_deg": 18.0}
+{"t": 56.787, "event": "plan", "name": "jog", "ok": true, "ticks": 61, "why": ""}
+{"t": 56.787, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 58.401, "event": "plan", "name": "jog", "ok": true, "ticks": 40, "why": ""}
+{"t": 58.402, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 63.675, "event": "plan", "name": "go home", "ok": true, "ticks": 145, "why": ""}
+{"t": 63.675, "event": "clearance", "move": "go home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 74.534, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 74.534, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 81.044, "event": "plan", "name": "hover e5", "ok": true, "ticks": 59, "why": ""}
+{"t": 81.044, "event": "clearance", "move": "hover e5", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 84.622, "event": "jaw_here", "from_deg": 17.4, "to_deg": 18.0}
+{"t": 84.751, "event": "plan", "name": "jog", "ok": true, "ticks": 20, "why": ""}
+{"t": 84.751, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 86.452, "event": "plan", "name": "jog", "ok": true, "ticks": 79, "why": ""}
+{"t": 86.452, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 88.188, "event": "plan", "name": "jog", "ok": true, "ticks": 31, "why": ""}
+{"t": 88.188, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 90.766, "event": "jaw_here", "from_deg": 17.4, "to_deg": -7.0}
+{"t": 91.654, "event": "plan", "name": "jog", "ok": true, "ticks": 91, "why": ""}
+{"t": 91.654, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 93.215, "event": "plan", "name": "jog", "ok": true, "ticks": 32, "why": ""}
+{"t": 93.215, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 95.156, "event": "plan", "name": "jog", "ok": true, "ticks": 131, "why": ""}
+{"t": 95.156, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 97.749, "event": "plan", "name": "jog", "ok": true, "ticks": 97, "why": ""}
+{"t": 97.749, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 99.569, "event": "plan", "name": "jog", "ok": true, "ticks": 35, "why": ""}
+{"t": 99.569, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 100.94, "event": "plan", "name": "jog", "ok": true, "ticks": 20, "why": ""}
+{"t": 100.94, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 103.156, "event": "plan", "name": "jog", "ok": true, "ticks": 78, "why": ""}
+{"t": 103.156, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 104.947, "event": "plan", "name": "jog", "ok": true, "ticks": 28, "why": ""}
+{"t": 104.947, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 107.569, "event": "jaw_here", "from_deg": -2.1, "to_deg": 18.0}
+{"t": 108.0, "event": "plan", "name": "jog", "ok": true, "ticks": 69, "why": ""}
+{"t": 108.0, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 109.707, "event": "plan", "name": "jog", "ok": true, "ticks": 43, "why": ""}
+{"t": 109.707, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 115.269, "event": "plan", "name": "go home", "ok": true, "ticks": 174, "why": ""}
+{"t": 115.269, "event": "clearance", "move": "go home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 126.051, "event": "plan", "name": "leave home", "ok": true, "ticks": 104, "why": ""}
+{"t": 126.051, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 133.105, "event": "plan", "name": "hover b8", "ok": true, "ticks": 82, "why": ""}
+{"t": 133.105, "event": "clearance", "move": "hover b8", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 137.184, "event": "jaw_here", "from_deg": 17.4, "to_deg": 18.0}
+{"t": 137.464, "event": "plan", "name": "jog", "ok": true, "ticks": 44, "why": ""}
+{"t": 137.464, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 143.287, "event": "plan", "name": "jog", "ok": true, "ticks": 59, "why": ""}
+{"t": 143.287, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 145.227, "event": "plan", "name": "jog", "ok": true, "ticks": 41, "why": ""}
+{"t": 145.227, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 146.795, "event": "plan", "name": "jog", "ok": true, "ticks": 49, "why": ""}
+{"t": 146.795, "event": "clearance", "move": "jog", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 151.669, "event": "plan", "name": "go home", "ok": true, "ticks": 168, "why": ""}
+{"t": 151.669, "event": "clearance", "move": "go home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}

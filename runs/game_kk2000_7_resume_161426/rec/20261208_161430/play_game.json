@@ -1,0 +1,16 @@
+{
+ "game": "WorldChamp2000#7",
+ "rows": [
+  {
+   "ply": 13,
+   "san": "Nc6",
+   "uci": "b8c6",
+   "tries": 1,
+   "done": true,
+   "verified": false,
+   "note": "MISMATCH: unexpected changes ['b5', 'c7', 'a8'], expected-but-unchanged []; wrist camera: {'a8': True, 'b5': True, 'c7': True} -> does not confirm ['b5'] (expected occupied: {'a8': True, 'b5': False, 'c7': True})",
+   "seconds": 338.5
+  }
+ ],
+ "fen": "rnb1kb1r/1pqp1ppp/p3pn2/8/2PN4/2NQ2P1/PP2PP1P/R1B1KB1R b KQkq - 2 7"
+}

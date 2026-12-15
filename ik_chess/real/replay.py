@@ -11,6 +11,10 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_t
 
 PRE_RELEASE_DEG = 0.25    # the pre-release hold ends once the arm is this close to the place pose...
 PRE_RELEASE_TICKS = 30    # ...or after this many ticks (was 75: up to 1.5 s at every place, 12-05 tour: place phases 1.5-2.9 s)
+PAN_ROLL = (0, 4)         # shoulder pan, wrist roll: no gravity torque, and a jaw resting on the board or a piece does not load them (trim_pan_roll)
+PR_STILL = 2e-4           # rad per tick: a pan / roll command this still is holding (a vertical grasp column keeps both constant; its IK wobbles by < 1e-4)
+PR_DEADBAND = np.deg2rad(0.15)   # the pan / roll trim stops integrating this close to the plan, or once the joint has moved past it, and keeps its correction:
+                                 # an integral pushing a joint out of stiction overshoots, and pushing it back would hunt (stuck -> past -> stuck)
 GRASP_CHECK_S = 0.25      # the jaw's settle before the grasp check reads it (was 0.4 s)
 
 
@@ -100,7 +104,16 @@ class Replayer:
         # elbow 0.7-1.25 deg of steady droop at table level), so the fixed pad never reached the piece and one jaw pushed it away. With grasp_trim
         # the trim also runs in the pre-close hold (same guards: load, convergence, 3 mm downward cap) and holds its correction through the close.
         at_grasp = getattr(self, "grasp_trim", False) and phase in ("descent", "close") and kinds[min(i, len(kinds) - 1)] == "approach"
+        # 2026-12-07, queen d1 (long arm, rank 1): the pan stood 1.7 deg short from the hover on (a 1.5 deg pan move never broke its stiction): 18 mm
+        # sideways at 570 mm reach, along the jaw axis, so the moving jaw came down onto the piece. The pre-close hold could not fix it: the load guard
+        # (the roll's own effort, then the wrist flex on the piece) froze every joint. With trim_pan_roll the pan and the roll trim through the whole
+        # grasp descent, wherever their own command is still, and the lift / elbow / flex load guard does not stop them.
+        pr = bool(getattr(self, "trim_pan_roll", False)) and at_grasp and qm is not None and prev_q is not None and jaw_still
+        if not at_grasp:
+            self._pr_state = {}                                 # per grasp: which of pan / roll is still being trimmed (the sign of its first error)
         if at_grasp and not (holding and jaw_still):
+            if pr:
+                self._trim_pan_roll(q, prev_q, qm, corr, target_off)
             return self._apply_corr(q_send, corr)              # the jaw is closing or the arm still moving: keep the correction, do not integrate or bleed it
         # 2026-12-03 (long arm): every place stood 4-6 mm ABOVE its plan (runs 220351, 222217, 225338: no trim runs at a place), so the piece dropped
         # that far when the jaw opened. place_mode "hold": the replayer holds the schedule at the last place tick and the trim integrates (the same
@@ -113,22 +126,56 @@ class Replayer:
         if holding and qm is not None and free:
             e = q[:5] - qm[:5] + (target_off if (at_grasp and target_off is not None) else 0.0)
             err_hist.append(float(np.abs(e).max()))
-            win = 60 if at_grasp else 12                               # at the grasp a joint held by stiction moves only once the correction exceeds it (run 221645: frozen after 12 ticks, nothing moved)
+            win = 60 if at_grasp else getattr(self, "free_hold_window", 12)   # at the grasp a joint held by stiction moves only once the correction exceeds it (run 221645: frozen after 12 ticks, nothing moved); 12-07 b1: the same froze a free-space hold with the elbow 1.66 deg off (free_hold_window)
+            stalled = False
             if len(err_hist) > win and err_hist[-1] > 0.95 * err_hist[-win - 1] and err_hist[-1] > np.deg2rad(0.3):
-                frozen = True                                          # not converging: something is in the way (or the model is wrong); stop pushing
+                # 12-07 b1 (long arm, full reach): the elbow came from 1.66 to 0.36 deg off and stalled on stiction; bleeding the correction off
+                # let it slide back to 1.41 deg (~8 mm at the tip). With trim_keep_close a stall that close to the plan only stops integrating.
+                if getattr(self, "trim_keep_close", False) and err_hist[-1] < max(np.deg2rad(0.5), 0.5 * err_hist[0]):   # f1: 1.63 -> 0.75 deg, then stalled
+                    stalled = True
+                else:
+                    frozen = True                                      # not converging: something is in the way (or the model is wrong); stop pushing
             if self.load_of is not None and hasattr(self.d, "read_load"):
                 over = np.abs(np.asarray(self.d.read_load(), float)[:5]) - np.abs(self.load_of(q[:5])) > self.hold_load_margin
+                if pr:
+                    over[list(PAN_ROLL)] = False                   # their load is their own push on their own error, not contact
                 if over.any():
                     frozen = True
-            if not frozen:
-                corr[:5] = np.clip(corr[:5] + self.hold_gain * e, -self.hold_correction, self.hold_correction)
+            if not frozen and not stalled:
+                upd = np.clip(corr[:5] + self.hold_gain * e, -self.hold_correction, self.hold_correction)
+                if pr:
+                    upd[list(PAN_ROLL)] = corr[list(PAN_ROLL)]    # the pan / roll go by _trim_pan_roll's rule
+                corr[:5] = upd
+            if pr:
+                self._trim_pan_roll(q, prev_q, qm, corr, target_off)
         else:
             err_hist.clear()
+        keep = corr[list(PAN_ROLL)].copy() if pr else None
         if frozen:
             corr *= 0.9
         elif not holding:
             corr *= 0.9
+        if keep is not None:
+            corr[list(PAN_ROLL)] = keep                            # a lift / elbow / flex guard never bleeds the pan / roll correction
         return self._apply_corr(q_send, corr, self.place_down_cap if place_mode == "hold" else None)
+
+    def _trim_pan_roll(self, q, prev_q, qm, corr, target_off=None):
+        """The integral trim on the pan and the wrist roll alone, each while its own command is still (PR_STILL), within hold_correction: until the joint
+        is within PR_DEADBAND of the plan or has moved past it (its error changed sign); then that joint keeps its correction for the rest of the grasp. Only a joint
+        that stands still (measured) is pushed: one still arriving gets no integral."""
+        st = self.__dict__.setdefault("_pr_state", {})
+        qm_prev, st["qm"] = st.get("qm"), np.asarray(qm, float).copy()
+        for j in PAN_ROLL:
+            if abs(q[j] - prev_q[j]) > PR_STILL or st.get(j) == 0.0:
+                continue
+            if qm_prev is None or abs(qm[j] - qm_prev[j]) > PR_STILL:
+                continue                                        # the joint is still catching up by itself: an integral now would only make it overshoot
+            e = q[j] - qm[j] + (float(target_off[j]) if target_off is not None else 0.0)
+            s0 = st.setdefault(j, float(np.sign(e)) if abs(e) > PR_DEADBAND else 0.0)
+            if s0 == 0.0 or np.sign(e) != s0 or abs(e) <= PR_DEADBAND:
+                st[j] = 0.0
+                continue
+            corr[j] = float(np.clip(corr[j] + self.hold_gain * e, -self.hold_correction, self.hold_correction))
 
     def _apply_corr(self, q_send, corr, cap=None):
         out = np.clip(q_send + corr, self.lim.lo, self.lim.hi)
@@ -198,6 +245,7 @@ class Replayer:
         rejected = False
         jaw_win, min_close, g_close_from, min_meas = [], None, None, None   # stall mode: last (command, measured); the plan's deepest command; where the close began; the tightest jaw
         vis_dq, vis_state, vis_ticks = np.zeros(5), 0, 0   # pre-close look: 0 idle, 1 settling, 2 settling onto the correction, 3 done (this grasp)
+        pc_state, pc_ticks, pc_best, pc_best_t = 0, 0, None, 0   # the camera-less pre-close settle (preclose_settle_ticks): 0 idle, 1 settling, 2 done (this grasp)
         kinds = getattr(plan, "kinds", None)
         # 2026-12-03 (long arm, first table pick): the jaw narrowing to the approach opening at the HOVER stalled 2.5 deg short (P 16 + friction) and was
         # taken for contact: the jaw was held there through the whole pick and the grasp check passed on an empty jaw. With segment kinds the contact
@@ -258,6 +306,27 @@ class Replayer:
                         vis_state, vis_ticks = 2, 0
                     elif vis_state == 2 and (err_ < np.radians(0.3) or vis_ticks > 90 or not vis_dq.any()):
                         vis_state = 3
+            pcs = int(getattr(self, "preclose_settle_ticks", 0))
+            if pcs > 0 and self.preclose_hook is None and grasp_gate and qm is not None and prev_q is not None:
+                ph_ = phases[min(i, len(phases) - 1)]
+                if not at_grasp:
+                    pc_state, pc_ticks = 0, 0
+                elif (ph_ == "descent" and pc_state < 2 and kinds[min(i, len(kinds) - 1)] == "approach"
+                      and np.abs(q[:5] - prev_q[:5]).max() < 1e-6 and abs(q[5] - prev_q[5]) < 1e-6 and jaw_cap is None):
+                    # 2026-12-07, knight b1c3 (long arm, full reach): the plan's own pre-close hold ended with the elbow still 0.87 deg off (the trim had
+                    # not broken its stiction yet) and the jaw closed ~10 mm low, onto the board. Without a camera look the schedule waits here for the
+                    # trim as well: until the arm is within 0.3 deg, or has stopped improving for 60 ticks, or after preclose_settle_ticks.
+                    hold_sched = True
+                    err_ = float(np.abs(q[:5] - qm[:5]).max())
+                    if pc_state == 0:
+                        pc_state, pc_ticks, pc_best, pc_best_t = 1, 0, err_, 0
+                    pc_ticks += 1
+                    if err_ < pc_best - np.radians(0.02):
+                        pc_best, pc_best_t = err_, pc_ticks
+                    if err_ < np.radians(0.3) or pc_ticks - pc_best_t > 60 or pc_ticks > pcs:
+                        self.trim_log.append({"tick": i, "event": "pre_close", "hold_ticks": pc_ticks, "err_deg": round(float(np.degrees(err_)), 2),
+                                              "corr_deg": [round(float(v), 2) for v in np.degrees(corr[:5])]})
+                        pc_state, hold_sched = 2, rel_wait
             if qm is not None and prev_q is not None:
                 if not at_grasp and jaw_cap is None:
                     close_from = None                                # a jaw that narrows away from the grasp is not closing on a piece
