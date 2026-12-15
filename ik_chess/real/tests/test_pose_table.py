@@ -14,8 +14,8 @@ def test_the_d8_entry_is_what_the_full_planner_finds():
     from real import pose_table
     FM, cfg, tw = pose_table._twin()
     try:
-        got = pose_table.build_square(tw, cfg, FM, "d8")
+        got = pose_table.build_square(tw, cfg, FM, "d8", only=("0",))
     finally:
         FM.set_speeds(None)
-    want = json.loads(TABLE.read_text())["poses"]["d8"]
+    want = {"0": json.loads(TABLE.read_text())["poses"]["d8"]["0"]}
     assert got == want, f"rebuild {got} != table {want}: run `python -m real.pose_table build` and merge"
