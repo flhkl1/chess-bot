@@ -24,7 +24,7 @@ from table_localizer import LocalizationError, TableLocalizer
 
 def LOOP_CFG(**kw) -> CarriageConfig:
     """The driver settings for closed-loop use: settle within 0.2 mm of the command (6 counts). The localiser does the fine work; demanding the 0.09 mm default only makes the servo hunt against static friction."""
-    return CarriageConfig(**{"deadband_counts": 6, **kw})
+    return CarriageConfig(**{"deadband_counts": 6, "v_min_mm_s": 12.0, **kw})
 
 
 class MoveFailed(RuntimeError):

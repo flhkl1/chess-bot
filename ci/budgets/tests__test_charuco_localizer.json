@@ -1,0 +1,5 @@
+{
+ "file": "tests/test_charuco_localizer.py",
+ "mem": "225M",
+ "est": "2m"
+}
