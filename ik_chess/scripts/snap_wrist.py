@@ -6,7 +6,7 @@ from ik_chess.motion import Skills
 from ik_chess.player import Player
 from ik_chess.geometry import layout_for
 b=chess.Board(); b.turn=chess.BLACK
-L=layout_for(0.04,'extended'); w=SimWorld(L,seed=3,arm='extended'); w.reset_arms(); mo=Skills(w); p=Player(w,mo); p.reset(b)
+L=layout_for(0.057,'long'); w=SimWorld(L,seed=3,arm='long'); w.reset_arms(); mo=Skills(w); p=Player(w,mo); p.reset(b)
 r=mujoco.Renderer(w.m,360,640)
 out=[]
 for sq in sys.argv[2:]:

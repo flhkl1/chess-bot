@@ -1,0 +1,45 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261203_230431
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+  opening the jaw in place (5.9 -> 12 deg) before moving on
+=== setup: L9 (P) from the table (-148, 413) mm -> d2  [1 of 32 placed]
+  the arm is 154 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 154 ticks = 3.1 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 44.55 mm in the move (per kind: move 44.5; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+table -> board: P at (-148, 413) mm -> d2 mode=full speed x1
+  leave home: OK; 100 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.2 s
+  clearance: closest approach to a neighbour 44.55 mm in the move (per kind: move 44.5; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  hover table: OK; 65 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 44.55 mm in the move (per kind: move 44.5; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.33
+  hover table: OK; 57 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 44.55 mm in the move (per kind: move 44.5; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.47
+  hover table: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 44.55 mm in the move (per kind: move 44.5; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.39
+  hover table: OK; 54 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 44.55 mm in the move (per kind: move 44.5; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.42
+  wrist look: moved 6.6 mm
+  wrist look: moved 3.8 mm
+  wrist look: moved 4.4 mm
+  wrist camera puts the pawn 10.0 mm from the fixed cameras' estimate
+  table P -> d2: OK; 255 ticks = 5.1 s planned, 1 grasp checkpoint(s), planned in 4.8 s
+  clearance: closest approach to a neighbour 10.99 mm in the carry (per kind: move 44.5, approach 25.3, carry 11.0, retreat 27.1; target 5 mm)
+  clearance search grasp w_P_0: default 1.45 mm -> 5.2 mm with 'headings on a 5 deg offset grid' (tried: every approach tilt 3.21; headings on a 5 deg offset grid 5.2)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.17
+  pre-close look: the piece is 5.9 mm off the plan (+4.6, -3.7): moving the jaws onto it (joints [0.43, -0.93, 1.33, -0.39, 0.44] deg)
+  grasp: jaw -5.7 deg, planned squeeze -5.3 deg -> CLOSED ON NOTHING
+ABORTED: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.  (the arm was told to hold its present pose; torque is still ON)
+exit 1

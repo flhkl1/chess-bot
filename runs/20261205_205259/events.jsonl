@@ -1,0 +1,14 @@
+{"t": 8.162, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.181, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 10.579, "event": "board_check", "what": "before the start", "ok": false, "mismatch": [["f3", "a white piece seen (expected empty)"], ["g1", "no piece seen (expected white)"]], "thr": 127.5}
+{"t": 64.93, "event": "board_check", "what": "before the start", "ok": true, "mismatch": [], "thr": 127.5}
+{"t": 75.949, "event": "read_move", "best": "g1h3", "cost": 2.0, "second": 2.0, "unchanged": 0, "thr": 127.5, "seen": 32}
+{"t": 88.135, "event": "read_move", "best": "g1f3", "cost": 0, "second": 2.0, "unchanged": 2.0, "thr": 127.5, "seen": 32}
+{"t": 88.136, "event": "human_move", "move": "g1f3"}
+{"t": 89.143, "event": "robot_choice", "move": "g7g6", "san": "g6"}
+{"t": 89.524, "event": "piece_offsets", "n": 27, "squares": {"f7": 1.3, "f2": 1.5, "d8": 6.8, "b7": 5.0, "h8": 8.7, "h2": 6.7, "c1": 3.2, "a8": 4.6, "f8": 1.9, "a1": 4.0, "c8": 4.8, "e8": 2.6, "h7": 2.5, "h1": 5.9, "a7": 3.8, "d7": 2.7, "d1": 3.5, "a2": 3.6, "f1": 3.9, "c2": 5.8, "e2": 2.1, "g2": 2.4, "e7": 1.7, "d2": 11.0, "e1": 1.9, "b2": 2.6, "c7": 3.8}, "ignored_far": {}}
+{"t": 92.16, "event": "into_range", "joints": [3], "from_deg": [5.89, -54.54, 83.93, -98.02, 104.51], "to_deg": [5.89, -54.54, 83.93, -93.28, 104.51]}
+{"t": 101.259, "event": "plan", "name": "go home", "ok": true, "ticks": 103, "why": ""}
+{"t": 101.259, "event": "clearance", "move": "go home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 105.068, "event": "abort", "why": "tracking error 23.7 deg for 0.6s (blocked, collision or lost torque?)"}
+{"t": 105.068, "event": "robot_abort", "move": "g7g6", "why": "tracking error 23.7 deg for 0.6s (blocked, collision or lost torque?)"}

@@ -3,11 +3,13 @@ Layout checks are cheap; the world check builds one SimWorld (about 1 GB: run th
 import copy
 import gc
 import importlib.util as u
+import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))      # reach_bwood imports simul_layouts from scripts/; without this the file fails when run alone (CI per-file runs)
 SP = u.spec_from_file_location("reach_bwood", Path(__file__).resolve().parents[1] / "scripts" / "reach_bwood.py")
 RB = u.module_from_spec(SP)
 SP.loader.exec_module(RB)

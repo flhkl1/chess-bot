@@ -15,6 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "ik_chess"))
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "ik_chess" / "scripts"))  # rail_bwood imports simul_layouts from scripts/; without this the file fails at collection when run alone (#572)
 from ik_chess.geometry import layout_for  # noqa: E402
 from ik_chess.motion import Skills  # noqa: E402
 from ik_chess.player import Player  # noqa: E402

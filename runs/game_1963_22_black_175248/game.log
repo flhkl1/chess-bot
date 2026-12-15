@@ -1,0 +1,26 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/game_1963_22_black_175248/rec/20261207_175251
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+game WorldChamp1963#22 Botvinnik, Mikhail - Petrosian, Tigran V, 20 plies; from ply 6: rnbqkb1r/ppp1pppp/5n2/8/2pP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 2 4
+PAUSE: your move (White): make Qa4+ (d1a4) on the board, hands clear. Enter when made, q = stop.
+STOPPED before pushing ply 6 Qa4+
+  go home: FAILED (torque: the path starts -11.6 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 5.2 s
+  clearance: closest approach to a neighbour 39.10 mm in the move (per kind: move 39.1; target 5 mm)
+go home failed: torque: the path starts -11.6 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused
+Traceback (most recent call last):
+  File "/home/jack/Desktop/chess/chess-bot-overnight-1207/scripts/long_arm/overnight/play_game.py", line 111, in <module>
+    done = sum(r["done"] for r in rows)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jack/Desktop/chess/chess-bot-overnight-1207/scripts/long_arm/overnight/play_game.py", line 111, in <genexpr>
+    done = sum(r["done"] for r in rows)
+               ~^^^^^^^^
+KeyError: 'done'
+EXIT 1

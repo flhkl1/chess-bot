@@ -101,7 +101,7 @@ def main(argv=None):
                         mo.rail_to(np.asarray(w.L.center, float))      # go to the station, localise (closed loop)
                         mv = eng.play(b, chess.engine.Limit(depth=1)).move if eng else sorted(b.legal_moves, key=lambda m: m.uci())[0]
                         row["move"] = mv.uci()
-                        r = pl.play(b, mv, clock=False)                  # no chess clocks (user 12-05)
+                        r = pl.play(b, mv)                  # no chess clocks (user 12-05)
                         if r.ok:
                             b.push(mv)
                         bad = occupancy_errors(w, b) if r.ok else None

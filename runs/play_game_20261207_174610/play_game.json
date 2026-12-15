@@ -1,0 +1,24 @@
+{
+ "game": "WorldChamp1963#22",
+ "rows": [
+  {
+   "ply": 5,
+   "san": "Nf6",
+   "uci": "g8f6",
+   "done": true,
+   "verified": null,
+   "note": "",
+   "seconds": 65.3
+  },
+  {
+   "ply": 6,
+   "san": "Qa4+",
+   "uci": "d1a4",
+   "done": true,
+   "verified": null,
+   "note": "",
+   "seconds": 65.6
+  }
+ ],
+ "fen": "rnbqkb1r/ppp1pppp/5n2/8/2pP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 2 4"
+}

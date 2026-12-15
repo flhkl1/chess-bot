@@ -1,0 +1,14 @@
+{"t": 8.449, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.705, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 10.029, "event": "plan", "name": "leave home", "ok": true, "ticks": 100, "why": ""}
+{"t": 10.029, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 19.706, "event": "plan", "name": "hover table", "ok": true, "ticks": 67, "why": ""}
+{"t": 19.706, "event": "clearance", "move": "hover table", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 24.518, "event": "hover_piece", "square": "table", "xy0": [-0.18180000000000002, 0.36019999999999996], "xy": [-0.1820131692729197, 0.36074960893201735], "looks": 1}
+{"t": 30.193, "event": "plan", "name": "table Q -> d1", "ok": true, "ticks": 296, "why": ""}
+{"t": 30.193, "event": "clearance", "move": "table Q -> d1", "min_mm": 19.26, "worst_path": "approach", "by_path": {"move": 50.0, "approach": 19.26, "carry": 21.27, "retreat": 36.04}, "target_mm": 5.0, "searched": []}
+{"t": 43.391, "event": "grip_close", "verdict": "false_contact", "stall": 0.1605, "cmd": 0.1257, "lead": 0.0348, "t_close": 11.68}
+{"t": 59.881, "event": "table_place", "piece": "Q", "xy_mm": [-182.0, 360.7], "to": "d1", "ok": true}
+{"t": 65.182, "event": "plan", "name": "go home", "ok": true, "ticks": 86, "why": ""}
+{"t": 65.182, "event": "clearance", "move": "go home", "min_mm": 19.26, "worst_path": "approach", "by_path": {"move": 23.64, "approach": 19.26, "carry": 21.27, "retreat": 36.04}, "target_mm": 5.0, "searched": []}
+{"t": 74.294, "event": "setup_piece", "piece": "L17", "letter": "Q", "square": "d1", "ok": true, "check": {"overhead": {"square": 2.2088091373443604, "table": 2.1223490238189697}, "diagonal": {"square": 1.880913496017456, "table": 2.2479608058929443}}}
