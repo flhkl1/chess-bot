@@ -93,6 +93,8 @@ class Recorder:
             rec = {"t": round(time.time() - self.t0, 3), "i": i, "cmd": np.round(q, 4).tolist(), "meas": np.round(qm, 4).tolist()}
             if len(x) > 3:
                 rec["phase"] = x[3]
+            if len(x) > 4 and x[4] is not None and np.abs(np.asarray(x[4], float) - np.asarray(q, float)).max() > 1e-4:
+                rec["sent"] = np.round(x[4], 4).tolist()               # what went to the servos when it differs from the plan (sag feed-forward, droop trim, jaw cap)
             if self.driver is not None and hasattr(self.driver, "read_telemetry") and i % self.telemetry_every == 0:
                 try:
                     rec.update(self.driver.read_telemetry())          # {"load": [%], "torque": [0/1], "status": [flags]} per joint (JOINT_NAMES order)

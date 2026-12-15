@@ -1,0 +1,34 @@
+{
+ "overhead": {
+  "wb_temperature": 4300,
+  "gains_bgr": [
+   0.9788,
+   0.9696,
+   1.0559
+  ],
+  "exposure": 156,
+  "gain": 127,
+  "light_squares_bgr_raw": [
+   194.0,
+   195.8,
+   179.8
+  ],
+  "measured": "2026-11-21 14:13"
+ },
+ "diagonal": {
+  "wb_temperature": 3300,
+  "gains_bgr": [
+   0.9041,
+   0.8606,
+   1.3662
+  ],
+  "exposure": 229,
+  "gain": 0,
+  "light_squares_bgr_raw": [
+   187.8,
+   197.2,
+   124.2
+  ],
+  "measured": "2026-11-21 14:13"
+ }
+}

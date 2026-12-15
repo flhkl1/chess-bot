@@ -24,6 +24,16 @@ from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
 
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
+PRED_MAX = 3          # #568: predicted-path checks per go_home (each ~1.7 s at servo 1)
+
+
+def predicted_ok(cmd, pred, thr, tol=0.0007):
+    """#568: does the PREDICTED executed path (per-piece closest distances `pred`, m) keep the tier `thr` to every piece, where the COMMANDED path (`cmd`) already got that close to the same piece
+    (the just-placed piece the retreat leaves is ~1 mm away by design)? Per piece: pred >= min(thr, that piece's commanded closest) - tol. Only the pieces the commanded path itself approaches get the
+    relative bar; a piece the commanded path keeps far from (a spare queen in a tray) must stay at the tier on the predicted path too, whatever the start of the path looks like."""
+    return all(d >= min(thr, cmd.get(k, 1.0)) - tol for k, d in pred.items())
+
+
 PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
 MIN_CLEAR = 0.0006          # m, required clearance (arm/held piece vs everything else) along planned paths
 GOOD_CLEAR = 0.005        # m: stop the heading search at the first candidate with this much clearance
@@ -211,6 +221,18 @@ class Clearance:
         self._low_g, self._low_i = np.unique(np.concatenate(gs), return_inverse=True)
         slab = [g for g in range(m.ngeom) if m.geom(g).name == "board_slab"]
         self._slab = slab[0] if slab else None
+        self._tray_slabs = [g for g in range(m.ngeom) if m.geom(g).name.startswith("tray") and m.geom_type[g] == mujoco.mjtGeom.mjGEOM_BOX]       # #568: the capture trays' surfaces (boxes)
+
+    def _holds_pieces(self, g):
+        """True when a piece stands on the box geom `g` (inside its footprint, at most 12 cm over it)."""
+        w, m, d = self.w, self.pm, self.w.d
+        c, R, h = d.geom_xpos[g], d.geom_xmat[g].reshape(3, 3), m.geom_size[g]
+        for n in w.names:
+            p = w.pos(n)
+            loc = (p - c) @ R
+            if abs(loc[0]) <= h[0] and abs(loc[1]) <= h[1] and -0.01 <= loc[2] - h[2] <= 0.12:
+                return True
+        return False
 
     def lowest_over_board(self, qs6, col_xy, top, sag=0.0, sag_r=1.0, pan_xy=(0.0, 0.0), sag0=0.0):
         """Lowest height (m above `top`) of any point of this arm over the board along the joint path qs6, leaving out the column of radius HOME_FLOOR_COLUMN around
@@ -220,9 +242,12 @@ class Clearance:
             self._low_setup()
         if self._slab is None:
             return 1.0
-        m, pd, sl = self.pm, self.pd, self._slab
+        m, pd = self.pm, self.pd
         pd.qpos[:] = self.w.d.qpos
-        half = m.geom_size[sl][:2] + 0.005
+        # #568: the floor covers every slab the arm sweeps over that holds pieces: the board, and each capture tray with a piece standing on it (a spare 81 mm queen in a tray was hit by the gripper in go_home,
+        # whose path and floor only looked at the board slab). Empty trays do not count: they change no plan.
+        slabs = [self._slab] + [g for g in self._tray_slabs if self._holds_pieces(g)]
+        halves = {g: m.geom_size[g][:2] + 0.005 for g in slabs}
         cx, cy = float(col_xy[0]), float(col_xy[1])
         px, py = float(pan_xy[0]), float(pan_xy[1])
         best = 1.0
@@ -231,8 +256,11 @@ class Clearance:
                 pd.qpos[a] = v
             mujoco.mj_kinematics(m, pd)
             P = np.einsum("nij,nj->ni", pd.geom_xmat[self._low_g].reshape(-1, 3, 3)[self._low_i], self._low_v) + pd.geom_xpos[self._low_g][self._low_i]
-            loc = (P - pd.geom_xpos[sl]) @ pd.geom_xmat[sl].reshape(3, 3)
-            k = (np.abs(loc[:, 0]) <= half[0]) & (np.abs(loc[:, 1]) <= half[1]) & ((P[:, 0] - cx) ** 2 + (P[:, 1] - cy) ** 2 > HOME_FLOOR_COLUMN ** 2)
+            k = np.zeros(len(P), bool)
+            for sl in slabs:
+                loc = (P - pd.geom_xpos[sl]) @ pd.geom_xmat[sl].reshape(3, 3)
+                k |= (np.abs(loc[:, 0]) <= halves[sl][0]) & (np.abs(loc[:, 1]) <= halves[sl][1])
+            k &= ((P[:, 0] - cx) ** 2 + (P[:, 1] - cy) ** 2 > HOME_FLOOR_COLUMN ** 2)
             if k.any():
                 r2 = ((P[k, 0] - px) ** 2 + (P[k, 1] - py) ** 2) / sag_r ** 2
                 best = min(best, float((P[k, 2] - top - sag0 - sag * r2).min()))
@@ -264,7 +292,7 @@ class Clearance:
                     sg[int(g)] = k * float(sig)
         return sg
 
-    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True):
+    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True, per=None):
         self.n_calls += 1                  # #307: the planner's evaluation counter (the budgets count calls, not seconds)
         w, pd = self.w, self.pd
         sg_ = self._sync(pd) if inflate else (self._sync(pd) and {})      # inflate=False: the best estimate only (the executor's contact guard: the arm stands where it stands, k x sigma is a PLANNING margin)
@@ -329,10 +357,17 @@ class Clearance:
                     best = d
                     who = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name,
                            self.pm.body(self.pm.geom_bodyid[g2]).name)
+                if per is not None:          # #568: the closest each thing gets (the piece's body name; "static" for the board, trays, table)
+                    k_ = self.pm.body(self.pm.geom_bodyid[g1 if g1 in B else g2]).name
+                    k_ = k_ if k_ in self.piece_g else "static"
+                    if d < per.get(k_, 1.0):
+                        per[k_] = d
                 if (g1 in hg or g2 in hg) and d < self.held_best:
                     self.held_best = d
         if FLOOR_IN_MODEL and floor and statics:
             fd, fwho = self.floor_clear(pd, detail=True)
+            if per is not None and fd < per.get("static", 1.0):
+                per["static"] = fd
             if fd < best:
                 best, who = fd, ("floor", "", fwho or "", "floor")
         if self.mount_g:
@@ -432,6 +467,9 @@ class Motion:
         self.max_tilt = max_tilt                       # grasp/place/press approach tilt limit from vertical (deg)
         self.tilts = tuple(t for t in TILTS if abs(t) <= max_tilt)
         self.open_extra = OPEN_EXTRA                    # jaw opening beyond the piece diameter; retries narrow it
+        self.grip_margin = GRIP_MARGIN                  # fixed pad stand-off before the slide; a pick whose position is less certain (the real arm's table picks) widens it
+        self.fixed_pad_first = True                     # slide the fixed pad onto the piece before closing; off: the moving jaw pushes the piece onto the pad (tolerant of a few mm)
+        self.roll_window = None                         # rad: candidate jaw headings whose wrist roll would leave +-this around 0 are dropped (a cable on the gripper); None = all
         self.yaw_offset = 0.0                           # rad; retry variants rotate the candidate grasp headings
         self.tilt_used = []
         self.w, self.k = w, k
@@ -651,7 +689,18 @@ class Motion:
             y0 = h_now + q[0] + self.pan_for(xy)      # FK: heading = roll - pan_joint + const, and pan_for(xy) = -pan_joint(xy) (measured by IK, both arms, both robots); the roll is kept (#422)
         yaws = np.asarray(yaws, float)
         d = np.abs((yaws - y0 + np.pi) % (2 * np.pi) - np.pi)
-        return yaws[np.argsort(d)]
+        order = yaws[np.argsort(d)]
+        w = getattr(self, "roll_window", None)
+        if w is not None and xy is not None:
+            # keep only headings whose roll stays within +-w of zero (the real long arm's wrist camera cable: a plan swinging the roll 204-309 deg
+            # through a cluster of table pieces was refused, 2026-12-03), nearest roll first. Measured on this model (twin kin, 15 poses): heading =
+            # roll - pan + c, the pan with a MINUS sign (the ordering above assumes plus, so its 'least roll travel' order is off: #422)
+            c = h_now - q[4] + q[0]
+            r = (yaws + self.pan_for(xy) - c + np.pi) % (2 * np.pi) - np.pi
+            ok = np.abs(r) <= w
+            if ok.any():
+                return yaws[ok][np.argsort(np.abs(r[ok] - q[4]))]
+        return order
 
     def with_g(self, qs, g):
         return [np.append(q, g) for q in qs]
@@ -746,7 +795,7 @@ class Motion:
     def tcp_from_center(self, c_xy, r_g, yaw_j):
         """TCP xy so the fixed pad stands GRIP_MARGIN off a piece centred at c_xy: TCP = c + (r_g+margin) j."""
         j = np.array([np.cos(yaw_j), np.sin(yaw_j)])
-        return np.asarray(c_xy, float) + (r_g + GRIP_MARGIN) * j
+        return np.asarray(c_xy, float) + (r_g + self.grip_margin) * j
 
     # ---- grasp search ------------------------------------------------------------------------------
     def _variant(self, knobs):
@@ -866,7 +915,7 @@ class Motion:
         """cb-rix3: how far (m) the piece may stand from where a descent aims before the fixed-pad-first grasp stops being safe. Derived from the jaw: it opens `open_extra` beyond the piece diameter, the
         fixed pad stands GRIP_MARGIN off one side before the slide, so a shift eats the margin on one side and the opening on the other: tol = (open_extra - 2 x GRIP_MARGIN) / 2 = 1.7 mm at the
         default 9 mm opening (the measured Nov 21 tolerance, about -2.8 / +6 mm along the jaw axis, is looser along one direction; this is the conservative circle)."""
-        return max((self.open_extra - 2 * GRIP_MARGIN) / 2, 0.0005)
+        return max((self.open_extra - 2 * self.grip_margin) / 2, 0.0005)
 
     def slide_nb(self, name, c_xy, yaw, tilt, qs, g_open, rg_up):
         """cb-rix3: clearance (m, to everything but the grasped piece) of the pose the fixed-pad-first slide (`_seat_fixed_pad`) would take from the end of descent `qs`; 1.0 when no slide is
@@ -875,7 +924,7 @@ class Motion:
         typ, gh, rg_grip, hh = self.spec(name)
         if typ not in FIXED_PAD_TYPES:
             return 1.0
-        move = (rg_up + GRIP_MARGIN - rg_grip) - FIXED_PAD_TOUCH
+        move = (rg_up + self.grip_margin - rg_grip) - FIXED_PAD_TOUCH
         if move < 5e-4 or move > 0.02:
             return 1.0
         j = np.array([np.cos(yaw), np.sin(yaw)])
@@ -1536,6 +1585,7 @@ KNIGHT_COLLAR_GAP = float(_os_mod.environ.get("IK_KNIGHT_COLLAR_GAP", "0.0245"))
 KNIGHT_GAP_TOL = float(_os_mod.environ.get("IK_KNIGHT_GAP_TOL", "0.003"))
 PLACE_FACING = _os_mod.environ.get("IK_KNIGHT_PLACE_FACING", "0") == "1"     # a robot-moved knight is put down facing the way it was picked (inside the prior)
 FIXED_PAD_TYPES = tuple(t for t in _os_mod.environ.get("IK_FIXED_PAD_TYPES", "pawn,bishop,rook").split(",") if t)     # piece types gripped fixed-pad-first (queen and king stay off until their short/over slide is explained)
+PAD_CENTRE_ENV = _os_mod.environ.get("IK_PAD_CENTRE")      # #555: "1"/"0" forces the along-pad centring in _seat_fixed_pad on/off everywhere; unset = the instance attribute `pad_centre`, else ON (pure-sim harnesses). Real-arm plans (ik_chess/real Twin) set it from setup.pad_centre, default OFF
 FIXED_PAD_TOUCH = float(_os_mod.environ.get("IK_FIXED_PAD_TOUCH_MM", "0.4")) / 1000.0     # m: gap left between the fixed pad and the piece after the slide
 HOLD_GAP_TYPES = tuple(t for t in _os_mod.environ.get("IK_HOLD_GAP_TYPES", "knight,pawn").split(",") if t)     # believed hold pose from the measured jaw gap, for these types (knight: refit at jaw mu 0.3, noslip 5, fixed-pad-first; pawn #540: the nominal radius left the pawn 1.3-1.5 mm off the believed pose along the jaw axis at the rig's mu 0.8, the measured gap 0.0-0.1 mm)
 HOLD_AXIAL_OFFSET_MM = {"knight": 1.1}     # mm, mean (true - measured-gap estimate) along the jaw axis, mu 0.3 noslip 5, seeds 1-4 (the earlier offsets were fitted at mu 2.2 and are not used)
@@ -1564,7 +1614,7 @@ def release_outcome(height, tilt_deg, touches_jaw, limit=0.006):
     return "held" if touches_jaw else "lost"
 
 
-RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
+RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "0.3"))     # rad/s: jaw-opening speed at the release (#261: 1.5 let the squeezed pads spring the piece onto the board and the arm jumped, then dropped: release dips 0.1-3 mm)
 GUARDED_PLACE = _os_mod.environ.get("IK_GUARDED_PLACE", "0") == "1"       # #261 (OPT-IN, off): final millimetres of the put-down descent slow and guarded, the descent stops at the first contact seen in the joint tracking error
 GUARD_ZONE = float(_os_mod.environ.get("IK_GUARD_ZONE", "0.010"))         # m: the guarded stretch starts this far above the planned put-down TCP height
 GUARD_BELOW = float(_os_mod.environ.get("IK_GUARD_BELOW", "0.006"))       # m: and may go this far below it (a piece that hangs high in the jaws touches down below the plan)
@@ -1597,6 +1647,12 @@ class TrackingErrorDetector:
 
 
 GUARD_DETECTOR = TrackingErrorDetector
+UNLOAD_BEFORE_RELEASE = _os_mod.environ.get("IK_UNLOAD_BEFORE_RELEASE", "1") == "1"     # #261: before the jaw opens, back the put-down command off until the piece no longer presses on the board
+UNLOAD_STEP = float(_os_mod.environ.get("IK_UNLOAD_STEP", "0.00005"))      # m: command raise per unload step
+UNLOAD_MAX = float(_os_mod.environ.get("IK_UNLOAD_MAX", "0.003"))         # m: furthest the command is raised (more is a wedged piece, not a preload)
+UNLOAD_PROBE = float(_os_mod.environ.get("IK_UNLOAD_PROBE", "0.0003"))      # m: the first raise of an unload (it measures how fast the board load falls with the raise)
+UNLOAD_ITERS = int(_os_mod.environ.get("IK_UNLOAD_ITERS", "4"))          # moves an unload may take at most
+UNLOAD_FORCE = float(_os_mod.environ.get("IK_UNLOAD_FORCE", "0.02"))      # N: the piece-board normal force that counts as unloaded
 SEAT = _os_mod.environ.get("IK_SEAT", "0") == "1"                         # lower the held piece onto the board (contact) before the release
 SEAT_SENSE = _os_mod.environ.get("IK_SEAT_SENSE", "oracle")               # "oracle": the simulator's piece height and piece-board contact; "load": only what the real servos report (present load / tracking error of the descending joints)
 SEAT_F_THR = float(_os_mod.environ.get("IK_SEAT_F_THR", "0.02"))          # N.m: load rise over the free-descent baseline that means board contact
@@ -2127,6 +2183,40 @@ class Skills(Motion):
         self.log(f"go_home: the arm starts {1000 * low0:.0f} mm over the board, under the {1000 * z_floor:.0f} mm floor: straight up {1000 * dz:.0f} mm first ({1000 * low1:.0f} mm)")
         self._go(qs6[1:])
 
+    def _predicted_min_dist(self, segs, q_start):
+        """#568: -> (commanded, predicted) {piece or "static": smallest arm distance (m)} over the stream `segs` (rest-to-rest segments, the first starting at the servo's command `q_start`) would be commanded as, and over the
+        stream the servo model predicts the real arm reaches (droop + lag, Servo.predict_measured), sampled every 3rd tick, trays and every piece included. None with the ideal servo (nothing to predict) or when the
+        stream cannot be built (the run would be refused by run_mj anyway: that is its own failure, not this check's). Costs about one clearance evaluation per 3 ticks (~0.7 ms): ~0.1 s a candidate."""
+        srv = self.srv
+        if getattr(srv, "_rs", None) is None:
+            return None
+        q_save = None if srv.q_cmd is None else srv.q_cmd.copy()
+        streams, cur = [], np.asarray(q_start, float).copy()
+        try:
+            for seg in segs:
+                if not len(seg):
+                    continue
+                srv.q_cmd = cur.copy()
+                q = srv.run_mj(seg, dry=True)
+                if q is not None and len(q):
+                    streams.append(np.asarray(q, float))
+                    cur = streams[-1][-1].copy()
+        except Exception:
+            return None
+        finally:
+            srv.q_cmd = q_save
+        if not streams:
+            return None
+        q = np.vstack(streams)
+        pm = srv.predict_measured(q)
+        held, rel = self.held, self.rel
+        c, p = {}, {}
+        for r in q[::3]:
+            self.cl.min_dist(r, held, rel, per=c)
+        for r in pm[::3]:
+            self.cl.min_dist(r, held, rel, per=p)
+        return c, p
+
     def go_home(self, park=False, released=None):
         """Current pose -> ready -> home. Queued (deferred) retreats are executed in the same trajectory. park=True: the POWER-DOWN pose (w.park_q) instead of the
         between-moves home (they differ when the centred home, which is not power-off safe, is in use)."""
@@ -2207,10 +2297,33 @@ class Skills(Motion):
                 clrs[i] = self.check(cands[i][0], self.held, self.rel)
             return clrs[i]
 
+        preds = {}
+        self.pred_s = 0.0                        # per go_home
+
+        def pred(i):
+            """#568: (min distance of the COMMANDED stream, min distance of the stream the real servo model is predicted to reach) of the path that will run (queued retreat + this candidate), or None
+            with the ideal servo. The commanded joint path was all that was checked; the executed arm trails it by 14-30 mm in the sweep home (droop + lag) and touched a spare queen in a tray."""
+            if i not in preds:
+                pts, split = cands[i]
+                segs = [pts[:split], pts[split:]] if split else [pts]
+                if self._pq:
+                    segs[0] = list(self._pq) + list(segs[0])
+                import time
+                t_p = time.time()
+                preds[i] = self._predicted_min_dist(segs, q_srv)
+                self.pred_s = getattr(self, 'pred_s', 0.0) + time.time() - t_p
+            return preds[i]
+
+        def pred_ok(i, thr):
+            if i not in preds and len(preds) >= PRED_MAX:          # bounded planning time (~1.7 s per prediction at servo 1): past the cap a candidate is not trusted, the loop ends in the old choice with the WARNING
+                return False
+            r = pred(i)
+            return r is None or predicted_ok(r[0], r[1], thr)
+
         tiers = (PREF_CLEAR, 0.002, 0.0005)
         pick = None
         if HOME_FLOOR:
-            pick = next(((i, thr) for thr in tiers for i in range(len(cands)) if low(i) >= z_floor and fits(i) and clr(i) >= thr), None)
+            pick = next(((i, thr) for thr in tiers for i in range(len(cands)) if low(i) >= z_floor and fits(i) and clr(i) >= thr and pred_ok(i, thr)), None)
             if pick is None:
                 self.log(f"go_home: WARNING no path home keeps the arm above the {1000 * z_floor:.0f} mm floor over the board; taking the old planner's choice")
         # no path holds the floor (or HOME_FLOOR is off): exactly the old planner's choice, its candidates in its order, the first clear one. Ranking them by
@@ -2228,7 +2341,10 @@ class Skills(Motion):
             raise Fail("home", "no collision-free path home")
         ci, thr = pick
         pts, split = cands[ci]
-        self.log(f"go_home: candidate {ci}/{len(cands)} chosen at tier {thr*1000:.1f} mm (clearance {clr(ci)*1000:.1f} mm"
+        pr_ = pred(ci)                            # the old-choice fallback was never predicted: do it now so the WARNING below can tell
+        if pr_ is not None and not predicted_ok(pr_[0], pr_[1], thr):
+            self.log(f"go_home: WARNING no candidate keeps the predicted executed path at the tier: chosen candidate {ci} is predicted {min(pr_[1].values()) * 1000:.1f} mm from {min(pr_[1], key=pr_[1].get)} (commanded {min(pr_[0].values(), default=1.0) * 1000:.1f} mm); proceeding with it")
+        self.log(f"go_home: candidate {ci}/{len(cands)} chosen at tier {thr*1000:.1f} mm (predicted executed clearance {('n/a' if pr_ is None else '%.1f mm' % (min(pr_[1].values(), default=1.0) * 1000))}, {len(preds)} predicted in {getattr(self, 'pred_s', 0.0):.2f} s; clearance {clr(ci)*1000:.1f} mm"
                  + (f", lowest point over the board {1000 * low(ci):.0f} mm, floor {1000 * z_floor:.0f} mm" if HOME_FLOOR else "")
                  + f"; {len(clrs)} collision-checked), {len(pts)} pts, q0 {np.round(q0, 2)}")
         if split:
@@ -2426,7 +2542,7 @@ class Skills(Motion):
             else:
                 self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_open))   # transport + descent as one trajectory
             self.srv.wait(0.05)
-            if typ in FIXED_PAD_TYPES and plan.get("yaw") is not None:
+            if typ in FIXED_PAD_TYPES and plan.get("yaw") is not None and self.fixed_pad_first:
                 self._seat_fixed_pad(name, plan, rg, g_open)
             g_hold = self._close(g_open)              # close on the piece until the jaw stalls
             if g_hold is not None:
@@ -2488,6 +2604,13 @@ class Skills(Motion):
         self._ev("grasped")
         return plan
 
+    pad_centre = None          # #555: None = the module default (ON); the real Twin sets it from setup.pad_centre (default False: a real arm is not told to slide by a predicted servo error)
+
+    def _pad_centre_on(self):
+        if PAD_CENTRE_ENV is not None:
+            return PAD_CENTRE_ENV != "0"
+        return True if self.pad_centre is None else bool(self.pad_centre)
+
     def _seat_fixed_pad(self, name, plan, rg, g_open):
         """Fixed-pad-first: the descent stands the fixed pad off the piece by (upper-bound radius - radius at the grip) + GRIP_MARGIN (the jaw column passes the crown); before closing, slide the
         TCP horizontally toward the piece until the fixed pad is FIXED_PAD_TOUCH from it, so the moving jaw does not push the piece (up to 12 mm per close at the old stand-off, which became
@@ -2500,9 +2623,17 @@ class Skills(Motion):
         move = stand - FIXED_PAD_TOUCH                              # stop a hair short of contact
         if move < 5e-4 or move > 0.02:
             self.log(f"  fixed-pad-first: stand-off {stand*1000:.1f} mm, no slide")
+            move = 0.0
+        # #555: the TCP is also off the piece ALONG the pad (the stiff servo sags 2-5 mm sideways at the descent bottom, by heading): the pawn then sits near a pad end, slides out of the jaws in the first
+        # 0.2 s of the carry (d7d5, h7h5, a7a5), or the pad lands on it and shoves it (b7b5, c7c5, f7f5). Centre the TCP on the piece along the pad in the same slide.
+        n = np.array([-j[1], j[0]])
+        lat = float((tcp[:2] - c) @ n) if self._pad_centre_on() else 0.0
+        if abs(lat) < 5e-4 or abs(lat) > 0.01:
+            lat = 0.0
+        if move == 0.0 and lat == 0.0:
             return
         tcp_n = tcp.copy()
-        tcp_n[:2] -= move * j
+        tcp_n[:2] -= move * j + lat * n
         qn = self.ik_path([tcp_n], [plan["yaw"]], [plan["tilt"]], self.q_now()[:5])
         if qn is None:
             self.log("  fixed-pad-first: IK failed, no slide")
@@ -2510,7 +2641,7 @@ class Skills(Motion):
         if self.check(self.with_g(qn, g_open), ignore=(name,)) < max(self.nb_min, 0.0006):
             self.log("  fixed-pad-first: the slide would meet a neighbour, no slide")
             return
-        self.log(f"  fixed-pad-first: sliding {move*1000:.1f} mm toward the piece (stand-off {stand*1000:.1f} mm)")
+        self.log(f"  fixed-pad-first: sliding {move*1000:.1f} mm toward the piece (stand-off {stand*1000:.1f} mm), {-lat*1000:.1f} mm along the pad")
         self._go([np.append(qn[0], g_open)])
         self.srv.wait(0.1)
 
@@ -2732,6 +2863,69 @@ class Skills(Motion):
         keep = [q for q in qs_full if float(kin.fk(np.asarray(q, float)[:5])[0][2]) >= z_cur + 0.0003]
         return keep + ([np.asarray(qn[0], float)] if qn is not None else [np.asarray(qs_full[-1], float)])
 
+    def _board_load(self, name):
+        """Sum of the normal contact forces (N) between piece `name` and the board surface. In the sim this stands for the load/tracking-error rise a real servo reports."""
+        w = self.w
+        gs, surf = set(int(g) for g in self.cl.piece_g[name]), self.cl.surf_g
+        f6, tot = np.zeros(6), 0.0
+        for i in range(w.d.ncon):
+            c = w.d.contact[i]
+            g1, g2 = int(c.geom1), int(c.geom2)
+            if (g1 in gs and g2 in surf) or (g2 in gs and g1 in surf):
+                mujoco.mj_contactForce(w.m, w.d, i, f6)
+                tot += abs(float(f6[0]))
+        return tot
+
+    def _board_load_window(self, name, seconds=0.06):
+        """Largest piece-board load (N) over `seconds` of holding the present command. A single reading flickers to 0 on alternate ticks (the contact list of the last substep), so one sample cannot tell loaded from free."""
+        peak = [0.0]
+
+        def hook(srv):
+            peak[0] = max(peak[0], self._board_load(name))
+        self.srv.hooks.append(hook)
+        try:
+            self.srv.wait(seconds)
+        finally:
+            self.srv.hooks.remove(hook)
+        return peak[0]
+
+    def _unload_before_release(self, name, plan):
+        """#261: the put-down command is a little below where the piece meets the board (it stands higher in the jaws / tilted than the believed pose), so the arm presses the piece onto the board and, when
+        the jaw opens, relaxes down by that much (invariant no_release_dip: TCP may not go down while the jaw opens). Raise the command in a few moves (a probe, then a secant on the board load), through IK like any pose, until the board no longer
+        carries the piece (the servo keeps its holding torque; a command equal to the present joints would zero it), THEN open the jaw."""
+        if not UNLOAD_BEFORE_RELEASE or GUARDED_PLACE:
+            return None
+        raised, f = 0.0, self._board_load_window(name)
+        f_start = f
+        weight = float(self.w.m.body_mass[self.w.bid[name]]) * 9.81          # a piece resting on the board and carried by it alone loads it with its weight: that is "unloaded" (more is the arm pressing, less is the arm lifting it)
+        f_free = weight + UNLOAD_FORCE
+        qc = np.asarray(self.srv.q_cmd, float)
+        p0 = np.asarray(self.kin.fk(qc[:5])[0], float)
+        hist = [(0.0, f)]
+        for _ in range(UNLOAD_ITERS):
+            if f <= f_free or raised >= UNLOAD_MAX:
+                break
+            # ONE move to the next raise (a move costs ~0.4 s whatever its length, so 0.05 mm steps cost 8 s per mm): a short probe first, then the secant of (raise, load) aimed 10 % short of the free load
+            if len(hist) < 2 or hist[-2][1] - hist[-1][1] <= 1e-6:
+                target = raised + UNLOAD_PROBE
+            else:
+                slope = (hist[-2][1] - hist[-1][1]) / (hist[-1][0] - hist[-2][0])          # N per m of raise
+                target = raised + max(UNLOAD_STEP, 0.9 * (f - f_free) / slope)
+            target = min(target, UNLOAD_MAX)
+            q5, e_, te_, he_ = self.kin.solve(p0 + np.array([0.0, 0.0, target]), plan["yaw"], plan["tilt"], qc[:5], iters=60, tol=1e-6)          # tight tolerance: ik_path accepts a 0.3 mm error, which returns the seed for a step this small
+            if e_ > 1e-4 or te_ > 0.5 or abs(he_) > 0.02:
+                break
+            qc = np.append(q5, float(self.srv.q_cmd[5]))
+            self._go([qc])
+            raised = target
+            f = self._board_load_window(name)
+            hist.append((raised, f))
+        if raised > 0.0:
+            self.log(f"release: {name}: put-down preload removed, command raised {raised * 1000:.2f} mm (board load {f_start:.2f} -> {f:.2f} N)")
+            self.srv.wait(0.1)
+            return np.asarray(qc, float)
+        return None
+
     def _seat(self, name, plan, target_xy, qs):
         """The held piece hangs a few mm above the board (it slides up in the foam pads while the jaws close and the arm lifts it; the planned height assumes it did not: queen 3.7 mm,
         king 2-3.4 mm in the 30-ply audit), so the release is a drop that tilts it and shifts it 3-4 mm. Lower the gripper slowly (SEAT_SPEED) until the piece's base touches
@@ -2921,6 +3115,7 @@ class Skills(Motion):
         if _rd is not None:
             self.log(f"RELEASE_DIAG start {name} (in the jaws, error {e_pre:.1f} mm)")
             self.srv.hooks.append(_rd)
+        q_unloaded = self._unload_before_release(name, plan)
         _tcp0 = self.srv.d.site_xpos[self.rb["site"]].copy()          # diagnostics: how far the pad/TCP moves while the jaw opens (arm relaxing after the squeeze)
         _tcpmax = [np.zeros(3)]
 
@@ -3004,7 +3199,11 @@ class Skills(Motion):
         # retreat straight up; DEFERRED so it blends into the next transport (the next primitive flushes)
         # the retreat keeps the jaw as wide as it is NOW: the touch loop above may have opened it beyond g_rel, and a retreat row at g_rel would close it
         # again onto the piece (king ply 37: grip 0.335 -> 0.153 in 0.2 s, the jaw tilted the king to 10 deg and slid it 5-6 mm)
-        self._go(self.with_g(qs[::-1], g_ret), defer=True)
+        rp = self.with_g(qs[::-1], g_ret)
+        if q_unloaded is not None:          # the command was raised before the opening: the retreat starts from THERE, not from the planned put-down pose below it (the first waypoints would dip the TCP by the raise)
+            z_r = float(self.kin.fk(q_unloaded[:5])[0][2])
+            rp = [np.append(q_unloaded[:5], g_ret)] + [q for q in rp if float(self.kin.fk(np.asarray(q, float)[:5])[0][2]) > z_r + 1e-4]
+        self._go(rp, defer=True)
         self.min_clear = MIN_CLEAR
         return plan
 

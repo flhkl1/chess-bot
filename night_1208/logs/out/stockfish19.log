@@ -1,0 +1,65 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261208_235333
+  grasp heights (mm; source): king 55.0 (profile band), queen 52.5 (profile band), rook 21.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 22.5 (profile band)
+perception on cpu
+models warmed up in 1.4 s
+live game against Stockfish (Elo 1500), 0 plies; from ply 0: rnq4r/pb2kppp/1p2p3/4P3/1bBQ4/2N2N2/PP3PPP/R4RK1 b - - 0 12
+pieces (mm; height, grasp, radius, pad radius; jaw deg): pawn 42 16 6 7 -7; rook 48 20 6.5 9 -6; knight 53 17.5 9.5 12.5 -2; bishop 62 22.5 6.5 9 -6; queen 81 52.5 6.9 9.2 -3; king 73 55 8 8.8 -3
+ENGINE: Stockfish 16 at Elo 1500, 1 s a move. The person plays White on the board; the overhead camera reads the moves, nobody types. Stop: touch /home/jack/Desktop/chess/run_logs/STOP_GAME
+SAY: Let's play. You are white. I move first.
+ENGINE plays Rd8 (h8d8)
+SAY: rook d8
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  hover h8: OK; 71 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 1.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.36
+  jog: OK; 25 ticks = 0.5 s planned, 0 grasp checkpoint(s), planned in 0.2 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 28 ticks = 0.6 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  jog: OK; 20 ticks = 0.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+loop stopped: the destination leaves no room for a piece held the way it can be taken here (8 orientations: the arm cannot hold their tilt there); lifting straight up
+4 looks, 0 without a board pose; frames and log in /home/jack/Desktop/chess/yuan-closed-loop/out/stockfish19
+  hop h8 -> d8 (r): STOPPED at pick: the destination leaves no room for a piece held the way it can be taken here (8 orientations: the arm cannot hold their tilt there) in 49.3 s
+  the runner's open-loop planner makes h8d8 (pick: the destination leaves no room for a piece held the way it can be taken here (8 orientations: the arm cannot hold their tilt there))
+robot move Rd8 (h8d8) mode=full speed x1
+  the arm is 168 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 155 ticks = 3.1 s planned, 0 grasp checkpoint(s), planned in 3.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.30
+  leave home: OK; 104 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.26
+  move h8d8: OK; 503 ticks = 10.1 s planned, 1 grasp checkpoint(s), planned in 28.6 s
+  clearance: closest approach to a neighbour 38.15 mm in the approach (per kind: approach 38.1, carry 39.9, retreat 38.8; target 5 mm)
+  clearance search grasp b_R_0: default 2.74 mm -> 18.85 mm with 'every approach tilt' (tried: every approach tilt 18.85)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 7.18 mm, plain 2.72 mm
+  planner speed is above the 1.6 rad/s cap: running this segment at x0.30
+  grasp: jaw -6.6 deg, planned squeeze -6.2 deg -> CLOSED ON NOTHING
+PLY 0 Rd8: try 1 stopped (SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.); home, then again
+SAY: I stopped. Trying rook d8 again.
+  go home: FAILED (torque: the path starts -6.3 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 3.8 s
+  clearance: closest approach to a neighbour 38.24 mm in the approach (per kind: approach 38.2, carry 39.8, retreat 38.8, move 50.0; target 5 mm)
+PLY 0 Rd8: FAILED: PlanFailed: torque: the path starts -6.3 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused
+SAY: Something went wrong. If my gripper holds a piece, please take it out.
+  go home: FAILED (torque: the path starts -4.4 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 3.5 s
+  clearance: closest approach to a neighbour 1.13 mm in the move (per kind: approach 38.2, carry 39.8, retreat 38.8, move 1.1; target 5 mm)
+  WARNING clearance 1.13 mm < 5 mm in the move: planned anyway (log only); the arm's tracking error is millimetres
+  the arm did not go home (PlanFailed: torque: the path starts -4.4 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused)
+PAUSE (--engine, no keyboard): make Rd8 (h8d8) by hand
+SAY: Please make my move for me: rook d8.
+GAME: 0 arm moves in 2.9 min: 0 by the loop, 0 partly, 0 by the runner's open loop, 0 by hand, 0 failed; 0 of 0 hops; 0 moves by the person; final rnq4r/pb2kppp/1p2p3/4P3/1bBQ4/2N2N2/PP3PPP/R4RK1 b - - 0 12
+  go home: FAILED (torque: the path starts -4.4 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused); 1 ticks = 0.0 s planned, 0 grasp checkpoint(s), planned in 3.5 s
+  clearance: closest approach to a neighbour 1.13 mm in the move (per kind: approach 38.2, carry 39.8, retreat 38.8, move 1.1; target 5 mm)
+  WARNING clearance 1.13 mm < 5 mm in the move: planned anyway (log only); the arm's tracking error is millimetres
+go home failed: torque: the path starts -4.4 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused
+GAME PROCESS EXIT 23:56:40

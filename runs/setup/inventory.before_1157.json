@@ -1,0 +1,520 @@
+{
+ "L1": {
+  "letter": "K",
+  "xy_mm": [
+   -212.8,
+   507.8
+  ],
+  "square": "e1",
+  "done": false,
+  "fails": 9,
+  "note": "23:30: knocked over (the push grasp pushes at 37.5 mm, above the king's centre of mass); lying at the top of the h-file group",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm",
+  "placed_at": "23:20:42",
+  "check": {
+   "overhead": {
+    "square": 2.6916801929473877,
+    "table": 1.890701413154602
+   },
+   "diagonal": {
+    "square": 1.9380097389221191,
+    "table": 0.8793859481811523
+   }
+  },
+  "fallen": true
+ },
+ "L2": {
+  "letter": "b",
+  "xy_mm": [
+   -253.6,
+   498.5
+  ],
+  "square": "f8",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "type_source": "wrist survey runs/20261203_214506 + side-camera height (L14 queen-tall, L13 king cross); rook = wide head, bishop = narrow head + ball",
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm"
+ },
+ "L3": {
+  "letter": "r",
+  "xy_mm": [
+   -157.1,
+   494.0
+  ],
+  "square": "a8",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "type_source": "wrist survey runs/20261203_214506 + side-camera height (L14 queen-tall, L13 king cross); rook = wide head, bishop = narrow head + ball",
+  "xy_source": "wrist look (survey)",
+  "placed_at": "02:24:29",
+  "check": {
+   "overhead": {
+    "square": 26.500816345214844,
+    "table": 30.78303337097168
+   },
+   "diagonal": {
+    "square": 1.0048940181732178,
+    "table": 11.510603904724121
+   }
+  }
+ },
+ "L4": {
+  "letter": "n",
+  "xy_mm": [
+   -196.2,
+   472.9
+  ],
+  "square": "g8",
+  "done": false,
+  "fails": 1,
+  "note": "PlanFailed: plan_grasp: blocked at the square centre and the wrist look gave no usable refinement",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm"
+ },
+ "L5": {
+  "letter": "b",
+  "xy_mm": [
+   -162.8,
+   465.1
+  ],
+  "square": "c8",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "type_source": "wrist survey runs/20261203_214506 + side-camera height (L14 queen-tall, L13 king cross); rook = wide head, bishop = narrow head + ball",
+  "xy_source": "wrist look (survey)"
+ },
+ "L6": {
+  "letter": "P",
+  "xy_mm": [
+   -280.0,
+   493.1
+  ],
+  "square": "h2",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm"
+ },
+ "L7": {
+  "letter": "P",
+  "xy_mm": [
+   -235.9,
+   471.2
+  ],
+  "square": "g2",
+  "done": false,
+  "fails": 9,
+  "note": "01:42 run 014118: held at the grasp, fell out during the lift/carry (grasp ~22 mm up a 28 mm pawn); lying on its side at the far left of the table",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm",
+  "placed_at": "01:42:54",
+  "check": {
+   "overhead": {
+    "square": 2.3246328830718994,
+    "table": 91.55791473388672
+   },
+   "diagonal": {
+    "square": 1.0619902610778809,
+    "table": 50.90864562988281
+   }
+  }
+ },
+ "L8": {
+  "letter": "P",
+  "xy_mm": [
+   -172.9,
+   434.7
+  ],
+  "square": "e2",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm"
+ },
+ "L9": {
+  "letter": "P",
+  "xy_mm": [
+   -141.9,
+   411.8
+  ],
+  "square": "d2",
+  "done": false,
+  "fails": 9,
+  "note": "23:37: knocked off its spot by a 10 mm pre-close 'correction' (the table spot changed 90-96); not on d2; position unknown",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm",
+  "placed_at": "23:22:50",
+  "check": {
+   "overhead": {
+    "square": 2.035889148712158,
+    "table": 90.18434143066406
+   },
+   "diagonal": {
+    "square": 1.7194126844406128,
+    "table": 96.15497589111328
+   }
+  }
+ },
+ "L10": {
+  "letter": "P",
+  "xy_mm": [
+   -291.8,
+   461.0
+  ],
+  "square": null,
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: E-STOP",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm"
+ },
+ "L11": {
+  "letter": "p",
+  "xy_mm": [
+   -256.5,
+   418.6
+  ],
+  "square": "g7",
+  "done": true,
+  "fails": 0,
+  "note": "run 014453: placed on g7 (table_place ok); the run then died in the trip home (a second run opened the port); overhead still 01:50 shows it on g7",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm",
+  "placed_at": "01:47"
+ },
+ "L12": {
+  "letter": "p",
+  "xy_mm": [
+   -222.5,
+   423.2
+  ],
+  "square": "f7",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm",
+  "placed_at": "01:34:35",
+  "check": {
+   "overhead": {
+    "square": 92.63948059082031,
+    "table": 39.233280181884766
+   },
+   "diagonal": {
+    "square": 45.8874397277832,
+    "table": 8.305057525634766
+   }
+  }
+ },
+ "L13": {
+  "letter": "k",
+  "xy_mm": [
+   -236.3,
+   399.9
+  ],
+  "square": "e8",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "type_source": "wrist survey runs/20261203_214506 + side-camera height (L14 queen-tall, L13 king cross); rook = wide head, bishop = narrow head + ball",
+  "xy_source": "wrist look (survey)"
+ },
+ "L14": {
+  "letter": "q",
+  "xy_mm": [
+   -189.9,
+   410.3
+  ],
+  "square": "d8",
+  "done": false,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "type_source": "wrist survey runs/20261203_214506 + side-camera height (L14 queen-tall, L13 king cross); rook = wide head, bishop = narrow head + ball",
+  "xy_source": "wrist look (survey)"
+ },
+ "L15": {
+  "letter": "p",
+  "xy_mm": [
+   -288.2,
+   414.8
+  ],
+  "square": "h7",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm"
+ },
+ "L16": {
+  "letter": "B",
+  "xy_mm": [
+   -288.1,
+   385.3
+  ],
+  "square": "f2",
+  "done": true,
+  "fails": 0,
+  "note": "22:53 placed aiming at f1, stands on f2 (half a square off: the place stood 4-6 mm high and the piece dropped); move it to f1 with a board move at the end",
+  "type_sure": true,
+  "type_source": "wrist survey runs/20261203_214506 + side-camera height (L14 queen-tall, L13 king cross); rook = wide head, bishop = narrow head + ball",
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm",
+  "placed_at": "22:55:16",
+  "check": {
+   "overhead": {
+    "square": 42.45350646972656,
+    "table": 1.8776508569717407
+   },
+   "diagonal": {
+    "square": 2.23327898979187,
+    "table": 2.8515498638153076
+   }
+  }
+ },
+ "L17": {
+  "letter": "Q",
+  "xy_mm": [
+   -182.5,
+   365.1
+  ],
+  "square": "d1",
+  "done": false,
+  "fails": 9,
+  "note": "22:06 run 220648: lifted (contact -1.4 deg), fell out during the carry; lying on its side on the mat near (-160, 400) mm: needs standing up",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm",
+  "placed_at": "22:08:02",
+  "check": {
+   "overhead": {
+    "square": 4.526916980743408,
+    "table": 34.484500885009766
+   },
+   "diagonal": {
+    "square": 1.7862968444824219,
+    "table": 30.840129852294922
+   }
+  },
+  "fallen": true
+ },
+ "L18": {
+  "letter": "N",
+  "xy_mm": [
+   -230.9,
+   335.3
+  ],
+  "square": "g1",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm"
+ },
+ "L19": {
+  "letter": "r",
+  "xy_mm": [
+   -231.0,
+   305.6
+  ],
+  "square": "h8",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "type_source": "wrist survey runs/20261203_214506 + side-camera height (L14 queen-tall, L13 king cross); rook = wide head, bishop = narrow head + ball",
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm"
+ },
+ "R1": {
+  "letter": "n",
+  "xy_mm": [
+   221.2,
+   449.4
+  ],
+  "square": "b8",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + right-group wrist shift (-2.5, +8.7) mm"
+ },
+ "R2": {
+  "letter": "P",
+  "xy_mm": [
+   207.1,
+   422.3
+  ],
+  "square": "a2",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + right-group wrist shift (-2.5, +8.7) mm"
+ },
+ "R3": {
+  "letter": "R",
+  "xy_mm": [
+   180.5,
+   411.5
+  ],
+  "square": "a1",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "type_source": "wrist survey runs/20261203_214506 + side-camera height (L14 queen-tall, L13 king cross); rook = wide head, bishop = narrow head + ball",
+  "xy_source": "wrist look (survey)"
+ },
+ "R4": {
+  "letter": "p",
+  "xy_mm": [
+   243.9,
+   409.3
+  ],
+  "square": "e7",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + right-group wrist shift (-2.5, +8.7) mm"
+ },
+ "R5": {
+  "letter": "N",
+  "xy_mm": [
+   258.6,
+   387.0
+  ],
+  "square": "b1",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + right-group wrist shift (-2.5, +8.7) mm"
+ },
+ "R6": {
+  "letter": "R",
+  "xy_mm": [
+   217.2,
+   377.2
+  ],
+  "square": "h1",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "type_source": "wrist survey runs/20261203_214506 + side-camera height (L14 queen-tall, L13 king cross); rook = wide head, bishop = narrow head + ball",
+  "xy_source": "wrist look (survey)"
+ },
+ "R7": {
+  "letter": "p",
+  "xy_mm": [
+   176.1,
+   369.1
+  ],
+  "square": "d7",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + right-group wrist shift (-2.5, +8.7) mm"
+ },
+ "R8": {
+  "letter": "p",
+  "xy_mm": [
+   200.1,
+   345.5
+  ],
+  "square": "c7",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + right-group wrist shift (-2.5, +8.7) mm"
+ },
+ "R9": {
+  "letter": "p",
+  "xy_mm": [
+   164.9,
+   330.9
+  ],
+  "square": "b7",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + right-group wrist shift (-2.5, +8.7) mm"
+ },
+ "R10": {
+  "letter": "p",
+  "xy_mm": [
+   205.3,
+   317.3
+  ],
+  "square": "a7",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + right-group wrist shift (-2.5, +8.7) mm"
+ },
+ "R11": {
+  "letter": "P",
+  "xy_mm": [
+   234.2,
+   308.5
+  ],
+  "square": "b2",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + right-group wrist shift (-2.5, +8.7) mm"
+ },
+ "R12": {
+  "letter": "P",
+  "xy_mm": [
+   157.9,
+   299.2
+  ],
+  "square": "c2",
+  "done": false,
+  "fails": 1,
+  "note": "SafetyAbort: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.",
+  "type_sure": true,
+  "xy_source": "overhead estimate + right-group wrist shift (-2.5, +8.7) mm"
+ },
+ "R13": {
+  "letter": "B",
+  "xy_mm": [
+   248.2,
+   269.9
+  ],
+  "square": "c1",
+  "done": false,
+  "fails": 9,
+  "note": "22:43: knocked over during the grasp tests (lying ~20 mm up-left of its spot, near R11); needs standing up",
+  "type_sure": true,
+  "type_source": "wrist survey runs/20261203_214506 + side-camera height (L14 queen-tall, L13 king cross); rook = wide head, bishop = narrow head + ball",
+  "xy_source": "wrist look (survey)",
+  "placed_at": "22:24:00",
+  "check": {
+   "overhead": {
+    "square": 3.3409461975097656,
+    "table": 2.5579118728637695
+   },
+   "diagonal": {
+    "square": 1.5138661861419678,
+    "table": null
+   }
+  },
+  "fallen": true
+ }
+}

@@ -75,16 +75,23 @@ LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring po
 # The DEFAULT is the CURRENT hardware: the 70 mm spring ('spring70') buckles and pops below servo -20 deg, so its operating floor is servo -17 = planner -7 deg (docs/DEC3.md on jack/long-arm-bringup,
 # spring analysis #441). A fixed spring mount ('post') keeps -55 deg (LIFT_PLAN_LIMIT_LONG). Select with IK_SPRING (a key of SPRING_LIFT_FLOOR_DEG) or set the floor directly with IK_LIFT_FLOOR_DEG
 # (degrees, planner frame). Read at call time (apply_joint_limits), never cached. When the structural redesign (cord link, pin 10 mm back, on-centre spring option) exists, its entry becomes the default.
-SPRING_LIFT_FLOOR_DEG = {"post": -55.0, "spring70": -7.0}
-DEFAULT_SPRING = "spring70"
+SPRING_LIFT_FLOOR_DEG = {"post": -55.0, "spring70": -7.0, "none": -50.0}   # none: 2026-12-06 00:30 Andrew REMOVED the spring; the shoulder
+                                                                         # leans back onto the mount at planner -54.45 deg (servo -78.2)
+DEFAULT_SPRING = "spring70"      # the fitted spring (back on since 12-07, #439; USER 2026-12-04 00:17 "make sure the simulator uses our current spring setup"): its tendon is in the model
+DEFAULT_LIFT_FLOOR_DEG = SPRING_LIFT_FLOOR_DEG["none"]   # USER 2026-12-10 (b8 refused: the near rank needs lift -13..-35 deg): "Please remove any hard limits in the code that would have
+                                 # prevented such planning." With IK_SPRING unset the floor is the shoulder mount (-50; mount -54.45), NOT the spring's -7 deg buckling floor; IK_SPRING=spring70
+                                 # applies that floor. IK_SPRING=none also drops the tendon: the twin of the Dec 10 games (the real-arm launchers set it, scripts/long_arm/real_arm_defaults.sh, PR #610)
 
 
 def lift_plan_limit_long():
-    """The long arm's powered shoulder-lift floor (rad, planner frame): IK_LIFT_FLOOR_DEG if set, else the floor of IK_SPRING (default 'spring70', the current hardware: -7 deg; 'post' = LIFT_PLAN_LIMIT_LONG, -55 deg)."""
+    """The long arm's powered shoulder-lift floor (rad, planner frame): IK_LIFT_FLOOR_DEG if set, else the floor of IK_SPRING when it is set ('spring70': -7 deg; 'post' = LIFT_PLAN_LIMIT_LONG, -55 deg;
+    'none': -50 deg), else DEFAULT_LIFT_FLOOR_DEG (no hard floor: the shoulder mount, USER 2026-12-10)."""
     v = os.environ.get("IK_LIFT_FLOOR_DEG")
     if v:
         return float(np.radians(float(v)))
-    name = os.environ.get("IK_SPRING", DEFAULT_SPRING)
+    name = os.environ.get("IK_SPRING")
+    if not name:
+        return float(np.radians(DEFAULT_LIFT_FLOOR_DEG))
     if name not in SPRING_LIFT_FLOOR_DEG:
         raise ValueError(f"IK_SPRING={name!r}: unknown spring, choose one of {sorted(SPRING_LIFT_FLOOR_DEG)} or set IK_LIFT_FLOOR_DEG")
     return LIFT_PLAN_LIMIT_LONG if name == "post" else float(np.radians(SPRING_LIFT_FLOOR_DEG[name]))
@@ -188,7 +195,11 @@ def arm_xml(arm) -> Path:
                 raise FileNotFoundError(f"make_arm.py produced no .xml in {tmp}")
             try:
                 os.rename(tmp, out)
-            except OSError:
+            except OSError:                       # `out` exists: another process published first, or a stale directory holds no base model
+                if not [c for c in out.glob("*.xml") if "_pla" not in c.name and "_slim" not in c.name]:
+                    # stale: e.g. a /tmp cleaner removed the base .xml / .urdf and kept the recently read *_pla.xml (2026-12-11, PR #610: every build failed
+                    # with IndexError until /tmp was cleared). Complete it with this build; _pla_masses rewrites the variant, older than the new base model
+                    shutil.copytree(tmp, out, dirs_exist_ok=True)
                 shutil.rmtree(tmp, ignore_errors=True)
             xml = sorted(c for c in out.glob("*.xml") if "_pla" not in c.name and "_slim" not in c.name)[0]
         if os.environ.get("IK_SLIM_TIPS") == "1":
@@ -268,8 +279,8 @@ def _add_spring(spec):
 def _tweak_arm(child, arm="short", mu=None, layout=None):
     spec = child
     a_ = arm_name(arm)
-    if a_.startswith("ext:") and sum(float(x) for x in a_[4:].split(",")) >= 250:
-        _add_spring(spec)
+    if a_.startswith("ext:") and sum(float(x) for x in a_[4:].split(",")) >= 250 and os.environ.get("IK_SPRING", DEFAULT_SPRING) != "none":
+        _add_spring(spec)        # the spring tendon only while one is fitted (IK_SPRING != none)
     for body in ("moving_jaw_so101_v1", "gripper"):
         b = next(bb for bb in spec.bodies if bb.name == body)
         for gm in b.geoms:
@@ -279,6 +290,15 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
                 gm.priority = 1
                 gm.solref = [0.01, 1.0]
     next(a for a in spec.actuators if a.name == "gripper").forcerange = [-1.0, 1.0]
+    js = float(getattr(layout, "jaw_shift", 0.0) or 0.0)
+    if js:          # the jaws and the TCP up the gripper axis (local +z; the approach is -z) by Layout.jaw_shift, before the wrist camera's solids are added
+        g_ = next(b for b in spec.bodies if b.name == "gripper")
+        for gm in g_.geoms:
+            gm.pos = [float(gm.pos[0]), float(gm.pos[1]), float(gm.pos[2]) + js]
+        for st in g_.sites:
+            st.pos = [float(st.pos[0]), float(st.pos[1]), float(st.pos[2]) + js]
+        mjb = next(b for b in spec.bodies if b.name == "moving_jaw_so101_v1")
+        mjb.pos = [float(mjb.pos[0]), float(mjb.pos[1]), float(mjb.pos[2]) + js]
     for name in ARM_JOINTS:
         j = next(j for j in spec.joints if j.name == name)
         lo, hi = JOINT_RANGE[name]
@@ -316,7 +336,10 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=list(g[1]), size=[g[2], 0, 0], **kw)
     # the REAL camera as physics solids (thin plate + lens barrel, inside the envelope above): they take part in contacts, so a camera hit is visible in the truth world even when the planner's belief
     # was wrong. Added to the gripper body, so MuJoCo's parent/child filter skips the wrist and the moving jaw; names r<k>_wristcam_<i>.
-    for i, g in enumerate(() if official else (getattr(layout, "wrist_contacts", ()) or ())):
+    # IK_WRIST_CONTACTS=0 leaves them out: the twin of the Dec 10 games (PR #610), which had no camera solids. The real-arm launchers set it (scripts/long_arm/real_arm_defaults.sh): with a
+    # rig's own housing pose the solids stick out of the envelope (lens 7.3 mm, plate 5.5 mm on the 42 mm rig), and the planner's clearance model sees them (motion.Clearance: every gripper
+    # geom with contacts), so the rig's grasp choices changed
+    for i, g in enumerate(() if official or os.environ.get("IK_WRIST_CONTACTS") == "0" else (getattr(layout, "wrist_contacts", ()) or ())):
         kw = dict(name=f"wristcam_{i}", contype=1, conaffinity=1, density=0, rgba=[0.12, 0.12, 0.12, 1] if g[0] == "cylinder" else [0.97, 0.97, 0.95, 1], group=1)
         if g[0] == "box":
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
@@ -372,7 +395,12 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
         fr.attach_body(cb, f"r{k}_", "")
     spec.add_material(name="m_floor", rgba=[0.55, 0.52, 0.47, 1])
-    W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor")
+    fn = L.table_normal() if L.table_top is not None else np.array([0.0, 0.0, 1.0])
+    ax = np.cross([0.0, 0.0, 1.0], fn)
+    ang = float(np.arctan2(np.linalg.norm(ax), fn[2]))
+    fq = [1.0, 0.0, 0.0, 0.0] if ang < 1e-9 else [float(np.cos(ang / 2)), *[float(v) for v in ax / np.linalg.norm(ax) * np.sin(ang / 2)]]
+    W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor", quat=fq,
+               pos=[0, 0, float(L.table_z_at((0.0, 0.0)) if L.table_top is not None else 0.0)])   # the table the off-board pieces stand on (Layout.table_top, level in the real frame with table_level; 0 = the sim's floor)
     # ---- board -----------------------------------------------------------------------------
     st = STYLES[style]
     half = 4 * L.square + L.border
@@ -443,13 +471,13 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     # ---- graveyard trays -----------------------------------------------------------------------
     spec.add_material(name="m_tray", rgba=[0.25, 0.30, 0.34, 1])
     spec.add_material(name="m_slot", rgba=[0.33, 0.39, 0.43, 1])
-    for i, (cx, cy, hx, hy) in enumerate(L.tray_rects()):
+    for i, (cx, cy, hx, hy) in enumerate(L.tray_rects() if L.table_top is None else ()):      # with a table_top the slots are marks on the table: no platform
         W.add_geom(name=f"tray{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx, hy, L.board_thick / 2],
                    pos=[cx, cy, L.board_thick / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)
     for k in range(len(L.robots)):
         for idx, p in enumerate(L.tray_slots(k)):
             W.add_geom(name=f"slot{k}_{idx}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[0.4 * L.tray_pitch, 0.0003, 0],
-                       pos=[p[0], p[1], L.board_thick + 0.0003], material="m_slot", contype=0, conaffinity=0)
+                       pos=[p[0], p[1], p[2] + 0.0003], material="m_slot", contype=0, conaffinity=0)
     # ---- extra fixed obstacles (Layout.extra_statics) ------------------------------------------
     for i, (shape, cx_, cy_, z0_, hx_, hy_, hz_) in enumerate(L.extra_statics):
         if shape == "cyl":
