@@ -2,12 +2,12 @@
 # Runs on the rig laptop (rig venv, PiecePose weights in the arm checkout). Called by board_selfcal.sh; reads saved frames, never moves the arm.
 """Which one-square shift of a wrist registration puts the PIECES on their squares? (2026-12-16, so a registration can be applied
 with nobody checking overlays by eye: on 12-16 00:24 the winner had 315 lattice corners and a diagonal one-square slip 314, because a
-checkerboard lattice fits equally well one square over, and colour cannot tell diagonal slips apart.)
+checkerboard lattice fits equally well one square over, and color cannot tell diagonal slips apart.)
 
 For every look of a register/loop session (SESSION/loopcheck/check.json + its wrist frames), the PiecePose model finds the pieces
 and their base keypoints. Each base pixel is cast as a ray onto the board plane under each hypothesis: the registered board, shifted
 by df, dr in {-1, 0, 1} squares in its own frame. The mapped squares are scored against the session's FEN (empty square 1, wrong
-colour 1, wrong type 0.5, off the board 1). The hypothesis with the lowest total wins. A shift wins only if it beats the unshifted
+color 1, wrong type 0.5, off the board 1). The hypothesis with the lowest total wins. A shift wins only if it beats the unshifted
 board by MARGIN or more.
 
   register_tiebreak.py SESSION [--hyp model|reg]   -> prints the table; exit 0 = the unshifted board wins clearly, 3 = a shift wins

@@ -5,7 +5,7 @@
 #   scripts/long_arm/calibrate.sh self     --fen FEN   # THE procedure: wrist look check + piece check; on a FAIL the wrist registers
 #                                                      # the board itself, the board model is written, then the check runs again
 #   scripts/long_arm/calibrate.sh check    --fen FEN   # a read-only look at the stages (nothing is written)
-#   scripts/long_arm/calibrate.sh colour               # the light changed (day / night / lamp): camera colour only, no arm
+#   scripts/long_arm/calibrate.sh colour               # the light changed (day / night / lamp): camera color only, no arm
 #   scripts/long_arm/calibrate.sh loop     --fen FEN   # the game loop's own wrist looks, hover only (a building block of self)
 #   scripts/long_arm/calibrate.sh register --fen FEN   # the wrist finds the board from the looks (a building block of self)
 #
@@ -55,8 +55,8 @@ case "$mode" in
     loopcheck "c3,f3,d4,e5,c6,f6" || exit 1
     echo "CHECK PASSED: play. Report: $S/report.md" ;;
   colour)
-    calib preflight,cameras,colour || { echo "COLOUR NOT TUNED: $S/report.md"; exit 1; }
-    echo "COLOUR DONE: $S/report.md" ;;
+    calib preflight,cameras,colour || { echo "COLOR NOT TUNED: $S/report.md"; exit 1; }
+    echo "COLOR DONE: $S/report.md" ;;
   loop)
     loopcheck "c3,f3,d4,e5,c6,f6" ;;
   register)
