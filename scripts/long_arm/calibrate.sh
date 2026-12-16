@@ -5,7 +5,7 @@
 #   scripts/long_arm/calibrate.sh self     --fen FEN   # THE procedure: wrist look check + piece check; on a FAIL the wrist registers
 #                                                      # the board itself, the board model is written, then the check runs again
 #   scripts/long_arm/calibrate.sh check    --fen FEN   # a read-only look at the stages (nothing is written)
-#   scripts/long_arm/calibrate.sh colour               # the light changed (day / night / lamp): camera color only, no arm
+#   scripts/long_arm/calibrate.sh color                # the light changed (day / night / lamp): camera color only, no arm
 #   scripts/long_arm/calibrate.sh loop     --fen FEN   # the game loop's own wrist looks, hover only (a building block of self)
 #   scripts/long_arm/calibrate.sh register --fen FEN   # the wrist finds the board from the looks (a building block of self)
 #
@@ -16,7 +16,7 @@
 # the arm moves, or: touch ~/Desktop/chess/chess-bot-long-arm/ESTOP
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-mode="${1:?usage: $0 self|check|colour|loop|register [--fen FEN] [run.py calibrate args]}"; shift
+mode="${1:?usage: $0 self|check|color|loop|register [--fen FEN] [run.py calibrate args]}"; shift
 FEN="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 EXTRA=()
 while [ $# -gt 0 ]; do
@@ -35,7 +35,7 @@ export CUDA_VISIBLE_DEVICES="" __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/e
 IK=scripts/long_arm/ik.sh
 PY="$HOME/Desktop/chess/chess-bot-ik-real/.venv/bin/python"
 REAL=(--execute --slow)
-[ "$mode" = colour ] && REAL=(--cameras-only)
+[ "$mode" = color ] && REAL=(--cameras-only)
 calib() { "$IK" calibrate --fen "$FEN" --session "$S" "${REAL[@]}" "${EXTRA[@]}" --stages "$1"; }
 countdown() { for i in 8 7 6 5 4 3 2 1; do printf "\r%s in %d s (Ctrl-C = cancel, nothing moves yet) " "$1" "$i"; sleep 1; done; echo; }
 
@@ -54,7 +54,8 @@ case "$mode" in
     calib preflight,cameras,checkup || { echo "CHECK FAILED: see $S/report.md (run: $0 self --fen FEN)"; exit 1; }
     loopcheck "c3,f3,d4,e5,c6,f6" || exit 1
     echo "CHECK PASSED: play. Report: $S/report.md" ;;
-  colour)
+  color)
+    # the stage name below is the runner's own (ik_chess/real/calibrate.py spells it the British way)
     calib preflight,cameras,colour || { echo "COLOR NOT TUNED: $S/report.md"; exit 1; }
     echo "COLOR DONE: $S/report.md" ;;
   loop)

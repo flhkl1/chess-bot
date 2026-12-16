@@ -47,7 +47,7 @@ then run `self`.
 |---|---|---|
 | `self --fen FEN` | The standard: check, and fix the board model if it fails | `calib/board_model_long.json` (dated backup) only on a FAIL that registration fixes |
 | `check --fen FEN` | The older read-only stages (preflight, cameras, checkup, loop check) | nothing |
-| `colour` | The light changed (day vs night, a lamp moved): camera color only, no arm | `calib/camera_color.json` (after a `y`, dated backup) |
+| `color` | The light changed (day vs night, a lamp moved): camera color only, no arm | `calib/camera_color.json` (after a `y`, dated backup) |
 | `loop`, `register` | The two building blocks of `self` | nothing |
 
 `full`, `corners` and `dry` print one line and exit 2.
