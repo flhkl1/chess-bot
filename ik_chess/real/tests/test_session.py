@@ -15,7 +15,7 @@ from pathlib import Path
 # the stock rig's pad friction, read from its own calibration (the rubber-band pads, 0.8), so this test follows the rig it represents; at the sim default 0.3 (bare printed pads)
 # the 17.5 mm collar grasp of the 28 mm pawn ejects the pawn once the contact is rigid (IK_NOSLIP=5): see real/tests/test_pad_friction.py (#260)
 RIG_JAW_MU = float(json.loads((Path(__file__).resolve().parents[3] / "calib" / "ik_real.json").read_text())["setup"]["jaw_mu"])
-TEAM_SET = {"piece_profiles": "piece_profiles.json", "jaw_mu": RIG_JAW_MU}     # the team board is 27.25 mm: its pieces are the measured set, never a library set rescaled to it (#146)
+TEAM_SET = {"piece_profiles": "piece_profiles_team.json", "jaw_mu": RIG_JAW_MU}     # the team board is 27.25 mm: its pieces are the measured set, never a library set rescaled to it (#146)
 CFG = Config(arm="long", setup=TEAM_SET)
 BM = make_model("black", cx=0, cy=242.4, yaw_files=180.0, z=23.5)
 AFTER_E4 = chess.Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
@@ -81,6 +81,76 @@ def test_impossible_move_plan_fails_before_any_command():
     with pytest.raises(Exception):
         s.robot_move(chess.Board(), chess.Move.from_uci("a7a5"))      # wrong side to move / illegal
     assert d.sent == []
+
+
+def test_a_full_move_is_planned_before_the_first_command_and_still_looks_from_the_rest():
+    """#336, plan before moving (2026-12-14): from the ready pose the arm still goes home (the before-frames are taken there), out to the ready pose and
+    makes the move, in that order; but the move was planned before the first of those commands, once, from where the trip out ends."""
+    s0 = sess(DRY)
+    d = MockDriver(s0.ready, lag=1.0, piece_jaw=0.15)
+    s = sess(FULL, d, input_fn=lambda p: "y")
+    log, plan_move, execute = [], s.twin.plan_move, s.execute
+
+    def rec_plan(board, mv, q0, offsets=None):
+        log.append(("plan", len(d.sent)))
+        return plan_move(board, mv, q0, offsets)
+
+    def rec_run(p, *a, **k):
+        log.append(("run", len(d.sent)))
+        return execute(p, *a, **k)
+    s.twin.plan_move, s.execute = rec_plan, rec_run
+    s.views = {"overhead": None}                                         # one camera: every frame is recorded (None: verify asks the operator)
+    s._frame = lambda cam="overhead": log.append(("frame", len(d.sent), s.at_home(d.read_q())))
+    rep = s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
+    assert rep.executed and rep.verified
+    assert [e[0] for e in log] == ["plan", "run", "frame", "run", "run", "frame"], log     # plan; home, look, out, move; look
+    assert log[0][1] == 0                                                # planned before the first command
+    assert log[2][2]                                                     # the before-frame: parked on the rest
+    assert s.at_home(d.read_q())
+
+
+def test_a_full_move_is_planned_again_when_the_arm_stops_short_of_where_it_was_planned_to_start():
+    """#336: the move is planned from where the trip out to the ready pose is PLANNED to end; an arm that ends it more than 0.08 rad from there
+    (fast_move's test) gets the move planned again from where it stands, before any of the move is sent."""
+    s0 = sess(DRY)
+    d = MockDriver(s0.ready, lag=1.0, piece_jaw=0.15)
+    s = sess(FULL, d, input_fn=lambda p: "y")
+    starts, plan_move, execute = [], s.twin.plan_move, s.execute
+
+    class Stop(Exception):
+        pass
+
+    def rec_plan(board, mv, q0, offsets=None):
+        starts.append((len(d.sent), np.asarray(q0, float).copy()))
+        if len(starts) == 2:
+            raise Stop
+        return plan_move(board, mv, q0, offsets)
+
+    def short(p, *a, **k):
+        r = execute(p, *a, **k)
+        if p.name == "leave home":
+            d.q = d.q + np.array([0.12, 0.0, 0.0, 0.0, 0.0, 0.0])         # the base stopped 7 deg short of the ready pose
+        return r
+    s.twin.plan_move, s.execute = rec_plan, short
+    with pytest.raises(Stop):
+        s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
+    assert starts[0][0] == 0                                             # the first plan: before any command
+    assert np.allclose(starts[1][1][:5], d.read_q()[:5])                 # the second: from where the arm stands
+
+
+def test_no_way_home_means_not_one_command_not_even_the_lift():
+    """#336: with no path home (and no 50 mm lift either) the move stops before anything moves; snap_home used to lift first, then stop."""
+    from real.twin import Plan
+    s0 = sess(DRY)
+    d = MockDriver(s0.ready, lag=1.0)
+    s = sess(FULL, d, input_fn=lambda p: "y")
+    s.twin.plan_go_home = lambda *a, **k: Plan("go home", np.zeros((0, 6)), 0.02, ok=False, why="no path home from here")
+    s.twin.plan_joint_move = lambda *a, **k: Plan("onto the parking pose", np.zeros((0, 6)), 0.02, ok=False, why="no path home from here")   # near the rest: the small move
+    s.twin.plan_tcp_jog = lambda *a, **k: Plan("jog", np.zeros((0, 6)), 0.02, ok=False, why="no lift either")
+    s.twin.plan_move = lambda *a, **k: pytest.fail("the move must not be planned when the way home already failed")
+    with pytest.raises(PlanFailed, match="no path home"):
+        s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
+    assert d.sent == [] and d.holds == 0
 
 
 def test_hover_mode_never_changes_gripper_and_stays_high():
@@ -167,7 +237,7 @@ def test_abort_never_releases_torque_and_finish_asks_first():
     assert s3.driver.released == 1
 
 
-@pytest.mark.parametrize("arm", [pytest.param("long", marks=pytest.mark.xfail(strict=True, raises=PlanFailed, reason="#443: the stock folded HOME_Q (shoulder_lift -1.66) is outside the long arm's -0.99 limit"))])
+@pytest.mark.parametrize("arm", ["long"])      # #443 (the stock folded HOME_Q is outside the long arm's lift range) is fixed: the session moves such joints inside first (PR #610)
 def test_session_can_start_from_the_folded_rest_pose(arm):
     from arm import mapping as J
     cfg = Config(arm=arm, setup=TEAM_SET)
@@ -176,8 +246,9 @@ def test_session_can_start_from_the_folded_rest_pose(arm):
     s = Session(cfg, BM, FULL, driver=d, out=lambda *a: None, sleep=NOSLEEP, estop=EStop(use_keyboard=False, use_signal=False))
     s.go_ready()
     q = d.read_q()
-    # the wrist roll is free at the hover pose and leave_home does NOT swing it (motion.leave_home: r[4] = q0[4]): the other four joints reach the ready pose, the roll stays where it was
-    assert np.abs(q[:4] - s.ready[:4]).max() < 0.05 and abs(q[4] - home[4]) < 0.05 and len(d.sent) > 50
+    # from the stock folded pose the session first parks the arm on ITS rest (the long arm's rest_q, roll -68.75 deg), then leaves home; the wrist roll is free at the
+    # hover pose and leave_home does NOT swing it (motion.leave_home: r[4] = q0[4]): the other four joints reach the ready pose, the roll stays at the parking pose's
+    assert np.abs(q[:4] - s.ready[:4]).max() < 0.05 and abs(q[4] - s.home[4]) < 0.05 and len(d.sent) > 50
 
 
 def test_touch_jog_caps():

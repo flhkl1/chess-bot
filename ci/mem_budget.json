@@ -784,7 +784,7 @@
   "est": "1m"
  },
  "ik_chess/real/tests/test_real_arm_defaults.py": {
-  "mem": "200M",
+  "mem": "400M",
   "est": "1m"
  }
 }

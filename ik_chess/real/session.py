@@ -191,14 +191,15 @@ class Session:
         q = self.q_now() if q is None else q
         return bool(np.abs(q[:5] - self.home[:5]).max() < 0.06)
 
-    def plan_to_rest(self, board=None):
+    def plan_to_rest(self, board=None, q=None):
         """The checked plan that brings the arm onto its exact parking pose first, or None if it is already there.
           * near the rest but not on it (the base turned a few degrees when the arm was put back by hand: 2026-11-21,
             pan 4.4 / 3.2 deg off; the planner counts only < 2.9 deg as parked and found no path): a small joint move;
           * far from it (an earlier run aborted and left the arm holding where it stopped: 16:20, at the grasp next to
             the pawn; with no end-of-run prompt nothing brought it home): the planner's go-home path, straight up first.
-        Planned, not executed: the caller plans its own move from the end of this one and moves nothing if that fails."""
-        q = self._into_range(self.q_now())
+        Planned, not executed: the caller plans its own move from the end of this one and moves nothing if that fails.
+        q: plan from this pose instead of where the arm stands (plan_lead_in: from the end of a lift it planned first)."""
+        q = self._into_range(self.q_now()) if q is None else np.asarray(q, float)
         off = np.abs(q[:5] - self.home[:5]).max()
         if off >= np.radians(12):
             self.out(f"  the arm is {np.degrees(off):.0f} deg from its rest (an earlier run stopped there): going home first")
@@ -243,6 +244,60 @@ class Session:
         if rest is not None:
             q = self.q_now()
             self.execute(rest, lock=q[5] if self.mode == HOVER else None)
+
+    def plan_lead_in(self, board=None):
+        """#336, FULL mode: the arm's way from where it stands to where a move starts, PLANNED and not executed, so robot_move plans the move itself
+        from where this ends and sends no command at all when any of it fails. The same way snap_home + go_ready drive: onto the rest first (the
+        before-frames are taken there; a 50 mm lift first when there is no direct path home), then out to the ready pose.
+        -> (to_rest, out, q_end): the plans to the rest ([] when parked), the plans from there to the ready pose ([] when already near it), and
+        where the last of them ends. A plan in them may have failed: the caller checks every one before it moves."""
+        q = self._into_range(self.q_now())
+        to_rest = []
+        rest = self.plan_to_rest(board, q)
+        if rest is not None and not rest.ok:          # e.g. stopped 1.5 mm above a touched corner: no collision-free path home from down there (snap_home)
+            up = self.twin.plan_tcp_jog(q, np.asarray(self.twin.tcp_of(q[:5]), float) + np.array([0.0, 0.0, 0.05]))
+            if up.ok:
+                self.out("  no direct path home from here: lifting 50 mm straight up first")
+                to_rest.append(up)
+                rest = self.plan_to_rest(board, np.asarray(up.traj[-1], float))
+        if rest is not None:
+            to_rest.append(rest)
+            if not rest.ok:
+                return to_rest, [], np.asarray(q, float)     # no way home: the caller raises PlanFailed on it before anything moves
+        qe = np.asarray(to_rest[-1].traj[-1], float) if to_rest else np.asarray(q, float)
+        out = []
+        if np.abs(qe[:4] - self.ready[:4]).max() > 0.2:              # go_ready's own tests, on the pose the rest plan ends at
+            if self.at_home(qe):
+                out.append(self.twin.plan_leave_home(qe, board))
+            elif np.abs(qe[:5] - self.ready[:5]).max() > 0.2:
+                goal = self.ready.copy()
+                goal[5] = qe[5]
+                out.append(self.twin.plan_joint_move(goal, qe, board, "to ready pose"))
+        q_end = np.asarray(out[-1].traj[-1], float) if out and out[-1].ok else qe
+        return to_rest, out, q_end
+
+    def _plan_first(self, board, mv, offsets):
+        """#336, plan before moving (user 2026-12-14, "fix everything"; the PR #610 follow-up): the way home (the before-frames are taken there), out to
+        the ready pose and the move from where that ends are all planned before anything moves, so a move the twin cannot plan sends no command at all
+        (it used to drive home and out to ready first: 390 commands, then the failed plan). -> (plan, before frames)."""
+        to_rest, out, q0 = self.plan_lead_in(board)
+        for p in [*to_rest, *out]:
+            if not p.ok:
+                self.execute(p)                    # logs the failed plan and raises PlanFailed: not one command has been sent
+        plan = self.twin.plan_move(board, mv, q0, offsets)
+        if not plan.ok:
+            self.execute(plan)                     # the same: the move the twin cannot make never starts
+        for p in to_rest:
+            self.execute(p)
+        before = {c: self._frame(c) for c in self.views}      # the arm parked where the move will end it (2026-12-04)
+        for p in out:
+            self.execute(p)
+        q = self.q_now()
+        off = float(np.abs(np.asarray(plan.traj[0][:5], float) - np.asarray(q[:5], float)).max())
+        if off > 0.08:                             # the arm stopped short of where the move was planned to start (fast_move's test): plan it again from where it stands
+            self.out(f"  the arm stands {np.degrees(off):.0f} deg from where the move was planned to start: planning it again from here")
+            plan = self.twin.plan_move(board, mv, q, offsets)
+        return plan, before
 
     def go_ready(self, board=None):
         """Parked (HOME_Q) -> the planner's ready pose, as a checked joint path. No-op if already off the home pose."""
@@ -373,6 +428,10 @@ class Session:
             self.hover_squares(board, sqs)
             self.go_home(board)
             return MoveReport(mv.uci(), self.mode, None, True, note=f"hovered over {sqs}")
+        if self.mode == FULL and not from_here and not (offsets is None and self.cfg.wrist_refine):
+            # #336: everything planned before the arm moves (the wrist look below still moves first: the move is planned from what it sees)
+            plan, before = self._plan_first(board, mv, offsets if offsets is not None else ({**scan_offsets} if scan_offsets else None))
+            return self._run_move(board, mv, plan, before, verify)
         # the frames the move is checked against: taken with the arm parked where the move will end it (2026-12-04: taken after the trip to the
         # ready pose, the arm itself was the biggest change in the picture; a run that starts away from the rest goes home first, then looks)
         before = None
@@ -399,6 +458,9 @@ class Session:
             self.execute(rest)
         if before is None:
             before = {c: self._frame(c) for c in self.views}
+        return self._run_move(board, mv, plan, before, verify)
+
+    def _run_move(self, board, mv, plan, before, verify):
         try:
             self.execute(plan)
         except SafetyAbort:
