@@ -24,6 +24,9 @@ from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
 
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
+ROLL_SELECT = os.environ.get("IK_ROLL_SELECT", "0") == "1"                  # #422 (experiment, default OFF): rank jaw headings by the roll they need inside the joint window, pulled toward the home roll
+ROLL_MARGIN = float(np.deg2rad(float(os.environ.get("IK_ROLL_MARGIN_DEG", "10"))))      # rad: kept from the roll stops by the ranking
+ROLL_HOME_W = float(os.environ.get("IK_ROLL_HOME_W", "0.5"))                 # weight of |roll - home roll| against |roll - current roll|
 PRED_MAX = 3          # #568: predicted-path checks per go_home (each ~1.7 s at servo 1)
 
 
@@ -688,6 +691,16 @@ class Motion:
         if xy is not None:
             y0 = h_now + q[0] + self.pan_for(xy)      # FK: heading = roll - pan_joint + const, and pan_for(xy) = -pan_joint(xy) (measured by IK, both arms, both robots); the roll is kept (#422)
         yaws = np.asarray(yaws, float)
+        if ROLL_SELECT and xy is not None:
+            # #422: rank by the ROLL each heading needs, unwrapped into the joint window (stop margin kept), with a pull toward the home roll: the modular heading distance below picks a roll beyond a
+            # stop (then the solver swings 270+ deg the other way) and has no memory, so the roll drifts one way over a move (-69 -> +5 -> +119 -> +162 deg on a1a4).
+            const = h_now + q[0] - q[4]                     # FK (long arm, vertical approach, exact): heading = roll - pan + const
+            roll_c = yaws + self.pan_for(xy) - const
+            lo, hi = LO[4] + ROLL_MARGIN, HI[4] - ROLL_MARGIN
+            r = (roll_c - lo) % (2 * np.pi) + lo
+            cost = np.abs(r - q[4]) + ROLL_HOME_W * np.abs(r - HOME_Q[4])
+            cost = np.where(r <= hi, cost, 1e3 + cost)              # a heading with no roll inside the window goes last (kept: it may be the only one with clearance)
+            return yaws[np.argsort(cost, kind="stable")]
         d = np.abs((yaws - y0 + np.pi) % (2 * np.pi) - np.pi)
         order = yaws[np.argsort(d)]
         w = getattr(self, "roll_window", None)
@@ -824,6 +837,13 @@ class Motion:
                 self.wide_search, self.yaw_offset, self.open_extra, self.cl.housing_veto, self.gh_bias, self.lean_search, self.slide_in = saved
         return ctx()
 
+    def _roll_ok(self, plan):
+        """True when every joint vector of a grasp / put-down plan keeps the wrist roll ROLL_MARGIN away from both stops (a plan that is None counts as ok)."""
+        if not plan or not plan.get("qs"):
+            return True
+        r = np.array([q[4] for q in plan["qs"]])
+        return bool(r.min() >= LO[4] + ROLL_MARGIN and r.max() <= HI[4] - ROLL_MARGIN)
+
     def _work(self):
         """Planner work done so far: IK residual evaluations + 20 x clearance evaluations (deterministic counters, never the clock)."""
         return self.kin.n_res + 20 * self.cl.n_calls
@@ -876,7 +896,7 @@ class Motion:
                     p = fn()
                     nb = self._plan_nb(kind, name, p)
                 tried.append(dict(name=lab, evals=self._work() - e0, nb_mm=None if p is None else round(nb * 1000, 2), tilt=None if p is None else p["tilt"], yaw=None if p is None else round(float(np.degrees(p["yaw"])))))
-                if nb > best_nb:
+                if nb > best_nb and (not ROLL_SELECT or self._roll_ok(p) or not self._roll_ok(best)):          # #422: a variant that puts the roll within the margin of a stop only wins when the plan it replaces does too
                     best, best_nb, best_lab = p, nb, lab
                 if best_nb >= PREF_CLEAR:
                     break
@@ -1518,9 +1538,19 @@ class Motion:
             ta = [tilt_now + (tilt - tilt_now) * f for f in fr]
             dyaw = (yaw_j - yaw_now + np.pi) % (2 * np.pi) - np.pi
             qs = None
-            for dd in (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw):    # short way, then the long way
-                ya = [yaw_now + dd * f for f in fr]
-                qs = self.ik_path(list(arc), ya, ta, q_now, adapt=True)
+            dds = (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw)          # short way, then the long way
+            gs = fr
+            if ROLL_SELECT:        # #422: pace the heading by the PAN progress along the arc (heading = roll - pan: pacing the heading change by the pan progress keeps the roll linear, so it cannot dip to a stop while the pan swings), and take first the way whose end roll stays in the window
+                pan_i = np.array([self.pan_for(arc[i][:2]) for i in range(nx)])
+                if abs(pan_i[-1] - pan_i[0]) > 0.05:
+                    gs = (pan_i - pan_i[0]) / (pan_i[-1] - pan_i[0])
+                lo_, hi_ = LO[4] + ROLL_MARGIN, HI[4] - ROLL_MARGIN
+                dds = tuple(sorted(dds, key=lambda d_: (not (lo_ <= q_now[4] + d_ + (pan_i[-1] - pan_i[0]) <= hi_), abs(d_))))
+            yas = [([yaw_now + dd * g for g in gs], ta) for dd in dds]
+            if gs is not fr:                                                                   # the unpaced heading ramps stay as the last resort
+                yas += [([yaw_now + dd * f for f in fr], ta) for dd in dds]
+            for ya, ta_ in yas:
+                qs = self.ik_path(list(arc), ya, ta_, q_now, adapt=True)
                 if qs is not None:
                     break
             if qs is None:

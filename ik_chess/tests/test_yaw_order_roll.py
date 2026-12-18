@@ -95,3 +95,14 @@ def test_fk_heading_is_roll_minus_pan_on_a_grid(rig):
             q[4] += dr
             want = h0 + dr - dp
             assert _grid_distance(kin.tilt_yaw_deg(q)[1], want) < np.deg2rad(0.5), (dp, dr)
+
+
+@pytest.mark.parametrize("ang", [-40, -20, 20, 40])
+def test_roll_select_ranking_names_the_keep_the_roll_heading(rig, monkeypatch, ang):
+    """#422 (IK_ROLL_SELECT=1, default off): with the home pull off, the top heading is the one that keeps the current roll (the same FK relation as the default ranking above)."""
+    from ik_chess import motion as M
+    monkeypatch.setattr(M, "ROLL_SELECT", True)
+    monkeypatch.setattr(M, "ROLL_HOME_W", 0.0)
+    xy, h_true = _target(rig, ang)
+    order = _order(rig, xy, monkeypatch)
+    assert _grid_distance(order[0], h_true) <= np.deg2rad(5.0) + 1e-9, f"top heading {np.degrees(order[0]):.0f} deg, FK says {np.degrees(h_true):.0f} deg"
