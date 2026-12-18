@@ -33,7 +33,9 @@ from real.twin import Plan
 DATA = Path(__file__).parent / "data"
 LOGS = json.loads((DATA / "stall538_logs.json").read_text())
 HZ = 60.0
-RIG = dict(arm="long", stall_guard_mm=40.0, pace_mm=0.0, cross_track_mm=0.0, joint_speed_dps=(60.0, 50.0, 50.0, 60.0, 50.0), max_speed_rad_s=1.6,       # Jack's rig (calib/ik_real_long.json on jack/long-arm-bringup)
+from real.tests.rig42_setup import WOODEN      # noqa: E402
+
+RIG = dict(arm="long", setup=dict(WOODEN), stall_guard_mm=40.0, pace_mm=0.0, cross_track_mm=0.0, joint_speed_dps=(60.0, 50.0, 50.0, 60.0, 50.0), max_speed_rad_s=1.6,       # Jack's rig (calib/ik_real_long.json on jack/long-arm-bringup)
            workspace_xy_m=(-0.4, 0.4, -0.03, 0.7), workspace_z_m=(0.002, 0.45), shoulder_lift_max_deg=75.0, joint_margin_deg=0.5, planner_margin_deg=2.5)
 BOARD = {"pre_ruler": "board_model_rig42.json", "ruler": "board_model_rig42_ruler.json"}      # the 42 mm rig board before / after the 12-07 02:09 ruler correction (top 33.8 -> 57.5 mm)
 WORST_CASE = 1.25                                                                              # the plant's velocity lag vs the fitted model (see the module docstring)
