@@ -130,10 +130,11 @@
    64
   ]
  },
+ "_home_q_deg_forward": "2026-12-14 (#618, user rule 2026-11-24: rest = stock rest, pan about 0, never sideways; camera occlusion OK): was [60.0, -3.31, 78.14, -93.1, 1.06, 17.0], pan 60 since 0b493a1d (12-05, 'so it doesn't hide the board from the overhead camera'). Pan 0 with the same fold sat over the near rank and hid 199 of 10116 board sample points from the sim overhead camera; elbow 78.14 -> 86 (wrist stays 93.1, 1.9 deg off its stop) tucks the gripper back: 7 hidden (0.07 pct, all in the outer border ring) overhead, 0 from the side camera, 22 mm to the nearest piece or link. Rig check before the next game: #400.",
  "home_q_deg": [
-  60.0,
+  0.0,
   -3.31,
-  78.14,
+  86.0,
   -93.1,
   1.06,
   17.0

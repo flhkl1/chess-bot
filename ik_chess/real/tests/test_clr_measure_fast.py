@@ -14,6 +14,15 @@ pytestmark = pytest.mark.skipif(not (ROOT / "calib" / "ik_real.json").exists(), 
 CASES = [("Nf3 g6 d4 Bg7 c4 Nf6 Nc3 O-O", "O-O"), ("e4 e5 Nf3 Nc6 Bb5 a6", "a6"), ("e4 d5 exd5 Qxd5", "Qxd5")]
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _dec10_settings():
+    """From the Dec 10 rig branch: this checks the rig's own twin, which plans with the launcher's settings (real/dec10_settings.py). Main's servo-lag
+    model (#478) never ran on the arm; with it these moves miss (#615). User 2026-12-14: "fix everything"."""
+    from real.dec10_settings import dec10_env
+    with dec10_env():
+        yield
+
+
 @pytest.fixture(scope="module")
 def session():
     from real.boardlayout import load_model

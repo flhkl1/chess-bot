@@ -44,7 +44,7 @@ WRIST_MARGIN_DEG = 3.0
 
 def resolve_set(name):
     if name == "measured":
-        return G.register_piece_profiles(ROOT / "calib" / "piece_profiles.json")
+        return G.register_piece_profiles(ROOT / "calib" / "piece_profiles_team.json")   # the team27 cells: the team's measured set (the long rig owns calib/piece_profiles.json, PR #610)
     if name not in PIECE_SETS:
         raise SystemExit(f"unknown piece set {name}")
     return name

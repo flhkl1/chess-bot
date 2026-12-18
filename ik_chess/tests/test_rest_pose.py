@@ -83,3 +83,21 @@ def test_power_down_goes_to_the_forward_rest():
     assert not mo.powered
     assert np.abs(mo.q_now()[:4] - np.asarray(w.park_q[0])[:4]).max() <= Skills.POWER_DOWN_TOL
     assert abs(mo.q_now()[0]) <= MAX_PAN_RAD
+
+
+def test_the_long_rigs_forward_park_is_clear_and_matches_the_rig_twins_config():
+    """#618: the real long-arm rig's park (calib/ik_real_long.json home_q_deg) faces forward, the rig twins' RIG constant mirrors it, and the parked arm keeps at least 10 mm to every piece, the board, the trays and
+    its own links (its measured clearance in the 42 mm rig twin is 22 mm; the sideways pan-60 park had 50 mm). The twin also plans the leave-home from it."""
+    import chess
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from real.tests.test_place_top_545 import RIG, make_twin
+    cfg = json.loads((CALIB / "ik_real_long.json").read_text())["home_q_deg"]
+    assert abs(cfg[0]) <= 15.0
+    assert np.allclose(cfg, RIG["home_q_deg"]), "the rig twins' RIG home_q_deg must mirror calib/ik_real_long.json"
+    tw = make_twin()
+    q = np.array(tw.w.home_q[0], float)
+    assert abs(q[0]) <= MAX_PAN_RAD
+    clr = tw.mo.cl.min_dist(q)
+    assert clr >= 0.010, f"the parked arm is only {clr * 1000:.1f} mm from something"
+    lh = tw.plan_leave_home(q, chess.Board(None))
+    assert lh.ok, lh.why

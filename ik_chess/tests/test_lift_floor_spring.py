@@ -1,6 +1,7 @@
 """#454 row 1: the long arm's powered shoulder-lift floor is a per-spring setting. The real 70 mm spring buckles below servo -20 deg, so its floor is servo -17 = planner -7 deg (DEC3, #441); a fixed spring
 mount (IK_SPRING=post) keeps -55; IK_LIFT_FLOOR_DEG sets any floor. The DEFAULT (IK_SPRING unset) models the fitted spring's tendon (user decision 2026-12-04) with NO hard floor, only the shoulder
-mount at -50 deg (user decision 2026-12-10: "Please remove any hard limits in the code that would have prevented such planning."). The stock arm is never affected."""
+mount (user decision 2026-12-10: "Please remove any hard limits in the code that would have prevented such planning."), planned at -54 deg since the PR #610 follow-up
+(user 2026-12-14). The real arm's twin keeps the Dec 10 games' -50 (IK_SPRING=none, scripts/long_arm/real_arm_defaults.sh). The stock arm is never affected."""
 import sys
 from pathlib import Path
 
@@ -29,7 +30,8 @@ def _floor_deg(arm="ext:140,150"):
 
 
 def test_the_default_has_no_hard_floor_only_the_shoulder_mount():
-    assert abs(_floor_deg() + 50.0) < 0.01         # USER DECISION 2026-12-10: no hard limit refuses the near rank (b8 needs -13..-35 deg)
+    assert abs(_floor_deg() + 54.0) < 0.01         # USER DECISION 2026-12-10: no hard limit refuses the near rank (b8 needs -13..-35 deg); -54 = the mount (-54.45), 2026-12-14
+    assert S.DEFAULT_LIFT_FLOOR_DEG >= -54.45      # never below the physical mount
 
 
 def test_the_default_models_the_fitted_spring_and_none_drops_it(monkeypatch):

@@ -374,9 +374,13 @@ class Clearance:
             # the housing solids are NOT in the contact list: MuJoCo builds a body's collision tree at compile time from the geoms that can collide, and these were added with
             # contype 0 (no contacts in the physics), so setting contype on the planner's copy does not bring them in (measured: 0.76 mm to the h7 pawn, no contact, the planner
             # saw 5.5 mm). Explicit signed distances to the pieces, the board/trays and the arm's own links instead.
-            hd, hw = self._mount_dist(pd, B)
+            tray_g = {int(g) for n_, gs_ in self.piece_g.items() if n_ != held and self.w.where.get(n_, ("",))[0] == "tray" for g in gs_}
+            hd, hw = self._mount_dist(pd, B, per=per, tray_g=tray_g)
             if hd < hbest:
                 hbest, hwho = hd, hw
+            td, tw_ = self._mount_tray
+            if td < best:                 # #611: a piece standing in a capture tray is never handled, so the housing counts against it like any arm geom (it steers the heading, not only vetoes); the real arm sags and lags toward it
+                best, who = td, tw_
         # the measured wrist camera housing only VETOES: closer than HOUSING_VETO it counts like any collision; farther it does not steer the
         # max-clearance choices of yaw / tilt / height the twin was validated with (as a plain minimum it did: Qd7 then took another jaw heading,
         # 3.7 mm from b8 being "worse", and the twin's queen fell out of that grasp; nov21-old 52056ec6)
@@ -385,10 +389,12 @@ class Clearance:
         return (best, who) if detail else best
 
 
-    def _mount_dist(self, pd, B):
-        """Smallest signed distance (m) of the housing solids to `B` (static geoms and the pieces that count) and, minus the self margin, to the proximal links; (1.0, None) when nothing is within MOUNT_REACH."""
+    def _mount_dist(self, pd, B, per=None, tray_g=()):
+        """Smallest signed distance (m) of the housing solids to `B` (static geoms and the pieces that count) and, minus the self margin, to the proximal links; (1.0, None) when nothing is within MOUNT_REACH.
+        #611: the closest the housing gets to a piece standing in a capture tray (`tray_g`: its geoms) is left in `self._mount_tray` and, per piece, in `per`."""
         m = self.pm
         best, who = 1.0, None
+        self._mount_tray = (1.0, None)
         for part, margin in ((np.fromiter(B, int, len(B)), 0.0), (np.asarray(self.proximal_g, int), self.self_margin)):
             if not len(part):
                 continue
@@ -397,6 +403,12 @@ class Clearance:
                 near = part[np.linalg.norm(pd.geom_xpos[part] - pd.geom_xpos[g1], axis=1) - rb - m.geom_rbound[g1] < MOUNT_REACH]
                 for g2 in near:
                     d = float(mujoco.mj_geomDistance(m, pd, g1, int(g2), MOUNT_REACH, None)) - margin
+                    if int(g2) in tray_g:
+                        nm = m.body(m.geom_bodyid[int(g2)]).name
+                        if d < self._mount_tray[0]:
+                            self._mount_tray = (d, (m.geom(g1).name, m.geom(int(g2)).name, m.body(m.geom_bodyid[g1]).name, nm))
+                        if per is not None and d < per.get(nm, 1.0):
+                            per[nm] = d
                     if d < best:
                         best, who = d, (m.geom(g1).name, m.geom(int(g2)).name, m.body(m.geom_bodyid[g1]).name, m.body(m.geom_bodyid[int(g2)]).name)
         return best, who

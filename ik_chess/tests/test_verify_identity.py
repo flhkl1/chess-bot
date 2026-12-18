@@ -6,6 +6,7 @@ from pathlib import Path
 
 import chess
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess.geometry import layout_for  # noqa: E402
@@ -13,6 +14,15 @@ from ik_chess.motion import Skills  # noqa: E402
 from ik_chess.player import Player  # noqa: E402
 from ik_chess.vision import Refiner  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _dec10_settings():
+    """From the Dec 10 rig branch: this checks the rig's own twin, which plans with the launcher's settings (real/dec10_settings.py). Main's servo-lag
+    model (#478) never ran on the arm; with it these moves miss (#615). User 2026-12-14: "fix everything"."""
+    from real.dec10_settings import dec10_env
+    with dec10_env():
+        yield
 
 
 def _player(seed=3):

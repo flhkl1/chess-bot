@@ -3,7 +3,8 @@ Today a held knight hangs 1.0-1.4 mm lower in the jaws than believed after the c
 0.7-0.9 mm ABOVE the commanded height (a preload). The table is empty (numbers come from contact's #368 sweep); these tests feed the interface a test-chosen value and check the mechanism.
 1. with the knight's slip set to the measured -1.05 mm the put-down overshoot is <= 0.3 mm (fails before the interface existed);
 2. the pawn contrast is unchanged by a knight entry;
-3. WITHOUT any table entry the overshoot is still the uncorrected 0.7+ mm: strict xfail naming #391 (flips, and must be removed, when the table lands)."""
+3. WITHOUT any table entry. This was a strict xfail naming #391, then #525 (the knight move had no IK at the -7 deg floor). Since the shoulder-mount floor (PR #610 follow-up) the move plans
+   and the uncorrected overshoot is within 0.3 mm in this cell too (strict XPASS in slow run 48820385681), so it is a plain check now; #391 stays open for the table itself."""
 import sys
 from pathlib import Path
 
@@ -41,7 +42,6 @@ def _overshoot_mm(monkeypatch, cell, move, slip_table):
     return 1000 * float(z[js[0]] - zc[js[0]])          # the FIRST opening that began while held (a later re-opening of the jaw is not the put-down)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#525: long-b57-warAdmiral knight_f3 has no IK for any yaw/tilt on GitHub from the #421 re-land on (red at 080a575c itself); root cause not traced")
 def test_expected_slip_corrects_the_knight_put_down_overshoot(monkeypatch):
     over = _overshoot_mm(monkeypatch, "long-b57-warAdmiral", "knight_f3", {("N", None): -0.00105})
     assert over <= 0.3, f"put-down overshoot {over:.2f} mm with the knight slip -1.05 mm in the believed pose"
@@ -53,7 +53,6 @@ def test_a_knight_entry_leaves_the_pawn_alone(monkeypatch):
     assert abs(base - with_n) < 1e-6
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#391: the per-piece, per-pad in-jaw slip table is empty until contact's #368 sweep lands")
 def test_default_table_corrects_the_knight_overshoot(monkeypatch):
     over = _overshoot_mm(monkeypatch, "long-b57-warAdmiral", "knight_f3", {})
     assert over <= 0.3, f"uncorrected put-down overshoot {over:.2f} mm"

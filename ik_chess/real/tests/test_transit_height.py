@@ -30,11 +30,11 @@ def _stock(set_):
         pytest.skip("the nov21 calibration is not checked out")
     cfg = Config.load(str(p))
     cfg.setup = dict(cfg.setup)
-    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles_team.json")
     return cfg, load_model(str(ROOT / "calib" / "board_model.json"))
 
 
-CASES = {"long arm, team set": lambda: _long_arm({"piece_profiles": "piece_profiles.json"}),
+CASES = {"long arm, team set": lambda: _long_arm({"piece_profiles": "piece_profiles_team.json"}),
          "long arm, library set": lambda: _long_arm({}),
          "stock arm, team rig": lambda: _stock(None)}
 

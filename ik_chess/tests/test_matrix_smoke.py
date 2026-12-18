@@ -35,15 +35,13 @@ MOVES = {
     "capture_exd5": ("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2", "e4d5"),
     "castle_O-O": ("r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 6 5", "e1g1"),
 }
-R466 = "#466: long arm at the current spring's -7 deg floor this cell fails (it passes with IK_SPRING=post, -55); fixed by the spring fix (#138/#464) or new layouts (#345)"
+R616 = "#616: still fails at the shoulder-mount floor (-54 deg, PR #610 follow-up), so the old -7 deg spring floor (#466) was not its cause; root cause being traced"
 KNOWN = {      # (cell, move) -> "#issue: reason"  (strict xfail)
-    ("long-b45-club3in", "pawn_e4"): R466 + " [no_release_dip 1.69 mm, no_tunnelling]",
-    ("long-b57-uscf", "capture_exd5"): R466 + " [neighbour_clearance]",
-    # #466 only (the -7 deg spring floor: "IK infeasible for every yaw/tilt", ci-run 47940757985); NOT permission to xfail other failures. The release, clearance and dip failures stay RED (#261)
-    ("long-b45-club3in", "castle_O-O"): R466 + " [grasp: IK infeasible for every yaw/tilt]",
-    ("long-b57-uscf", "castle_O-O"): R466 + " [grasp: IK infeasible for every yaw/tilt]",
-    ("long-b57-warAdmiral", "castle_O-O"): R466 + " [grasp: IK infeasible for every yaw/tilt]",
-    ("long-b57-warAdmiral", "knight_f3"): R466 + " [grasp: IK infeasible for every yaw/tilt]",
+    ("long-b45-club3in", "pawn_e4"): R616 + " [at -7: no_release_dip 1.69 mm, no_tunnelling]",
+    # #616 only: the cells #466 marked that still fail after the floor removal; NOT permission to xfail other failures. The release, clearance and dip failures stay RED (#261).
+    # Removed 2026-12-14 (they pass at -54, strict XPASS in heavy 48820371383): long-b57-uscf capture_exd5, long-b45-club3in castle_O-O, long-b57-warAdmiral knight_f3.
+    ("long-b57-uscf", "castle_O-O"): R616 + " [at -7: grasp: IK infeasible for every yaw/tilt]",
+    ("long-b57-warAdmiral", "castle_O-O"): R616 + " [at -7: grasp: IK infeasible for every yaw/tilt]",
     # ("long-b57-warAdmiral", "pawn_e4") passes since #545 (place column top = board top + z_top, PR #546): XPASS(strict) in heavy run 47940888924
 }
 
