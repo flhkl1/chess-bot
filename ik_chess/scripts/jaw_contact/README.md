@@ -1,0 +1,2 @@
+Diagnostics for #364 (jaw-opening kick). The three .py scripts are release_diag.py variants and need `reach_bwood.py` from PR #315 (branch rail-fixed-station); run them from that tree. Env knobs (scene.py, default unchanged): IK_JAW_SOLREF, IK_JAW_SOLIMP, IK_GRIP_FORCERANGE, IK_JAW_MU, IK_RELEASE_RATE.
+close_diag: the gripper close. lift_diag: pick, carry, place rows every 0.1 s. release_trace: every tick of the jaw opening, kick in the gripper frame, force per jaw. sweep*.sh: dibs drivers (paths are the author's scratch dirs).
