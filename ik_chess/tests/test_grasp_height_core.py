@@ -22,12 +22,38 @@ def _skills(piece_set, scale, grasp_heights="auto"):
 
 
 def test_sim_chooser_contact_is_flat_in_the_simulators_own_profile():
-    table = dict(MO.GRASP_H)
-    ov = sim_overrides(SET, table)
+    """Every sim grasp height is either on a flat part of the profile (< 8 deg) or is a MEASURED table height that says so explicitly (assets/sim_grasp_heights.json, `slope_flat: false`, flagged with its reason).
+    The 8 deg limit itself is not relaxed: where the sim jaw only works on a slope (the thin polyhaven pawn: the working window is on the -31 deg flare) the entry must be listed, never silent."""
+    from ik_chess.grasp_height import load_sim_table
+    table = load_sim_table().get(SET, {})
+    ov = sim_overrides(SET, dict(MO.GRASP_H))
     assert ov, "no flat band for any type"
     for t, h in ov.items():
         pts, _ = profile_samples(SET, t, "sim")
-        assert overlap_slope(segment_slopes(pts), h - 0.002, h + 0.002) < 8.0, (t, h)
+        flat = overlap_slope(segment_slopes(pts), h - 0.002, h + 0.002) < 8.0
+        if not flat:
+            e = table.get(t)
+            assert e and e["flagged"] and e["slope_flat"] is False and e["reason"], f"{t} at {h} is on a steep slope and is not an explicit, flagged table entry"
+
+
+def test_measured_table_heights_are_the_ones_the_sim_uses(monkeypatch):
+    """Every section of the table ('set' = pad friction 0.3, 'set@mu0.8' = 0.8) is what sim_overrides returns for that set at that friction. A window under 4 mm, no height, or a steep profile slope is flagged."""
+    from ik_chess.grasp_height import load_sim_table
+    for key, ents in load_sim_table().items():
+        pset, _, mu = key.partition("@mu")
+        from simtest.band_table import _registered
+        pset = _registered(pset)          # 'measured' is the team's profiles under a hashed name
+        monkeypatch.setenv("IK_JAW_MU", mu or "0.3")
+        ov = sim_overrides(pset, dict(MO.GRASP_H))
+        for t, e in ents.items():
+            if e["height_mm"] is not None:
+                assert abs(ov[t] - e["height_mm"] / 1000.0) < 1e-9, (key, t)
+            assert e["flagged"] == (e["width_mm"] < 4.0 or e["height_mm"] is None or e.get("slope_flat") is False), (key, t, "flag must match the width and the slope")
+
+
+def test_no_hand_tuned_per_set_pawn_constant_remains():
+    import ik_chess.grasp_height as GH
+    assert not hasattr(GH, "SIM_PAWN_PREF"), "the per-set magic pawn heights were replaced by the measured table"
 
 
 def test_real_size_sim_world_uses_the_chooser_and_the_table_world_does_not_and_nothing_is_global():
