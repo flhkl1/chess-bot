@@ -31,8 +31,24 @@ def dist_to_polyline(pt, poly):
 
 
 def on_corridor(poly_xy, r_held, obstacles, xy_clear=XY_CLEAR):
-    """Obstacles (name, xy, r, h) whose centre lies within r_held + r + xy_clear of the plan-view path."""
-    return [o for o in obstacles if dist_to_polyline(np.asarray(o[1], float), poly_xy) <= r_held + o[2] + xy_clear]
+    """Obstacles (name, xy, r, h) whose centre lies within r_held + r + xy_clear of the plan-view path.
+
+    A neighbour the path only MOVES AWAY from does not count: the carried piece starts beside it (they stand on adjacent squares, their footprints do not overlap) and no later point of the path is closer.
+    Without this, on the 27 mm stock board every pawn next to its king (e7 beside e8: 27.25 mm apart against r_held + r_king + 6 mm = 31 mm) saw the king on its corridor and was carried 95 mm high
+    for a two-square push. A single-point `poly_xy` (the landing square: its neighbours stand around it) is never filtered."""
+    poly = np.asarray(poly_xy, float)
+    out = []
+    for o in obstacles:
+        c = np.asarray(o[1], float)
+        d = dist_to_polyline(c, poly)
+        if d > r_held + o[2] + xy_clear:
+            continue
+        if len(poly) >= 2:
+            d0 = float(np.linalg.norm(poly[0] - c))
+            if d0 - d <= 1e-4 and d0 >= r_held + o[2]:
+                continue
+        out.append(o)
+    return out
 
 
 def corridor_height(poly_xy, r_held, obstacles, xy_clear=XY_CLEAR):
@@ -44,14 +60,15 @@ def corridor_height(poly_xy, r_held, obstacles, xy_clear=XY_CLEAR):
     return float(o[3]), o[0]
 
 
-def arc_clears(arc, base_off_z, board_top, r_held, obstacles, margin=CARRY_MARGIN, xy_clear=XY_CLEAR, top_at=None):
+def arc_clears(arc, base_off_z, board_top, r_held, obstacles, margin=CARRY_MARGIN, xy_clear=XY_CLEAR, off_xy=(0.0, 0.0), top_at=None):
     """True if along the TCP path `arc` (N,3) the carried piece's base (TCP z + base_off_z, base_off_z < 0) stays at least `margin` above the top of
     every obstacle it overlaps in plan view (an obstacle stands on the surface under it: `top_at(xy)` when given, else the flat `board_top`). Returns (ok, worst slack in m: base height - (obstacle top + margin), min over overlapped points; +inf if none)."""
     arc = np.asarray(arc, float)
     base = arc[:, 2] + base_off_z
     worst = np.inf
+    centre = arc[:, :2] + np.asarray(off_xy, float)                     # the carried piece's centre, not the TCP: the pad stands one piece radius + margin off the piece
     for _n, xy, r, h in obstacles:
-        d = np.linalg.norm(arc[:, :2] - np.asarray(xy, float), axis=1)
+        d = np.linalg.norm(centre - np.asarray(xy, float), axis=1)
         sel = d <= r_held + r + xy_clear
         if sel.any():
             ground = board_top if top_at is None else float(top_at(np.asarray(xy, float)))

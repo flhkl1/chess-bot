@@ -93,3 +93,33 @@ def test_slide_mode_on_a_clear_corridor_is_lower_than_the_arc_and_touches_nothin
     sl, r = _carry_of("4k3/8/8/8/8/8/8/1N2K3 w - - 0 1", "b1d2", slide=True)
     assert sl["peak_tcp_mm"] <= arc["peak_tcp_mm"] - 5, (sl, arc)
     assert not any(v > 0 for v in r.touches.values())
+
+
+# ---- a neighbour the path only moves away from is not on the corridor (stock board: e7-e5 beside the king on e8) --------------------------------------
+def test_a_king_beside_the_start_that_the_path_moves_away_from_is_not_on_the_corridor():
+    king = ("K", np.array([0.0, 0.02725]), 0.0138, 0.063)                  # one square behind the pawn: 27.25 mm centre distance, footprints 2.5 mm apart
+    away = np.array([[0.0, 0.0], [0.0, -0.0545]])                          # e7 -> e5: forward, away from the king
+    h, who = carry.corridor_height(away, 0.0105, [king])
+    assert (h, who) == (0.0, None)
+    toward = np.array([[0.0, 0.0], [0.0, 0.0545]])                         # the same push TOWARD the king: it is on the corridor
+    assert carry.corridor_height(toward, 0.0105, [king])[1] == "K"
+
+
+def test_a_king_beside_the_middle_of_the_path_still_counts_and_a_single_point_is_never_filtered():
+    king = ("K", np.array([0.02725, 0.0]), 0.0138, 0.063)
+    side = np.array([[0.0, 0.0545], [0.0, -0.0545]])                       # passes the king's square abreast: the minimum is in the middle of the path
+    assert carry.corridor_height(side, 0.0105, [king])[1] == "K"
+    assert carry.corridor_height(np.array([[0.0, 0.0]]), 0.0105, [king])[1] == "K", "a landing square keeps its neighbours"
+
+
+def test_the_corridor_is_the_pieces_path_not_the_tcps():
+    """The pad stands one piece radius + margin off the piece, so the TCP's path is shifted from the piece's by ~13 mm (stock board e7-e5: the d7 pawn was 'on the corridor' of the TCP path, not of the piece's)."""
+    side = ("P", np.array([0.02725, 0.0]), 0.0105, 0.028)                  # the neighbouring file, level with the start
+    piece_path = np.array([[0.0, 0.0], [0.0, -0.0545]])
+    tcp_path = piece_path + np.array([0.013, 0.0])                         # the TCP stands 13 mm to the neighbour's side of the piece
+    assert carry.corridor_height(tcp_path, 0.0105, [side])[1] == "P", "the TCP path alone passes within the footprint of the neighbour"
+    assert carry.corridor_height(piece_path, 0.0105, [side])[0] == 0.0, "the piece's own path moves away from the neighbour"
+    arc = np.stack([np.full(20, 0.013), np.linspace(0.0, -0.0545, 20), np.full(20, 0.040)], 1)         # TCP path at 40 mm
+    assert not carry.arc_clears(arc, -0.020, 0.0, 0.0105, [side])[0], "judged from the TCP the 20 mm-high base seems to pass over the neighbour's 28 mm top"
+    ok_shifted, _ = carry.arc_clears(arc, -0.020, 0.0, 0.0105, [side], off_xy=(-0.013, 0.0))
+    assert ok_shifted, "with the piece's centre (TCP - 13 mm) the 20 mm base clears nothing it does not overlap"
