@@ -276,11 +276,13 @@ class Twin:
             self.mo.place_top_rel = bool(self.cfg.setup["place_top_relative"])
         self.mo.grasp_frac = {t: float(f) for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items()}
         self.mo.rec, self.mo.ckpts = self.rec, []
+        if "preclose_settle_ticks" in (self.cfg.setup or {}):          # #566: the sim waits the way the rig's replayer does (it is never part of the streamed plan)
+            self.mo.preclose_settle_ticks = int(self.cfg.setup["preclose_settle_ticks"])
         self.mo.single_attempt = True          # #336 (a): a miss ends the offline plan; a retry re-slid onto the pawn the first close had pushed (stale camera position) and moved it 16-19 mm. The real Session re-looks and re-plans after an abort.
         self.rec_clr: list = [np.nan]
         self.rec_clr_pred: list = [np.nan]
         self.rec_kind: list = ["move"]
-        self.srv.hooks.append(lambda s: (self.rec.append(s.q_cmd.copy()), self.rec_clr.append(getattr(s, "cur_clr", np.nan)), self.rec_kind.append(getattr(self.mo, "_kind", "move")), self.rec_clr_pred.append(getattr(s, "cur_clr_pred", np.nan))))
+        self.srv.hooks.append(lambda s: None if getattr(self.mo, "_no_rec", False) else (self.rec.append(s.q_cmd.copy()), self.rec_clr.append(getattr(s, "cur_clr", np.nan)), self.rec_kind.append(getattr(self.mo, "_kind", "move")), self.rec_clr_pred.append(getattr(s, "cur_clr_pred", np.nan))))
         self.player = Player(self.w, self.mo, mode="wrist", refiner=self._refiner)
         self._offsets: dict = {}
         m = self.w.m

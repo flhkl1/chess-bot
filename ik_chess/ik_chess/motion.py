@@ -509,6 +509,9 @@ class Motion:
         self.clear_alts = []             # #232: per grasp / put-down that had less than PREF_CLEAR: what was tried and which won (logged by the runner)
         self.rg_upper = _os_env("IK_RG_UPPER", "1") == "1"       # grasp contract: stand-off + opening from the descent upper-bound radius
         self.grasp_log = []              # per grasp: target margin and neighbour clearance, logged separately
+        self.settle_log = []             # #566: (where, seconds) of every pre-close settle (_settle)
+        self._no_rec = False             # #566: True while the sim-only pre-close wait runs: the twin's recorder skips those ticks
+        self.preclose_settle_ticks = None          # #566: None = PRECLOSE_SETTLE_TICKS; the real Twin sets the rig's own value
         import os as _os
         self.hold_oracle = _os.environ.get("IK_HOLD_ORACLE", "0") == "1"     # FLAGGED shortcut: the held piece's pose relative to the gripper is read from the simulator (wrist mode); the wrist camera cannot yet measure the transverse offset in the jaws (knights: 23 mm placement error)
         self.rank_neighbours = True      # choose the grasp heading by the clearance to the neighbours, not to the grasped piece itself
@@ -1614,6 +1617,8 @@ def release_outcome(height, tilt_deg, touches_jaw, limit=0.006):
     return "held" if touches_jaw else "lost"
 
 
+PRECLOSE_SETTLE = _os_mod.environ.get("IK_PRECLOSE_SETTLE", "1").strip().lower() not in ("0", "off", "false")     # #559/#566: SIMULATOR ONLY. The sim waits before the close the way the real replayer does (replay.py preclose_settle_ticks); the wait is never recorded into the plan the real runner streams (default ON)
+PRECLOSE_SETTLE_TICKS = int(_os_mod.environ.get("IK_PRECLOSE_SETTLE_TICKS", "150"))      # ticks: the replayer's cap (calib/ik_real_long.json preclose_settle_ticks); the real Twin takes it from setup.preclose_settle_ticks when the config has one
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "0.3"))     # rad/s: jaw-opening speed at the release (#261: 1.5 let the squeezed pads spring the piece onto the board and the arm jumped, then dropped: release dips 0.1-3 mm)
 GUARDED_PLACE = _os_mod.environ.get("IK_GUARDED_PLACE", "0") == "1"       # #261 (OPT-IN, off): final millimetres of the put-down descent slow and guarded, the descent stops at the first contact seen in the joint tracking error
 GUARD_ZONE = float(_os_mod.environ.get("IK_GUARD_ZONE", "0.010"))         # m: the guarded stretch starts this far above the planned put-down TCP height
@@ -2542,6 +2547,7 @@ class Skills(Motion):
             else:
                 self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_open))   # transport + descent as one trajectory
             self.srv.wait(0.05)
+            self._settle("before the slide / close")
             if typ in FIXED_PAD_TYPES and plan.get("yaw") is not None and self.fixed_pad_first:
                 self._seat_fixed_pad(name, plan, rg, g_open)
             g_hold = self._close(g_open)              # close on the piece until the jaw stalls
@@ -2603,6 +2609,32 @@ class Skills(Motion):
         self._emit("grasp", name, self.w.L.square_of_xy(self.w.pos(name)[:2]))
         self._ev("grasped")
         return plan
+
+    def _settle(self, why):
+        """#559 / #566, SIMULATOR ONLY: the same camera-less pre-close wait the real replayer runs (real/replay.py, `preclose_settle_ticks`): hold the last command until the arm is within 0.3 deg of it
+        (max |q_cmd - q| over joints 1-5), or has stopped improving for 60 ticks (an improvement is 0.02 deg), or the tick cap is reached. The realistic servo (#478) lags its command and settles on a standing
+        offset, so the 60-tick rule is what ends the wait in practice. Closing after a fixed 0.05 s closed the jaws while the arm was still 1 mm off and 0.6 mm high; the jaw stalled 2 deg further on the wooden
+        pawn's thin neck and the sim squeezed it out. The real arm already waits like this before every close. These ticks are NOT recorded into plan.traj (the twin's recorder skips them while `_no_rec`
+        is set): the real runner streams exactly what it streamed without this wait. IK_PRECLOSE_SETTLE=0 switches it off."""
+        cap = int(self.preclose_settle_ticks if self.preclose_settle_ticks is not None else PRECLOSE_SETTLE_TICKS)
+        if not PRECLOSE_SETTLE or cap <= 0:
+            return 0.0
+        srv = self.srv
+        t0, best, best_t, n = srv.t, None, 0, 0
+        self._no_rec = True
+        try:
+            while True:
+                srv.tick(srv.q_cmd)
+                n += 1
+                err = float(np.abs(np.asarray(srv.q_cmd, float)[:5] - srv.q()[:5]).max())
+                if best is None or err < best - np.radians(0.02):
+                    best, best_t = err, n
+                if err < np.radians(0.3) or n - best_t > 60 or n > cap:
+                    break
+        finally:
+            self._no_rec = False
+        self.settle_log.append((why, round(srv.t - t0, 3)))
+        return srv.t - t0
 
     pad_centre = None          # #555: None = the module default (ON); the real Twin sets it from setup.pad_centre (default False: a real arm is not told to slide by a predicted servo error)
 
