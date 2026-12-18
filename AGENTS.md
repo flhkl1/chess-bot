@@ -31,7 +31,7 @@ The robot (follower) arm is the long SO-101 (upper arm +140 mm, forearm +150 mm)
 - `python -m lerobot...teleoperate` or `...record`;
 - the stock path of `src/policy/record_demos.py` (it now routes the long follower id through `record_long.py` itself, and needs a stage flag).
 
-LeRobot centres each joint on the middle of its calibrated range. The spring post cuts the long arm's shoulder range, so the stock chain drives the shoulder about 21° off. In simulation that made pickups miss by about 110 mm and knocked pieces over.
+LeRobot centers each joint on the middle of its calibrated range. The spring post cuts the long arm's shoulder range, so the stock chain drives the shoulder about 21° off. In simulation that made pickups miss by about 110 mm and knocked pieces over.
 
 **Always** use `src/robot/arms/leader_stock/teleop_long.py`, in three stages:
 1. `--dry-run`: the follower is never connected.
@@ -39,6 +39,8 @@ LeRobot centres each joint on the middle of its calibrated range. The spring pos
 3. Live, with `--i-am-at-the-robot`.
 
 For recording use `src/robot/arms/leader_stock/record_long.py` (same three stages). The long follower's LeRobot id is `so101_long_follower` (any id containing "long" counts); `setup/env.sh` makes `lerobot-teleoperate` / `lerobot-record` refuse it in interactive shells, but that is a convenience, not a substitute for this rule. Calibrate the follower's shoulder_lift only down to the spring post, and never edit the calibration JSON by hand.
+
+**Exception approved by Andrew on 2026-12-14 (#535):** the browser game `ik_chess/teleop_game/live/` may drive the real long arm through `robot_teleop.py` (started by `chessbot`), with a keyboard or a PS4 / Xbox controller. Andrew: "this is fine. make sure you can also connect a ps4/xbox controller to the computer to control it." That path has its own safety chain (the arm lock, `command_ok`, a 0.3 s deadman, rate caps, a whole-hand floor, E-STOP, hold on a lost link or a lost controller; see `ik_chess/teleop_game/live/README.md`). Everything else still goes only through `teleop_long.py`. Agents still never command the real robot themselves.
 
 If a user asks "how do I teleoperate or record with the long arm", point them to the "Teleop and calibration steps" section of `docs/LEADER_STOCK.md`. Agents never command the real robot themselves.
 

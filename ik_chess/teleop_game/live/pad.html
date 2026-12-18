@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Gamepad test (dry)</title>
+<style>body{font:14px system-ui,sans-serif;background:#111;color:#ddd;margin:20px;max-width:900px}h1{font-size:18px}
+.chip{display:inline-block;padding:3px 10px;border-radius:10px;background:#333;margin-right:8px}.ok{background:#1d6b3a}.bad{background:#8a2020}
+table{border-collapse:collapse;margin:8px 0}td{padding:2px 10px;border-bottom:1px solid #333;font-variant-numeric:tabular-nums}
+.on{background:#d9a400;color:#000}.bar{display:inline-block;height:10px;background:#4da3ff}pre{background:#000;padding:10px;min-height:2.6em}
+#log{height:160px;overflow:auto;background:#000;padding:8px;font:12px monospace}</style></head><body>
+<h1>Gamepad test (dry): nothing here connects to the arm</h1>
+<p>Plug in a DualShock 4 or an Xbox controller (USB), or pair it by Bluetooth, then move a stick or press any button once (browsers hide a pad until then). This page runs the same mapping as the game (<code>pad_map.js</code>) and shows the command each input would send. Stay on this tab: an unfocused tab sees no pad.</p>
+<p><span class="chip" id="dev">No controller</span><span class="chip" id="map"></span><span class="chip" id="focus"></span></p>
+<pre id="cmd">-</pre>
+<table id="axes"></table><table id="btns"></table>
+<div id="log"></div>
+<script src="/pad_map.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const NAMES = ['A / Cross: grip', 'B / Circle: ready pose', 'X / Square: next mission', 'Y / Triangle: finish mission', 'LB / L1: precision', 'RB / R1: camera', 'LT / L2: down', 'RT / R2: up', 'View / Share: E-STOP', 'Menu / Options: resume', 'L3', 'R3', 'D-pad up: up', 'D-pad down: down', 'D-pad left', 'D-pad right', 'Guide / PS'];
+const AX = ['left x: right', 'left y: forward (up = forward)', 'right x: yaw', 'right y: tilt'];
+let prev = [], watch = { driving: false }, lastId = '';
+const log = t => { const d = $('log'); d.textContent += new Date().toLocaleTimeString() + '  ' + t + '\n'; d.scrollTop = d.scrollHeight; };
+addEventListener('gamepadconnected', e => log('connected: ' + e.gamepad.id + ' (mapping "' + e.gamepad.mapping + '")'));
+addEventListener('gamepaddisconnected', e => log('disconnected: ' + e.gamepad.id));
+function tick(){
+  const p = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(x => x && x.connected) || null;
+  const usable = PadMap.usable(p);
+  $('focus').textContent = document.hasFocus() ? 'tab focused' : 'tab NOT focused: the game would E-STOP'; $('focus').className = 'chip ' + (document.hasFocus() ? 'ok' : 'bad');
+  if (PadMap.watch(watch, usable ? p : null, document.hasFocus()) === 'estop') log('the game would send E-STOP now (controller lost or tab unfocused)');
+  if (p){
+    if (p.id !== lastId){ lastId = p.id; }
+    $('dev').textContent = p.id.slice(0, 60); $('dev').className = 'chip ' + (usable ? 'ok' : 'bad');
+    $('map').textContent = usable ? 'standard mapping: usable' : 'mapping "' + p.mapping + '": the game ignores this pad (keyboard only)'; $('map').className = 'chip ' + (usable ? 'ok' : 'bad');
+    $('axes').innerHTML = [...p.axes].map((v, i) => `<tr><td>axis ${i}</td><td>${AX[i] || ''}</td><td>${v.toFixed(2)}</td><td><span class="bar" style="width:${Math.round(Math.abs(v) * 100)}px"></span></td></tr>`).join('');
+    $('btns').innerHTML = p.buttons.map((b, i) => `<tr class="${b.pressed ? 'on' : ''}"><td>button ${i}</td><td>${NAMES[i] || ''}</td><td>${b.value.toFixed(2)}</td></tr>`).join('');
+    if (usable){
+      const r = PadMap.read(p, prev); prev = r.pressed; $('cmd').textContent = PadMap.describe(r);
+      for (const e of r.events) log('would send: ' + e);
+    }
+  } else { $('dev').textContent = 'No controller'; $('dev').className = 'chip'; $('map').textContent = ''; $('cmd').textContent = '-'; prev = []; }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script></body></html>
