@@ -224,7 +224,12 @@ class RealWorld:
                 q = np.r_[q[:5] + np.clip(d, -lim, lim), q[5]]
         return q
 
-    def jaw_here(self, deg, seconds=1.0):
+    def offset_shift(self, off_new):
+        """How far the runner's TCP (B, xy) has to move for the grasp point to stay where it is when the grasp offset becomes off_new."""
+        R = self.tcp_B(raw=True)[:3, :3]
+        return (R @ np.array([float(off_new) - self.g_off, 0.0, 0.0]))[:2]
+
+    def jaw_here(self, deg, seconds=1.0, skip_within_deg=0.0):
         """Open or close the jaw where the arm stands, WITHOUT moving the arm's goals. The runner's set_jaw_here re-sends the arm
         joints 'as measured': that drops the sag feed-forward (shoulder 1.4 deg here) and the standing error, and the arm falls
         8-10 mm down and toward the base at the very moment the jaw closes (three real picks closed on nothing that way; the user
@@ -234,6 +239,10 @@ class RealWorld:
         if ses.driver is None or str(getattr(ses, "mode", "")) == "dry-run":
             return None
         q = np.asarray(ses.q_now(), float)
+        if skip_within_deg > 0 and os.environ.get("CL_JAW_OPEN_SKIP", "1") != "0" and abs(np.degrees(q[5]) - deg) < skip_within_deg:
+            # 2026-12-18 (game1217a: 6 of 6 picks began with jaw_here(18.0) on a jaw standing at 17.3-17.4 deg): 1.3 s of ramp and settle for 0.6 deg
+            return {"deg_cmd": deg, "deg_read": round(float(np.degrees(q[5])), 2), "skipped": True, "arm_moved_deg": [0.0] * 5,
+                    "goal_minus_meas_deg": [0.0] * 5, "q": np.round(q, 5).tolist()}
         arm = self.q_plan(8.0)          # no plan to validate here: the goals stay where the last command left them (without the spring the
         comp = getattr(getattr(ses, "replayer", None), "comp", None)        # shoulder alone stands 2.3 deg under its goal)
         goal, n = np.radians(deg), max(2, int(seconds * 30))
@@ -452,13 +461,14 @@ class RealWorld:
                 pcache[key] = place(tilt, rel)
             return pcache[key]
 
-        best, seen = None, []
+        best, seen, opts = None, [], []
         for deg in nb["jaws"]:
             for tilt, yaw, qs in cols:
                 dk = min(self.clear_m(q, np.radians(deg), nb["names"]) for q in qs[1:])
                 dp = at_place(tilt, yaw)
                 d = dk if dp is None else min(dk, dp)
                 seen.append([round(deg, 1), round(tilt, 1), round(float(np.degrees(turn(yaw))), 1), round(dk * 1000, 1), None if dp is None else round(dp * 1000, 1)])
+                opts.append((d, tilt, yaw, qs[0], qs[-1], deg, dk))
                 if dk >= nb["min"] and (dp is None or dp >= nb["min"]) and (best is None or d > best[0] + 5e-4):
                     best = (d, tilt, yaw, qs[0], qs[-1], deg, dk)
                 if dk >= nb["want"] and d >= nb["want"]:
@@ -479,6 +489,7 @@ class RealWorld:
                 for deg in nb["jaws"]:
                     dk = min(self.clear_m(q, np.radians(deg), nb["names"]) for q in qs[1:])
                     seen.append([round(deg, 1), round(tilt, 1), round(float(np.degrees(turn(yaw))), 1), round(dk * 1000, 1), round(dp * 1000, 1)])
+                    opts.append((min(dk, dp), tilt, yaw, qs[0], qs[-1], deg, dk))
                     if dk >= nb["min"]:
                         best = (min(dk, dp), tilt, yaw, qs[0], qs[-1], deg, dk)
                         break
@@ -486,6 +497,15 @@ class RealWorld:
                     break
         rec = {"tag": "orient_clear", "t": round(time.time(), 3), "jaw_tilt_turn_pick_place_mm": seen, "min_mm": round(nb["min"] * 1000, 1),
                "want_mm": round(nb["want"] * 1000, 1), "q": np.round(q0, 5).tolist()}
+        soft = False
+        if best is None and os.environ.get("CL_NB_STRICT") != "1":
+            # USER 2026-12-16 (game1216f: Re2 stopped on this check at e7 on 4 of its 5 tries): "Idk why the bot is giving up so
+            # often". Below the asked room the arm still goes, with the orientation and opening that keep the most (a neighbor
+            # may be nudged; the board read after the move shows it). Only an orientation the arm cannot hold at the destination
+            # (place: -1 m) is never taken, and with none left the refusal below stands. CL_NB_STRICT=1: refuse as before.
+            pool = [o for o in opts if o[0] > -0.5]
+            if pool:
+                best, soft = max(pool, key=lambda o: o[0]), True
         if not cols:
             self.record(rec)
             raise LoopAbort("no orientation with level jaws reaches the grasp height here")
@@ -499,10 +519,11 @@ class RealWorld:
                             f"keeps {max(r[3] for r in seen):.1f} mm (asked {nb['min'] * 1000:.1f})")
         d, tilt, yaw, qa, qb, deg, dk = best
         dy = turn(yaw)
-        rec.update(chosen=[round(deg, 1), round(tilt, 1), round(float(np.degrees(dy)), 1), round(dk * 1000, 1), round(d * 1000, 1)])
+        rec.update(chosen=[round(deg, 1), round(tilt, 1), round(float(np.degrees(dy)), 1), round(dk * 1000, 1), round(d * 1000, 1)], below_min=soft)
         self.record(rec)
         self.log(f"  among neighbours: tilt {tilt:+.0f} deg, {np.degrees(dy):+.0f} deg from the hover's heading, jaw open {deg:.1f} deg: keeps "
-                 f"{dk * 1000:.1f} mm ({len(cols)} orientations reach)" + ("" if place is None or d >= dk - 1e-6 else f"; the place leaves {d * 1000:.1f} mm"))
+                 f"{dk * 1000:.1f} mm ({len(cols)} orientations reach)" + ("" if place is None or d >= dk - 1e-6 else f"; the place leaves {d * 1000:.1f} mm")
+                 + (f"; below the asked {nb['min'] * 1000:.1f} mm, going on with the most room" if soft else ""))
         if abs(deg - nb["jaws"][0]) > 0.05:
             jr = self.jaw_here(deg)
             self.record({"tag": "jaw_open", "t": round(time.time(), 3), "deg_cmd": deg, "why": "narrower among the neighbours", **(jr or {})})
@@ -690,12 +711,13 @@ class RealWorld:
             self.anchor = self.anchor[:2] + [an + d for an in self.anchor[:2]]
         self.step_extra = float(np.linalg.norm(d))
 
-    def no_measurement(self, why):
+    def no_measurement(self, why, force=False):
         """The controller found no board pose where it needs one (before the plunge, before the release): stop the loop.
         CL_BLIND_OK=1 (USER 2026-12-10, after the a8 rook's hover looks found no board pose three times: "Drop the safety
         constraints. Allow the Rook a8 to b8 to move. don't use open loop at all please. Use the closed loo planner."): go on
-        with the loop's own estimate, as the sim does (no piece seen from the hover, no pose before the plunge or the release)."""
-        if os.environ.get("CL_BLIND_OK") == "1":
+        with the loop's own estimate, as the sim does (no piece seen from the hover, no pose before the plunge or the release).
+        force: stop even then (a piece unseen after a missed grasp has moved: its old spot is no estimate, 2026-12-16)."""
+        if os.environ.get("CL_BLIND_OK") == "1" and not force:
             print(f"no measurement ({why}): going on with the loop's own estimate (CL_BLIND_OK=1)", flush=True)
             return
         raise LoopAbort(why)
@@ -708,9 +730,10 @@ class RealWorld:
 
     # ---------------------------------------------------------------- camera
     def frame(self, tag):
+        wait = float(os.environ.get("CL_FRAME_WAIT", "0.05"))   # speedplan 2026-12-16: 0.05 s x2 flushes ~9 frames at 90 fps; 0.015 s flushes ~2
         for _ in range(2):                          # a fresh frame: the arm has just settled
             self.cam.latest()
-            time.sleep(0.05)
+            time.sleep(wait)
         img = cv2.cvtColor(self.cam.latest(), cv2.COLOR_RGB2BGR)
         self.n += 1
         self.last_frame = f"loop_{self.n:03d}_{tag}.jpg"
@@ -718,6 +741,24 @@ class RealWorld:
             os.makedirs(self.out_dir, exist_ok=True)
             cv2.imwrite(os.path.join(self.out_dir, self.last_frame), img)
         return img
+
+    def closed_frame(self, **info):
+        """2026-12-17: the wrist frame right after a close, before the lift (loop_NNN_closed.jpg + a looks.jsonl line, tag "closed"): where the
+        piece stood in the jaw when it shut (the queen on b3 failed about 15 closes in a row, and nothing showed the jaw at that moment). No
+        waiting for a fresh frame (frame() sleeps 0.1 s): the newest frame is read at once, so it costs a few ms plus the jpg write. Never
+        raises: a failed save must not stop the pick. -> the file name, or None."""
+        try:
+            t0 = time.monotonic()
+            img = cv2.cvtColor(self.cam.latest(), cv2.COLOR_RGB2BGR)
+            self.n += 1
+            name = f"loop_{self.n:03d}_closed.jpg"
+            if self.out_dir:
+                os.makedirs(self.out_dir, exist_ok=True)
+                cv2.imwrite(os.path.join(self.out_dir, name), img)
+            self.record({"tag": "closed", "t": round(time.time(), 3), "frame": name, "save_ms": round((time.monotonic() - t0) * 1000, 1), **info})
+            return name
+        except Exception:  # noqa: BLE001
+            return None
 
     def record(self, rec):
         """One line per event in OUT/looks.jsonl, written at once (a run that dies keeps everything up to there)."""

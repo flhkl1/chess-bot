@@ -455,7 +455,7 @@ def rig(a, ses):
             ses.wrist_K = np.asarray(Undistort(ses.cfg.setup.get("wrist_intrinsics", "calib/camera_intrinsics_wrist.json")).newK, float)
     out = a.out or (str(ses.rec.dir / "closed_loop") if ses.rec is not None else "runs/closed_loop_dry")
     w = RealWorld(ses, a.board_model or ses.cfg.board_model, out, max_step_mm=a.max_step_mm, max_total_mm=a.max_total_mm,
-                  settle_s=0.15 if a.decisive else 0.4, approach_mm=0.0 if a.decisive else 1.5)
+                  settle_s=0.15 if a.decisive else 0.4, approach_mm=0.0 if a.decisive else 1.5, speed=float(os.environ.get("CL_JOG_SPEED", "0.15")))
     a.square_m = w.s
     # the run's fixed facts, for working on its frames offline later: the command line, the camera and board geometry in use,
     # the board model file as it was, the runner's own recording folder (joint log, camera streams)
@@ -480,15 +480,29 @@ def rig(a, ses):
     return SimpleNamespace(ses=ses, w=w, per=per, hinge=hinge, scene_xy=scene_xy, out=out, ideal=a.ideal)
 
 
-def make_ctrl(a, R):
+STEP_TOL_ALONG_MM = float(os.environ.get("CL_STEP_TOL_ALONG_MM", "1.5"))   # 2026-12-18: 1.5 (was 1.0; the arm ignores corrections of ~1.1 mm, game1217a); 2026-12-17: the step-in's tolerance along the jaw axis (the decisive loop's own is 6 mm), see WristServo.step_in
+STEP_CLEAR_MM = 1.0           # 2026-12-17: no step-in when a neighbor is closer than the step's length + this (the jaw is not narrowed on the rig)
+
+
+def close_margin_mm(a, P=None):
+    """2026-12-17: the fixed pad's stand-off at the close, per piece type. The piece's row (play_loop.PIECES, or the --pieces JSON) may carry
+    `close_mm`; it wins, and rows without it use the command line's --close_margin_mm. Under 9 mm the controller steps the pad in before it
+    closes (WristServo.step_in); at 9 mm (the plunge's own stand-off) it does not, and the moving jaw pushes the piece all that way."""
+    v = None if P is None else P.get("close_mm")
+    return float(a.close_margin_mm if v is None else v)
+
+
+def make_ctrl(a, R, P=None):
     ses, w = R.ses, R.w
-    return WristServo(w, R.per, w.K, LoopConfig(close_margin=a.close_margin_mm / 1000, step_in=a.close_margin_mm < 9.0,
+    cm = close_margin_mm(a, P)
+    return WristServo(w, R.per, w.K, LoopConfig(close_margin=cm / 1000, step_in=cm < 9.0,
                                               nadir_look=not a.no_nadir_look, edge_look=not a.no_edge_look,
                                               view_bias=a.view_bias_mm / 1000, place_upright=a.place_upright,
                                               release_back=0.0, read_gate=a.read_gate_mm / 1000, gentle_clear=0.0,
                                               seat_span=a.seat_span_mm / 1000, look_frames=a.look_frames, look_retries=a.look_retries, need_piece=ses.driver is not None,
                                               decisive=a.decisive, seed_gain=a.seed_gain, seed_retry=a.seed_retry, tcp_bias=tuple(float(v) / 1000 for v in a.tcp_bias_mm.split(",")), grasp_bias=tuple(float(v) / 1000 for v in a.grasp_bias_mm.split(",")), pp_imgsz=a.pp_imgsz, **(dict(tol_mm=3.0, final_tol_mm=3.0, tol_along_mm=6.0, deadband_mm=1.0, z_tol=0.004, gain=1.0) if a.decisive else {}),
-                                              step_narrow=False), RobotState())
+                                              step_narrow=False, step_tol_along_mm=STEP_TOL_ALONG_MM, step_clear_mm=STEP_CLEAR_MM,
+                                              step_stuck_frac=0.0 if os.environ.get("CL_STEP_STUCK") == "0" else 0.3, step_push=os.environ.get("CL_STEP_PUSH") != "0"), RobotState())
 
 
 def near_squares(board, sq, reach=2.3, skip=()):
@@ -592,7 +606,7 @@ def jaw_holds(a, R, close_deg=None):
     return held, f"the jaw reads {deg:.1f} deg: {'a piece may be in it' if held else 'closed on nothing' if deg <= -6.0 else 'open'}"
 
 def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=False, live=False, log_name="loop_log.json", crowd=False, z_tall=0.0,
-        place_shift=None, note=None):
+        place_shift=None, note=None, read_sq=None):
     """ONE piece with the wrist loop: from `square` (believed at `prior`, board frame, m; default the square's centre) to the square
     `to`; or, with drop = dict(xy: the planner's scene frame, z: the table there in the board frame), onto the table beside the
     board (a captured piece). The body of `pick` and `dry`, and play_loop.py's unit.
@@ -605,6 +619,8 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
       z_tall     the tallest other piece on the board (m): the carry goes high enough for the held piece's base to pass 15 mm over it
       place_shift  board frame (m): the place aims this far from the centre of `to` (play_loop's adjustment: minus where the piece
                  landed off the centre the time before, 2026-12-08)
+      read_sq    how far from `prior` the wrist reads the piece's own letter, in squares (default 0.5; play_loop's fix_misplaced: 0.75,
+                 for a piece the board cameras read on a square it stands at the edge of, 2026-12-16)
     Never exits and never parks the arm: after a stop the arm stands lifted over the place of the stop.
     -> dict(ok, stage, why, board (after), post, error). stage, the last one begun: hover, pick (nothing touched yet), closed, lifted,
     carry, place (the piece is in the jaw), released, done."""
@@ -617,7 +633,16 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
     h, z_g = P["h"], P["z_g"]
     if R.ideal:
         per.h = h
-    ctrl = make_ctrl(a, R)
+    ctrl = make_ctrl(a, R, P)
+    if read_sq is not None:
+        ctrl.read_sq = float(read_sq)
+    # 2026-12-16 (user at the rig, game1216l: "if the piece has been moved, it's not checking that position ... it needs to find the
+    # rook"): the pick's looks search for the piece's own letter out to CL_FIND_SQ squares (default 1.5) around `prior`, taken only
+    # nearer `prior` than every other piece's square (perceive.piece); and after a missed grasp of this move (a retry here, or
+    # play_loop's a.missed_before on a later try) a piece seen nowhere stops the hop instead of a blind close on its old spot
+    find_sq = float(os.environ.get("CL_FIND_SQ", "1.5"))
+    ctrl.find_others = [square_xy(chess.square_name(s_), w.s, hinge) for s_ in board.piece_map() if chess.square_name(s_) != square]
+    ctrl.after_miss = bool(getattr(a, "missed_before", False))
     board2 = board.copy()                   # the board as the planner should see it at the end
     res = {"square": square, "to": to, "ok": False, "stage": "hover", "why": None, "board": board, "post": None, "error": None}
 
@@ -629,8 +654,8 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
                 note(ev)
             except Exception:  # noqa: BLE001
                 pass
-    if not from_here:
-        ses.go_ready(board)
+    if not from_here and os.environ.get("CL_DIRECT_HOVER") != "1":
+        ses.go_ready(board)              # CL_DIRECT_HOVER=1 (USER 2026-12-16): Session.hover_squares goes straight from the rest, or goes by the ready pose itself
     sag = lambda xy: a.sag_mm / 1000 * (float(np.linalg.norm(np.asarray(xy, float)[:2] - w.base_B[:2])) / 0.436) ** 2   # noqa: E731
     ctrl.dz0 = sag(prior)
     if a.sag_mm:
@@ -679,7 +704,7 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
                 w.nb = dict(names=[], jaws=[float(P["open_deg"])], min=getattr(a, "nb_min_mm", 2.5) / 1000, want=want)
             w.nb["place"] = place_fn
     if live:
-        jr = w.jaw_here(P["open_deg"])
+        jr = w.jaw_here(P["open_deg"], skip_within_deg=1.5)       # (CL_JAW_OPEN_SKIP=0: always ramp)
         w.record({"tag": "jaw_open", "t": round(time.time(), 3), "deg_cmd": P["open_deg"], "deg_read": round(float(np.degrees(ses.q_now()[5])), 2), **(jr or {})})
     w.start()
     ctrl.recenter_m = getattr(a, "recenter_mm", 0.0) / 1000
@@ -698,8 +723,19 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
                 w.record({"tag": "jaw_open", "t": round(time.time(), 3), "deg_cmd": P["open_deg"],
                           "deg_read": round(float(np.degrees(ses.q_now()[5])), 2), "retry": attempt})
             res["stage"] = "pick"
-            pk = ctrl.pick(prior, letter, h, z_g, mode="loop", r_g=P["r_g"], r_pad=P.get("r_pad"))
-            print(f"pick: piece at {np.round(pk['piece_est'] * 1000, 1).tolist()} mm, v in the jaw {pk['v_est'] * 1000:+.1f} mm")
+            ctrl.after_miss = ctrl.after_miss or attempt > 0
+            ctrl.find_sq = find_sq          # the pick's looks only (the look after the release keeps its own search)
+            n_log = len(ctrl.log)
+            try:
+                pk = ctrl.pick(prior, letter, h, z_g, mode="loop", r_g=P["r_g"], r_pad=P.get("r_pad"))
+            finally:
+                ctrl.find_sq = 0.0
+            far = [r_ for r_ in ctrl.log[n_log:] if r_.get("piece_found_far_sq")]
+            if far:
+                print(f"pick: the {letter} was found {far[0]['piece_found_far_sq']:g} square from where it was expected "
+                      f"(the wide search, CL_FIND_SQ {find_sq:g}): the hover went over it")
+            print(f"pick: piece at {np.round(pk['piece_est'] * 1000, 1).tolist()} mm, v in the jaw {pk['v_est'] * 1000:+.1f} mm"
+                  + (f"; aimed {ctrl.reach_now * 1000:.1f} mm farther out than seen (reach farther, CL_REACH_MM)" if getattr(ctrl, "reach_now", 0.0) else ""))
             res["piece_xy"] = np.asarray(pk["piece_est"], float).round(5).tolist()
             res["stage"] = "closed"
             if live:
@@ -707,6 +743,10 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
                 w.record({"tag": "jaw_close", "t": round(time.time(), 3), "deg_cmd": P["close_deg"], "deg_read": round(float(np.degrees(ses.q_now()[5])), 2),
                           "q": np.round(np.asarray(ses.q_now(), float), 5).tolist(), **(jr or {})})
                 res["jaw_deg"] = round(float(np.degrees(ses.q_now()[5])), 2)
+                try:                    # 2026-12-17: the frame of the shut jaw, before the lift (never stops the pick)
+                    w.closed_frame(piece_est_mm=(np.asarray(ctrl.piece_est, float) * 1000).round(2).tolist(), jaw_deg=res["jaw_deg"], letter=letter)
+                except Exception:  # noqa: BLE001
+                    pass
                 print(f"jaw closed: commanded {P['close_deg']:.1f} deg, reads {np.degrees(ses.q_now()[5]):.1f} deg"
                       + ("" if jr is None else f"; the arm joints moved {np.abs(jr['arm_moved_deg']).max():.2f} deg while it closed"))
                 held_at = float(np.degrees(ses.q_now()[5]))
@@ -739,9 +779,13 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
                 break
             held, why = grasp_check(a, ses, Pc if live else P)
             res.setdefault("grasp_checks", []).append(dict(held=held, why=why))
-            last = attempt >= a.grasp_retries
+            # USER 2026-12-16 ("When the robot fails to grasp a piece, it should re-evaluate the global board positioning first"):
+            # play_loop sets a.miss_home_first: the miss ends the hop at once; the arm goes home and the board cameras re-check the board
+            home_first = getattr(a, "miss_home_first", False) and attempt < a.grasp_retries
+            last = attempt >= a.grasp_retries or home_first
             print(f"grasp check: {'held' if held else 'MISSED'}: {why}"
-                  + ("" if held else ("; no retries left" if last else f"; opening and taking it again (retry {attempt + 1} of {a.grasp_retries})")))
+                  + ("" if held else ("; home first: the board cameras re-check the board before it is taken again" if home_first else
+                                      "; no retries left" if last else f"; opening and taking it again (retry {attempt + 1} of {a.grasp_retries})")))
             tell("held" if held else ("missed" if last else "regrasp"))
             if held:
                 break
