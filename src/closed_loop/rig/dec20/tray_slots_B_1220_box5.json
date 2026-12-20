@@ -1,0 +1,57 @@
+{
+ "_comment": "2026-12-20 (fix1220/slots, REPORT.md): the box-only variant of tray_slots_B_1220.json: its slots 0-6 (the spare queens and the five box spots), without the two desk spots past the box's far wall. Same jaw headings and release, same clearances (5.1 mm or more in the twin); needs the same drop patch (drop_patch_*.diff). Select: CL_TRAY_SLOTS=<this file>.",
+ "slots": [
+  [
+   -380,
+   100
+  ],
+  [
+   -380,
+   146
+  ],
+  [
+   -225.0,
+   -75.0
+  ],
+  [
+   -220.0,
+   -165.0
+  ],
+  [
+   -245.0,
+   -110.0
+  ],
+  [
+   -275.0,
+   -170.0
+  ],
+  [
+   -285.0,
+   -75.0
+  ]
+ ],
+ "box": {
+  "inner_x": [
+   -342,
+   -201
+  ],
+  "inner_y": [
+   -191,
+   -56
+  ],
+  "wall_mm": 8,
+  "height_mm": 45
+ },
+ "drop": {
+  "yaw_deg": [
+   null,
+   null,
+   0,
+   270,
+   330,
+   225,
+   0
+  ],
+  "release_extra_mm": 14.0
+ }
+}

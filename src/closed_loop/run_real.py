@@ -570,6 +570,43 @@ def hover_checked(R, board, key, xy_scene, z, z_min=None):
     ses.execute(plan, floor=floor, lock=q[5])
 
 
+def turn_for_drop(R, yaw):
+    """2026-12-20 (the capture box held 4 pieces, fix1220/slots/REPORT.md): at the carry height over a table slot, turn the gripper
+    (TCP held, tilt 0) to the slot's own jaw heading `yaw` (scene, rad). The runner's hover ends at one of its six headings, the one
+    nearest the arm's present heading, so the wrist camera's housing (49 mm off the jaw, its bottom a few mm over the finger tips) could
+    point at a box wall or at a piece set down before: each slot's heading is the one its clearances were checked at. The turn goes the
+    way whose every 10 deg step the arm reaches at this height (the wrist roll does not reach every heading), the shorter way first; a
+    turn past 180 deg goes in two halves (turn_to turns the short way)."""
+    ses, w = R.ses, R.w
+    tw = ses.twin
+    q = np.asarray(ses.q_now(), float)
+    t0, y0 = (float(v) for v in tw.kin.tilt_yaw_deg(q[:5]))
+    d = float((yaw - y0 + np.pi) % (2 * np.pi) - np.pi)
+    if abs(d) < np.radians(1.0) and abs(t0) < 1.0:
+        return
+    p_s = np.asarray(tw.kin.tilt_yaw(q[:5])[0], float)
+    lo, hi = tw.mo.srv._joint_limits()
+
+    def way_ok(delta):
+        n = int(max(1, np.ceil(abs(np.degrees(delta)) / 10.0)))
+        qq = q[:5].copy()
+        for k in range(1, n + 1):
+            qq, e, te, he = tw.kin.solve(p_s, y0 + delta * k / n, 0.0, qq, iters=80)
+            if e > 6e-4 or te > 2.0 or abs(he) > 0.07 or (qq < lo[:5] - 1e-6).any() or (qq > hi[:5] + 1e-6).any():
+                return False
+        return True
+    alt = d - np.sign(d) * 2 * np.pi
+    for delta in (d, alt):
+        if way_ok(delta):
+            break
+    else:
+        raise LoopAbort(f"the turn to the table slot's jaw heading {np.degrees(yaw) % 360:.0f} deg is out of reach both ways")
+    xy = w.tcp_B(raw=True)[:2, 3]
+    yk = y0
+    for dd in ([delta] if abs(delta) < np.pi - 1e-3 else [delta / 2, delta / 2]):
+        yk = yk + dd
+        w.turn_to(xy, 0.0, yk, q[:5], q[:5], 20.0, why=f"the table slot's jaw heading {np.degrees(yaw) % 360:.0f} deg")
+
 
 def grasp_check(a, ses, P):
     """After the close and the lift (2026-12-08, Jack: "detect if you have grasped it after you close the gripper and lift it"):
@@ -819,16 +856,24 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
             w.lift_clear(z_c)                    # straight up first: the planner's way starts at the height the held piece needs
             hover_checked(R, board2, "table", drop["xy"], z_c, z_g + z_tall + 0.004)
             w.start()
+            if drop.get("yaw") is not None:          # 2026-12-20: the slot's own jaw heading (fix1220/slots: its clearances were checked at it)
+                turn_for_drop(R, float(drop["yaw"]))
             z_d = drop["z"] + z_g + 0.005 + float(np.clip(ctrl.cmd_dz, 0.0, 0.015))
             res["stage"] = "place"
             w.set_down(z_d)
+            q_sd = np.asarray(ses.q_now(), float)    # the joints the piece is let go at (the log line below: for clearance checks)
+            od = float(P["open_deg"])
+            if drop.get("rel_extra") is not None:    # 2026-12-20: open the moving pad only rel_extra past the piece (the box's slots are packed for it)
+                od = min(od, gap_deg(2 * (P.get("r_pad") or P["r_g"]) + float(drop["rel_extra"])))
             if live:
-                w.jaw_here(P["open_deg"])
-                w.record({"tag": "jaw_release", "t": round(time.time(), 3), "deg_cmd": P["open_deg"], "deg_read": round(float(np.degrees(ses.q_now()[5])), 2)})
+                w.jaw_here(od)
+                w.record({"tag": "jaw_release", "t": round(time.time(), 3), "deg_cmd": od, "deg_read": round(float(np.degrees(ses.q_now()[5])), 2)})
             res["stage"] = "released"
             tell("released")
             w.set_down(z_c)
-            print(f"set down on the table at {np.round(np.asarray(drop['xy'], float) * 1000).tolist()} mm (the planner's frame), TCP {z_d * 1000:.0f} mm over the board top")
+            hd_ = float(np.degrees(ses.twin.kin.tilt_yaw_deg(np.asarray(ses.q_now(), float)[:5])[1])) % 360
+            print(f"set down on the table at {np.round(np.asarray(drop['xy'], float) * 1000).tolist()} mm (the planner's frame), TCP {z_d * 1000:.0f} mm over the board top"
+                  f", slot {drop.get('idx')}, jaw heading {hd_:.0f} deg, release {od:.1f} deg, joints at the set-down {np.round(q_sd, 5).tolist()}")
             res.update(ok=True, stage="done", board=board2)
             return res
         dest = square_xy(to, w.s, hinge) + (0.0 if place_shift is None else np.asarray(place_shift, float))

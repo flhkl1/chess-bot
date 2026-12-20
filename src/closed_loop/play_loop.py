@@ -495,6 +495,26 @@ def main():
             say(f"  did not cool to {a.cool_to:.0f} C in 30 min: {t}")
             return False
 
+        # 2026-12-20 (fix1220/slots): the slot file's per-slot drop settings, read once: "drop": {"yaw_deg": [one per slot, null = the
+        # hover's own], "release_extra_mm": the moving pad this far past the piece at the release}. boardlayout reads only slots and box.
+        drop_cfg = {}
+        if os.environ.get("CL_TRAY_SLOTS", "").strip().lower() not in ("", "off"):
+            try:
+                drop_cfg = json.load(open(os.path.expanduser(os.environ["CL_TRAY_SLOTS"].strip()))).get("drop") or {}
+            except (OSError, ValueError) as ex_d:
+                say(f"table slots: no per-slot drop settings ({ex_d})")
+
+        def slot_drop(d):
+            """The slot's own jaw heading (rad, scene) and the release opening past the piece (m), when the slot file has them."""
+            if d is None:
+                return d
+            yd = drop_cfg.get("yaw_deg") or []
+            if int(d["idx"]) < len(yd) and yd[int(d["idx"])] is not None:
+                d["yaw"] = float(np.radians(yd[int(d["idx"])]))
+            if drop_cfg.get("release_extra_mm") is not None:
+                d["rel_extra"] = float(drop_cfg["release_extra_mm"]) / 1000.0
+            return d
+
         def table_slot(b, victim_sq):
             """Where a taken piece goes: the runner's next free table slot (as Player._to_graveyard chooses it, slots the arm cannot
             reach left out). Call with the twin set up on b (after a hover). -> dict(xy: scene, z: the table there in the board
@@ -511,7 +531,7 @@ def main():
                 slot = np.asarray(L.tray_slot(rk, idx), float)
                 pc_ = b.piece_at(chess.parse_square(victim_sq))
                 pending_slot[victim_sq] = (idx, pc_.symbol() if pc_ else "p")
-                return dict(xy=slot[:2], z=float((inv(w.T_RB) @ np.r_[np.asarray(tw.from_scene(slot), float), 1.0])[2]), idx=idx)
+                return slot_drop(dict(xy=slot[:2], z=float((inv(w.T_RB) @ np.r_[np.asarray(tw.from_scene(slot), float), 1.0])[2]), idx=idx))
             while True:
                 try:
                     slot = np.asarray(L.tray_slot(rk, idx), float)
@@ -521,7 +541,7 @@ def main():
                     break
                 idx += 1
             zB = float((inv(w.T_RB) @ np.r_[np.asarray(tw.from_scene(slot), float), 1.0])[2])
-            return dict(xy=slot[:2], z=zB, idx=idx)
+            return slot_drop(dict(xy=slot[:2], z=zB, idx=idx))
 
         def slot_done(x):
             """The taken piece of square x stands on the table slot table_slot chose for it: write the slot to the ledger now."""

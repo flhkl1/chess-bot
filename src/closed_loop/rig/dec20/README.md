@@ -19,3 +19,11 @@ archived snapshot in `night_1208/run_logs/board_state/`.
 Launch:
 
     PIECES=... play_white.sh NAME FEN
+
+## Capture box spots (added 2026-12-20)
+
+- `tray_slots_B_1219.json`: the 4 box spots the Dec 19 games used. It has no `drop` settings, so the arm sets down at the hover's own heading with the full 18 deg release.
+- `tray_slots_B_1220_box5.json`: 5 box spots. Each spot has its own jaw heading (`drop.yaw_deg`) and a narrower release (`drop.release_extra_mm`). In the twin they keep 5.1 mm to the walls and 5.8 mm to earlier pieces, with the wrist camera housing included. Needs the drop patch in `run_real.turn_for_drop` and `play_loop.slot_drop`.
+- `tray_slots_B_1220.json`: the same 5 plus 2 spots on the desk past the box's far wall. These are only safe once the lamp cord there is moved about 5 cm away from them.
+
+Launch with `CL_TRAY_SLOTS=<file>`. The ledger resets itself when a game starts with all 32 pieces.

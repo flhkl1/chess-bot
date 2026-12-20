@@ -1,0 +1,67 @@
+{
+ "_comment": "2026-12-20 (fix1220/slots, REPORT.md): 7 capture slots instead of 4, each checked in the twin at its own jaw heading. Board frame B in mm (origin at the board center, x toward the h-file, y toward rank 8). Slots 0, 1: the spare queens (twin only, unchanged). 2-6: five spots in the box (inner x -342..-201, y -191..-56, walls 8 mm thick, 45 mm tall). 7, 8: two spots on the desk just past the box's far wall, between the lamp cord (x about -273 to -268 there) and the board frame (pieces 30 mm or more from it); the desk's lit edge is at x about -265 there (overhead image), not -360, and the arm cannot carry a queen (148 mm over the board) much farther from its base. Slots fill in index order (play_loop's ledger): each drop clears the walls and the pieces at the EARLIER slots by 5 mm or more (worst case a queen; every victim type, jaw closed and at the release, cmd_dz 0 to 15 mm). The wrist camera's housing hangs 5 mm over the finger tips and reaches 93 mm to the side, so a low drop must point it away from the walls and the earlier pieces: 'drop' holds each slot's jaw heading (yaw_deg, the planner's scene frame; null = the hover's own) and the release opening (the moving pad release_extra_mm past the piece). Those two keys need the drop patch (drop_patch_*.diff); without it the hover's own heading is used and the clearances do not hold. boardlayout reads only slots and box. Select: CL_TRAY_SLOTS=<this file>.",
+ "slots": [
+  [
+   -380,
+   100
+  ],
+  [
+   -380,
+   146
+  ],
+  [
+   -225.0,
+   -75.0
+  ],
+  [
+   -220.0,
+   -165.0
+  ],
+  [
+   -245.0,
+   -110.0
+  ],
+  [
+   -275.0,
+   -170.0
+  ],
+  [
+   -285.0,
+   -75.0
+  ],
+  [
+   -247.5,
+   -30.0
+  ],
+  [
+   -247.5,
+   10.0
+  ]
+ ],
+ "box": {
+  "inner_x": [
+   -342,
+   -201
+  ],
+  "inner_y": [
+   -191,
+   -56
+  ],
+  "wall_mm": 8,
+  "height_mm": 45
+ },
+ "drop": {
+  "yaw_deg": [
+   null,
+   null,
+   0,
+   270,
+   330,
+   225,
+   0,
+   180,
+   165
+  ],
+  "release_extra_mm": 14.0
+ }
+}
