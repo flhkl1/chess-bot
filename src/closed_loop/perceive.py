@@ -29,6 +29,7 @@ import locate as LOC  # noqa: E402
 from model import CornerNet  # noqa: E402
 
 INNER = np.array([[x, y] for x in range(-3, 4) for y in range(-3, 4)], float)   # inner corners, squares
+DUP_SQ = 0.3                     # piece(): reads nearer each other than this (squares, 12.6 mm on 42 mm squares) are one piece
 SYM2 = [np.array(m, float) for m in ([[1, 0], [0, 1]], [[0, -1], [1, 0]], [[-1, 0], [0, -1]], [[0, 1], [-1, 0]],
                                      [[0, 1], [1, 0]], [[-1, 0], [0, 1]], [[1, 0], [0, -1]], [[0, -1], [-1, 0]])]
 
@@ -674,10 +675,11 @@ class Perception:
         xy, lam = ray_plane(T_B_cam, self.K, kp[:, 0])
         return {"xy": xy, "ok": lam > 0, "cls": names, "conf": cf, "kp": kp}
 
-    def piece(self, img, T_B_cam, xy_pred, letter, imgsz=1280, conf=0.25, rot180=True):
+    def piece(self, img, T_B_cam, xy_pred, letter, imgsz=1280, conf=0.25, rot180=True, near_sq=0.5, find_sq=0.0, others_xy=None):
         """rot180: run the model on the frame turned upside down. The wrist camera sits behind and above the jaws looking forward and
         down, so the vertical vanishing point is near the top of its image and standing pieces point their heads DOWN; PiecePose
-        learnt pieces from overhead views, heads up. Turned 180 degrees the wrist frame looks like its training views."""
+        learned pieces from overhead views, heads up. Turned 180 degrees the wrist frame looks like its training views.
+        find_sq / others_xy: the wide search for a piece that moved (see the end)."""
         t0 = time.time()
         self.last_det = None                 # every detection of this frame on the board (see detect), for the neighbours
         im = cv2.rotate(img, cv2.ROTATE_180) if rot180 else img
@@ -698,9 +700,41 @@ class Perception:
         same = np.array([names[c] == letter for c in cls])
         # another class: within any_class_sq (0.35 in simulation; 0.5 on the rig: on the real wooden set the classes are unreliable (a
         # pawn read as k, b, r) and a pawn the user set 17 mm off the centre of its square on purpose was refused, 2026-12-06)
-        for pool, lim in ((same, 0.5), (np.ones_like(same), self.any_class_sq)):
+        # near_sq (2026-12-16, user: "detect scenarios like this and correct it"): how far from the prediction the piece may stand, in
+        # squares. 0.5 everywhere but the look after a release, which reads 0.75: a queen set down between e2 and f2 stood 0.5-0.6
+        # square from e2's center, the look found nothing, and the game waited 20 min to see Qe2. Only the piece's own letter is looked
+        # for farther out: another class stays within any_class_sq, since with the piece unseen, a neighbor a square away that stands a
+        # little toward it would be taken for it (and re-picked onto the square by the adjust step).
+        for pool, lim in ((same, near_sq), (np.ones_like(same), self.any_class_sq)):
             if (pool & (d < lim)).any():
                 i = int(np.argmin(np.where(pool, d, 9)))
                 return {"ok": True, "xy": xy[i], "cls": names[cls[i]], "conf": float(cf[i]), "base_px": kp[i, 0], "top_px": kp[i, 1],
                         "d_pred_sq": float(d[i]), "n": int(len(cls))}
-        return {"ok": False, "why": f"no {letter} within 0.5 square of the prediction ({len(cls)} pieces)"}
+        # find_sq (2026-12-16, user at the rig, game1216l: "if the piece has been moved, it's not checking that position ... it
+        # needs to find the rook and its position with that Yolo model"): missed grasps pushed the d2 rook 20-30 mm, the hover saw it
+        # in its frame beyond half a square, read "no piece", and the arm went down blind on the old spot and pushed it further. The
+        # piece's own letter is looked for out to find_sq squares, nearest the prediction first, among the reads no other piece
+        # explains: each other piece (others_xy, board frame: the centers of their squares) claims the read nearest its square
+        # within half a square, whatever its letter, so a neighbor read with the wrong letter (the wooden set's classes are
+        # unreliable) is never taken for it. (A rule "nearer the prediction than any other square" refused the rook itself: pushed
+        # onto c2, it stood nearer c1's bishop square than d2, game1216l loop_059-120, while the bishop read on c1.)
+        if find_sq > near_sq:
+            oth = np.asarray(others_xy if others_xy is not None else np.zeros((0, 2)), float).reshape(-1, 2)
+            claimed = np.zeros(len(xy), bool)
+            for o in oth:
+                do = np.linalg.norm(xy - o[None], axis=1) / self.s
+                do[lam <= 0] = 9
+                j = int(np.argmin(do))
+                if do[j] < 0.5:
+                    claimed[j] = True
+                    # 2026-12-17 (game1216q, the g1 knight jumped 45 and 52 mm): the model can box one piece twice with two letters
+                    # (the h1 rook as R and N, the f1 bishop as B and N), and the box this neighbor did not claim was taken for the
+                    # unseen knight. Every read at the same spot as the claimed one is this neighbor too: two pieces' bases stand
+                    # 0.6 square or more apart, so a read within DUP_SQ of the claimed one is the same piece.
+                    claimed |= (np.linalg.norm(xy - xy[j][None], axis=1) / self.s < DUP_SQ) & (lam > 0)
+            ok = same & (d < find_sq) & ~claimed
+            if ok.any():
+                i = int(np.argmin(np.where(ok, d, 9)))
+                return {"ok": True, "xy": xy[i], "cls": names[cls[i]], "conf": float(cf[i]), "base_px": kp[i, 0], "top_px": kp[i, 1],
+                        "d_pred_sq": float(d[i]), "n": int(len(cls)), "far": True}
+        return {"ok": False, "why": f"no {letter} within {max(near_sq, find_sq):g} square of the prediction ({len(cls)} pieces)"}

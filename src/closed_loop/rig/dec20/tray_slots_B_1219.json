@@ -1,0 +1,41 @@
+{
+ "_comment": "2026-12-19 (the rig moved to a new room; user: \"for captures place them still on the left box\"): the box now lies against the board's a-file frame, long side across the board, fitted from the overhead camera (PnP on the lattice, CLAHE read; reprojection 0.83 px) by back-projecting its rim at 45 mm: outer far wall x -350..-193 at y -48; its near wall is out of both cameras' view; the floor is seen down to y -191 (at x -224), so the inner y range is set to [-191, -56], the least the box can be (the real near wall is at -191 or farther; the twin's may sit a little inside it, which only makes the planner more careful). Board frame B in mm: origin = board center, x toward the h-file, y toward rank 8. Slots 0, 1: spare queens (twin only, as before). 2-5: a 2 x 2 grid in the box, >= 39 mm from every inner wall (pieces <= 35 mm across), 55 mm apart in x, 43 mm in y, nearest the arm first. No table slots: the table ends just past the box and the camera stand stands in front of it. Select: CL_TRAY_SLOTS=<this file>.",
+ "slots": [
+  [
+   -380,
+   100
+  ],
+  [
+   -380,
+   146
+  ],
+  [
+   -245,
+   -128
+  ],
+  [
+   -245,
+   -85
+  ],
+  [
+   -300,
+   -128
+  ],
+  [
+   -300,
+   -85
+  ]
+ ],
+ "box": {
+  "inner_x": [
+   -342,
+   -201
+  ],
+  "inner_y": [
+   -191,
+   -56
+  ],
+  "wall_mm": 8,
+  "height_mm": 45
+ }
+}
