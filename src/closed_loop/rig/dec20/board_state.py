@@ -59,6 +59,13 @@ def grids(img):
         r2 = lattice.find(cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(g0))
         if r2.get("ok") or r2.get("corners") is not None:
             r = r2
+    # 2026-12-20 (evening, the desk lamp beside the board: CLAHE 2.0 on 8x8 tiles also gave "no lattice" at every read, and the side
+    # camera was off the USB bus, so no camera read the board): stronger local contrast, CLAHE 4.0 on 16x16 tiles, found the 8x8 area
+    # (fix1220/board_now/quads.jpg)
+    if not r.get("ok") and r.get("corners") is None:
+        r3 = lattice.find(cv2.createCLAHE(clipLimit=4.0, tileGridSize=(16, 16)).apply(g0))
+        if r3.get("ok") or r3.get("corners") is not None:
+            r = r3
     # 2026-12-16: "position ambiguous" = the finder could not decide which 8x8 block of its lattice is the board (window margin
     # under 1.0; in the morning light most overhead and side reads, so the game waited minutes for any read). The +-1-square
     # hypotheses below and the naming by the pieces decide exactly that, so its best window is used instead of no read at all

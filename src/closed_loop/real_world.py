@@ -703,8 +703,11 @@ class RealWorld:
         the view over an edge square holds too few board corners): allow that one step and, going out, targets near the shifted
         point (coming back, back=True, the start's own limit applies again)."""
         d = np.r_[np.asarray(d, float)[:2], 0.0]
-        if np.linalg.norm(d) > 0.05:
-            raise LoopAbort(f"declared offset {np.linalg.norm(d) * 1000:.0f} mm is over 50 mm")
+        # 2026-12-20 (game1220a, Nxd1: the queen's nadir look over d1 asked 51-52 mm on 3 tries and every try stopped, as the bishop's
+        # on c1 did at 50 mm in game1219a): the camera sits about 66 mm from the grasp point over rank 1, so the look's own step is
+        # over 50 mm there; the limit is 70 mm (a piece read a square or more off still stops it)
+        if np.linalg.norm(d) > 0.07:
+            raise LoopAbort(f"declared offset {np.linalg.norm(d) * 1000:.0f} mm is over 70 mm")
         if self.anchor is None:
             self.start()
         if not back:

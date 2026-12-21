@@ -856,6 +856,19 @@ def hop(a, R, board, square, to=None, *, P, prior=None, drop=None, from_here=Fal
             w.lift_clear(z_c)                    # straight up first: the planner's way starts at the height the held piece needs
             hover_checked(R, board2, "table", drop["xy"], z_c, z_g + z_tall + 0.004)
             w.start()
+            if drop.get("high"):
+                # USER 2026-12-20: "Just drop them from a relatively high height anywhere in the box" (play_loop CL_BOX_DROP=1): the jaw
+                # opens wide right here, at the carry height over the slot; no turn, no set-down
+                res["stage"] = "place"
+                if live:
+                    w.jaw_here(float(P["open_deg"]))
+                    w.record({"tag": "jaw_release", "t": round(time.time(), 3), "deg_cmd": float(P["open_deg"]), "deg_read": round(float(np.degrees(ses.q_now()[5])), 2)})
+                res["stage"] = "released"
+                tell("released")
+                print(f"dropped into the box over {np.round(np.asarray(drop['xy'], float) * 1000).tolist()} mm (the planner's frame), slot {drop.get('idx')}: TCP "
+                      f"{z_c * 1000:.0f} mm over the board top, the piece's base {(z_c - z_g - drop['z']) * 1000:.0f} mm over the box floor")
+                res.update(ok=True, stage="done", board=board2)
+                return res
             if drop.get("yaw") is not None:          # 2026-12-20: the slot's own jaw heading (fix1220/slots: its clearances were checked at it)
                 turn_for_drop(R, float(drop["yaw"]))
             z_d = drop["z"] + z_g + 0.005 + float(np.clip(ctrl.cmd_dz, 0.0, 0.015))

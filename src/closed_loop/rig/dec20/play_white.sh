@@ -38,6 +38,19 @@ else
   "$RIG/board_selfcal.sh" "$FEN" || { echo "STOPPED: the board check failed and the self-calibration could not fix it (see above)"; exit 1; }
 fi
 
+# 2026-12-20 (the side camera, the NexiGo, fell off the USB bus on 12-19 and again on 12-20; the game then stopped at its start,
+# "cannot open camera"): without it the game runs on the overhead camera alone, from a copy of the config without the side camera
+# (run_service.sh then confirms moves at margin 1.0, as on 2026-12-10 when only the overhead read the board)
+SIDE_DEV=/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Apr_10_2024-10:29:26-N60V1-video-index0
+if [ ! -e "$SIDE_DEV" ]; then
+  CFG0=${CL_CFG:-$RIG/ik_real_long.game.g32.topp3.homeR.json}
+  CL_CFG=${CFG0%.json}.noside.json
+  "$PY" -c 'import json,sys; c=json.load(open(sys.argv[1])); c["cam_diagonal"]=None; json.dump(c, open(sys.argv[2],"w"), indent=1)' "$CFG0" "$CL_CFG" \
+    || { echo "STOPPED: could not write $CL_CFG"; exit 1; }
+  export CL_CFG
+  echo "== SIDE CAMERA MISSING (the NexiGo is not on the USB bus): this game reads the board with the overhead camera alone"
+fi
+
 echo "== 3. helpers"
 if ! pgrep -f "video_offload.py --repo" >/dev/null; then
   tmux kill-window -t robot:VIDEOS 2>/dev/null; tmux new-window -d -t robot -n VIDEOS
@@ -109,7 +122,10 @@ echo "== 5. game"
 # tray_ledger.py, run_logs/tray_ledger.json), so a drop never lands on an earlier piece. The person empties the box: CL_TRAY_RESET=1
 # at the next launch. CL_TRAY_SLOTS=off: the old grid; CL_TRAY_LEDGER=off: the old counter
 # 2026-12-20: defaults = the new room (the capture box beside the a-file: tray_slots_B_1219.json; knight close -6: pieces_kinglow_knight6.json)
-CL_TRAY_SLOTS=${CL_TRAY_SLOTS:-$RIG/tray_slots_B_1219.json} \
+# USER 2026-12-20: "I really dont care about captures. Just drop them from a relatively high height anywhere in the box": CL_BOX_DROP=1
+# (play_loop table_slot, run_real hop): the taken piece is let go at the carry height over the box's slots in turn; no ledger, the box
+# never fills. CL_BOX_DROP=0: set down on a free slot as before
+CL_BOX_DROP=${CL_BOX_DROP:-1} CL_TRAY_SLOTS=${CL_TRAY_SLOTS:-$RIG/tray_slots_B_1219.json} \
 CAM_FPS_WRIST=${CAM_FPS_WRIST:-90} CL_RETIME=${CL_RETIME:-local} CL_MIKE=1 CL_NO_FLOOR=1 CL_BLIND_OK=1 CL_SVC_MARGIN=1.0 CL_REACH_MM=${CL_REACH_MM:-5} \
   CL_DIRECT_HOVER=${CL_DIRECT_HOVER:-1} CL_WATCH_EARLY=${CL_WATCH_EARLY:-1} \
   "$RIG/run_game_white.sh" "$NAME" "$FEN" --pieces "${PIECES:-$RIG/pieces_kinglow_knight6.json}" "$@"

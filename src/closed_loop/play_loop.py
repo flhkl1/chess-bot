@@ -368,7 +368,11 @@ def main():
         title = f"live game against Stockfish (Elo {a.elo or 'max'})"
     taken = []                                   # (white, letter) of every piece the ARM put on the table, in order
     ledger = None                                # 2026-12-18: the table slots in use, on disk (tray_ledger.py); CL_TRAY_LEDGER=off: the twin's counter as before
-    if TL.enabled():
+    # USER 2026-12-20: "I really dont care about captures. Just drop them from a relatively high height anywhere in the box."
+    # CL_BOX_DROP=1: a taken piece is let go from the carry height over the box's slots in turn (table_slot); no ledger, the box never fills
+    box_drop = os.environ.get("CL_BOX_DROP") == "1"
+    box_drops = [0]                              # the drops asked for so far (the next one goes over the next slot)
+    if TL.enabled() and not box_drop:
         ledger = TL.Ledger(file=TL.path_for_run(a.cmd == "dry", a.out), game=os.path.basename(os.path.abspath(a.out)) if a.out else "?")
         # 2026-12-20 (game1219hhhh stalled 9 tries each on exf7+ and Rxd1, "no free table slot": the ledger still held two pawns of
         # game1219c, though the person had emptied the box to set up the new game): with all 32 pieces on the board nothing has been
@@ -521,6 +525,19 @@ def main():
             frame, idx) or None."""
             L, rk = tw.L, tw.L.robot_of_color(b.turn)
             name, idx = tw.player.sq2name.get(victim_sq), int(tw.w.tray_next[rk])
+            if box_drop:
+                # CL_BOX_DROP=1 (USER 2026-12-20): the box's slots in turn, whatever already lies there; high=True: hop() lets the
+                # piece go at the carry height over the slot (no turn, no set-down)
+                box_ = list(range(L.first_free_slot, len(L.tray_slots(rk))))
+                for k_ in range(len(box_)):
+                    i_ = box_[(box_drops[0] + k_) % len(box_)]
+                    slot = np.asarray(L.tray_slot(rk, i_), float)
+                    if name is None or tw.mo.reachable(slot[:2], name):
+                        box_drops[0] += k_ + 1
+                        zB = float((inv(w.T_RB) @ np.r_[np.asarray(tw.from_scene(slot), float), 1.0])[2])
+                        return dict(xy=slot[:2], z=zB, idx=i_, high=True)
+                say(f"  no box slot the arm can reach for the {name}")
+                return None
             if ledger is not None:
                 # the first slot that holds no piece (an earlier game's included) and that the arm can reach for this piece
                 n_sl = len(L.tray_slots(rk))
