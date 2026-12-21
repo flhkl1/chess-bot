@@ -51,6 +51,102 @@ def sha256(p):
     return h.hexdigest()
 
 
+# 2026-12-20 (game1220b's wrist.mp4, 3.7 GB after 77 min: "HTTP 422 ... size must be less than 2147483648" on every try, and its disk
+# was never freed): a release asset must be under 2 GiB, so a larger video goes up in parts (<name>.part1ofN, ...), each streamed
+# straight from its byte range of the file (no copy on disk) and checked against GitHub's sha256 of that part before the file is
+# deleted. Get it back: download the parts, then cat them in order into <name>.
+PART_MAX = int(os.environ.get("OFFLOAD_PART_MAX", "1900000000"))
+
+
+def sha256_range(p, start, length):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        f.seek(start)
+        left = length
+        while left > 0:
+            b = f.read(min(1 << 20, left))
+            if not b:
+                break
+            h.update(b)
+            left -= len(b)
+    return h.hexdigest()
+
+
+class _Range:
+    """A byte range of a file as a request body: http.client reads it block by block."""
+
+    def __init__(self, path, start, length):
+        self.f = open(path, "rb")
+        self.f.seek(start)
+        self.left = length
+
+    def read(self, n=-1):
+        if self.left <= 0:
+            return b""
+        n = self.left if n is None or n < 0 else min(n, self.left)
+        b = self.f.read(n)
+        self.left -= len(b)
+        return b
+
+    def close(self):
+        self.f.close()
+
+
+def upload_range(repo, tag, name, path, start, length):
+    import http.client
+    import urllib.parse
+    rid = json.loads(sh("gh", "api", f"repos/{repo}/releases/tags/{tag}").stdout)["id"]
+    token = sh("gh", "auth", "token").stdout.strip()
+    body = _Range(path, start, length)
+    conn = http.client.HTTPSConnection("uploads.github.com", timeout=900)
+    try:
+        conn.request("POST", f"/repos/{repo}/releases/{rid}/assets?name={urllib.parse.quote(name)}", body=body,
+                     headers={"Authorization": f"Bearer {token}", "Content-Type": "application/octet-stream",
+                              "Content-Length": str(length), "Accept": "application/vnd.github+json"})
+        r = conn.getresponse()
+        txt = r.read()
+        if r.status >= 300:
+            raise RuntimeError(f"upload of {name}: HTTP {r.status} {txt[:200]!r}")
+    finally:
+        body.close()
+        conn.close()
+
+
+def move_in_parts(a, p, tag, name, size):
+    """Upload p as ceil(size / PART_MAX) parts, check each against GitHub's sha256, then record and delete it."""
+    n = -(-size // PART_MAX)
+    parts = []
+    for k in range(n):
+        start, length = k * PART_MAX, min(PART_MAX, size - k * PART_MAX)
+        pname = f"{name}.part{k + 1}of{n}"
+        d = sha256_range(p, start, length)
+        got = asset(a.repo, tag, pname)
+        if got is not None and got.get("state") != "uploaded":      # a broken earlier try: delete it and send it again
+            sh("gh", "api", "-X", "DELETE", f"repos/{a.repo}/releases/assets/{got['id']}")
+            got = None
+        if got is None:
+            t0 = time.time()
+            upload_range(a.repo, tag, pname, p, start, length)
+            print(f"{time.strftime('%H:%M:%S')} uploaded {pname} ({length / 1e6:.0f} MB) in {time.time() - t0:.0f} s", flush=True)
+            got = asset(a.repo, tag, pname)
+        ok = (got is not None and got.get("state") == "uploaded" and int(got.get("size", -1)) == length
+              and (not got.get("digest") or got["digest"] == "sha256:" + d))
+        if not ok:
+            raise RuntimeError(f"GitHub's copy of {pname} does not match the local bytes: {got and {k_: got.get(k_) for k_ in ('state', 'size', 'digest')}}")
+        parts.append((pname, length, d, got))
+    digest = sha256(p)
+    with open(a.ledger, "a") as f:
+        for pname, length, d, got in parts:
+            f.write(json.dumps({"time": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "local": str(p), "repo": a.repo, "tag": tag, "asset": pname,
+                                "part_of": name, "parts": n, "size": length, "sha256": d, "whole_size": size, "whole_sha256": digest,
+                                "url": got.get("browser_download_url"), "digest_checked": bool(got.get("digest"))}) + "\n")
+    with open(p.parent / "VIDEOS_OFFLOADED.txt", "a") as f:
+        f.write(f"{p.name}: gh release download {tag} --repo {a.repo} --pattern '{name}.part*', then cat "
+                + " ".join(pn for pn, *_ in parts) + f" > {p.name}  (sha256 {digest}, {n} parts)\n")
+    p.unlink()
+    print(f"{time.strftime('%H:%M:%S')} moved {p} -> {tag}/{name}.part*of{n} ({n} parts); local copy deleted", flush=True)
+
+
 def release(repo, tag, made):
     if tag in made:
         return
@@ -101,6 +197,9 @@ def main():
                 continue
             try:
                 release(a.repo, tag, made)
+                if size > PART_MAX:
+                    move_in_parts(a, p, tag, name, size)
+                    continue
                 digest = sha256(p)
                 link = stage / name
                 if link.exists():
