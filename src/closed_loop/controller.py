@@ -802,6 +802,17 @@ class WristServo:
             self.last_T_tcp = T_dr
         return T_tcp
 
+    def dead_reckon(self, d):
+        """Until a look measures it again, the TCP is the last measurement moved by the move just commanded (servo and move_side
+        do this). 2026-12-21 (game1220c, 27. Bxe6#): the looks away from the target did not. The nadir look over the bishop on d5
+        measured the TCP about 45 mm from the grasp and came back, and every look after it found no board: the pick took that old
+        TCP for where the jaw closed ("v in the jaw +41.5 mm"), and each of the 10 places then asked for 66 mm against the 60 mm
+        limit and stopped."""
+        if self.last_T_tcp is not None:
+            T = self.last_T_tcp.copy()
+            T[:2, 3] += np.asarray(d, float)[:2]
+            self.last_T_tcp = T
+
     def read_from_above(self, z, xy, n_reads=2):
         """2026-12-20: the piece read again with the camera straight over it (the motion of nadir_look, every piece type: a knight
         from above is 2.4 mm off, from the side after a release it was 25 mm off), at height z. Reads only: the fused estimate and
@@ -822,6 +833,7 @@ class WristServo:
                     self.w.expect_offset(step)
                 self.cmd_xy = self.cmd_xy + step
                 self.go(z)
+                self.dead_reckon(step)
             for i in range(n_reads):
                 self.look(f"confirm{i}", read=True)
                 lr = self.last_read
@@ -858,6 +870,7 @@ class WristServo:
             self.w.expect_offset(step)
         self.cmd_xy = self.cmd_xy + step
         self.go(z)
+        self.dead_reckon(step)
         got = 0
         # fuse_views: the hover and the look from above are two independent estimates, and their MEAN is better than one fit over
         # all the frames (115 picks of four seeds, offline (work/fuse_study.py), error median / p90 / max: one fit 0.83 / 1.55 /
@@ -894,6 +907,7 @@ class WristServo:
             self.w.expect_offset(-step, back=True)
         self.cmd_xy = self.cmd_xy - step
         self.go(z)
+        self.dead_reckon(-step)
         self.moved_since_look = True
         self.log.append({"tag": f"{tag}_back", "reads": got, "step_mm": (step * 1000).round(1).tolist()})
         if got and c.nadir_lock:
@@ -915,7 +929,9 @@ class WristServo:
             self.w.expect_offset(d)
         self.cmd_xy = cmd0 + d
         self.go(z)
+        self.dead_reckon(d)
         T = self.servo(lambda: t + d, z, f"{tag}in", tries=c.edge_tries)
+        c1 = np.array(self.cmd_xy, float).copy()
         if T is None:
             self.cmd_xy, self.cmd_dz = cmd0, dz0
         else:
@@ -923,6 +939,7 @@ class WristServo:
         if hasattr(self.w, "expect_offset"):
             self.w.expect_offset(-d, back=True)
         self.go(z)
+        self.dead_reckon(np.asarray(self.cmd_xy, float) - c1)
         self.log.append({"tag": f"{tag}in_back", "ok": T is not None, "corr_mm": ((self.cmd_xy - t) * 1000).round(2).tolist()})
         return T
 
