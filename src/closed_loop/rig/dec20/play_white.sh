@@ -30,18 +30,28 @@ free_gb=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
 echo "== 1. servo preflight (disk: ${free_gb} GB free)"
 "$PY" "$RIG/rig_preflight.py" || { echo "STOPPED: servo preflight failed (see above)"; exit 1; }
 
+SIDE_DEV=/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Apr_10_2024-10:29:26-N60V1-video-index0
 echo "== 2. board check"
 age=$(( $(date +%s) - $(stat -c %Y "$PASSF" 2>/dev/null || echo 0) ))
 if [ -f "$PASSF" ] && [ "$PASSF" -nt "$MODEL" ] && [ "$age" -lt $(( CHECK_MAX_MIN * 60 )) ]; then
   echo "   skipped: passed $(( age / 60 )) min ago ($(cat "$PASSF")); the board model has not changed since"
 else
-  "$RIG/board_selfcal.sh" "$FEN" || { echo "STOPPED: the board check failed and the self-calibration could not fix it (see above)"; exit 1; }
+  # 2026-12-20 23:28 (game1220c's first start): the 2000-min skip window had run out, so the check ran, opened the unplugged side
+  # camera and stopped ("cannot open camera"; nothing moved). Without the side camera the check now looks from a copy of its
+  # config without it, as the game does below.
+  CHK_CFG=
+  if [ ! -e "$SIDE_DEV" ]; then
+    CHK_CFG=$RIG/ik_real_long.calib.noside.json
+    "$PY" -c 'import json,sys; c=json.load(open(sys.argv[1])); c["cam_diagonal"]=None; json.dump(c, open(sys.argv[2],"w"), indent=1)' "${CL_CFG:-$ARM/calib/ik_real_long.json}" "$CHK_CFG" \
+      || { echo "STOPPED: could not write $CHK_CFG"; exit 1; }
+    echo "   the side camera is missing: the check looks without it ($CHK_CFG)"
+  fi
+  CL_CFG="${CHK_CFG:-${CL_CFG:-}}" "$RIG/board_selfcal.sh" "$FEN" || { echo "STOPPED: the board check failed and the self-calibration could not fix it (see above)"; exit 1; }
 fi
 
 # 2026-12-20 (the side camera, the NexiGo, fell off the USB bus on 12-19 and again on 12-20; the game then stopped at its start,
 # "cannot open camera"): without it the game runs on the overhead camera alone, from a copy of the config without the side camera
 # (run_service.sh then confirms moves at margin 1.0, as on 2026-12-10 when only the overhead read the board)
-SIDE_DEV=/dev/v4l/by-id/usb-webcamvendor_NexiGo_N60_FHD_Webcam_Apr_10_2024-10:29:26-N60V1-video-index0
 if [ ! -e "$SIDE_DEV" ]; then
   CFG0=${CL_CFG:-$RIG/ik_real_long.game.g32.topp3.homeR.json}
   CL_CFG=${CFG0%.json}.noside.json
