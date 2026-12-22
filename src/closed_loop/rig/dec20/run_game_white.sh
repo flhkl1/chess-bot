@@ -17,7 +17,10 @@ OUT=~/Desktop/chess/yuan-closed-loop/out/$N; mkdir -p ~/Desktop/chess/yuan-close
 # home): a stop file touched from here on ends the game at its first check, before anything moves (play_loop reads CL_LAUNCH_T)
 export CL_LAUNCH_T=$(date +%s.%N)
 echo; echo "GAME $N from: $FEN   options: $*"
-echo "The arm plays White (Stockfish), you play Black on the board; the cameras read your moves."
+case " $* " in
+  *" --engine-both "*) echo "SELF-PLAY: the arm makes both sides' moves (Stockfish). Hands off the board; someone stays at the power switch." ;;
+  *) echo "The arm plays White (Stockfish), you play Black on the board; the cameras read your moves." ;;
+esac
 echo "STOP: Space / Esc / q in this window (the arm HOLDS its pose), or the power switch (support the arm, it falls)."
 for i in $(seq 15 -1 1); do printf "\rstarting in %2d s   (Ctrl-C now = cancel, nothing moves) " "$i"; sleep 1; done; echo
 # 2026-12-10 sunrise (user: "the white balance might have to be readjusted. the sun's coming up"): the board cameras on auto

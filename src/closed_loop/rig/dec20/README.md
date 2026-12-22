@@ -21,6 +21,10 @@ Launch:
 
     PIECES=... play_white.sh NAME FEN
 
+Self-play, the arm making White's and Black's moves (someone still stands at the power switch):
+
+    play_white.sh NAME FEN --engine-both
+
 ## Capture box spots (added 2026-12-20)
 
 - `tray_slots_B_1219.json`: the 4 box spots the Dec 19 games used. It has no `drop` settings, so the arm sets down at the hover's own heading with the full 18 deg release.

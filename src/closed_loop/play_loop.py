@@ -12,6 +12,8 @@ something is off. Run from a checkout of the long-arm runner, like run_real.py:
         --game "WorldChamp1963#22" --human-white [--from-ply N] [--max-plies N]
       REAL ARM. Someone at the robot, hand near the power switch.
   ... --fen FEN --moves e7e5,g8f6 instead of --game: the arm makes each listed move in turn (any piece, any colour).
+  ... --engine stockfish --engine-both: self-play. Stockfish picks the moves of both colours and the arm makes them all; nobody moves a
+      piece. On the rig: play_white.sh NAME FEN --engine-both. A promotion, or a move that fails every try, still asks for a hand.
 
 What the loop does itself: a plain move; a capture (the taken piece first, onto the runner's next free table slot, then the mover);
 en passant; castling (king, then rook). A promotion is the person's.
@@ -138,6 +140,26 @@ def start_verdict(fused, fen, person_to_move=False, conf=0.5, max_extra=1, max_m
             best = (key, uci, extra, missing)
     _, uci, extra, missing = best
     return ("match" if len(extra) <= max_extra and len(missing) <= max_missing else "mismatch"), uci, extra, missing
+
+
+def person_side(engine_both, human_white):
+    """The color a person moves in an engine game (chess.WHITE / chess.BLACK), or None: the arm makes both sides' moves (--engine-both)."""
+    return None if engine_both else bool(human_white)
+
+
+def home_kw(go_home, stop_when):
+    """The keyword arguments for Session.go_home: stop_when only when there is one and this checkout's runner takes it. The rig's runner
+    does; ik_chess in this repo does not yet (every arm move then ended in a TypeError after the release): it drives the whole way home."""
+    import inspect
+    if stop_when is None or "stop_when" not in inspect.signature(go_home).parameters:
+        return {}
+    return dict(stop_when=stop_when)
+
+
+def over(board, claim_draws):
+    """The game's outcome, or None while it goes on. claim_draws (--engine-both): threefold repetition and the 50-move rule end it too;
+    nobody sits there to claim them, and two engines may shuffle until the automatic fivefold / 75-move draw."""
+    return board.outcome(claim_draw=claim_draws)
 
 
 def start_words(extra, missing):
@@ -334,6 +356,8 @@ def main():
         p.add_argument("--robot-moves", default="", help="with --engine: the arm's next moves (UCI, comma-separated) played instead of the engine's choice, in order, each only while legal (12-08, Jack: \"PLEASE PLAY THE Bb4 check\")")
         p.add_argument("--engine", default=None, help="instead of --game / --moves: a live game against Stockfish ('stockfish' = the bundled one, "
                        "or a path). The person's moves are READ with the overhead camera (no keyboard); the arm plays the other side (2026-12-08, Jack)")
+        p.add_argument("--engine-both", action="store_true", help="with --engine: self-play, the arm makes White's and Black's moves (Stockfish "
+                       "picks both); nobody moves a piece")
         p.add_argument("--elo", type=int, default=1500, help="--engine: Stockfish's strength (UCI_Elo, 1320-3190; 0 = full strength)")
         p.add_argument("--think", type=float, default=1.0, help="--engine: seconds Stockfish thinks per move")
         p.add_argument("--board-state", default=None, help="--engine: read the board from the board-state service's state.json (overhead + "
@@ -350,6 +374,8 @@ def main():
         sys.exit("--ideal is for dry")
     if sum(x is not None for x in (a.game, a.moves, a.engine)) != 1:
         sys.exit("give --game ID, --moves (with --fen) or --engine stockfish")
+    if a.engine_both and (a.engine is None or a.human_white or a.sim_human is not None):
+        sys.exit("--engine-both is for --engine, without --human-white or --sim-human: the arm makes both sides' moves")
     import chess
     table, P = piece_table(a.pieces, a.open_deg)
     if a.game is not None:
@@ -639,9 +665,9 @@ def main():
             inside a piece", the open jaw around the king it had just set 5 mm off h5's center, and the move was called FAILED): a way
             home refused at its start is planned once more without the moved piece in the planner's world (the jaw is open around it;
             the way home rises first)."""
-            stop_when = early_stop_when()
+            kw = home_kw(s.go_home, early_stop_when())
             try:
-                s.go_home(after, stop_when=stop_when)
+                s.go_home(after, **kw)
             except Exception as ex:  # noqa: BLE001
                 if "PlanFailed" not in type(ex).__name__ or "inside a piece" not in str(ex):
                     raise
@@ -649,14 +675,14 @@ def main():
                 b_ = after.copy(stack=False)
                 b_.remove_piece_at(mv.to_square)
                 say(f"  the way home was refused at its start ({ex}): planned again without the piece on {dest_} (the open jaw stands around it)")
-                s.go_home(b_, stop_when=stop_when)
+                s.go_home(b_, **kw)
 
         def early_stop_when():
             """USER 2026-12-16 ("even if the robot is trying to go home, should say, okay, stop, I saw a move"): the way home stops when the
             early watch (early_confirm) has seen the person's reply. CL_DRY_STOP_HOME=1 (twin tests only): every way home after a move stops."""
             if a.cmd == "dry" and os.environ.get("CL_DRY_STOP_HOME") == "1":
                 return lambda: True
-            if not WATCH_EARLY:
+            if not WATCH_EARLY or a.engine_both:     # self-play: no person's reply to stop for
                 return None
             return lambda: bool(NEXT.get("ev") is not None and NEXT["ev"].is_set() and NEXT["res"].get("mv") is not None)
 
@@ -1037,6 +1063,8 @@ def main():
             candidate the same and cancel out). No keyboard: an unclear move is asked for out loud."""
             from real.play import compare, rank_moves
             from real.board_reader import make_reader
+            if a.cmd == "dry" and a.engine_both and want is not None:   # the twin has no hand either: the move counts as made by hand
+                return want
             if a.board_state and not (a.cmd == "dry" and a.sim_human is not None):
                 return watch_service(b, want)
             if a.cmd == "dry" and a.sim_human is not None:          # the twin has no camera: the scripted moves stand in for the reads
@@ -1281,6 +1309,10 @@ def main():
                 return None
             best, line = misread_last_move(b, reads, BS.rank_positions, RECHECK_MARGIN)
             say(f"  re-check: {line}")
+            if best is not None and a.engine_both:
+                # self-play: the last move was the arm's own, chosen by the engine and confirmed on the board; never a misread one
+                say("  re-check: the last move was the arm's own (--engine-both): the record stays")
+                best = None
             if best is None:
                 # 2026-12-16 (game1216l): the piece the arm missed may have been pushed; the next try hovers over where the board cameras
                 # see it (where[x], the hop's prior), not over its square's center, and its wrist looks search around that spot
@@ -1343,7 +1375,7 @@ def main():
                 res, done = {}, threading.Event()
                 after_ = b.copy()
                 after_.push(mv)
-                human_ = chess.WHITE if a.human_white else chess.BLACK
+                human_ = person_side(a.engine_both, a.human_white)
 
                 def run():
                     got_ = None
@@ -1470,7 +1502,7 @@ def main():
         def engine_game():
             from real.play import find_engine, open_engine
             eng, desc = open_engine(find_engine(None if a.engine == "stockfish" else a.engine), a.elo)
-            human = chess.WHITE if a.human_white else chess.BLACK
+            human = person_side(a.engine_both, a.human_white)     # None: self-play, no turn is a person's
             globals()["pause"] = auto_pause      # arm_move / give_up_piece ask through pause(): no keyboard in this mode
             if os.environ.get("CL_MIKE", "0") == "1" and "api" not in MIKE:
                 try:
@@ -1517,10 +1549,13 @@ def main():
             # check below, before the engine's first move (CL_LAUNCH_T: run_game.sh, before its countdown; else this process's start)
             if os.path.exists(STOP_FILE) and os.path.getmtime(STOP_FILE) < float(os.environ.get("CL_LAUNCH_T") or T_IMPORT):
                 os.remove(STOP_FILE)
-            say(f"ENGINE: {desc}, {a.think:g} s a move. The person plays {'White' if human else 'Black'} on the board; the overhead "
+            say(f"ENGINE: {desc}, {a.think:g} s a move. The arm makes BOTH sides' moves (self-play); hands off the board. Stop: touch {STOP_FILE}"
+                if human is None else
+                f"ENGINE: {desc}, {a.think:g} s a move. The person plays {'White' if human else 'Black'} on the board; the overhead "
                 f"camera reads the moves, nobody types. Stop: touch {STOP_FILE}")
             fresh = board.board_fen() == chess.Board().board_fen()   # a relaunch from a game in progress goes on (2026-12-10: Mike heard "Let's play")
-            speak(("Let's play" if fresh else "Back to the game") + f". You are {'white' if human else 'black'}. "
+            speak(("Let's play" if fresh else "Back to the game") + ". I play both sides. Hands off the board, please." if human is None else
+                  ("Let's play" if fresh else "Back to the game") + f". You are {'white' if human else 'black'}. "
                   + ("Your move." if board.turn == human else ("I move first." if fresh else "My move.")))
             def start_check():
                 """Before the first move, the board must hold the game's position (start_verdict; 2026-12-16, game1216m). Judged on the
@@ -1567,7 +1602,7 @@ def main():
             ply = len(board.move_stack)
             start_ok = not (a.board_state and os.environ.get("CL_START_CHECK", "1") == "1" and not a.resume_hops)
             try:
-                while not board.is_game_over() and ply < a.from_ply + a.max_plies:
+                while over(board, a.engine_both) is None and ply < a.from_ply + a.max_plies:
                     if os.path.exists(STOP_FILE):
                         say("STOPPED: the stop file")
                         break
@@ -1757,9 +1792,9 @@ def main():
                     mike_move(board, mv, "robot")        # once the move is on the board (the arm's or the person's hand)
                     board.push(mv)
                     ply += 1
-                if board.is_game_over():
-                    o = board.outcome()
-                    res = f"{board.result()} ({o.termination.name.lower().replace('_', ' ')})"
+                o = over(board, a.engine_both)
+                if o is not None:
+                    res = f"{o.result()} ({o.termination.name.lower().replace('_', ' ')})"
                     say(f"GAME OVER: {res}")
                     if "api" in MIKE:
                         MIKE["api"].publish({"type": "game_over", "reason": o.termination.name.lower().replace("_", " "),
